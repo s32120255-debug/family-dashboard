@@ -55,6 +55,20 @@ for f in sorted(glob.glob('src/ox-*.txt')):
         T[p[0]].setdefault('ox',[]).append([1 if p[1]=='O' else 0,p[2],p[3]]); nox+=1
 few=[w for w,t in T.items() if len(t.get('ox',[]))<3]
 print('ox',nox,'(O',sum(o[0] for t in T.values() for o in t.get('ox',[])),') 3개 안 되는 낱말:',few)
+# 학년 (src/grade.txt)
+G={}
+for l in open('src/grade.txt'):
+    if l.startswith('#') or not l.strip(): continue
+    g,ws=l.rstrip('\n').split('|')
+    for w in ws.split(','):
+        w=w.strip()
+        if w in G: errs.append(f'학년 두 번: {w}')
+        G[w]=int(g)
+for w,t in T.items():
+    if w in G: t['g']=G[w]
+    else: errs.append(f'학년 없음: {w}')
+for w in G:
+    if w not in T: errs.append(f'학년 낱말 없음: {w}')
 print('terms',len(seen),'branches',sum(len(a['br']) for a in areas))
 print('missing from book:',miss)
 print('\n'.join(errs))
