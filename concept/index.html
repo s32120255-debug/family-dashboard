@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="7";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="8";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,9 +109,9 @@ h2{font-size:22px}
 <div id="app"></div>
 <div id="nav"></div>
 <div id="sheet"></div>
-<script src="data.js?v=7"></script>
-<script src="figs.js?v=7"></script>
-<script src="nopair.js?v=5"></script>
+<script src="data.js?v=8"></script>
+<script src="figs.js?v=8"></script>
+<script src="nopair.js?v=8"></script>
 <script>
 "use strict";
 /* ───────── 저장 (이 기기 안) ───────── */
@@ -222,12 +222,14 @@ function go(d){const k=STEPS[V.step][0],list=listFor(k),n=list?list.length:1;
 function stepDone2(){const p=S.prog[V.b.id]=S.prog[V.b.id]||{};p.step=V.step;save()}
 
 /* 1. 카드 */
+/* 고등 낱말은 관리자 모드에서만 이어 보여요 */
+const lnOK=w=>T[w]&&(MOM||!T[w].b.area.hs);
 function cardHTML(t,small){return `<div class="word">${esc(t.w)}</div><div class="en">${esc(t.en)}</div>
   ${t.fig?`<div class="fig">${FIG(t.fig,t.w)}</div>`:''}
   <div class="def">${defHTML(t.d)}</div>
   <div class="lab">예</div><div class="ex">${esc(t.ex)}</div>
   <div class="lab">헷갈리지 마</div><div class="warn"><s>${esc(t.x)}</s><br>→ ${esc(t.why)}</div>
-  ${!small&&t.ln&&t.ln.length?`<div class="lab">이어지는 낱말</div><div class="chips">${t.ln.map(w=>`<button class="chip" data-peek="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}`}
+  ${!small&&(t.ln||[]).filter(lnOK).length?`<div class="lab">이어지는 낱말</div><div class="chips">${t.ln.filter(lnOK).map(w=>`<button class="chip" data-peek="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}`}
 function cardView(){return `<div class="box">${cardHTML(V.b.t[V.i])}</div>`}
 
 /* 2. 블록 넣기: 뜻의 빈칸에 블록을 골라 넣기. 두 번 틀리면 정답과 이유 */
