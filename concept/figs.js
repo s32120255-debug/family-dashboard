@@ -155,5 +155,21 @@ P.venn=w=>{const c1=`<circle cx="95" cy="75" r="50" fill="${F}" fill-opacity=".8
  let s=c1+c2;if(w==='교집합')s+=`<path d="M122.5,33 A50,50 0 0 1 122.5,117 A50,50 0 0 1 122.5,33 Z" fill="${AF}" stroke="${A}" stroke-width="2.5"/>`;if(w==='합집합')s=s.replace(/fill="#e9f0fb"/g,`fill="${AF}"`);return sv(s+tx(70,80,'A',B,'middle',15)+tx(175,80,'B',B,'middle',15))};
 P.coord=w=>{let s='';for(let i=0;i<=6;i++)s+=ln(50+i*25,15,50+i*25,125,G,1)+ln(50,125-i*18,200,125-i*18,G,1);s+=arr(50,125,210,125)+arr(50,125,50,8)+dot(50,125,w==='원점'?A:B,w==='원점'?5:3.5)+tx(44,140,'O',w==='원점'?A:T);if(w!=='원점')s+=dot(125,89,A,5)+tx(132,82,'(3, 2)',A,'start')+ln(125,89,125,125,A,1.5,'4 4')+ln(50,89,125,89,A,1.5,'4 4');return sv(s)};
 P.magic=()=>{const m=[[2,7,6],[9,5,1],[4,3,8]];let s='';m.forEach((r,i)=>r.forEach((v,j)=>s+=`<rect x="${75+j*30}" y="${15+i*30}" width="30" height="30" fill="${i===1?AF:'#fff'}" stroke="${B}" stroke-width="1.5"/>`+tx(90+j*30,36+i*30,v,T,'middle',15)));return sv(s+tx(120,130,'줄마다 합 15',A,'middle',12))};
+/* 고등 */
+const ax=(ox=120,oy=120)=>arr(20,oy,225,oy,G)+arr(ox,140,ox,8,G);
+const curve=(fn,x0,x1,ox,oy,sx,sy,c=A,w=3)=>{const p=[];for(let i=0;i<=60;i++){const x=x0+(x1-x0)*i/60,y=fn(x);if(isFinite(y))p.push([ox+x*sx,oy-y*sy].map(v=>+v.toFixed(1)))}return pl(p.filter(q=>q[1]>4&&q[1]<146),c,w)};
+P.parab=w=>{let s=ax(120,125)+curve(x=>x*x,-2.6,2.6,120,125,38,16);if(w==='초점'||w==='준선')s+=dot(120,109,A,4.5)+tx(130,106,'초점',A,'start',12)+ln(25,141,215,141,B,2,'6 5')+tx(212,136,'준선',B,'end',11);if(w==='포물선'||w==='이차함수')s+=ln(120,10,120,140,B,1.5,'5 4')+dot(120,125,B,4.5);return sv(s)};
+P.tangent=w=>{let s=ax(40,125)+curve(x=>0.1*x*x,0,5.4,40,125,33,40,B,3);const x0=3,y0=0.9,m=0.6;s+=dot(40+x0*33,125-y0*40,A,4.5);if(w==='평균변화율')s+=dot(40+1*33,125-0.1*40,A,4.5)+ln(40+1*33,125-4,40+5*33,125-100,A,2.5);else s+=ln(40+(x0-2.2)*33,125-(y0-m*2.2)*40,40+(x0+2.2)*33,125-(y0+m*2.2)*40,A,2.5);return sv(s)};
+P.hyper=w=>sv(ax(120,75)+curve(x=>1/x,0.2,3.2,120,75,32,22,A)+curve(x=>1/x,-3.2,-0.2,120,75,32,22,A)+(w==='점근선'?tx(225,68,'점근선',B,'end',11):''));
+P.expo=w=>{let s=ax(120,125);const lg=w==='로그함수';s+=curve(x=>Math.pow(2,x),-4,2.6,120,125,28,16,lg?B:A,lg?2:3);if(lg||w==='자연상수 e')s+=lg?curve(x=>Math.log2(x),0.07,3.6,120,125,28,16,A)+ln(25,140,215,10,G,1.5,'5 4'):'';return sv(s)};
+P.sine=w=>{let s=ax(30,75)+curve(x=>Math.sin(x),0,6.6,30,75,28,45,w==='코사인'?B:A,w==='코사인'?2:3);if(w==='코사인')s+=curve(x=>Math.cos(x),0,6.6,30,75,28,45,A);if(w==='주기')s+=arr(30,18,30+6.283*28,18,B)+tx(30+3.14*28,13,'한 주기',B,'middle',11);return sv(s)};
+P.integ=w=>{let s=ax(30,125);const f=x=>0.12*x*x+0.4;const p=[[60,125]];for(let i=0;i<=30;i++){const x=1+3.5*i/30;p.push([30+x*30,125-f(x)*35])}p.push([30+4.5*30,125]);
+ if(w==='구분구적법'){for(let i=0;i<7;i++){const x=1+i*0.5,h=f(x+0.5)*35;s+=`<rect x="${30+x*30}" y="${125-h}" width="15" height="${h}" fill="${AF}" stroke="${A}" stroke-width="1.5"/>`}}else s+=poly(p,AF,'none',0);
+ return sv(s+curve(f,0,6,30,125,30,35,B,3))};
+P.normal=()=>{let s=ln(15,125,225,125,G,2)+curve(x=>Math.exp(-x*x/2),-3.4,3.4,120,125,30,95,A)+ln(120,30,120,125,B,1.5,'5 4')+tx(120,142,'평균',B,'middle',11);return sv(s)};
+P.vector=w=>{let s='';if(w==='벡터의 덧셈')s=arr(40,120,120,90,B)+arr(120,90,190,40,B)+arr(40,120,190,40,A)+tx(80,96,'a',B)+tx(162,60,'b',B)+tx(108,68,'a + b',A);
+ else if(w==='영벡터')s=dot(120,75,A,6)+tx(120,105,'시작점 = 끝점',T,'middle',12);
+ else if(w==='벡터의 내적')s=arr(50,115,190,115,B)+arr(50,115,140,40,A)+arc(50,115,34,0,40,G,2)+tx(95,108,'θ',T);
+ else s=arr(50,115,180,45,A)+dot(50,115,B,4.5)+tx(118,70,w==='단위벡터'?'크기 1':'크기와 방향',T,'end',12);return sv(s)};
 window.FIG=(k,w)=>P[k]?P[k](w):'';
 })();
