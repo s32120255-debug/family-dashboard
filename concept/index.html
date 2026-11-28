@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="10";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="11";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -190,7 +190,7 @@ function home(){
   OA.forEach(a=>{h+=`<div class="area"><h2>${esc(a.n)} <small>${a.br.filter(b=>S.done[b.id]).length}/${a.br.length}</small></h2><div class="trunk">`;
     a.br.forEach(b=>{const p=S.prog[b.id];h+=`<button class="br ${S.done[b.id]?'done':p?'half':''} ${b===nb?'today':''}" data-go="${b.id}"><span class="st">${S.done[b.id]?'✓':''}</span><span>${esc(b.n)}</span><span class="sp"></span><span class="n">${b.t.length}장</span></button>`});
     h+=`</div></div>`});
-  h+=`</div><div class="toast center">기록은 ${esc(EMAIL)} 계정에 저장돼요. <button class="sub" data-act="logout" style="font-size:13px;text-decoration:underline">로그아웃</button></div>`+adminHTML();
+  h+=`</div><div class="toast center">기록은 ${esc(EMAIL)} 기록으로 저장돼요. <button class="sub" data-act="logout" style="font-size:13px;text-decoration:underline">로그아웃</button></div>`+adminHTML();
   $('#app').innerHTML=h;$('#nav').innerHTML='';
 }
 
@@ -369,14 +369,19 @@ function gate(err){box('<div style="font-size:48px">🌳</div><h2 style="font-si
 window.cloudLogout=async()=>{await signOut(auth);location.reload()};
 onAuthStateChanged(auth,async u=>{
   if(!u){gate();return}
-  const ref=doc(db,'conceptTree',u.uid);let local=null,remote=null;
-  try{local=JSON.parse(localStorage.getItem('conceptTree:'+u.uid)||'null')}catch(e){}
+  /* 📱 태블릿은 어떤 계정이든 시훈 기록(엄마 11/29, 스피드영어와 같은 방식). 공개 저장소라 계정은 적지 않고 해시 앞 16자리만 */
+  const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+  const SIHUN='83afd7e83abd2cf0',TABLET=Math.min(screen.width||0,screen.height||0)>=600;
+  const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
+  const id=(isS||TABLET)?'s-'+SIHUN:u.uid,label=isS?'시훈':TABLET?'시훈(태블릿)':u.email;
+  const ref=doc(db,'conceptTree',id);let local=null,remote=null;
+  try{local=JSON.parse(localStorage.getItem('conceptTree:'+id)||'null')}catch(e){}
   try{const r=await getDoc(ref);remote=r.exists()?r.data():null}
   catch(e){if(String(e.code).includes('permission')){box('<h2>이 계정은 아직 허용 안 됐어요</h2><div class="sub">'+u.email+'</div><button class="btn" id="go">다른 계정으로 로그인</button>');document.getElementById('go').onclick=window.cloudLogout;return}}
   const d=(local&&(!remote||(local._t||0)>(remote._t||0)))?local:(remote||{});
   window.cloudSave=D=>setDoc(ref,D).catch(()=>{});
   if(d===local&&local)window.cloudSave(local);
-  window.startApp(u.uid,u.email,d)});
+  window.startApp(id,label,d)});
 </script>
 </body>
 </html>
