@@ -8,18 +8,21 @@ book={}
 for l in open(sys.argv[1]):
     if l.startswith('#') or not l.strip(): continue
     w,links,p=l.rstrip('\n').split('|');book[w]=(links.split(',') if links else [],p)
-areas=[];seen={};errs=[]
+areas=[];seen={};errs=[];HSL={}
 for f in sorted(glob.glob('src/a*.txt')):
     for ln,l in enumerate(open(f),1):
         l=l.rstrip('\n')
         if not l.strip(): continue
         if l.startswith('@'):
-            n,i=l[1:].split('|');areas.append({'n':n,'id':i,'br':[]});continue
+            n,i=l[1:].split('|');areas.append({'n':n,'id':i,'br':[]});
+            if i.startswith('hs'): areas[-1]['hs']=1  # 고등: 관리자 모드에서만, 책 밖(2022 개정)
+            continue
         if l.startswith('#'):
             n,i=l[1:].split('|');areas[-1]['br'].append({'n':n,'id':areas[-1]['id']+'-'+i,'t':[]});continue
         p=l.split('|')
-        if len(p)!=7: errs.append(f'{f}:{ln} fields {len(p)}');continue
-        w,en,d,ex,x,why,fig=p
+        hs=areas[-1].get('hs')
+        if len(p)!=(8 if hs else 7): errs.append(f'{f}:{ln} fields {len(p)}');continue
+        w,en,d,ex,x,why,fig=p[:7]
         if w in seen: errs.append(f'dup {w}')
         seen[w]=1
         bl=re.findall(r'\[([^\]]+)\]',d)
@@ -30,11 +33,15 @@ for f in sorted(glob.glob('src/a*.txt')):
             if len(set(o))!=len(o): errs.append(f'dup opt {w}')
         t={'w':w,'en':en,'d':d,'ex':ex,'x':x,'why':why}
         if fig: t['fig']=fig
-        if w in book: t['ln']=[ALIAS.get(k,k) for k in book[w][0] if k]
+        if hs: t['ln']=[k.strip() for k in p[7].split(',') if k.strip()];HSL[w]=list(t['ln'])
+        elif w in book: t['ln']=[ALIAS.get(k,k) for k in book[w][0] if k]
         else: errs.append(f'not in book: {w}')
         areas[-1]['br'][-1]['t'].append(t)
 miss=[w for w in book if w not in seen]
 names=set(seen)
+for w,L in HSL.items():
+    bad=[k for k in L if k not in names]
+    if bad: errs.append(f'고등 연결 낱말 없음 {w}: {bad}')
 for a in areas:
   for b in a['br']:
     for t in b['t']:
@@ -55,7 +62,9 @@ for f in sorted(glob.glob('src/ox-*.txt')):
         T[p[0]].setdefault('ox',[]).append([1 if p[1]=='O' else 0,p[2],p[3]]); nox+=1
 few=[w for w,t in T.items() if len(t.get('ox',[]))<3]
 print('ox',nox,'(O',sum(o[0] for t in T.values() for o in t.get('ox',[])),') 3개 안 되는 낱말:',few)
-# 학년 (src/grade.txt)
+# 학년 (src/grade.txt). 고등은 과목별: 공통수학 고1, 대수·미적분Ⅰ·확률과 통계 고2, 미적분Ⅱ·기하 고3
+HG={'hs1':10,'hs2':10,'hs3':11,'hs4':11,'hs6':11,'hs5':12,'hs7':12}
+TA={t['w']:a['id'] for a in areas for b in a['br'] for t in b['t']}
 G={}
 for l in open('src/grade.txt'):
     if l.startswith('#') or not l.strip(): continue
@@ -66,6 +75,7 @@ for l in open('src/grade.txt'):
         G[w]=int(g)
 for w,t in T.items():
     if w in G: t['g']=G[w]
+    elif HG.get(TA[w]): t['g']=HG[TA[w]]
     else: errs.append(f'학년 없음: {w}')
 for w in G:
     if w not in T: errs.append(f'학년 낱말 없음: {w}')
