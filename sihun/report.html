@@ -449,7 +449,7 @@ async function renderSpeed(){
   h+=`<div class="card"><h2>지금</h2><div class="row">${stat((st.stage||1)+'단계','큰 단계')}${stat(ks.length+'일','한 날')}${last?stat(pctT(cnt(last).ok,cnt(last).n),'마지막 날 한 번에 맞힘'):''}</div>
     ${sName(st.stage||1)?`<p class="muted" style="margin:8px 0 0">${esc(sName(st.stage||1))}</p>`:''}</div>`;
   h+=`<div class="card"><h2>날짜별</h2><table class="kot"><tr><th>날</th><th>단계</th><th>단어</th><th>한 번에 맞힘</th><th>막힘 없이</th></tr>${ks.slice(0,30).map(k=>{const d=st.days[k],c=cnt(d);
-    return `<tr><td>${md(k)}</td><td>${esc(d.u||d.stage||'')}</td><td>${esc(LAPN[d.lap||1]||'')}</td><td>${c.ok} / ${c.n}</td><td>${c.clean} / ${c.n}</td></tr>`}).join('')}</table>
+    return `<tr><td>${md(k)}</td><td>${d.stage?d.stage+'. '+esc(sName(d.stage)):''}</td><td>${esc(LAPN[d.lap||1]||'')}</td><td>${c.ok} / ${c.n}</td><td>${c.clean} / ${c.n}</td></tr>`}).join('')}</table>
     <p class="muted" style="font-size:13px">한 번에 맞힘 = 처음 말한 게 맞음 · 막힘 없이 = 힌트 없이 바로 말함 · 안 들려서 넘어간 문장은 빼고 셈</p></div>`;
   const W=ks.slice(0,14).map(k=>[k,cnt(st.days[k]).wrong]).filter(([,w])=>w.length);
   h+=`<div class="card"><h2>틀린 문장 (최근 14일)</h2>${W.length?W.map(([k,w])=>`<details${k===ks[0]?' open':''}><summary><b>${md(k)}</b> · ${w.length}문장</summary><ul>${w.map(x=>`<li>${esc(x.en||x.id)}<br><span class="muted">${esc(x.ko||'')}${x.heard?` · 들린 말: ${esc(x.heard)}`:''}</span></li>`).join('')}</ul></details>`).join(''):'<p class="muted">틀린 문장이 없어요.</p>'}</div>`;
