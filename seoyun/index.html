@@ -216,7 +216,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 22</p>
+ <p style="font-size:.75rem">버전 23</p>
 </div></div>
 
 <div class="gate lock" id="lock" hidden><div class="box">
@@ -552,298 +552,10 @@ document.addEventListener("submit",e=>{const f=e.target;if(!db)return;
   add(d);f.t.value="";setTimeout(()=>{const n=document.querySelector(`form[data-add="${f.dataset.add}"]${f.dataset.group?`[data-group="${f.dataset.group}"]`:""} input[name="t"]`);if(n)n.focus()},0)}
 });
 
-/* ---------- 가계부 ----------
- 손으로 적고, 분류만 저절로 골라요. (자동 기록·AI 없음)
- seoyun/main/ledger/{id}: {d(날짜), n(내용), amt, cat(분류 또는 "입금"), kind(in|out), acct(어느 돈), createdAt}
- seoyun/ledgerCfg: {cats:[분류], accts:[{name,who,type}], bals:{이름:{amt,at}}, learn:{내용:분류}} */
-const LED_CATS=["식재료","생필품","미용","병원","주유","보험","교육","여행","외식","기타"];
-const LED_COLORS=["#e07a5f","#3d8b6e","#d4a017","#5b7fc7","#b56576","#6d9f3a","#8e6cc0","#2a9d8f","#e76f51","#8d99ae","#c08552","#4f6d7a","#d17a9b","#7a8f3a"];
-const CASH="현금·기타";
-// 키워드 규칙: 앞에 있는 분류부터, 긴 단어부터 맞춰 봐요
-const LED_RULES={
- 병원:["이비인후과","소아청소년과","소아과","정형외과","피부과","한의원","내과","치과","안과","산부인과","의원","병원","약국","검진"],
- 교육:["학원","학습지","방과후","교재","문제집","서점","교보문고","영풍문고","예스24","알라딘","과외","수업료","수피온","책"],
- 보험:["보험","실비","생명","화재","손해"],
- 주유:["LPG","주유","주차","하이패스","고속도로","도로공사","톨게이트","GS칼텍스","SK에너지","에쓰오일","S-OIL","현대오일뱅크","기름","충전소"],
- 여행:["호텔","리조트","펜션","숙소","야놀자","여기어때","에어비앤비","항공","KTX","SRT","여행","캠핑장"],
- 미용:["뷰티","미용실","헤어","네일","올리브영","화장품","왁싱","피부관리"],
- 외식:["설렁탕","짬뽕","육회","족발","보쌈","휴게소","회전초밥","한우대가","스타벅스","이디야","메가커피","컴포즈","투썸","빽다방","폴바셋","카페","커피","맥도날드","버거킹","롯데리아","버거","치킨","피자","배달의민족","배민","요기요","쿠팡이츠","파리바게뜨","뚜레쥬르","베이커리","김밥","분식","떡볶이","국밥","짜장","중국집","초밥","고깃집","식당","외식","배달"],
- 식재료:["고깃간","파머스마켓","로컬푸드","축산","정육점","반찬가게","무인반찬","이마트","홈플러스","롯데마트","하나로","농협","코스트코","트레이더스","마켓컬리","컬리","오아시스","쿠팡프레시","정육","채소","과일","시장","마트","반찬","쌀","우유","계란","두부"],
- 생필품:["이마트24","세븐일레븐","지에스25","씨유","GS25","CU","편의점","다이소","쿠팡","휴지","세제","샴푸","치약","기저귀","물티슈","생필품","생활용품"]};
-let ledger=[],ledCfg={},ledOpen=new Set();
-const ledCats=()=>ledCfg.cats&&ledCfg.cats.length?ledCfg.cats:LED_CATS;
-const ledAccts=()=>ledCfg.accts||[];
-const catColor=c=>{const i=ledCats().indexOf(c);return LED_COLORS[(i<0?ledCats().length:i)%LED_COLORS.length]};
-function guessCat(n){const t=String(n||"").trim();if(!t)return"";const L=ledCfg.learn||{};
- if(L[t]&&ledCats().includes(L[t]))return L[t];
- // 배운 것(내가 직접 고친 내용) 중 글자가 들어 있는 것
- const lk=Object.keys(L).filter(k=>k.length>=2&&t.includes(k)&&ledCats().includes(L[k])).sort((a,b)=>b.length-a.length);if(lk.length)return L[lk[0]];
- const low=t.toLowerCase().replace(/스마트/g,"");let best=null;
- for(const[c,ws]of Object.entries(LED_RULES))if(ledCats().includes(c))for(const w of ws)if(low.includes(w.toLowerCase())&&(!best||w.length>best[1].length))best=[c,w];
- // 새로 만든 분류 이름이 내용에 들어 있으면 그 분류
- for(const c of ledCats())if(c.length>=2&&t.includes(c)&&(!best||c.length>best[1].length))best=[c,c];
- return best?best[0]:""}
-// 적던 값: 화면이 새로 그려져도 남아요 (날짜는 열 때마다 오늘)
-const ledDraft=(()=>{let s={};try{s=JSON.parse(store.get("sy-led-draft")||"{}")||{}}catch(e){}
- return{amt:s.amt||"",kind:s.kind==="in"?"in":"out",n:s.n||"",cat:s.cat||"",catManual:!!s.catManual,acct:s.acct||CASH,d:today()}})();
-const saveDraft=()=>store.set("sy-led-draft",JSON.stringify({...ledDraft,d:undefined}));
-const fmtAmt=v=>{const x=toNum(v);return x?x.toLocaleString("ko-KR"):""};
-const signed=(n,k)=>(k==="in"?"+":"−")+won(n);
-const acctIcon=t=>({bank:"🏦",voucher:"🎫",card:"💳",cash:"👛"}[t]||"🏦");
-function acctBal(a){const b=(ledCfg.bals||{})[a.name];if(!b||b.amt==null)return null;
- return ledger.filter(x=>x.acct===a.name&&(x.createdAt||0)>(b.at||0)).reduce((s,x)=>s+(x.kind==="in"?1:-1)*Number(x.amt||0),Number(b.amt))}
-/* 카드 내역 붙여넣기: 카드사 앱의 이용내역을 통째로 복사해 붙이면 한꺼번에 적어요.
- (가맹점 / 카드 이름 / 26. 11. 28 / 18:40 / 일시불 / 22,930원 모양. 거래취소는 빼요) */
-function parseCardText(txt){
- // 링크 모양 [글자](주소)는 글자만 남겨요
- const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·]\s*/,"").replace(/^\[(.*)\]\([^)]*\)$/,"$1").trim()).filter(s=>s&&!/^분할(결제|납부)/.test(s));
- const out=[];const isAmt=s=>/^~{0,2}-?[\d,]+\s*원~{0,2}$/.test(s);
- for(let i=0;i<L.length;i++){
-  // 하나카드 모양: 「2026.11.2308:10:51」 / 가맹점 / 본인 8136 / 국내 / 일시불 / 승인번호 / 정상 / … / 금액
-  const h=L[i].match(/^(\d{4})\.(\d{2})\.(\d{2})\s*(\d{2}:\d{2})(:\d{2})?$/);
-  if(h&&L[i+1]){const d=`${h[1]}-${h[2]}-${h[3]}`,merchant=L[i+1],card=L[i+2]||"";let j=i+2,type="",state="",raw="";
-   for(;j<L.length&&j<=i+12;j++){const t=L[j];if(/^\d{4}\.\d{2}\.\d{2}\s*\d{2}:\d{2}/.test(t))break;
-    if(/^(일시불|할부|신판|\d+개월)/.test(t)&&!type)type=t;if(/^(정상|취소|승인취소|매입취소|부분취소)/.test(t))state=t;
-    const a=t.match(/^(-?[\d,]+)\s*원/);if(a){raw=a[1];break}}
-   const amt=toNum(raw);if(!amt)continue;const refund=/^-/.test(raw);const cancel=refund||/취소/.test(state);
-   out.push({d,time:h[4],n:merchant,card,co:"하나카드",type:state&&state!=="정상"?state:type,amt,cancel,refund,tx:`card|${d}|${h[4]}|${merchant}|${amt}${refund?"|refund":""}`});continue}
-  const m=L[i].match(/^(\d{2}|\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);if(!m||i<1)continue;
-  let y=Number(m[1]);if(y<100)y+=2000;const d=`${y}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`;
-  let j=i+1,time="",type="";
-  if(L[j]&&/^\d{1,2}:\d{2}(:\d{2})?$/.test(L[j])){time=L[j].slice(0,5);j++}
-  let merchant,card,co;
-  // 삼성카드 모양: 가맹점 / 날짜 / 시각 / 「본인 8840 / 일시불」 / 금액
-  if(L[j]&&L[j].includes(" / ")&&isAmt(L[j+1]||"")){merchant=L[i-1];[card,type]=L[j].split(" / ").map(x=>x.trim());co="삼성카드";j++}
-  // 현대카드 모양: 가맹점 / 카드 / 날짜 / 시각 / 일시불 / 금액
-  else{if(i<2)continue;merchant=L[i-2];card=L[i-1];co="현대카드";while(j<L.length&&j<=i+4&&!isAmt(L[j])){if(!type)type=L[j];j++}}
-  if(!isAmt(L[j]||""))continue;const raw=L[j];
-  const amt=toNum(raw);if(!amt||isAmt(merchant))continue;
-  const refund=/^-/.test(raw.replace(/~/g,""));
-  const cancel=refund||/취소/.test(type)||/~~/.test(raw);
-  out.push({d,time,n:merchant,card,co,type,amt,cancel,refund,tx:`card|${d}|${time}|${merchant}|${amt}${refund?"|refund":""}`})}
- if(!out.length){const lines=String(txt||"").split(/\r?\n/).filter(l=>l.trim());const rows=lines.map(l=>l.includes("\t")?l.split("\t"):l.split(/\s{2,}|\s*[|]\s*/));const t=parseTableRows(rows,today().slice(0,4));if(t.length)return t}
- const more=String(txt||"").match(/더보기\s*\((\d+)\s*\/\s*(\d+)\)/);if(more&&Number(more[1])<Number(more[2]))out.more=Number(more[2])-Number(more[1]);
- return out}
-// 카드사 PDF(글자마다 위치가 있는 것)에서 이용내역 읽기. 국민카드 이용내역 PDF 모양에 맞춤.
-function parseCardPdfItems(items,cardLabel){
- const out=[];const pages=[...new Set(items.map(i=>i.p))];
- for(const p of pages){
-  const it=items.filter(i=>i.p===p&&i.s.trim());
-  // 같은 줄끼리 묶고, 가까운 글자는 한 낱말로
-  const lines=[];for(const c of it.sort((a,b)=>b.y-a.y||a.x-b.x)){let l=lines.find(l=>Math.abs(l.y-c.y)<1.5);if(!l){l={y:c.y,cs:[]};lines.push(l)}l.cs.push(c)}
-  const toks=[];for(const l of lines){const cs=l.cs.sort((a,b)=>a.x-b.x);let t=null;
-   for(const c of cs){const gap=t?c.x-(t.x2):99;if(t&&gap<10){t.s+=(gap>2.5?" ":"")+c.s;t.x2=c.x+c.w}else{t={s:c.s,x:c.x,x2:c.x+c.w,y:l.y};toks.push(t)}}}
-  toks.forEach(t=>t.s=t.s.trim());
-  const dates=toks.filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t.s)&&t.x<90).sort((a,b)=>b.y-a.y);
-  dates.forEach((dt,k)=>{const prev=k?dates[k-1].y:1e9,next=k+1<dates.length?dates[k+1].y:-1e9;
-   const top=Math.min(dt.y+8,(dt.y+prev)/2),bot=Math.max(dt.y-26,(dt.y+next)/2);
-   const band=toks.filter(t=>t.y<=top&&t.y>bot&&t!==dt);
-   const code=band.find(t=>/^[A-Z]\d{3}$/.test(t.s));if(!code)return;
-   const time=band.find(t=>/^\d{1,2}:\d{2}$/.test(t.s));
-   const row=band.filter(t=>Math.abs(t.y-code.y)<2&&t.x>code.x2).sort((a,b)=>a.x-b.x);
-   const amtT=row.find(t=>/^\d{1,3}(,\d{3})*(?![\d,])/.test(t.s));if(!amtT)return;
-   const merch=band.filter(t=>t.x>=code.x2-1&&t.x2<=amtT.x+1&&t!==time).sort((a,b)=>b.y-a.y||a.x-b.x).map(t=>t.s).join("").replace(/\s+/g," ").trim();
-   // 취소: 그 줄 위쪽 상태 칸에 「취·소」가 세로로 있어요
-   const cancel=toks.some(t=>/취/.test(t.s)&&t.x>amtT.x2&&t.y>dt.y-2&&t.y<=Math.min(dt.y+34,prev-2));
-   const right=band.filter(t=>t.x>=amtT.x).map(t=>t.s).join(" ");
-   const inst=/무이자/.test(right)?"무이자 할부":/할부/.test(right)?"할부":/일시불/.test(right)?"일시불":"";
-   out.push({d:dt.s,time:time?time.s:"",n:merch||"(가맹점 모름)",card:`${cardLabel||"카드"} ${code.s}`,co:"국민카드",type:cancel?"취소":inst,amt:toNum(amtT.s.match(/^[\d,]+/)[0]),cancel,refund:cancel})})}
- return out}
-
-
-// 표 모양(엑셀·CSV·엑셀에서 복사한 글·다른 카드사 PDF): 날짜·가맹점·금액 칸을 찾아 읽어요
-function parseTableRows(rows,defYear){
- rows=rows.map(r=>(r||[]).map(c=>String(c??"").replace(/\s+/g," ").trim()));
- const isDate=c=>/^(\d{4}|\d{2})[.\-\/년]\s*\d{1,2}[.\-\/월]\s*\d{1,2}/.test(c)||/^\d{1,2}[\/.]\d{1,2}(\s|$)/.test(c);
- const toD=c=>{let m=c.match(/^(\d{4}|\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);if(m){let y=Number(m[1]);if(y<100)y+=2000;return`${y}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`}
-  m=c.match(/^(\d{1,2})[\/.](\d{1,2})/);return m?`${defYear}-${pad(Number(m[1]))}-${pad(Number(m[2]))}`:""};
- const timeOf=c=>{const m=c.match(/(\d{1,2}):(\d{2})/);return m?`${pad(Number(m[1]))}:${m[2]}`:""};
- const isMoney=c=>/^-?[\d,]+(\.\d+)?\s*원?$/.test(c)&&(/,/.test(c)||/원/.test(c)||c.replace(/[^\d]/g,"").length<=7)&&toNum(c)>0;
- // 머리줄 찾기
- let H=null;for(let i=0;i<Math.min(rows.length,30);i++){const r=rows[i];const f=re=>r.findIndex(c=>re.test(c));
-  const di=f(/(이용일|거래일|승인일|일자|일시|날짜)/),ni=f(/(가맹점|이용하신\s*곳|이용처|사용처|내용|적요|거래처|상호)/);
-  let ai=r.findIndex(c=>/금액/.test(c)&&!/(할인|포인트|잔액|수수료|예정|적립|원금|이자)/.test(c));const oi=f(/^출금/),ii=f(/^입금/);
-  if(di>=0&&(ni>=0||oi>=0)&&(ai>=0||oi>=0)){H={i,di,ni,ai,oi,ii,ci:f(/(카드명|카드|이용카드)/),ti:f(/(시간|시각)/),si:f(/(상태|구분|취소)/)};break}}
- const out=[];
- rows.forEach((r,k)=>{if(H&&k<=H.i)return;const joined=r.join(" ");if(!joined)return;
-  let d="",time="",n="",raw="",card="",type="",refund=false,skip=false;
-  if(H){d=toD(r[H.di]||"");time=timeOf(r[H.ti>=0?H.ti:H.di]||"");n=H.ni>=0?r[H.ni]:"";card=H.ci>=0?r[H.ci]:"";type=H.si>=0?r[H.si]:"";
-   if(H.oi>=0){raw=r[H.oi]||"";if(!toNum(raw)){skip=true}}else raw=r[H.ai]||""}
-  else{const di=r.findIndex(isDate);if(di<0)return;d=toD(r[di]);time=timeOf(r[di])||timeOf(r[di+1]||"");
-   const mi=r.findIndex((c,j)=>j>di&&isMoney(c));if(mi<0)return;raw=r[mi];
-   n=r.filter((c,j)=>j!==di&&j!==mi&&c&&!isMoney(c)&&!/^\d{1,2}:\d{2}/.test(c)&&!/^[A-Z]?\d{3,}$/.test(c)&&!/^(일시불|정상|국내|해외|본인|가족|\d+개월|무이자.*)$/.test(c)).sort((a,b)=>b.length-a.length)[0]||""}
-  if(skip||!d||!n)return;const amt=toNum(raw);if(!amt)return;
-  refund=/^-/.test(raw.trim());const cancel=refund||/취소/.test(type+" "+joined.replace(n,""));
-  out.push({d,time,n,card,co:cardCo(card)||"",type:/취소/.test(type)?type:"",amt,cancel,refund:refund||false,tx:`card|${d}|${time}|${n}|${amt}${refund?"|refund":""}`})});
- // 취소 표시만 있고 마이너스가 아닌 줄은 원래 결제 취소로 봐요(같이 뺌)
- return out}
-const XLSXJS="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-function loadXlsx(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=XLSXJS;sc.onload=()=>ok(window.XLSX);sc.onerror=()=>no(new Error("엑셀 읽기 도구를 불러오지 못했어요"));document.head.appendChild(sc)})}
-async function readSheetRows(file){const X=await loadXlsx();const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:"array",cellDates:false});
- return wb.SheetNames.flatMap(nm=>X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:false,defval:""}))}
-const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/";
-async function readPdfItems(file){const pdfjs=await import(PDFJS+"pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.mjs";
- const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS+"cmaps/",cMapPacked:true}).promise;const items=[];
- for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();for(const i of tc.items)items.push({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,p})}
- return items}
-// 카드사 이름 (현대·국민·삼성·하나)
-const CARDCOS=["현대카드","국민카드","삼성카드","하나카드"];
-function cardCo(t){t=String(t||"");return /현대|Kia|기아/i.test(t)?"현대카드":/국민|KB/i.test(t)?"국민카드":/삼성/.test(t)?"삼성카드":/하나/.test(t)?"하나카드":""}
-function matchAcct(card){const A=ledAccts();const c=String(card||"").replace(/\s/g,"");if(!c)return"";
- const hit=A.find(a=>{const n=a.name.replace(/\s/g,"");return n&&(c.includes(n)||n.includes(c))});if(hit)return hit.name;
- // 두 글자 이상 같은 낱말이 있으면 (예: 「네이버」, 「하이패스」)
- const words=String(card).split(/[\s()\-_]+/).filter(w=>w.length>=2&&!/카드|신용|체크/.test(w));
- const h2=A.find(a=>words.some(w=>a.name.includes(w)));return h2?h2.name:""}
-function importCards(){
- modal(`<form class="modal limp" id="lif"><h3>카드 내역 붙여넣기</h3><p class="hint">카드사 이용내역 화면을 전체 복사해 붙여 넣거나, 이용내역 PDF·엑셀 파일을 골라요. 거래취소는 빼고, 이미 넣은 건 다시 안 넣어요.</p>
- <textarea name="t" rows="6" placeholder="여기에 붙여 넣기"></textarea>
- <label class="lfile">또는 파일 고르기 (PDF·엑셀·CSV·텍스트)<input type="file" name="f"></label>
- <label class="lfile">카드사를 모를 때 <select name="co"><option value="">(내용에서 찾기)</option>${CARDCOS.map(c=>`<option>${c}</option>`).join("")}<option>${CASH}</option></select></label>
- <div id="lipv"></div>
- <div class="row"><button type="button" class="btn" id="lic">닫기</button><button class="btn primary" id="lis" disabled>넣기</button></div></form>`);
- let rows=[],more=0;const have=new Set(ledger.map(x=>x.tx).filter(Boolean));
- const accts=[CASH,...ledAccts().map(a=>a.name)];
- const draw=()=>{const ok=rows.filter(r=>r.on);
-  $("lipv").innerHTML=rows.length?`<p class="hint"><b>${rows.length}건</b> 읽었어요${rows.some(r=>r.cancel||r.paired)?` · 취소 ${rows.filter(r=>r.cancel||r.paired).length}건 뺌`:""}${rows.some(r=>r.dup)?` · 이미 있는 것 ${rows.filter(r=>r.dup).length}건 뺌`:""}${more?`<br><b class="lout">아직 ${more}건이 안 보여요.</b> 카드사 화면에서 「더보기」를 끝까지 누른 다음 다시 복사해 주세요.`:""}<br>넣을 것 <b>${ok.length}건 · 쓴 돈 ${won(ok.reduce((s,r)=>s+(r.kind==="in"?-1:1)*r.amt,0))}</b>${ok.some(r=>r.kind==="in")?" (환불 뺀 금액)":""}</p>
-  <ul class="list limpl">${rows.map((r,i)=>`<li class="${r.on?"":"off"}"><label class="lchk"><input type="checkbox" data-i="${i}" data-f="on"${r.on?" checked":""}${r.cancel&&!r.refund?" disabled":""}></label>
-   <span class="ln"><b>${esc(r.n)}</b><small>${esc(r.d.slice(5).replace("-","/"))} ${esc(r.time)} · ${esc(r.card)}${r.dup?" · 이미 있음":r.cancel&&!r.refund?" · 거래취소":r.type&&r.type!=="일시불"?" · "+esc(r.type):""}</small></span><b class="${r.kind==="in"?"lin":"lout"}">${r.kind==="in"?"+":""}${won(r.amt)}</b>
-   <span class="lsels"><select data-i="${i}" data-f="cat" aria-label="분류"${r.kind==="in"?" disabled":""}>${(r.kind==="in"?["입금"]:[]).concat(ledCats()).map(c=>`<option${r.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
-   <select data-i="${i}" data-f="acct" aria-label="어느 돈에서">${accts.map(a=>`<option${r.acct===a?" selected":""}>${esc(a)}</option>`).join("")}</select></span></li>`).join("")}</ul>`:($("lif").t.value.trim()?`<p class="hint">읽을 수 있는 내역이 없어요. 날짜(26. 11. 28)와 금액(22,930원)이 줄마다 있는지 봐 주세요.</p>`:"");
-  $("lis").disabled=!ok.length;$("lis").textContent=ok.length?`${ok.length}건 넣기`:"넣기"};
- const setRows=list=>{const pick=$("lif").co.value;rows=list.map(r=>{if(!r.co||r.coPicked){r.co=pick;r.coPicked=true}r.tx=r.tx||`card|${r.d}|${r.time}|${r.n}|${r.amt}${r.refund?"|refund":""}`;const dup=have.has(r.tx);return{...r,dup,on:!r.cancel&&!dup,cat:guessCat(r.n)||"기타",acct:matchAcct(r.card)||CASH}});
-  // PDF의 취소 줄은 따로 들어온 환불이에요: 같은 금액의 원래 결제를 찾으면 둘 다 빼고, 못 찾으면 환불(입금)로 넣어요
-  const keyOf=n=>n.replace(/\(주\)|㈜|주식회사/g,"").split("-")[0].replace(/\(.*$/,"").trim()||n;
-  for(const c of rows.filter(r=>r.refund)){const key=keyOf(c.n);
-   const o=rows.filter(r=>!r.refund&&!r.cancel&&!r.paired&&r.amt===c.amt&&r.d<=c.d&&r.n.includes(key)).sort((a,b)=>(b.d+b.time).localeCompare(a.d+a.time))[0];
-   if(o){o.on=false;o.paired=true;o.type="뒤에 취소됨";c.type="취소(원래 결제와 같이 뺌)"}
-   else{c.cancel=false;c.on=!c.dup;c.type="취소 → 환불로 넣기";c.cat="입금";c.kind="in"}}
-  more=list.more||0;draw()};
- $("lif").co.addEventListener("change",e=>{rows.forEach(r=>{if(r.coPicked)r.co=e.target.value});draw()});
- $("lif").t.addEventListener("input",e=>setRows(parseCardText(e.target.value)));
- $("lif").f.addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;$("lipv").innerHTML=`<p class="hint">PDF 읽는 중…</p>`;
-  // 이름·종류 말고 내용으로 구분해요 (폰에서 받은 파일은 종류가 비어 있을 때가 있어요)
-  const head=new TextDecoder().decode(new Uint8Array(await file.slice(0,8).arrayBuffer()));
-  const isXl=/\.(xlsx?|csv)$/i.test(file.name)||head.startsWith("PK")||head.charCodeAt(0)===0xD0;
-  try{if(isXl){setRows(parseTableRows(await readSheetRows(file),today().slice(0,4)));if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 엑셀에서 날짜·가맹점·금액 칸을 찾지 못했어요.</p>`;return}
-   if(!head.startsWith("%PDF")){const txt=await file.text();let j=null;try{j=JSON.parse(txt.replace(/^\uFEFF/,""))}catch(_){}
-    if(!j){setRows(parseCardText(txt));if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 파일에서 내역을 찾지 못했어요.</p>`;return}const list=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&Number(r.amt)>0).map(r=>({d:r.d,time:r.time||"",n:String(r.n||""),card:String(r.card||""),co:r.co||"",type:r.type||"",amt:Number(r.amt),cancel:!!r.cancel,refund:!!r.refund,tx:r.tx}));setRows(list);if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 파일에서 내역을 찾지 못했어요.</p>`;return}
-   const its=await readPdfItems(file);let pr=parseCardPdfItems(its,"카드");
-   if(!pr.length){const ls=[];for(const p of [...new Set(its.map(i=>i.p))]){const it=its.filter(i=>i.p===p&&i.s.trim()).sort((a,b)=>b.y-a.y||a.x-b.x);let cur=null;for(const c of it){if(!cur||Math.abs(cur.y-c.y)>2){cur={y:c.y,cs:[]};ls.push(cur)}cur.cs.push(c)}}
-    pr=parseTableRows(ls.map(l=>{const cells=[];let t=null;for(const c of l.cs.sort((a,b)=>a.x-b.x)){if(t&&c.x-t.x2<6){t.s+=(c.x-t.x2>2.5?" ":"")+c.s;t.x2=c.x+c.w}else{t={s:c.s,x2:c.x+c.w};cells.push(t)}}return cells.map(c=>c.s)}),today().slice(0,4))}
-   setRows(pr);if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 PDF에서 이용내역을 찾지 못했어요. 카드사 화면을 복사해 붙여 넣거나 엑셀로 받아 골라 주세요.</p>`}
-  catch(err){$("lipv").innerHTML=`<p class="hint">PDF를 열지 못했어요: ${esc(err&&err.message||"")}</p>`}});
- $("lipv").addEventListener("change",e=>{const t=e.target;const r=rows[Number(t.dataset.i)];if(!r)return;
-  if(t.dataset.f==="on")r.on=t.checked;else{r[t.dataset.f]=t.value;
-   // 같은 가맹점·같은 카드는 한 번에 같이 바꿔요
-   rows.forEach(o=>{if(t.dataset.f==="cat"&&o.n===r.n)o.cat=t.value;if(t.dataset.f==="acct"&&o.card===r.card)o.acct=t.value})}
-  draw()});
- $("lic").onclick=closeForm;
- $("lif").onsubmit=async e=>{e.preventDefault();const ok=rows.filter(r=>r.on);if(!ok.length)return;$("lis").disabled=true;
-  const now=Date.now();const learned={};
-  for(const r of ok)if(r.kind!=="in"&&guessCat(r.n)!==r.cat)learned[r.n]=r.cat;
-  closeForm();
-  await run(Promise.all(ok.map((r,i)=>db.ledAdd({d:r.d,at:r.time||null,n:r.kind==="in"?"환불: "+r.n:r.n,amt:r.amt,cat:r.kind==="in"?"입금":r.cat,kind:r.kind==="in"?"in":"out",acct:r.acct,card:r.card,co:r.co||cardCo(r.card),src:"card",tx:r.tx,createdAt:now+i}))),`${ok.length}건 넣었어요`);
-  if(Object.keys(learned).length)run(db.ledCfg({learn:learned}));
-  const last=ok.map(r=>r.d).sort().pop();if(last&&last.slice(0,7)!==month){month=last.slice(0,7);render()}}}
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.ledimport&&db)importCards()});
-
-function ledgerPanel(){
- const A=ledAccts();const who=[...new Set(A.map(a=>a.who||""))];
- const sumOf=l=>l.reduce((s,a)=>{const v=acctBal(a);return v==null?s:s+v},0);
- const bal=`<section class="card"><h2>잔고 <small>${A.length?"전체 "+won(sumOf(A)):""}</small></h2>
- ${A.length?who.map(w=>{const l=A.filter(a=>(a.who||"")===w);return`<div class="lwho"><h3>${esc(w||"우리")} <small>${won(sumOf(l))}</small></h3><div class="ltiles">${l.map(a=>{const v=acctBal(a);
-  if(a.type==="card"){const m=today().slice(0,7);const used=ledger.filter(x=>x.acct===a.name&&x.kind!=="in"&&String(x.d||"").startsWith(m)).reduce((s,x)=>s+Number(x.amt||0),0);const g=Number(a.goal||0);
-   return`<button class="ltile card" data-ledacct="${esc(a.name)}" aria-label="${esc(a.name)} 설정" title="${esc(a.name)}"><span class="ic" aria-hidden="true">${acctIcon(a.type)}</span><span class="nm">${esc(a.name)}</span><b>이번 달 ${won(used)}</b>${g?`<span class="goal"><span class="gbar"><span style="width:${Math.min(100,used/g*100)}%"></span></span>${used>=g?"혜택 실적 채웠어요":`혜택까지 ${won(g-used)} 남음`} <small>(목표 ${won(g)})</small></span>`:`<span class="goal ask">혜택 실적 금액을 적어 두면 남은 돈이 보여요</span>`}</button>`}
-  return`<button class="ltile" data-ledacct="${esc(a.name)}" aria-label="${esc(a.name)} 잔액 맞추기" title="${esc(a.name)}"><span class="ic" aria-hidden="true">${acctIcon(a.type)}</span><span class="nm">${esc(a.name)}</span><b>${v==null?`<span class="ask">적어 주세요</span>`:(v<0?"−":"")+won(Math.abs(v))}</b></button>`}).join("")}</div></div>`}).join(""):`<p class="empty" style="margin:0">통장이나 상품권을 칸으로 만들면 잔고가 보여요.</p>`}
- <div class="lright"><button class="btn small" data-ledaddacct="1">＋ 돈 칸 추가</button></div></section>`;
- const D=ledDraft;const cats=ledCats();
- const form=`<section class="card"><h2>적기 <button type="button" class="btn small lpaste" data-ledimport="1">카드 내역 붙여넣기</button></h2>
- <form id="ledForm" class="lform" autocomplete="off">
-  <div class="lrow"><input type="date" name="d" value="${esc(D.d)}" aria-label="날짜"><input name="amt" inputmode="numeric" placeholder="금액" aria-label="금액" value="${esc(D.amt)}"></div>
-  <div class="seg lseg"><label><input type="radio" name="kind" value="out"${D.kind==="out"?" checked":""}>출금</label><label><input type="radio" name="kind" value="in"${D.kind==="in"?" checked":""}>입금</label></div>
-  <input name="n" placeholder="무엇을 샀나요?" aria-label="무엇을 샀나요" value="${esc(D.n)}">
-  <div class="lrow"><label class="lsel">분류 ▾<select name="cat" ${D.kind==="in"?"disabled":""}><option value="">${D.kind==="in"?"입금":"고르기"}</option>${cats.map(c=>`<option${D.cat===c?" selected":""}>${esc(c)}</option>`).join("")}<option value="__new">＋ 새 분류</option></select></label>
-  <label class="lsel">어느 돈에서?<select name="acct">${[CASH,...A.map(a=>a.name)].map(n=>`<option${D.acct===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div>
-  <button class="btn primary">적기</button></form></section>`;
- const[y,mo]=month.split("-").map(Number);
- const inM=ledger.filter(x=>(x.d||"").slice(0,7)===month);
- const pm=(()=>{const t=new Date(y,mo-2,1);return`${t.getFullYear()}-${pad(t.getMonth()+1)}`})();
- const outs=l=>l.filter(x=>x.kind!=="in"),ins=l=>l.filter(x=>x.kind==="in"),tot=l=>l.reduce((s,x)=>s+Number(x.amt||0),0);
- const days=[...new Set(inM.map(x=>x.d))].sort().reverse();
- const byDay=`<section class="card"><h2>${mo}월 날짜별</h2>${days.length?`<div class="ldays">${days.map(k=>{const l=inM.filter(x=>x.d===k).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const pi=tot(ins(l)),po=tot(outs(l));
-  return`<details class="lday" data-ledday="${k}"${ledOpen.has(k)?" open":""}><summary><span>${dt.getMonth()+1}/${dt.getDate()} ${"일월화수목금토"[dt.getDay()]}</span><span class="lsum">${[pi?`<span class="lin">입금 +${won(pi)}</span>`:"",po?`<span class="lout">출금 −${won(po)}</span>`:""].filter(Boolean).join(" · ")}</span></summary>
-  <ul class="list">${l.map(x=>`<li class="lline"><span class="ln">${esc(x.n||"")}</span><span class="pill"><i class="dot" style="background:${x.kind==="in"?"var(--in)":catColor(x.cat)}"></i>${esc(x.kind==="in"?"입금":x.cat||"기타")}</span><span class="pill">${esc(x.acct||CASH)}</span><b class="${x.kind==="in"?"lin":"lout"}">${signed(x.amt,x.kind)}</b><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요.</p>`}</section>`;
- const O=tot(outs(inM)),I=tot(ins(inM)),PO=tot(outs(ledger.filter(x=>(x.d||"").slice(0,7)===pm)));
- const diff=O-PO;const by={};for(const x of outs(inM)){const c=x.cat||"기타";by[c]=(by[c]||0)+Number(x.amt||0)}
- const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const max=rows.length?rows[0][1]:1;
- const sum=`<section class="card"><div class="monthnav"><button class="btn small" data-month="-1" aria-label="이전 달">&lt;</button><b>${mo}월 요약</b><button class="btn small" data-month="1" aria-label="다음 달">&gt;</button>${month!==today().slice(0,7)?`<button class="btn small" data-month="0">이번 달</button>`:""}</div>
- <div class="tiles two"><div class="tile out"><small>출금 합계</small><b>${won(O)}</b><small>${PO?(diff>0?`지난달보다 ▲ ${won(diff)}`:diff<0?`지난달보다 ▼ ${won(-diff)}`:"지난달과 같아요"):"지난달 기록 없음"}</small></div><div class="tile in"><small>입금 합계</small><b>${won(I)}</b></div></div>
- ${rows.length?`<div class="lstack" role="img" aria-label="분류별 출금 비율">${rows.map(([c,v])=>`<span style="flex:${v};background:${catColor(c)}" title="${esc(c)}"></span>`).join("")}</div>
- <div class="bars">${rows.map(([c,v])=>`<div class="bar lbar"><span><i class="dot" style="background:${catColor(c)}"></i>${esc(c)}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v/max*100)}%;background:${catColor(c)}"></span></span><span class="v">${won(v)} · ${Math.round(v/O*100)}%</span></div>`).join("")}</div>`:`<p class="empty" style="margin:0">이 달 출금이 없어요.</p>`}</section>`;
- return bal+form+byDay+sum}
-const ledById=id=>ledger.find(x=>x.id===id);
-function syncCatSelect(f){if(!f||!f.cat)return;f.cat.value=ledDraft.cat||""}
-document.addEventListener("input",e=>{const f=e.target.form;if(!f||f.id!=="ledForm")return;const t=e.target;
- if(t.name==="amt"){const v=fmtAmt(t.value);if(v!==t.value){t.value=v;t.setSelectionRange(v.length,v.length)}ledDraft.amt=v}
- else if(t.name==="n"){ledDraft.n=t.value;if(!ledDraft.catManual||!t.value.trim()){ledDraft.catManual=false;ledDraft.cat=guessCat(t.value);syncCatSelect(f)}}
- else if(t.name==="d")ledDraft.d=t.value;
- saveDraft()});
-document.addEventListener("change",e=>{const f=e.target.form;if(!f||f.id!=="ledForm")return;const t=e.target;
- if(t.name==="kind"){ledDraft.kind=t.value;saveDraft();render();return}
- if(t.name==="acct")ledDraft.acct=t.value;
- if(t.name==="d")ledDraft.d=t.value||today();
- if(t.name==="cat"){if(t.value==="__new"){syncCatSelect(f);return newCat(c=>{ledDraft.cat=c;ledDraft.catManual=true;saveDraft();render()})}ledDraft.cat=t.value;ledDraft.catManual=!!t.value}
- saveDraft()});
-document.addEventListener("toggle",e=>{const d=e.target;if(!d.dataset||!d.dataset.ledday)return;d.open?ledOpen.add(d.dataset.ledday):ledOpen.delete(d.dataset.ledday)},true);
-function newCat(cb){modal(`<form class="modal" id="ncf"><h3>새 분류</h3><label>이름<input name="c" placeholder="예: 경조사"></label><div class="row"><button type="button" class="btn" id="ncc">취소</button><button class="btn primary">추가</button></div></form>`);
- $("ncc").onclick=closeForm;$("ncf").onsubmit=e=>{e.preventDefault();const c=e.target.c.value.trim();if(!c)return;closeForm();
-  if(c==="입금")return toast("「입금」은 분류로 쓸 수 없어요");
-  if(!ledCats().includes(c))run(db.ledCfg({cats:[...ledCats(),c]}),`「${c}」 분류를 만들었어요`);cb(c)}}
-function learn(n,c){n=String(n||"").trim();if(!n||!c)return;if(guessCat(n)===c)return;run(db.ledCfg({learn:{[n]:c}}))}
-document.addEventListener("submit",e=>{const f=e.target;if(f.id!=="ledForm")return;e.preventDefault();if(!db)return;
- const amt=toNum(f.amt.value),n=f.n.value.trim(),kind=ledDraft.kind;
- if(!amt)return toast("금액을 적어 주세요");
- if(!n&&kind==="out")return toast("무엇을 샀는지 적어 주세요");
- const cat=kind==="in"?"입금":(ledDraft.cat||guessCat(n)||"기타");
- if(kind==="out"&&ledDraft.catManual)learn(n,cat);
- const d=f.d.value||today();
- run(db.ledAdd({d,n:n||"입금",amt,cat,kind,acct:ledDraft.acct||CASH,createdAt:Date.now()}),`${kind==="in"?"입금":cat} ${won(amt)} 적었어요`);
- ledOpen.add(d);Object.assign(ledDraft,{amt:"",n:"",cat:"",catManual:false});saveDraft();
- if(d.slice(0,7)!==month)month=d.slice(0,7);
- render();setTimeout(()=>{const a=document.querySelector("#ledForm [name=amt]");if(a)a.focus()},0)});
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!db)return;const d=b.dataset;
- if(d.leddel){const x=ledById(d.leddel);if(!x)return;if(!confirm(`「${x.n}」 ${won(x.amt)} 지울까요?`))return;return run(db.ledDel(x.id),"지웠어요")}
- if(d.leddetail){const x=ledById(d.leddetail);if(!x)return;const isIn=x.kind==="in";
-  modal(`<form class="modal" id="ldf"><h3>세부</h3><p class="hint">${esc(x.d)} · ${esc(x.acct||CASH)} · <b>${signed(x.amt,x.kind)}</b></p><label>내용<input name="n" value="${esc(x.n||"")}"></label>
-  ${isIn?"":`<label>분류<select name="cat">${ledCats().concat(ledCats().includes(x.cat)?[]:[x.cat||"기타"]).map(c=>`<option${(x.cat||"기타")===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>`}
-  <div class="row"><button type="button" class="btn" id="ldc">취소</button><button class="btn primary">저장</button></div></form>`);
-  $("ldc").onclick=closeForm;$("ldf").onsubmit=ev=>{ev.preventDefault();const g=ev.target;const n=g.n.value.trim()||x.n;const p={n};
-   if(!isIn){p.cat=g.cat.value;if(p.cat!==x.cat)learn(n,p.cat)}closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
- if(d.ledaddacct){modal(`<form class="modal" id="laf"><h3>돈 칸 추가</h3><label>이름<input name="n" placeholder="예: 서윤 통장, 남편 상품권"></label><label>누구 돈<input name="w" placeholder="예: 서윤" value="${esc((ledAccts()[0]||{}).who||"")}"></label>
-  <label>종류<select name="t"><option value="bank">🏦 통장</option><option value="voucher">🎫 지역상품권</option><option value="card">💳 카드</option><option value="cash">👛 현금</option></select></label>
-  <div class="row"><button type="button" class="btn" id="lac">취소</button><button class="btn primary">추가</button></div></form>`);
-  $("lac").onclick=closeForm;$("laf").onsubmit=ev=>{ev.preventDefault();const g=ev.target;const n=g.n.value.trim();if(!n)return;
-   if(n===CASH||ledAccts().some(a=>a.name===n))return toast("같은 이름이 있어요");closeForm();run(db.ledCfg({accts:[...ledAccts(),{name:n,who:g.w.value.trim(),type:g.t.value}]}),"칸을 만들었어요")};return}
- if(d.ledacct){const a=ledAccts().find(z=>z.name===d.ledacct);if(!a)return;const v=acctBal(a);
-  modal(`<form class="modal" id="lbf"><h3>${esc(a.name)}</h3><label>이름<input name="nm" value="${esc(a.name)}"></label><label>누구 돈<input name="w" value="${esc(a.who||"")}"></label>${a.type==="card"?`<label>혜택 받으려면 한 달에 써야 하는 돈 (원)<input name="goal" inputmode="numeric" value="${a.goal?fmtAmt(a.goal):""}" placeholder="예: 300,000"></label><input type="hidden" name="a" value="">`:`<p class="hint">지금 통장(상품권)에 있는 돈을 적으면 여기에 맞춰요. 그 뒤로 적는 입금·출금이 더하고 빠져요.</p><label>지금 잔액 (원)<input name="a" inputmode="numeric" value="${v==null?"":fmtAmt(v)}" placeholder="적어 주세요"></label>`}
-  <div class="row"><span class="left"><button type="button" class="btn small" id="lbd">이 칸 지우기</button></span><button type="button" class="btn" id="lbc">취소</button><button class="btn primary">저장</button></div></form>`);
-  $("lbc").onclick=closeForm;
-  $("lbd").onclick=()=>{if(!confirm(`「${a.name}」 칸을 지울까요? 적어 둔 기록은 남아요.`))return;closeForm();run(db.ledCfg({accts:ledAccts().filter(z=>z.name!==a.name)},true),"칸을 지웠어요")};
-  $("lbf").onsubmit=async ev=>{ev.preventDefault();const g=ev.target;const nm=g.nm.value.trim()||a.name,w=g.w.value.trim();const goal=g.goal?(toNum(g.goal.value)||null):(a.goal||null);
-   if(nm!==a.name&&(nm===CASH||ledAccts().some(z=>z.name===nm)))return toast("같은 이름이 있어요");
-   const s=g.a.value.trim();const neg=/^[−-]/.test(s);const n=toNum(s);closeForm();
-   const bals={};const old=(ledCfg.bals||{})[a.name];
-   if(n!=null)bals[nm]={amt:neg?-n:n,at:Date.now()};else if(nm!==a.name&&old)bals[nm]=old;
-   const cfg={};if(nm!==a.name||w!==(a.who||"")||goal!==(a.goal||null))cfg.accts=ledAccts().map(z=>z.name===a.name?{...z,name:nm,who:w,goal}:z);if(Object.keys(bals).length)cfg.bals=bals;
-   if(!Object.keys(cfg).length)return;
-   try{await db.ledCfg(cfg);if(nm!==a.name)for(const x of ledger.filter(x=>x.acct===a.name))await db.ledUpd(x.id,{acct:nm});toast("저장했어요")}catch(e){toast("저장하지 못했어요: "+(e&&e.message||""))}};return}
-});
-
-
 /* ---------- 가계관리 ----------
  seoyun/household: {assets:[{id,name,amt,kind(asset|debt)}], income:{"YYYY-MM":[{id,name,amt}]}}
  이달 지출은 지출 가계부(../gagyebu/) 기록(gagyebu/main/ledger)을 더해요. */
-let house={};
+let house={},ledger=[]; // 지출 가계부 기록(보기만)
 const hid=()=>Math.random().toString(36).slice(2,10);
 function housePanel(){
  const A=(house.assets||[]);const as=A.filter(x=>x.kind!=="debt"),ds=A.filter(x=>x.kind==="debt");
@@ -875,7 +587,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(d.hedit){const x=(house.assets||[]).find(z=>z.id===d.hedit);if(x)return houseForm(x.kind==="debt"?"debt":"asset",x);const y=((house.income||{})[month]||[]).find(z=>z.id===d.hedit);if(y)return houseForm("income",y)}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=22;
+const VERSION=23;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("syReload")!==String(j.v)){sessionStorage.setItem("syReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
@@ -887,12 +599,9 @@ function onItems(list){items=list;render()}
 if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
  let n=0;const mem=new Map();const emit=()=>onItems([...mem.values()]);
  db={add:async d=>{const id="d"+(++n);mem.set(id,{id,...d});emit()},update:async(id,d)=>{mem.set(id,{...mem.get(id),...d});emit()},remove:async id=>{mem.delete(id);emit()},family:async(c,d)=>{if(c==="pantry"){pantry.push({id:"p"+(++n),...d});render()}},famUpd:async(c,id,d)=>{pantry=pantry.map(x=>x.id===id?{...x,...d}:x);render()},famDel:async(c,id)=>{pantry=pantry.filter(x=>x.id!==id);render()},setMeal:async(k,d)=>{meals[k]={...(meals[k]||{}),...d};render()},setAte:async(k,d)=>{ate[k]={...(ate[k]||{}),...d};render()},
-  ledAdd:async d=>{ledger.push({id:"l"+(++n),...d});render()},ledUpd:async(id,d)=>{ledger=ledger.map(x=>x.id===id?{...x,...d}:x);render()},ledDel:async id=>{ledger=ledger.filter(x=>x.id!==id);render()},
-  ledCfg:async d=>{for(const[k,v]of Object.entries(d))ledCfg[k]=(v&&typeof v==="object"&&!Array.isArray(v))?{...(ledCfg[k]||{}),...v}:v;render()},
   house:async d=>{for(const[k,v]of Object.entries(d))house[k]=(v&&typeof v==="object"&&!Array.isArray(v))?{...(house[k]||{}),...v}:v;render()}};
  {const pm=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-1);return ymd(x)})();const y1=(()=>{const x=new Date();x.setDate(x.getDate()-1);return ymd(x)})();
-  ledCfg={accts:[{name:"서윤 통장",who:"서윤",type:"bank"},{name:"서윤 상품권",who:"서윤",type:"voucher"},{name:"남편 통장",who:"남편",type:"bank"},{name:"남편 상품권",who:"남편",type:"voucher"}],bals:{"서윤 통장":{amt:1250000,at:1},"서윤 상품권":{amt:80000,at:1}}};
-  ledger=[{d:today(),n:"스타벅스",amt:9800,cat:"외식",kind:"out",acct:"서윤 통장"},{d:today(),n:"이마트 장보기",amt:68400,cat:"식재료",kind:"out",acct:"서윤 상품권"},{d:y1,n:"이비인후과",amt:5500,cat:"병원",kind:"out",acct:CASH},{d:y1,n:"수학 학원비",amt:280000,cat:"교육",kind:"out",acct:"서윤 통장"},{d:y1,n:"월급",amt:2100000,cat:"입금",kind:"in",acct:"서윤 통장"},{d:pm,n:"마트",amt:250000,cat:"식재료",kind:"out",acct:CASH}].map((x,i)=>({id:"x"+i,createdAt:Date.now()+i,...x}))}
+  ledger=[{d:today(),n:"스타벅스",amt:9800,cat:"외식",kind:"out",acct:"서윤 통장"},{d:today(),n:"이마트 장보기",amt:68400,cat:"식재료",kind:"out",acct:"서윤 상품권"},{d:y1,n:"이비인후과",amt:5500,cat:"병원",kind:"out",acct:"현금"},{d:y1,n:"수학 학원비",amt:280000,cat:"교육",kind:"out",acct:"서윤 통장"},{d:pm,n:"마트",amt:250000,cat:"식재료",kind:"out",acct:"현금"}].map((x,i)=>({id:"x"+i,createdAt:Date.now()+i,...x}))}
  meals[today()]={dinner:"김치찌개"};pantry=[{id:"pa",name:"우유",place:"fridge",qty:"2개",expiry:today()},{id:"pb",name:"두부",place:"fridge",qty:null,expiry:"2026-12-30"}];
  const t=today(),c=Date.now();
  [{tab:"inbox",text:"시훈 겨울방학 특강 알아보기"},{tab:"inbox",text:"세탁세제 거의 없음"},{tab:"sihoon",text:"수학 학원비",amount:280000,flow:"out"},{tab:"work",text:"월요일 보고서 초안"},{tab:"sihoon",text:"코딩 방과후",amount:120000,flow:"think"},{tab:"home",group:"todo",text:"식기세척기",amount:650000,flow:"think"},{tab:"sihoon",text:"겨울 스키캠프",amount:350000,flow:"plan"},
@@ -968,22 +677,21 @@ if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("sec").hidden)secClose()});
  function setLockBtn(){const b=document.getElementById("pinBtn");if(b)b.textContent=lockCfg?"비밀번호 바꾸기":"비밀번호 걸기"}
  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now()}else if(lockCfg&&auth.currentUser&&hiddenAt&&Date.now()-hiddenAt>5*60*1000&&lockMode!=="set")showLock("open")});
- onAuthStateChanged(auth,user=>{if(unsub){unsub();unsub=null}meals={};ate={};pantry=[];ledger=[];ledCfg={};house={};db=null;items=[];render();
+ onAuthStateChanged(auth,user=>{if(unsub){unsub();unsub=null}meals={};ate={};pantry=[];ledger=[];house={};db=null;items=[];render();
   if(!user){lockCfg=null;hideLock();secCfg=undefined;secClose();return gate("서윤 구글 계정으로 들어와요.",true,false)}
   $("lock").hidden=false;$("lockMsg").textContent="확인하는 중…";$("lockForm").hidden=true;$("lockForgot").hidden=true;
   F.getDoc(lockRef()).then(snap=>{lockCfg=snap.exists()?snap.data():null;$("lockForm").hidden=false;setLockBtn();if(lockCfg)showLock("open");else hideLock()},()=>{$("lockForm").hidden=false;hideLock()});
   gate("불러오는 중…",false,false);
   db={add:d=>F.addDoc(col(),d),update:(id,d)=>F.updateDoc(F.doc(col(),id),d),remove:id=>F.deleteDoc(F.doc(col(),id)),family:(c,d)=>F.addDoc(F.collection(fs,c),d),famUpd:(c,id,d)=>F.updateDoc(F.doc(fs,c,id),d),famDel:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),setMeal:(k,d)=>F.setDoc(F.doc(fs,"meals",k),d,{merge:true}),setAte:(k,d)=>F.setDoc(F.doc(fs,"ate",k),d,{merge:true}),
-   ledAdd:d=>F.addDoc(ledCol(),d),ledUpd:(id,d)=>F.updateDoc(F.doc(ledCol(),id),d),ledDel:id=>F.deleteDoc(F.doc(ledCol(),id)),ledCfg:d=>F.setDoc(F.doc(fs,"seoyun","ledgerCfg"),d,{merge:true}),house:d=>F.setDoc(F.doc(fs,"seoyun","household"),d,{merge:true})};
+   house:d=>F.setDoc(F.doc(fs,"seoyun","household"),d,{merge:true})};
   const u2=F.onSnapshot(F.collection(fs,"meals"),snap=>{meals=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   const u1=F.onSnapshot(col(),snap=>{$("gate").hidden=true;onItems(snap.docs.map(d=>({id:d.id,...d.data()})))},
    err=>{db=null;gate(err&&err.code==="permission-denied"?`${user.email} 계정으로는 열 수 없어요. 서윤 계정으로 다시 로그인해 주세요.`:"불러오지 못했어요: "+(err&&err.message||""),false,true)});
   const u3=F.onSnapshot(F.collection(fs,"pantry"),snap=>{pantry=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   const u4=F.onSnapshot(F.collection(fs,"ate"),snap=>{ate=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   const u5=F.onSnapshot(ledCol(),snap=>{ledger=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
-  const u6=F.onSnapshot(F.doc(fs,"seoyun","ledgerCfg"),snap=>{ledCfg=snap.exists()?snap.data():{};render()},()=>{});
   const u7=F.onSnapshot(F.doc(fs,"seoyun","household"),snap=>{house=snap.exists()?snap.data():{};render()},()=>{});
-  unsub=()=>{u1();u2();u3();u4();u5();u6();u7()};
+  unsub=()=>{u1();u2();u3();u4();u5();u7()};
   $("who").innerHTML=`<span>${esc(user.email)}</span><button class="linkbtn" id="pinBtn">비밀번호 걸기</button><button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>signOut(auth);$("pinBtn").onclick=()=>showLock("set");setLockBtn();
  });
 }
