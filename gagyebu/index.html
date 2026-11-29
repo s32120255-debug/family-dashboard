@@ -247,7 +247,7 @@ body:has(#layer .overlay) .fab{display:none}
 .robadge{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .lseg label{white-space:nowrap}
 .gbig{display:grid;gap:4px}.gbg summary{list-style:none;cursor:pointer;color:var(--fg);font-size:.9rem}.gbg summary::-webkit-details-marker{display:none}
-.gsubs{display:grid;gap:2px;margin:4px 0 8px 18px;padding-left:10px;border-left:2px solid var(--line)}.gsub{display:flex;justify-content:space-between;gap:8px;font-size:.85rem}.gsub .v{color:var(--muted);font-variant-numeric:tabular-nums}
+.gsubs{display:grid;gap:2px;margin:4px 0 8px 18px;padding-left:10px;border-left:2px solid var(--line)}.gsub{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;cursor:pointer;list-style:none;padding:4px 0}.gsub::-webkit-details-marker{display:none}.gsub small{color:var(--muted);font-size:.75rem}.gsd .rlist{margin:0 0 6px}.gsd .rl{font-size:.9rem;padding:6px 0}.gsub .v{color:var(--muted);font-variant-numeric:tabular-nums}
 .card h2 .lpaste{margin-left:auto}
 </style>
 </head>
@@ -258,7 +258,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 14</p>
+ <p style="font-size:.75rem">버전 15</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -665,7 +665,7 @@ function expensePanel(){
  const cats=`<section class="card"><h2>항목별 <small>${won(selTot)}</small><button type="button" class="btn small lpaste" data-gbtree="1">분류 고치기</button></h2>
  ${bigs.length?`<div class="lstack" role="img" aria-label="대분류별 비율">${bigs.map(([b,v])=>`<span style="flex:${v.t};background:${bc(b)}" title="${esc(b)}"></span>`).join("")}</div>
  <div class="gbig">${bigs.map(([b,v])=>{const subs=Object.entries(v.subs).sort((a,c)=>c[1]-a[1]);return`<details class="gbg"${gbOpen.has(b)?" open":""} data-gbbig="${esc(b)}"><summary class="bar lbar"><span><i class="dot" style="background:${bc(b)}"></i><b>${esc(b)}</b></span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v.t/max*100)}%;background:${bc(b)}"></span></span><span class="v">${won(v.t)} · ${Math.round(v.t/O*100)}%</span></summary>
-  <div class="gsubs">${subs.map(([c,a])=>`<div class="gsub"><span>${esc(c)}</span><span class="v">${won(a)} · ${Math.round(a/O*100)}%</span></div>`).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달 쓴 돈이 없어요.</p>`}</section>`;
+  <div class="gsubs">${subs.map(([c,a])=>{const L=outs.filter(x=>subOf(x)===c).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return`<details class="gsd"${gbOpen.has("s:"+c)?" open":""} data-gbbig="s:${esc(c)}"><summary class="gsub"><span>${esc(c)} <small>${L.length}건 ▾</small></span><span class="v">${won(a)} · ${Math.round(a/O*100)}%</span></summary><ul class="list rlist">${L.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}</span></div><b class="ra">${won(x.amt)}</b></li>`).join("")}</ul></details>`}).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달 쓴 돈이 없어요.</p>`}</section>`;
  const days=[...new Set(sel.map(x=>x.d))].sort();
  if(days.length&&!days.some(k=>ledOpen.has(k)))ledOpen.add(days[days.length-1]);
  const listOf=(edit,title)=>`<section class="card"><h2>${title}</h2>${days.length?`<div class="ldays">${days.map(k=>{const l=sel.filter(x=>x.d===k).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))||(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const t=netOf(l);
@@ -738,7 +738,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=14;
+const VERSION=15;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
