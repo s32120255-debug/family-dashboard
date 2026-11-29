@@ -8,6 +8,12 @@ book={}
 for l in open(sys.argv[1]):
     if l.startswith('#') or not l.strip(): continue
     w,links,p=l.rstrip('\n').split('|');book[w]=(links.split(',') if links else [],p)
+# 책 밖 낱말·더한 연결 (src/extra-links.txt). 책 낱말은 page 그대로 두고 연결만 뒤에 더해요
+for l in open('src/extra-links.txt'):
+    if l.startswith('#') or not l.strip(): continue
+    w,links=l.rstrip('\n').split('|');L=[k.strip() for k in links.split(',') if k.strip()]
+    if w in book: book[w]=(book[w][0]+[k for k in L if k not in book[w][0]],book[w][1])
+    else: book[w]=(L,'')
 areas=[];seen={};errs=[];HSL={}
 for f in sorted(glob.glob('src/a*.txt')):
     for ln,l in enumerate(open(f),1):
