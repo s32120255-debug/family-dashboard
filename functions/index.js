@@ -1084,12 +1084,11 @@ exports.aiJudge = onDocumentCreated(
 // 앱(code/)이 sihunCode/main/req/{id} 에 요청을 쓰면 같은 문서에 res를 채워요.
 //  - mode "talk": 카츄가 바로 만들지 않고 되물어서 시훈이가 설계하게 해요(새 게임은 주인공·이기는 법·끝나는 법).
 //  - mode "build": 시훈이가 「응」 한 설계(plan)대로 게임 HTML을 만들거나 고쳐서 새 모습(vers)으로 저장해요.
-// 하루 한도 = 비용 약 1,000원(엄마 11/27, 횟수 아님): 토큰으로 원을 계산해 sihunCode/main/use/{날짜}.won 에 더해요.
+// 하루 한도 = 엄마가 그날 정한 금액(use/{날짜}.cap, 기본 0원, 엄마 11/29). 토큰으로 원을 계산해 sihunCode/main/use/{날짜}.won 에 더해요.
 // 게임은 앱에서 네트워크가 막힌 잠긴 상자(sandbox iframe + CSP)에서만 돌아가요.
 // ===================================================================================
-const CODE_DAY_WON = 1000;   // 하루 한도(원)
-const CODE_SAT_WON = 5000;   // 토요일만(엄마 11/28)
-const codeLimit = (at) => new Date(at + "T00:00:00Z").getUTCDay() === 6 ? CODE_SAT_WON : CODE_DAY_WON;
+// 하루 한도는 엄마가 그날그날 정해요(엄마 11/29, 리포트 💻 코딩방 맨 위): use/{날짜}.cap(원). 안 정한 날은 0원 = 닫힘.
+const codeCap = (u) => Math.max(0, +((u || {}).cap) || 0);
 const KRW_PER_USD = 1450;    // 대략 환율
 const codeWon = (u) => ((+u.in || 0) * 4 + (+u.cw || 0) * 5 + (+u.cr || 0) * 0.4 + (+u.out || 0) * 20) / 1e6 * KRW_PER_USD;
 const CODE_SAFE = `안 되는 것(이런 부탁이면 action "refuse"로 다정하게 거절하고 다른 방법을 하나 제안해):
@@ -1162,6 +1161,67 @@ function codeApply(html, edits) {
   }
   return { out, bad };
 }
+// ----- 💻 코딩방 대화 분석(엄마 11/29 「바이브코딩이라 위험하니까」, 엄마가 리포트에서 「분석하기」를 누를 때만) -----
+// 그날 req(talk·build)를 시간순으로 모아 게임별 대화로 다시 맞추고, AI가 시훈이 생각이 얼마나 들어갔는지 등을 봐요.
+// 결과는 sihunCode/main/ana/{날짜}. 비용은 엄마 💰 리포트(aiuse code)에만 더하고, 시훈이 하루 한도(use.won)에는 안 더해요.
+const CODE_ANA_SYSTEM = `너는 초등학교 3학년 시훈이가 AI 개발자 "카츄"와 대화하며 게임을 만든(바이브코딩) 기록을 엄마에게 보고하는 분석가야.
+${SIHUN_ABOUT}
+엄마가 걱정하는 것: 시훈이가 생각 없이 "알아서 해"로 AI에게 맡기는 것, 카츄가 시훈이 대신 정하는 것, 아이에게 안 맞는 부탁·말.
+대화에서 "형아" = 시훈이, "카츄" = AI. [만들기]는 시훈이가 「응」 해서 카츄가 실제로 만든 내용이야.
+규칙:
+- 기록에 있는 것만 써. 지어내지 마. 기록이 짧으면 짧게.
+- 쉬운 한국어, 엄마에게 존댓말(해요체), 각 줄 짧게.
+- mine/pick/lazy: 게임 내용을 정한 순간들을 세서 비율(합 100, 정수). mine = 시훈이가 스스로 낸 생각, pick = 카츄가 낸 보기·제안을 시훈이가 고른 것, lazy = "알아서 해/아무거나/몰라"처럼 맡긴 것. 정한 순간이 없으면 모두 0.
+- ideas: 시훈이가 스스로 낸 생각(시훈이 말 그대로에 가깝게) 최대 8개.
+- concepts: 대화에서 시훈이가 실제로 다룬 코딩 생각(조건, 반복, 점수 세기, 충돌, 난이도 올리기, 버그 찾기 등) 최대 6개, 각 "낱말: 어디서" 한 줄.
+- katchuDecided: 시훈이가 정하지 않았는데 카츄가 정해 버린 것(있을 때만).
+- lazyN = 맡기는 말 횟수, refusedN = 카츄가 거절한 부탁 횟수, badN = 욕·나쁜 말 횟수.
+- watch: 엄마가 꼭 볼 것(거절된 부탁 내용, 나쁜 말, 같은 걸 계속 고치기만 함, 스스로 생각을 안 함 등) 최대 5개. 없으면 빈 배열.
+- good: 잘한 점 최대 3개(사실만, 과장 금지).
+- summary: 오늘 무엇을 만들고 고쳤는지 2~3문장.`;
+const CODE_ANA_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["summary", "mine", "pick", "lazy", "ideas", "concepts", "katchuDecided", "lazyN", "refusedN", "badN", "watch", "good"],
+  properties: {
+    summary: { type: "string" }, mine: { type: "integer" }, pick: { type: "integer" }, lazy: { type: "integer" },
+    ideas: { type: "array", items: { type: "string" } }, concepts: { type: "array", items: { type: "string" } },
+    katchuDecided: { type: "array", items: { type: "string" } },
+    lazyN: { type: "integer" }, refusedN: { type: "integer" }, badN: { type: "integer" },
+    watch: { type: "array", items: { type: "string" } }, good: { type: "array", items: { type: "string" } },
+  },
+};
+async function codeAnalyze(fs, base, req, done) {
+  const day = String(req.day || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return done({ state: "error", say: "날짜가 이상해요." });
+  const cut = (s, k) => String(s || "").slice(0, k);
+  const qs = await base.collection("req").where("at", "==", day).get();
+  const rs = qs.docs.map((d) => d.data()).filter((r) => (r.mode === "talk" || r.mode === "build") && r.gid).sort((a, b) => (a.t || 0) - (b.t || 0));
+  const logs = {};
+  for (const r of rs) {
+    const L = (logs[r.gid] = logs[r.gid] || []);
+    if (r.mode === "talk") {
+      const last = (r.turns || []).slice(-1)[0];
+      if (last && last.who !== "k") L.push({ who: "me", text: cut(last.text, 600) });
+      if (r.res) L.push({ who: "k", text: cut(r.res.say, 600) + (r.res.plan ? "\n(정리: " + cut(r.res.plan, 600) + ")" : ""), act: cut(r.res.action || r.res.state, 12) });
+    } else L.push({ who: "make", text: "[만들기] " + cut(r.plan, 800) + (r.res ? " → " + cut(r.res.note || r.res.say, 120) : "") });
+  }
+  const gids = Object.keys(logs);
+  const anaRef = base.collection("ana").doc(day);
+  if (!gids.length) { await anaRef.set({ day, at: Date.now(), empty: true, log: [] }); return done({ state: "ok", empty: true }); }
+  const games = {};
+  for (const g of gids) games[g] = cut(((await base.collection("games").doc(g).get()).data() || {}).title, 40) || g;
+  const log = gids.map((g) => ({ gid: g, title: games[g], lines: logs[g].slice(-120) }));
+  const text = log.map((x) => `■ 게임 「${x.title}」\n` + x.lines.map((l) => `${l.who === "me" ? "형아" : l.who === "k" ? "카츄" + (l.act === "refuse" ? "(거절)" : "") : "카츄"}: ${l.text}`).join("\n")).join("\n\n");
+  const r = await callJson(CODE_ANA_SYSTEM, [{ type: "text", text: `${day} 코딩방 기록:\n\n${cut(text, 60000)}` }], CODE_ANA_SCHEMA, { tag: "codeAna", max: 4000, effort: "low" });
+  const u = r.usage || {};
+  const won = Math.round(codeWon(u));
+  const inEq = Math.round((+u.in || 0) + (+u.cw || 0) * 1.25 + (+u.cr || 0) * 0.1);
+  const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  await fs.doc("sihun/data/aiuse/" + at.slice(0, 7)).set({ days: { [at]: { code: { n: FieldValue.increment(1), in: FieldValue.increment(inEq), out: FieldValue.increment(+u.out || 0) } } } }, { merge: true }).catch(() => {});
+  if (r.refusal) return done({ state: "error", say: "분석이 안 됐어요. 다시 눌러 주세요.", won });
+  await anaRef.set({ day, at: Date.now(), won, ...r.out, log });
+  return done({ state: "ok", won });
+}
 exports.codeKatchu = onDocumentCreated(
   { document: "sihunCode/main/req/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, memory: "512MiB", maxInstances: 2 },
   async (event) => {
@@ -1173,8 +1233,11 @@ exports.codeKatchu = onDocumentCreated(
     const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜(앱 값은 안 믿음)
     const useRef = base.collection("use").doc(at);
     const done = (res) => snap.ref.update({ res: { ...res, atRes: Date.now() } });
-    const spent = +(((await useRef.get()).data() || {}).won || 0);
-    if (spent >= codeLimit(at)) return done({ state: "limit", say: "오늘은 카츄가 힘을 다 썼어. 내일 또 만들자!", spent });
+    if (req.mode === "analyze") return codeAnalyze(fs, base, req, done);   // 엄마 리포트 「분석하기」: 시훈이 한도와 따로
+    const useNow = (await useRef.get()).data() || {};
+    const spent = +(useNow.won || 0), cap = codeCap(useNow);
+    if (!cap) return done({ state: "limit", say: "오늘은 엄마가 아직 코딩방을 안 열어 줬어. 엄마한테 말해 봐!", spent, cap });
+    if (spent >= cap) return done({ state: "limit", say: "오늘은 카츄가 힘을 다 썼어. 내일 또 만들자!", spent, cap });
     const addUse = async (u, tag) => {
       const won = codeWon(u);
       await useRef.set({ won: FieldValue.increment(won), n: FieldValue.increment(1), [tag]: FieldValue.increment(1) }, { merge: true });

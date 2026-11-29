@@ -109,7 +109,7 @@ button{font-size:17px;color:inherit;cursor:pointer}
    ===================================================================== */
 const APP_NAME = '';
 const INPUT = { text: true, mic: true };   // 엄마 11/27 「둘 다」
-const dayWon = () => new Date(kday() + 'T00:00:00Z').getUTCDay() === 6 ? 5000 : 1000;   // 하루 한도 약 1,000원, 토요일만 5,000원(엄마 11/28) — 서버(codeKatchu)도 같은 값으로 막아요
+const dayWon = () => Math.max(0, +((S.use || {}).cap) || 0);   // 하루 한도 = 엄마가 그날 리포트에서 정한 금액(use/{날짜}.cap), 안 정하면 0원 = 닫힘(엄마 11/29) — 서버(codeKatchu)도 같은 값으로 막아요
 const MOCK = /mock/.test(location.hash);   // #mock = Firebase 없이 화면 시험
 const TEST_INPUT = /input/.test(location.hash) && MOCK;
 const IN = TEST_INPUT ? { text: true, mic: true } : INPUT;
@@ -173,6 +173,7 @@ async function firebaseApi() {
 }
 function mockApi() {
   const M = window.__mock = window.__mock || { games: {}, vers: {}, use: {}, pub: {}, meta: {}, notes: [], subs: [] };
+  if (!M.use[kday()] && !/cap0/.test(location.hash)) M.use[kday()] = { cap: 3000 };   // 시험: 엄마가 3,000원 열어 준 날(#mock-cap0 = 안 열어 준 날)
   const fire = () => M.subs.forEach((f) => f());
   const sub = (f) => { M.subs.push(f); f(); return () => { M.subs = M.subs.filter((x) => x !== f); }; };
   let step = 0;
@@ -190,7 +191,7 @@ function mockApi() {
     setMeta: async (data) => { Object.assign(M.meta, data); },
     ask: async (data) => {
       await new Promise((r) => setTimeout(r, 400));
-      const day = kday(); M.use[day] = { won: (M.use[day] ? M.use[day].won : 0) + 60 }; fire();
+      const day = kday(); M.use[day] = { ...(M.use[day] || {}), won: (M.use[day] ? M.use[day].won || 0 : 0) + 60 }; fire();
       if (window.__mockAsk) return window.__mockAsk(data, M);
       if (data.mode === 'build') {
         const g = M.games[data.gid] || {}; const v = (g.ver || 0) + 1;
@@ -235,7 +236,7 @@ const app = $('#app');
 const CAT_ROWS = ['.YY........YY.', '.YOY......YOY.', '.YOOYYYYDYOOY.', 'YYYYYYYDYYYYYY', 'YYYYYYDDDYYYYY', 'YYKKYYYDYYKKYY', 'YYKKYYDYYYKKYY', 'YYYYYYYYYYYYYY', 'YYYYYYPPYYYYYY', '.YYYYKYYKYYYY.', '.YYYYYKKYYYYY.', '..YYYYYYYYYY..', '....YYYYYY....'];
 const CAT_PAL = { Y: '#f2c230', O: '#e8892b', D: '#a8400c', K: '#2a1d14', P: '#e58a8a' };
 const catSvg = (px) => `<svg class="cat" width="${px}" height="${px}" viewBox="-1 -1.5 16 16" shape-rendering="crispEdges" aria-hidden="true">${CAT_ROWS.map((r, y) => [...r].map((c, x) => CAT_PAL[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${CAT_PAL[c]}"/>` : '').join('')).join('')}</svg>`;
-const power = () => { const left = Math.max(0, dayWon() - (+S.use.won || 0)); const pct = Math.round(left / dayWon() * 100); return `<div class="power" title="오늘 카츄 힘">카츄 힘 <span class="bar"><i style="width:${pct}%"></i></span></div>`; };
+const power = () => { const cap = dayWon(), left = Math.max(0, cap - (+S.use.won || 0)); const pct = cap ? Math.round(left / cap * 100) : 0; return `<div class="power" title="오늘 카츄 힘">카츄 힘 <span class="bar"><i style="width:${pct}%"></i></span></div>`; };
 const pubOf = (gid) => S.pubs.find((p) => p.id === gid);
 /* ---------------- 길 5칸: 내가 만들기 → 엄마 확인 → 가족에게 올림 → 엄마랑 고치기 → 가져오기 ----------------
    엄마랑 Claude가 저장소에서 같이 고친 게임은 games/list.json 에 적혀요: { "게임id": { "state": "working"|"ready", "note": "바뀐 것", "at": "2026-11-27T20:00:00+09:00", "path": "games/sesi/index.html" } }
@@ -373,7 +374,7 @@ function renderTools() {
 function renderChat() {
   const m = $('#msgs'); if (!m) return;
   m.innerHTML = S.chat.map((c) => c.who === 'k' ? `<div class="m k${c.plan ? ' plan' : ''}"><span class="who">${catSvg(26)}카츄</span>${c.plan ? `<b>${esc(c.plan)}</b>\n\n` : ''}${esc(c.text)}</div>` : c.who === 'sys' ? `<div class="m sys">${esc(c.text)}</div>` : `<div class="m me">${esc(c.text)}</div>`).join('')
-    + (S.busy ? `<div class="wait">${S.busy === 'build' ? '카츄가 만드는 중이야. 1~3분쯤 걸려. 기다리는 동안 지금 게임을 해 봐도 돼.' : '카츄가 생각하는 중…'}</div>` : '');
+    + (S.busy ? `<div class="wait">${S.busy === 'build' ? '카츄가 만드는 중이야. 기다리는 동안 지금 게임을 해 봐도 돼.' : '카츄가 생각하는 중…'}</div>` : '');
   m.scrollTop = m.scrollHeight;
   const c = $('#chs');
   c.innerHTML = !S.busy && S.choices.length ? `<div class="chs">${S.choices.map((x, i) => `<button class="ch" data-ch="${i}">${esc(x)}</button>`).join('')}</div>` : '';
@@ -416,6 +417,7 @@ async function toggleMic() {
 
 async function send(text) {
   if (S.busy || !text) return;
+  if (!dayWon()) { S.chat.push({ who: 'k', text: '오늘은 엄마가 아직 코딩방을 안 열어 줬어. 엄마한테 말해 봐!' }); renderChat(); return; }
   if ((+S.use.won || 0) >= dayWon()) { S.chat.push({ who: 'k', text: '오늘은 카츄가 힘을 다 썼어. 내일 또 만들자!' }); renderChat(); return; }
   S.chat.push({ who: 'me', text }); S.choices = []; S.busy = 'talk'; renderChat(); saveChat();
   const g = S.game || {};
