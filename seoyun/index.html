@@ -591,17 +591,23 @@ function acctBal(a){const b=(ledCfg.bals||{})[a.name];if(!b||b.amt==null)return 
 /* 카드 내역 붙여넣기: 카드사 앱의 이용내역을 통째로 복사해 붙이면 한꺼번에 적어요.
  (가맹점 / 카드 이름 / 26. 11. 28 / 18:40 / 일시불 / 22,930원 모양. 거래취소는 빼요) */
 function parseCardText(txt){
- const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·-]\s*/,"").trim()).filter(s=>s&&!/^\[.*\]\(.*\)$/.test(s)&&!/^분할결제/.test(s));
+ const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·]\s*/,"").trim()).filter(s=>s&&!/^\[.*\]\(.*\)$/.test(s)&&!/^분할(결제|납부)/.test(s));
  const out=[];const isAmt=s=>/^~{0,2}-?[\d,]+\s*원~{0,2}$/.test(s);
- for(let i=0;i<L.length;i++){const m=L[i].match(/^(\d{2}|\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);if(!m||i<2)continue;
+ for(let i=0;i<L.length;i++){const m=L[i].match(/^(\d{2}|\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);if(!m||i<1)continue;
   let y=Number(m[1]);if(y<100)y+=2000;const d=`${y}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`;
-  const merchant=L[i-2],card=L[i-1];let j=i+1,time="",type="";
-  if(L[j]&&/^\d{1,2}:\d{2}$/.test(L[j])){time=L[j];j++}
-  while(j<L.length&&j<=i+4&&!isAmt(L[j])){if(!type)type=L[j];j++}
+  let j=i+1,time="",type="";
+  if(L[j]&&/^\d{1,2}:\d{2}(:\d{2})?$/.test(L[j])){time=L[j].slice(0,5);j++}
+  let merchant,card;
+  // 삼성카드 모양: 가맹점 / 날짜 / 시각 / 「본인 8840 / 일시불」 / 금액
+  if(L[j]&&L[j].includes(" / ")&&isAmt(L[j+1]||"")){merchant=L[i-1];[card,type]=L[j].split(" / ").map(x=>x.trim());j++}
+  // 현대카드 모양: 가맹점 / 카드 / 날짜 / 시각 / 일시불 / 금액
+  else{if(i<2)continue;merchant=L[i-2];card=L[i-1];while(j<L.length&&j<=i+4&&!isAmt(L[j])){if(!type)type=L[j];j++}}
   if(!isAmt(L[j]||""))continue;const raw=L[j];
   const amt=toNum(raw);if(!amt||isAmt(merchant))continue;
-  const cancel=/취소/.test(type)||/~~/.test(raw)||/^-/.test(raw.replace(/~/g,""));
-  out.push({d,time,n:merchant,card,type,amt,cancel,tx:`card|${d}|${time}|${merchant}|${amt}`})}
+  const refund=/^-/.test(raw.replace(/~/g,""));
+  const cancel=refund||/취소/.test(type)||/~~/.test(raw);
+  out.push({d,time,n:merchant,card,type,amt,cancel,refund,tx:`card|${d}|${time}|${merchant}|${amt}${refund?"|refund":""}`})}
+ const more=String(txt||"").match(/더보기\s*\((\d+)\s*\/\s*(\d+)\)/);if(more&&Number(more[1])<Number(more[2]))out.more=Number(more[2])-Number(more[1]);
  return out}
 // 카드사 PDF(글자마다 위치가 있는 것)에서 이용내역 읽기. 국민카드 이용내역 PDF 모양에 맞춤.
 function parseCardPdfItems(items,cardLabel){
@@ -645,10 +651,10 @@ function importCards(){
  <label class="lfile">또는 카드사 이용내역 PDF 고르기<input type="file" name="f" accept="application/pdf,.pdf"></label>
  <div id="lipv"></div>
  <div class="row"><button type="button" class="btn" id="lic">닫기</button><button class="btn primary" id="lis" disabled>넣기</button></div></form>`);
- let rows=[];const have=new Set(ledger.map(x=>x.tx).filter(Boolean));
+ let rows=[],more=0;const have=new Set(ledger.map(x=>x.tx).filter(Boolean));
  const accts=[CASH,...ledAccts().map(a=>a.name)];
  const draw=()=>{const ok=rows.filter(r=>r.on);
-  $("lipv").innerHTML=rows.length?`<p class="hint"><b>${rows.length}건</b> 읽었어요${rows.some(r=>r.cancel||r.paired)?` · 취소 ${rows.filter(r=>r.cancel||r.paired).length}건 뺌`:""}${rows.some(r=>r.dup)?` · 이미 있는 것 ${rows.filter(r=>r.dup).length}건 뺌`:""}<br>넣을 것 <b>${ok.length}건 · 쓴 돈 ${won(ok.reduce((s,r)=>s+(r.kind==="in"?-1:1)*r.amt,0))}</b>${ok.some(r=>r.kind==="in")?" (환불 뺀 금액)":""}</p>
+  $("lipv").innerHTML=rows.length?`<p class="hint"><b>${rows.length}건</b> 읽었어요${rows.some(r=>r.cancel||r.paired)?` · 취소 ${rows.filter(r=>r.cancel||r.paired).length}건 뺌`:""}${rows.some(r=>r.dup)?` · 이미 있는 것 ${rows.filter(r=>r.dup).length}건 뺌`:""}${more?`<br><b class="lout">아직 ${more}건이 안 보여요.</b> 카드사 화면에서 「더보기」를 끝까지 누른 다음 다시 복사해 주세요.`:""}<br>넣을 것 <b>${ok.length}건 · 쓴 돈 ${won(ok.reduce((s,r)=>s+(r.kind==="in"?-1:1)*r.amt,0))}</b>${ok.some(r=>r.kind==="in")?" (환불 뺀 금액)":""}</p>
   <ul class="list limpl">${rows.map((r,i)=>`<li class="${r.on?"":"off"}"><label class="lchk"><input type="checkbox" data-i="${i}" data-f="on"${r.on?" checked":""}${r.cancel&&!r.refund?" disabled":""}></label>
    <span class="ln"><b>${esc(r.n)}</b><small>${esc(r.d.slice(5).replace("-","/"))} ${esc(r.time)} · ${esc(r.card)}${r.dup?" · 이미 있음":r.cancel&&!r.refund?" · 거래취소":r.type&&r.type!=="일시불"?" · "+esc(r.type):""}</small></span><b class="${r.kind==="in"?"lin":"lout"}">${r.kind==="in"?"+":""}${won(r.amt)}</b>
    <span class="lsels"><select data-i="${i}" data-f="cat" aria-label="분류"${r.kind==="in"?" disabled":""}>${(r.kind==="in"?["입금"]:[]).concat(ledCats()).map(c=>`<option${r.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
@@ -656,11 +662,12 @@ function importCards(){
   $("lis").disabled=!ok.length;$("lis").textContent=ok.length?`${ok.length}건 넣기`:"넣기"};
  const setRows=list=>{rows=list.map(r=>{r.tx=r.tx||`card|${r.d}|${r.time}|${r.n}|${r.amt}${r.refund?"|refund":""}`;const dup=have.has(r.tx);return{...r,dup,on:!r.cancel&&!dup,cat:guessCat(r.n)||"기타",acct:matchAcct(r.card)||CASH}});
   // PDF의 취소 줄은 따로 들어온 환불이에요: 같은 금액의 원래 결제를 찾으면 둘 다 빼고, 못 찾으면 환불(입금)로 넣어요
-  for(const c of rows.filter(r=>r.refund)){const key=c.n.split("-")[0].replace(/\(.*$/,"");
+  const keyOf=n=>n.replace(/\(주\)|㈜|주식회사/g,"").split("-")[0].replace(/\(.*$/,"").trim()||n;
+  for(const c of rows.filter(r=>r.refund)){const key=keyOf(c.n);
    const o=rows.filter(r=>!r.refund&&!r.cancel&&!r.paired&&r.amt===c.amt&&r.d<=c.d&&r.n.includes(key)).sort((a,b)=>(b.d+b.time).localeCompare(a.d+a.time))[0];
    if(o){o.on=false;o.paired=true;o.type="뒤에 취소됨";c.type="취소(원래 결제와 같이 뺌)"}
    else{c.cancel=false;c.on=!c.dup;c.type="취소 → 환불로 넣기";c.cat="입금";c.kind="in"}}
-  draw()};
+  more=list.more||0;draw()};
  $("lif").t.addEventListener("input",e=>setRows(parseCardText(e.target.value)));
  $("lif").f.addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;$("lipv").innerHTML=`<p class="hint">PDF 읽는 중…</p>`;
   try{setRows(parseCardPdfItems(await readPdfItems(file),"카드"));if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 PDF에서 이용내역을 찾지 못했어요. 지금은 국민카드 이용내역 PDF 모양을 읽어요.</p>`}
