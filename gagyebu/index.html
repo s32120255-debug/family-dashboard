@@ -173,6 +173,7 @@ details .list{margin-top:6px}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lstack{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
 .rmemo{display:block;font-size:.78rem;color:var(--fg);opacity:.75;white-space:pre-wrap;word-break:break-all;margin-top:2px}#ldf textarea{width:100%;box-sizing:border-box;font:inherit}
+.perfbtn{vertical-align:middle;margin-left:6px;font-weight:600}.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 0;border-bottom:1px solid var(--line)}.plist .pl,.plist .pr{display:flex;flex-direction:column;min-width:0}.plist .pr{text-align:right}.plist small{color:var(--muted);font-size:.78rem}.plist .gbar{grid-column:1/-1}.plist .ok{color:var(--in)}.plist .mut{color:var(--muted);font-weight:400}
 .v .dl{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-align:right}.v .dl.up{color:var(--warn)}.v .dl.dn{color:var(--in)}
 .lbar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock{z-index:45}
@@ -261,11 +262,11 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 26</p>
+ <p style="font-size:.75rem">버전 27</p>
 </div></div>
 <div class="wrap">
  <header class="top">
-  <div><h1>지출 가계부</h1><div class="sub" id="today"></div></div>
+  <div><h1>지출 가계부 <button type="button" class="btn small perfbtn" data-gbperf="1">카드 실적</button></h1><div class="sub" id="today"></div></div>
   <div class="who" id="who"></div>
  </header>
  <div id="panel" class="panel"></div>
@@ -634,6 +635,12 @@ const cardKey=x=>String(x.card||"").trim()||"(카드 이름 없음)";
 const cardInfo=k=>((ledCfg.cards||{})[k])||{};
 const cardLabel=k=>cardInfo(k).nick||k.replace(/^(국민카드|삼성카드|하나카드|현대카드|농협카드)\s*(카드|본인)?\s*/,"").trim()||k;
 let cardSel=store.get("gb-card")||"";
+function perfView(){const m=today().slice(0,7);const L=ledger.filter(x=>(x.d||"").slice(0,7)===m);
+ const ks=[...new Set([...Object.keys(ledCfg.cards||{}).filter(k=>Number(cardInfo(k).goal||0)>0),...L.filter(x=>x.card).map(cardKey)])];
+ const rows=ks.map(k=>{const l=L.filter(x=>cardKey(x)===k);const g=Number(cardInfo(k).goal||0);const v=netOf(l.filter(x=>!x.noPerf));const co=cardInfo(k).co||(l[0]?coOf(l[0]):cardCo(k));return{k,g,v,co}}).sort((a,b)=>(!!b.g-!!a.g)||(a.g&&b.g?(a.g-a.v)-(b.g-b.v):b.v-a.v));
+ modal(`<div class="modal perfm"><h3>${Number(m.slice(5))}월 카드 실적</h3>${rows.length?`<ul class="list plist">${rows.map(r=>{const pct=r.g?Math.min(100,Math.max(0,r.v/r.g*100)):0;const done=r.g&&r.v>=r.g;
+  return`<li><div class="pl"><b>${esc(cardLabel(r.k))}</b><small>${esc(r.co)}</small></div><div class="pr">${r.g?(done?`<b class="ok">채웠어요</b>`:`<b>${won(r.g-r.v)} 남음</b>`):`<b class="mut">기준 없음</b>`}<small>${won(r.v)}${r.g?` / ${won(r.g)}`:""}</small></div>${r.g?`<span class="gbar"><span style="width:${pct}%;background:${done?"var(--in)":(CO_COLORS[r.co]||"var(--accent)")}"></span></span>`:""}</li>`}).join("")}</ul>`:`<p class="empty">이번 달 카드 내역이 없어요.</p>`}
+ <p class="hint">기준은 카드별 탭의 「실적·이름」에서 정해요. 「실적 제외」한 건은 빠져 있어요.</p><div class="row"><button type="button" class="btn primary" id="pfc">닫기</button></div></div>`);$("pfc").onclick=closeForm}
 const refOf=x=>x&&x.kind==="in"&&x.ref?ledger.find(z=>z.id===x.ref)||null:null;
 const monthOfs=m=>ledger.filter(x=>(x.d||"").slice(0,7)===m);
 let per=store.get("gb-per")||"m";const PER={d:[0,"일"],w:[0,"주"],m:[1,"월"],q:[3,"분기"],h:[6,"반기"],y:[12,"년"]};
@@ -743,6 +750,7 @@ function editTree(){let T=ledTree().map(([b,subs])=>[b,subs.map(n=>[n,n])]);
    toast(moves.length?`분류를 저장하고, 이름 바뀐 분류의 내역 ${moves.length}건도 옮겼어요`:"분류를 저장했어요")}catch(err){toast("저장하지 못했어요: "+(err&&err.message||""))}}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.gbtree){if(db)editTree();return}
+ if(d.gbperf){perfView();return}
  if(d.gbtab){gbTab=d.gbtab;store.set("gb-tab",gbTab);render();scrollTo(0,0);return}
  if(d.gbco!==undefined){coSel=coSel===d.gbco?"":d.gbco;store.set("gb-co",coSel);cardSel="";store.set("gb-card","");render();return}
  if(d.gbcard!==undefined){cardSel=cardSel===d.gbcard?"":d.gbcard;store.set("gb-card",cardSel);render();return}
@@ -752,7 +760,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=26;
+const VERSION=27;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
