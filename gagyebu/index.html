@@ -259,7 +259,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 17</p>
+ <p style="font-size:.75rem">버전 18</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -471,7 +471,7 @@ function matchAcct(card){const A=ledAccts();const c=String(card||"").replace(/\s
  const words=String(card).split(/[\s()\-_]+/).filter(w=>w.length>=2&&!/카드|신용|체크/.test(w));
  const h2=A.find(a=>words.some(w=>a.name.includes(w)));return h2?h2.name:""}
 function importCards(){
- modal(`<form class="modal limp" id="lif"><h3>카드 내역 붙여넣기</h3><p class="hint">카드사 이용내역 화면을 전체 복사해 붙여 넣거나, 이용내역 PDF·엑셀 파일을 골라요. 거래취소는 빼고, 이미 넣은 건 다시 안 넣어요.</p>
+ modal(`<form class="modal limp" id="lif"><h3>카드 내역 붙여넣기</h3><p class="hint">카드사 이용내역 화면을 전체 복사해 붙여 넣거나, 이용내역 PDF·엑셀 파일을 골라요. 취소·환불은 빼지 않고 「환불」로 따로 넣어요. 이미 넣은 건 다시 안 넣어요.</p>
  <textarea name="t" rows="6" placeholder="여기에 붙여 넣기"></textarea>
  <label class="lfile">또는 파일 고르기 (PDF·엑셀·CSV·텍스트)<input type="file" name="f"></label>
  <label class="lfile">카드사를 모를 때 <select name="co"><option value="">(내용에서 찾기)</option>${CARDCOS.map(c=>`<option>${c}</option>`).join("")}<option>${CASH}</option></select></label>
@@ -480,19 +480,17 @@ function importCards(){
  let rows=[],more=0;const have=new Set(ledger.map(x=>x.tx).filter(Boolean));
  const accts=[CASH,...ledAccts().map(a=>a.name)];
  const draw=()=>{const ok=rows.filter(r=>r.on);
-  $("lipv").innerHTML=rows.length?`<p class="hint"><b>${rows.length}건</b> 읽었어요${rows.some(r=>r.cancel||r.paired)?` · 취소 ${rows.filter(r=>r.cancel||r.paired).length}건 뺌`:""}${rows.some(r=>r.dup)?` · 이미 있는 것 ${rows.filter(r=>r.dup).length}건 뺌`:""}${more?`<br><b class="lout">아직 ${more}건이 안 보여요.</b> 카드사 화면에서 「더보기」를 끝까지 누른 다음 다시 복사해 주세요.`:""}<br>넣을 것 <b>${ok.length}건 · 쓴 돈 ${won(ok.reduce((s,r)=>s+(r.kind==="in"?-1:1)*r.amt,0))}</b>${ok.some(r=>r.kind==="in")?" (환불 뺀 금액)":""}</p>
-  <ul class="list limpl">${rows.map((r,i)=>`<li class="${r.on?"":"off"}"><label class="lchk"><input type="checkbox" data-i="${i}" data-f="on"${r.on?" checked":""}${r.cancel&&!r.refund?" disabled":""}></label>
+  $("lipv").innerHTML=rows.length?`<p class="hint"><b>${rows.length}건</b> 읽었어요${rows.some(r=>r.kind==="in")?` · 취소·환불 ${rows.filter(r=>r.kind==="in").length}건은 환불로 넣어요`:""}${rows.some(r=>r.dup)?` · 이미 있는 것 ${rows.filter(r=>r.dup).length}건 뺌`:""}${more?`<br><b class="lout">아직 ${more}건이 안 보여요.</b> 카드사 화면에서 「더보기」를 끝까지 누른 다음 다시 복사해 주세요.`:""}<br>넣을 것 <b>${ok.length}건 · 쓴 돈 ${won(ok.reduce((s,r)=>s+(r.kind==="in"?-1:1)*r.amt,0))}</b>${ok.some(r=>r.kind==="in")?" (환불 뺀 금액)":""}</p>
+  <ul class="list limpl">${rows.map((r,i)=>`<li class="${r.on?"":"off"}"><label class="lchk"><input type="checkbox" data-i="${i}" data-f="on"${r.on?" checked":""}></label>
    <span class="ln"><b>${esc(r.n)}</b><small>${esc(r.d.slice(5).replace("-","/"))} ${esc(r.time)} · ${esc(r.card)}${r.dup?" · 이미 있음":r.cancel&&!r.refund?" · 거래취소":r.type&&r.type!=="일시불"?" · "+esc(r.type):""}</small></span><b class="${r.kind==="in"?"lin":"lout"}">${r.kind==="in"?"+":""}${won(r.amt)}</b>
    <span class="lsels"><select data-i="${i}" data-f="cat" aria-label="분류"${r.kind==="in"?" disabled":""}>${(r.kind==="in"?["입금"]:[]).concat(ledCats()).map(c=>`<option${r.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
    <select data-i="${i}" data-f="acct" aria-label="어느 돈에서">${accts.map(a=>`<option${r.acct===a?" selected":""}>${esc(a)}</option>`).join("")}</select></span></li>`).join("")}</ul>`:($("lif").t.value.trim()?`<p class="hint">읽을 수 있는 내역이 없어요. 날짜(26. 11. 28)와 금액(22,930원)이 줄마다 있는지 봐 주세요.</p>`:"");
   $("lis").disabled=!ok.length;$("lis").textContent=ok.length?`${ok.length}건 넣기`:"넣기"};
- const setRows=list=>{const pick=$("lif").co.value;rows=list.map(r=>{if(!r.co||r.coPicked){r.co=pick;r.coPicked=true}r.tx=r.tx||`card|${r.d}|${r.time}|${r.n}|${r.amt}${r.refund?"|refund":""}`;const dup=have.has(r.tx);return{...r,dup,on:!r.cancel&&!dup,cat:guessCat(r.n)||"기타",acct:matchAcct(r.card)||CASH}});
-  // PDF의 취소 줄은 따로 들어온 환불이에요: 같은 금액의 원래 결제를 찾으면 둘 다 빼고, 못 찾으면 환불(입금)로 넣어요
-  const keyOf=n=>n.replace(/\(주\)|㈜|주식회사/g,"").split("-")[0].replace(/\(.*$/,"").trim()||n;
-  for(const c of rows.filter(r=>r.refund)){const key=keyOf(c.n);
-   const o=rows.filter(r=>!r.refund&&!r.cancel&&!r.paired&&r.amt===c.amt&&r.d<=c.d&&r.n.includes(key)).sort((a,b)=>(b.d+b.time).localeCompare(a.d+a.time))[0];
-   if(o){o.on=false;o.paired=true;o.type="뒤에 취소됨";c.type="취소(원래 결제와 같이 뺌)"}
-   else{c.cancel=false;c.on=!c.dup;c.type="취소 → 환불로 넣기";c.cat="입금";c.kind="in"}}
+ const setRows=list=>{const pick=$("lif").co.value;
+  // 취소·환불은 맘대로 빼지 않아요: 원래 결제는 그대로 두고, 취소·환불은 「환불: 가게」(입금)로 따로 넣어요. 짝은 직접 찾아요.
+  const all=[];for(const r of list){if(r.cancel&&!r.refund){all.push({...r,cancel:false,type:(r.type||"")+" (나중에 취소됨)"});all.push({...r,refund:true,cancel:false,tx:undefined})}else all.push(r)}
+  rows=all.map(r=>{if(!r.co||r.coPicked){r.co=pick;r.coPicked=true}r.tx=r.tx||`card|${r.d}|${r.time}|${r.n}|${r.amt}${r.refund?"|refund":""}`;const dup=have.has(r.tx);
+   const isRef=!!r.refund;return{...r,cancel:false,dup,on:!dup,kind:isRef?"in":r.kind,type:isRef?"취소·환불 → 환불로 넣기":r.type,cat:isRef?"입금":(guessCat(r.n)||"기타"),acct:matchAcct(r.card)||CASH}});
   more=list.more||0;draw()};
  $("lif").co.addEventListener("change",e=>{rows.forEach(r=>{if(r.coPicked)r.co=e.target.value});draw()});
  $("lif").t.addEventListener("input",e=>setRows(parseCardText(e.target.value)));
@@ -742,7 +740,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=17;
+const VERSION=18;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
