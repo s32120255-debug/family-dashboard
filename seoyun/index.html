@@ -212,7 +212,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 19</p>
+ <p style="font-size:.75rem">버전 20</p>
 </div></div>
 
 <div class="gate lock" id="lock" hidden><div class="box">
@@ -658,7 +658,7 @@ function matchAcct(card){const A=ledAccts();const c=String(card||"").replace(/\s
 function importCards(){
  modal(`<form class="modal limp" id="lif"><h3>카드 내역 붙여넣기</h3><p class="hint">카드사 앱의 이용내역 화면을 길게 눌러 전체 복사해 붙여 넣거나, 이용내역 PDF를 골라요. 거래취소는 빼고, 이미 넣은 건 다시 안 넣어요.</p>
  <textarea name="t" rows="6" placeholder="여기에 붙여 넣기"></textarea>
- <label class="lfile">또는 이용내역 PDF·묶음 파일(.json) 고르기<input type="file" name="f" accept="application/pdf,.pdf,application/json,.json"></label>
+ <label class="lfile">또는 파일 고르기 (카드사 PDF나 묶음 파일)<input type="file" name="f"></label>
  <div id="lipv"></div>
  <div class="row"><button type="button" class="btn" id="lic">닫기</button><button class="btn primary" id="lis" disabled>넣기</button></div></form>`);
  let rows=[],more=0;const have=new Set(ledger.map(x=>x.tx).filter(Boolean));
@@ -680,7 +680,10 @@ function importCards(){
   more=list.more||0;draw()};
  $("lif").t.addEventListener("input",e=>setRows(parseCardText(e.target.value)));
  $("lif").f.addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;$("lipv").innerHTML=`<p class="hint">PDF 읽는 중…</p>`;
-  try{if(/\.json$/i.test(file.name)||/json/.test(file.type)){const j=JSON.parse(await file.text());const list=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&Number(r.amt)>0).map(r=>({d:r.d,time:r.time||"",n:String(r.n||""),card:String(r.card||""),type:r.type||"",amt:Number(r.amt),cancel:!!r.cancel,refund:!!r.refund,tx:r.tx}));setRows(list);if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 파일에서 내역을 찾지 못했어요.</p>`;return}
+  // 이름·종류 말고 내용으로 구분해요 (폰에서 받은 파일은 종류가 비어 있을 때가 있어요)
+  const head=new TextDecoder().decode(new Uint8Array(await file.slice(0,8).arrayBuffer()));
+  try{if(!head.startsWith("%PDF")){const txt=await file.text();let j=null;try{j=JSON.parse(txt.replace(/^\uFEFF/,""))}catch(_){}
+    if(!j){setRows(parseCardText(txt));if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 파일에서 내역을 찾지 못했어요.</p>`;return}const list=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&Number(r.amt)>0).map(r=>({d:r.d,time:r.time||"",n:String(r.n||""),card:String(r.card||""),type:r.type||"",amt:Number(r.amt),cancel:!!r.cancel,refund:!!r.refund,tx:r.tx}));setRows(list);if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 파일에서 내역을 찾지 못했어요.</p>`;return}
    setRows(parseCardPdfItems(await readPdfItems(file),"카드"));if(!rows.length)$("lipv").innerHTML=`<p class="hint">이 PDF에서 이용내역을 찾지 못했어요. 지금은 국민카드 이용내역 PDF 모양을 읽어요.</p>`}
   catch(err){$("lipv").innerHTML=`<p class="hint">PDF를 열지 못했어요: ${esc(err&&err.message||"")}</p>`}});
  $("lipv").addEventListener("change",e=>{const t=e.target;const r=rows[Number(t.dataset.i)];if(!r)return;
@@ -791,7 +794,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 });
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=19;
+const VERSION=20;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("syReload")!==String(j.v)){sessionStorage.setItem("syReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
