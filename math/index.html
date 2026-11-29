@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1795911079";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1795924902";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3388,6 +3388,8 @@ function toneNode(n){if(PID!=="mom"&&PID!=="dad")return;try{if(view==="who")retu
 try{new MutationObserver(ms=>{if(PID!=="mom"&&PID!=="dad")return;ms.forEach(m=>{if(m.type==="characterData")toneNode(m.target);else m.addedNodes.forEach(toneNode)})}).observe(app,{childList:true,subtree:true,characterData:true})}catch(e){}
 let PID=null;try{PID=localStorage.getItem("sihun-app-pid")}catch(e){}
 if(!PROFILES.some(p=>p.id===PID))PID="sihun";
+/* 📱 태블릿은 어떤 구글 계정으로 들어가도 시훈 기록(엄마 11/29, 개념 카드·스피드영어와 같은 방식) */
+const TABLET=Math.min(screen.width||0,screen.height||0)>=600;
 const kCore=()=>PID==="sihun"?KCORE:KCORE+"-"+PID,kDays=()=>PID==="sihun"?KDAYS:KDAYS+"-"+PID;
 const dCore=()=>PID==="sihun"?"app/core":"core/"+PID,dDays=()=>PID==="sihun"?"days":"days-"+PID;
 const pname=()=>PROFILES.find(p=>p.id===PID).name;
@@ -3657,7 +3659,9 @@ async function fbStart(){if(!fbCan()||FB)return;FBWAIT=true;let A,U,F,C;
     try{await F.getDoc(F.doc(fs,"mathApp","family"))}catch(e){DBH=null;DB=null;sync="local";
       if(e&&e.code==="permission-denied"){FBDENY=true;FBMSG="이 구글 계정은 아직 가족 목록에 없어요.";view="who";render();return}
       const a=authGet();if(a&&a.uid===u.uid){fbPaint();return}FBMSG="지금은 계정 저장소에 못 들어갔어요. 잠시 뒤 다시 열어 주세요.";view="who";render();return}
-    FBMSG="";DBH=fbDB(F,fs);const a=authGet();let pid=a&&a.uid===u.uid?a.pid:null;
+    FBMSG="";DBH=fbDB(F,fs);
+    if(TABLET){authSet({uid:u.uid,pid:"sihun"});if(PID!=="sihun"||view==="who")await switchTo("sihun");else{await connectDB();fbPaint()}return}
+    const a=authGet();let pid=a&&a.uid===u.uid?a.pid:null;
     if(!pid){try{const r=await DBH.doc("who/"+u.uid).get(),v=r.exists?r.data():null;if(v&&PROFILES.some(p=>p.id===v.pid))pid=v.pid}catch(e){}}
     if(!pid){FBASK=true;view="who";render();return}
     authSet({uid:u.uid,pid});if(PID!==pid||view==="who")await switchTo(pid);else{await connectDB();fbPaint()}})}
@@ -3667,7 +3671,7 @@ async function fbLogin(){if(!FB){FBMSG="인터넷에 이어지면 다시 눌러 
   FBBUSY=true;FBMSG="";fbPaint();try{const p=new FB.U.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await FB.U.signInWithPopup(FB.auth,p)}catch(e){FBBUSY=false;FBMSG="로그인이 안 됐어요. 다시 눌러 주세요. ("+((e&&e.code)||"")+")";fbPaint()}}
 async function fbLogout(){if(!FB)return;try{if(DB){clearTimeout(flushT);await flush()}await FB.U.signOut(FB.auth)}catch(e){}}
 function fbHTML(){if(!fbCan())return "";
-  if(FBU)return `<p class="small muted">☁ ${DB?"기록이 구글 계정에 저장되고 있어요":FBMSG?esc(FBMSG):"계정 저장소에 잇는 중…"} · ${esc(FBU.email||"")} <button class="nb" data-act="fbout">로그아웃</button></p>`;
+  if(FBU)return `<p class="small muted">☁ ${DB?(TABLET?"태블릿이라 시훈이 기록으로 저장되고 있어요":"기록이 구글 계정에 저장되고 있어요"):FBMSG?esc(FBMSG):"계정 저장소에 잇는 중…"} · ${esc(FBU.email||"")} <button class="nb" data-act="fbout">로그아웃</button></p>`;
   return `<p class="small muted">${FBOFF?"인터넷이 안 돼서 지금은 이 기기에만 저장돼요.":"로그인이 안 되어 있어요."}</p>`}
 
 async function switchTo(pid){
@@ -4546,7 +4550,7 @@ app.addEventListener("change",e=>{const el=e.target.closest("[data-ch]");if(!el)
 document.addEventListener("keydown",e=>{if(view!=="play"&&view!=="concept")return;if(/^[0-9]$/.test(e.key))typeKey(e.key);else if(e.key==="Backspace")typeKey("del");else if(e.key==="Enter")typeKey("ok");else if(e.key==="&")typeKey("amp");else if(e.key==="\\"||e.key==="/")typeKey("bs");else if(e.key==="n")typeKey("n")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&view==="play"&&RUN&&!modal){ACT.pause()}});
 
-if(fbCan()){FBWAIT=true;const a=authGet();if(a){if(PID!==a.pid){PID=a.pid;loadLocal()}view="home"}}
+if(fbCan()){FBWAIT=true;const a=authGet();if(a){const ap=TABLET?"sihun":a.pid;if(PID!==ap){PID=ap;loadLocal()}view="home"}}
 ensureToday();render();connectDB();fbStart();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&DB&&["who","home","parent","report","mine"].includes(view))connectDB(true)});
 </script>
