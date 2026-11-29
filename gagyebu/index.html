@@ -260,7 +260,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 24</p>
+ <p style="font-size:.75rem">버전 25</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -659,7 +659,7 @@ function expensePanel(){
   ${g?`<span class="gbar"><span style="width:${pct}%;background:${vp>=g?"var(--in)":CO_COLORS[coSel]}"></span></span><small class="crdg">${vp>=g?`실적 ${won(g)} 채웠어요`:`실적 ${won(g)}까지 ${won(g-vp)} 남음`}${nx?` · 실적 제외 ${nx}건`:""}</small>`:`<small class="crdg">${per==="m"?"실적 기준 없음":"실적은 월로 볼 때 나와요"}</small>`}</button><button type="button" class="btn small crde" data-gbcardset="${esc(k)}">실적·이름</button></div>`}).join("")||`<p class="empty" style="margin:0">이 달 이 카드사 내역이 없어요.</p>`}</div></section>`:"";
  const isNow=perRange(today()).label===R.label;const fxT=inM.filter(isFixed).reduce((a,x)=>a+Number(x.amt||0),0);
  const head=`<section class="card"><div class="seg pers">${Object.entries(PER).map(([k,[,n]])=>`<button type="button" class="btn small" data-gbper="${k}" aria-pressed="${per===k}">${n}</button>`).join("")}</div><div class="monthnav"><button class="btn small" data-month="-1" aria-label="이전">&lt;</button><label class="pick" title="눌러서 고르기"><b>${R.label} ▾</b><input type="${per==="d"||per==="w"?"date":"month"}" id="gbpick" value="${per==="d"||per==="w"?anc:anc.slice(0,7)}" aria-label="날짜 고르기"></label><button class="btn small" data-month="1" aria-label="다음">&gt;</button>${isNow?"":`<button class="btn small" data-month="0">${cn}</button>`}</div>
- <div class="cototal"><small>쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`${pn}보다 ▲ ${won(diff)}`:diff<0?`${pn}보다 ▼ ${won(-diff)}`:`${pn}과 같아요`):""}</small></div>${total?(inM.some(isFixed)?`<div class="fxs"><span class="fx"><small>고정지출</small><b>${won(fxT)}</b></span><span class="fx"><small>비고정</small><b>${won(total-fxT)}</b></span></div>`:`<p class="hint" style="margin:6px 0 0">고정지출은 아직 안 정했어요. 「입력」 탭 내역에서 「고정」을 눌러 정해요.</p>`):""}</section>`;
+ <div class="cototal"><small>쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`${pn}보다 ▲ ${won(diff)}`:diff<0?`${pn}보다 ▼ ${won(-diff)}`:`${pn}과 같아요`):""}</small></div>${total&&gbTab!=="card"&&gbTab!=="item"?(inM.some(isFixed)?`<div class="fxs"><span class="fx"><small>고정지출</small><b>${won(fxT)}</b></span><span class="fx"><small>비고정</small><b>${won(total-fxT)}</b></span></div>`:`<p class="hint" style="margin:6px 0 0">고정지출은 아직 안 정했어요. 「입력」 탭 내역에서 「고정」을 눌러 정해요.</p>`):""}</section>`;
  const coSec=`<section class="card"><h2 style="font-size:1.15rem">카드별 <small>카드를 누르면 그 카드 내역만 보여요</small></h2>
  <div class="cos">${byCo.map(([c,v,n])=>`<button class="co" data-gbco="${esc(c)}" aria-pressed="${coSel===c}"><small><span>${esc(c)}</span><span>${n}건</span></small><b>${won(v)}</b><span class="gbar"><span style="width:${total>0?Math.max(0,Math.min(100,v/total*100)):0}%;background:${CO_COLORS[c]}"></span></span></button>`).join("")}</div>
 </section>`;
@@ -750,7 +750,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=24;
+const VERSION=25;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
