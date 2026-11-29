@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="12";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="13";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,7 +109,7 @@ h2{font-size:22px}
 <div id="app"></div>
 <div id="nav"></div>
 <div id="sheet"></div>
-<script src="data.js?v=9"></script>
+<script src="data.js?v=13"></script>
 <script src="figs.js?v=8"></script>
 <script src="nopair.js?v=8"></script>
 <script>
@@ -206,7 +206,9 @@ function setOrd(o){ORD=o;load();useOrder();V={view:'home'};render();window.scrol
 /* ───────── 가지 학습 ───────── */
 function open(id){const b=OBR.find(x=>x.id===id);S.last=id;save();
   const p=S.prog[id]||{};V={view:'learn',b,step:p.step||0,i:0,st:{},rev:null};render()}
-function stepDone(k){const p=S.prog[V.b.id]=S.prog[V.b.id]||{};p[k]=1;p.step=V.step;save()}
+function stepDone(k){const p=S.prog[V.b.id]=S.prog[V.b.id]||{};p[k]=1;p.step=V.step;
+  if(k==='ox'&&V.oxRest&&V.oxRest.length){S.oxLeft=S.oxLeft||{};V.oxRest.forEach(o=>{const L=S.oxLeft[o.t.w]=S.oxLeft[o.t.w]||[];if(!L.includes(o.k))L.push(o.k)});V.oxRest=[]}
+  save()}
 function learn(){
   const b=V.b,[key]=STEPS[V.step],p=S.prog[b.id]||{};
   let h=`<div class="top"><div class="row"><button class="sub" data-act="home">⏮ 처음으로</button><span class="sp"></span><span class="pill">${esc(b.area.n)} · ${esc(b.n)}</span></div>
@@ -231,7 +233,7 @@ function stepDone2(){const p=S.prog[V.b.id]=S.prog[V.b.id]||{};p.step=V.step;sav
 /* 1. 카드 */
 /* 고등 낱말은 관리자 모드에서만 이어 보여요 */
 const lnOK=w=>T[w]&&(MOM||!T[w].b.area.hs);
-function cardHTML(t,small){return `<div class="word">${esc(t.w)}</div><div class="en">${esc(t.en)}</div>
+function cardHTML(t,small){return `<div class="word">${esc(t.w)}${t.adv?' <span class="pill" style="font-size:14px;vertical-align:middle">심화</span>':''}</div><div class="en">${esc(t.en)}</div>
   ${t.fig?`<div class="fig">${FIG(t.fig,t.w)}</div>`:''}
   <div class="def">${defHTML(t.d)}</div>
   <div class="lab">예</div><div class="ex">${esc(t.ex)}</div>
@@ -259,7 +261,12 @@ function pickBlock(o){const t=V.b.t[V.i],st=V.st,bl=parts(t.d).filter(p=>typeof 
 /* 3. 문제: 뜻→낱말 / 예→낱말 / O·X, 두 번 틀리면 정답+이유 */
 /* O/X: 낱말마다 맞는 문장·함정 문장 여러 개 (src/ox-*.txt) + 카드의 뜻·헷갈리지 마 */
 function oxPool(t){return (t.ox||[]).map(o=>({truth:!!o[0],text:o[1],why:o[2]})).concat([{truth:false,text:t.x,why:t.why},{truth:true,text:`「${t.w}」: ${plain(t.d)}`,why:`「${t.w}」의 뜻 그대로예요.`}])}
-function makeOx(){const a=[];V.b.t.forEach(t=>oxPool(t).forEach(o=>{if(!o.text.startsWith('「'))a.push({t,kind:'ox',...o})}));return shuf(a)}
+/* 하루 O/X는 낱말마다 고르게 최대 20개(엄마 11/29). 남은 것은 「더 풀기」 또는 다음 날들 한 장 복습에 섞여요 */
+const OXMAX=20;
+function oxItems(t){return oxPool(t).map((o,k)=>({t,kind:'ox',k,...o})).filter(o=>!o.text.startsWith('「'))}
+function makeOx(){const per=V.b.t.map(t=>shuf(oxItems(t)));const a=[];let r=0;
+  while(a.length<OXMAX&&per.some(p=>p.length>r)){per.forEach(p=>{if(a.length<OXMAX&&p[r])a.push(p[r])});r++}
+  V.oxRest=shuf(per.flatMap(p=>p).filter(o=>!a.includes(o)));return shuf(a)}
 function curQ(){const k=STEPS[V.step][0];return k==='map'?V.rev.qs[V.rev.i]:k==='ox'?V.oxq[V.i]:V.qs[V.i]}
 function makeQuiz(){return shuf(V.b.t.map((t,i)=>qFor(t,['def','ex','ox'][i%3])))}
 function qFor(t,kind){
@@ -272,6 +279,7 @@ function quizView(){const q=curQ(),st=V.st;st.bad=st.bad||[];let h=`<div class="
   if(q.kind==='ox'){h+=`<div class="sub">맞으면 O, 틀리면 X${STEPS[V.step][0]==='ox'?` · ${V.i+1}/${V.oxq.length}`:''}</div><div class="q">${esc(q.text)}</div><div class="ox">${['O','X'].map(o=>`<button class="opt ${st.end&&((o==='O')===q.truth)?'good':''} ${st.bad.includes(o)?'bad':''}" data-ox="${o}">${o}</button>`).join('')}</div>`}
   else{h+=`<div class="sub">${q.kind==='def'?'이 뜻은 어떤 낱말일까요?':'이 예는 어떤 낱말일까요?'}</div><div class="q">${esc(q.text)}</div><div class="opts">${q.opts.map(o=>`<button class="opt ${st.end&&o===q.t?'good':''} ${st.bad.includes(o.w)?'bad':''}" data-qa="${esc(o.w)}">${esc(o.w)}</button>`).join('')}</div>`}
   if(st.msg)h+=`<div class="msg ${st.msgc}">${st.msg}</div>`;
+  if(STEPS[V.step][0]==='ox'&&st.end&&V.i===V.oxq.length-1&&V.oxRest&&V.oxRest.length)h+=`<button class="btn ghost" data-act="oxmore">더 풀기 (남은 ${V.oxRest.length}개)</button>`;
   return h+`</div>`}
 function answer(v){const q=curQ(),st=V.st;if(st.end)return;
   const ok=q.kind==='ox'?((v==='O')===q.truth):v===q.t.w;
@@ -306,7 +314,12 @@ async function toggleRec(){const t=V.b.t[V.i],st=V.st;
 function mapView(){const b=V.b;
   if(!V.rev){const old=Object.keys(S.miss).map(w=>T[w]).filter(t=>t&&!b.t.includes(t)&&(MOM||!t.b.area.hs));const seenOld=Object.keys(S.seen).map(w=>T[w]).filter(t=>t&&!b.t.includes(t)&&(MOM||!t.b.area.hs)&&!S.miss[t.w]);
     const pick=shuf(old).slice(0,3).concat(shuf(seenOld).slice(0,Math.max(0,3-Math.min(3,old.length))));
-    V.rev={hide:{},qs:pick.map((t,i)=>qFor(t,['def','ox','ex'][i%3])),i:0};V.rev.st={}}
+    const qs=pick.map((t,i)=>qFor(t,['def','ox','ex'][i%3]));
+    /* 지난 가지에서 남겨 둔 O/X 3개까지 */
+    const left=S.oxLeft||{},ws=shuf(Object.keys(left).filter(w=>T[w]&&!b.t.includes(T[w])&&(MOM||!T[w].b.area.hs)));
+    ws.slice(0,3).forEach(w=>{const L=left[w],k=L.splice(Math.floor(Math.random()*L.length),1)[0];if(!L.length)delete left[w];const o=oxItems(T[w]).find(x=>x.k===k);if(o)qs.push(o)});
+    if(ws.length)save();
+    V.rev={hide:{},qs,i:0};V.rev.st={}}
   const R=V.rev;let h=`<div class="box"><div class="dh" style="font-size:22px;color:var(--b)">🌳 ${esc(b.area.n)} › ${esc(b.n)}</div><div class="sub">뜻을 가리고 떠올려 봐요. 누르면 열려요.</div><div class="map">`;
   b.t.forEach(t=>{const sh=R.hide[t.w]!==0;h+=`<button class="leaf ${sh?'hide':''}" data-leaf="${esc(t.w)}"><span class="w">${esc(t.w)}</span><span class="m">${esc(plain(t.d))}</span></button>`});
   h+=`</div></div>`;
@@ -341,6 +354,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ord],[dat
   if(a==='home'){V={view:'home'};render()}
   else if(a==='admin'){V.pw=1;V.pwbad=0;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=6)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}
   else if(a==='pwok'){const i=$('#pw');if(i&&i.value.replace(/\D/g,'')==='503553'){MOM=true;ss('mc:mom','1');useOrder();V.pw=0;render()}else{V.pwbad=1;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=6)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}}
+  else if(a==='oxmore'){V.oxq=V.oxq.concat(V.oxRest);V.oxRest=[];V.i++;V.st={};render()}
   else if(a==='logout'){if(window.cloudLogout)window.cloudLogout()}
   else if(a==='adminoff'){MOM=false;ss('mc:mom',null);ss('mc:ord',null);setOrd(1)}
   else if(d.ord){ss('mc:ord',d.ord);setOrd(+d.ord)}

@@ -33,6 +33,7 @@ for f in sorted(glob.glob('src/a*.txt')):
             if len(set(o))!=len(o): errs.append(f'dup opt {w}')
         t={'w':w,'en':en,'d':d,'ex':ex,'x':x,'why':why}
         if fig: t['fig']=fig
+        if w in ('원순열',): t['adv']=1  # 2022 확률과 통계에서 빠졌을 수 있어 '심화' 표시(엄마 11/29)
         if hs: t['ln']=[k.strip() for k in p[7].split(',') if k.strip()];HSL[w]=list(t['ln'])
         elif w in book: t['ln']=[ALIAS.get(k,k) for k in book[w][0] if k]
         else: errs.append(f'not in book: {w}')
