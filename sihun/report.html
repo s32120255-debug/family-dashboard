@@ -63,10 +63,10 @@ const CLS={ok:'바로 완성',access:'힌트 보고 고쳐서 완성',unknown:'�
 const KOT={daily:'복습 카드',test:'누적 테스트',wrong:'오답',hw:'숙제',write:'독서 워크지',lit:'문학 개념',fill:'핵심 빈칸',note:'개념 정리'};
 let day=new Date(); let CACHE=null;
 // 📋 과목별 리포트(엄마 11/26): report.html#en · #ko(국어+글쓰기) · #math — 주소 끝이 없으면 전체
-const RSUB=(/^#(en|speed|ko|math|calc|concept|teach|code|export)$/.exec(location.hash)||[])[1]||'';
+const RSUB=(/^#(en|speed|ko|math|calc|concept|thinking|teach|code|export)$/.exec(location.hash)||[])[1]||'';
 const RCARD={'🇺🇸':'en','📖':'ko','✍️':'ko','🔢':'math','🧑‍🏫':'math'};
 // 엄마 11/27 "리포트가 너무 흩어져 있다, 못 찾겠어": 리포트는 이 화면 하나, 위 탭으로 고르기
-const RTABS=[['','📋 하루 전체'],['en','🇺🇸 영어'],['speed','⚡ 스피드 영어'],['ko','📖 국어·글쓰기'],['math','🔢 수학'],['calc','🧮 스피드 연산'],['concept','🌳 개념 카드'],['teach','🧑‍🏫 카츄 가르치기'],['code','💻 코딩방'],['export','📦 기록 내보내기']];
+const RTABS=[['','📋 하루 전체'],['en','🇺🇸 영어'],['speed','⚡ 스피드 영어'],['ko','📖 국어·글쓰기'],['math','🔢 수학'],['calc','🧮 스피드 연산'],['concept','🌳 개념 카드'],['thinking','🧩 사고력 공책'],['teach','🧑‍🏫 카츄 가르치기'],['code','💻 코딩방'],['export','📦 기록 내보내기']];
 const RMORE={en:[['en:report','🇺🇸 영어 기록 (날짜별 문장·단어)']],ko:[['ko:prev','📖 국어 엄마 보기 (성적·오답·숙제 답)']],math:[['m32:rec','🔢 수학 3-2 기록 (단계·최근 문제)']],teach:[['m32:teach','🧑‍🏫 가르치기 대화 · 직접 해 보기']]};
 const tabsHTML=()=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px">${RTABS.map(([k,l])=>`<a href="#${k}" style="text-decoration:none;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;${k===RSUB?'background:var(--ink);color:var(--card)':'color:var(--ink);background:var(--card)'}">${l}</a>`).join('')}</div>`;
 const moreHTML=()=>(RMORE[RSUB]||[]).length?`<div class="card"><h2>🔎 더 자세히</h2>${RMORE[RSUB].map(([q,l])=>`<p><a href="./?adm=${q}">${l} ▶</a></p>`).join('')}</div>`:'';
@@ -585,7 +585,34 @@ async function codeAnalyze(day,btn){
   if(r.state!=='ok')alert(r.say||'분석이 안 됐어요.');
   renderCode();
 }
-const XTAB={speed:renderSpeed,calc:renderCalc,concept:renderConcept,code:renderCode};
+// 🧩 사고력 공책: thinkNote/s-… (여러 조각이면 ~1, ~2 …). 기기 기록을 서버에도 같이 저장한 것(11/29부터)
+async function renderThinking(){
+  M.innerHTML=labHead('🧩 사고력 공책 리포트')+'<div class="muted">불러오는 중…</div>';
+  let S=null,meta={};
+  try{const id='s-'+KID16,s=await getDoc(doc(fs,'thinkNote',id));if(s.exists()){const d=s.data();let j=d.j||'';for(let i=1;i<(d.parts||1);i++){const x=await getDoc(doc(fs,'thinkNote',id+'~'+i));j+=x.exists()?x.data().j:''}S=JSON.parse(j);meta=d.meta||{}}}
+  catch(e){M.innerHTML=labHead('🧩 사고력 공책 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
+  let h=labHead('🧩 사고력 공책 리포트');
+  if(!S){M.innerHTML=h+'<div class="card"><p class="muted">아직 서버에 기록이 없어요. 사고력 공책 첫 화면 아래 「☁ 구글 로그인」을 한 번 누르면 그때부터 여기에 보여요.</p></div>'+labEnd();return}
+  const UN=meta.units||{},RN=meta.reasons||{},KN=meta.kinds||{arith:'연산',cond:'조건 붙들기',testA:'레벨테스트 A',testB:'레벨테스트 B'};
+  const SS=(S.sessions||[]).filter(s=>!s.preview&&s.kind!=='strat'),LOG=((S.strat||{}).log)||[];
+  const D={},add=(d,k,ok)=>{const o=(D[d]=D[d]||{})[k]=(D[d]||{})[k]||{n:0,ok:0};o.n++;if(ok)o.ok++};
+  SS.forEach(s=>(s.items||[]).forEach(a=>{if(a.correct===true||a.correct===false)add(s.date,s.kind==='testA'?'arith':s.kind==='testB'?'cond':s.kind,a.correct===true)}));
+  LOG.forEach(x=>add(x.d,'strat',x.ok&&!x.tries));
+  const ks=Object.keys(D).sort().reverse(),cell=o=>o?`${o.ok} / ${o.n}`:'';
+  const SD=new Set(LOG.map(x=>x.d));
+  h+=`<div class="card"><h2>지금</h2><div class="row">${stat(ks.length+'일','공부한 날')}${stat(SD.size+'일','전략 수업 한 날')}${stat(new Set(LOG.map(x=>x.u)).size+'개','만난 전략')}</div></div>`;
+  h+=`<div class="card"><h2>날짜별</h2>${ks.length?`<table class="kot"><tr><th>날</th><th>${esc(KN.arith||'연산')}</th><th>${esc(KN.cond||'조건 붙들기')}</th><th>전략 수업</th></tr>${ks.slice(0,30).map(k=>`<tr><td>${md(k)}</td><td>${cell(D[k].arith)}</td><td>${cell(D[k].cond)}</td><td>${cell(D[k].strat)}</td></tr>`).join('')}</table>`:'<p class="muted">아직 푼 문제가 없어요.</p>'}
+    <p class="muted" style="font-size:13px">맞힘 / 푼 문제. 전략 수업은 한 번에(고치지 않고) 맞힌 것만 셈. 레벨테스트는 연산·조건 칸에 함께 셈.</p></div>`;
+  const U={};LOG.forEach(x=>{const o=U[x.u]=U[x.u]||{n:0,ok:0,pk:0,pn:0};o.n++;if(x.ok&&!x.tries)o.ok++;if(x.pick!=null){o.pn++;if(x.pick)o.pk++}});
+  h+=`<div class="card"><h2>전략별</h2>${Object.keys(U).length?`<table class="kot"><tr><th>전략</th><th>한 번에 맞힘</th><th>전략 고르기 맞힘</th></tr>${Object.entries(U).sort((a,b)=>b[1].n-a[1].n).map(([u,o])=>`<tr><td>${esc(UN[u]||u)}</td><td>${o.ok} / ${o.n}</td><td>${o.pn?o.pk+' / '+o.pn:''}</td></tr>`).join('')}</table>`:'<p class="muted">아직 전략 수업 기록이 없어요.</p>'}</div>`;
+  const from=dkey(new Date(Date.now()-13*864e5)),R={};
+  SS.filter(s=>s.date>=from).forEach(s=>(s.items||[]).forEach(a=>(a.reasons||[]).forEach(r=>R[r]=(R[r]||0)+1)));
+  LOG.filter(x=>x.d>=from).forEach(x=>(x.r||[]).forEach(r=>R[r]=(R[r]||0)+1));
+  const RL=Object.entries(R).sort((a,b)=>b[1]-a[1]);
+  h+=`<div class="card"><h2>시훈이가 고른 막힌 이유 (최근 14일)</h2>${RL.length?`<table class="kot">${RL.map(([r,n])=>`<tr><td>${esc(RN[r]||r)}</td><td>${n}번</td></tr>`).join('')}</table>`:'<p class="muted">고른 이유가 없어요.</p>'}</div>`;
+  M.innerHTML=h+labEnd();
+}
+const XTAB={speed:renderSpeed,calc:renderCalc,concept:renderConcept,thinking:renderThinking,code:renderCode};
 async function render(){
   if(RSUB==='teach') return renderTeach();
   const k=dkey(day);const C=CACHE;

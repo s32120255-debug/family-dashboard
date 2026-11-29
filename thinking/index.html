@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1795913191";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("tv")===String(j.v))return;sessionStorage.setItem("tv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1795913192";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("tv")===String(j.v))return;sessionStorage.setItem("tv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>
@@ -454,11 +454,12 @@ const DEFAULT_STATE = () => ({
   notices: { condTop: false }
 });
 let saveT = null;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => Store.put('kv', 'state', S), 250); }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { S._t = Date.now(); Store.put('kv', 'state', S); if (window.cloudPush) window.cloudPush(S); }, 250); }
 const inkSaveT = {};
 function saveNow() {
   clearTimeout(saveT);
   for (const k of Object.keys(inkSaveT)) { clearTimeout(inkSaveT[k]); delete inkSaveT[k]; if (App.ink[k]) Store.put('ink', k, App.ink[k]); }
+  S._t = Date.now(); if (window.cloudPush) window.cloudPush(S, true);
   return Store.put('kv', 'state', S);
 }
 // 저장하고 나가기: 멈춘 자리 그대로 저장, 처음 화면에 '이어서 하기'가 생김
@@ -999,7 +1000,7 @@ function renderHome(app) {
     ${main}
     ${other.length ? `<div class="muted small">아직 안 끝난 세트: ${other.map(s => `<button class="nb" data-go="resume:${s.id}">${s.date} ${KIND_NAME[s.kind]}</button>`).join(' ')}</div>` : ''}
     ${!Store.ok ? `<div class="notice warn">이 브라우저에서는 기록을 저장할 수 없어요. 창을 닫으면 기록이 사라져요. 시크릿 창이 아닌지 확인해 주세요.</div>` : ''}
-    <p class="muted small">기록은 이 태블릿에만 저장돼요. 부모님 화면은 비밀번호로 열려요. · 버전 ${APP_VER}</p>
+    <p class="muted small">${window.cloudLine ? window.cloudLine() : '기록은 이 태블릿에 저장돼요.'} 부모님 화면은 비밀번호로 열려요. · 버전 ${APP_VER}</p>
   </div></div>`;
   $$('[data-go]', app).forEach(b => b.onclick = () => {
     const g = b.dataset.go; if (g === '-') return;
@@ -1011,6 +1012,7 @@ function renderHome(app) {
     openSession(newSession(g));
   });
   $('#parentBtn').onclick = () => askPin(() => go('parent'));
+  const cl = $('#cloudLogin'); if (cl) cl.onclick = () => window.cloudLogin && window.cloudLogin();
 }
 // 부모님 비밀번호: 번호 자체는 저장하지 않고 해시만 비교
 const PIN_HASH = '370612cd934c60f8871a708010e8d5a1bcc837354687ebf0d4611872eafe4af8';
@@ -1485,9 +1487,20 @@ async function boot() {
   window.addEventListener('pointerdown', e => { if (e.pointerType === 'pen') App.penSeen = true; }, true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
   App.view = 'home'; render();
+  window.__thinkReady = true; window.dispatchEvent(new Event('think-ready'));
   // 조건 문제 중 연산·조건 진행 중 세트가 있으면 처음 화면에서 이어서 하기로 보임
 }
 window.addEventListener('DOMContentLoaded', boot);
+// ☁ 서버 기록이 이 기기보다 새것이면 받아 옴(로그인할 때 한 번). 손글씨는 기기에만 있어서 안 옮겨요.
+window.thinkState = () => S;
+window.thinkMeta = () => { const u = {}; Object.values(SUNIT).forEach(x => { u[x.id] = (x.no ? x.no + ' ' : '') + x.name; }); const r = {}; ((BANK.test && BANK.test.blocked_reasons) || []).forEach(x => { r[x.code] = x.kid; }); EXTRA_REASONS.forEach(x => { if (!r[x.code]) r[x.code] = x.kid; }); return { units: u, reasons: r, kinds: KIND_NAME }; };
+window.thinkAdopt = async (o) => {
+  if (!o || o.resetTag !== RESET_TAG) return false;
+  S = Object.assign(DEFAULT_STATE(), o); S.sessions = (S.sessions || []).filter(x => !x.preview);
+  S.settings = Object.assign(DEFAULT_STATE().settings, S.settings || {}); stratState();
+  await Store.put('kv', 'state', S); if (App.view === 'home') render(); return true;
+};
+window.thinkRepaint = () => { if (App.view === 'home') render(); };
 
 </script>
 <script>
@@ -3222,7 +3235,60 @@ function openMotion(act, title) {
 }
 
 </script>
-
+<script type="module">
+/* ☁ 가족 Firebase에도 저장(엄마 11/29, 학습랩 리포트용): 이 기기 기록(IndexedDB)은 그대로 두고, 구글 로그인하면 서버 thinkNote/{id}에도 같이 저장.
+   📱 태블릿은 어떤 계정이든 시훈 기록(스피드 영어·개념 카드와 같은 방식, 공개 저장소라 계정은 해시 앞 16자리만). 손글씨(ink)는 기기에만. 로그인 안 해도 앱은 그대로 돼요. */
+const V = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+const SIHUN = '83afd7e83abd2cf0', TABLET = Math.min(screen.width || 0, screen.height || 0) >= 600, CH = 700000;
+const C = { state: 'off', label: '', ref: null };
+window.cloudLine = () => C.state === 'on' ? `☁ 기록이 이 기기와 가족 서버에 저장돼요(${C.label}).`
+  : C.state === 'wait' ? '☁ 가족 서버에 잇는 중…'
+  : C.state === 'deny' ? '☁ 이 구글 계정은 가족 목록에 없어서 이 기기에만 저장돼요.'
+  : C.state === 'out' ? '기록은 이 기기에 저장돼요. <button class="nb" id="cloudLogin">☁ 구글 로그인</button>하면 가족 서버에도 저장돼요.'
+  : '기록은 이 기기에 저장돼요.';
+const h16 = async x => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+const ready = () => window.__thinkReady ? Promise.resolve() : new Promise(r => window.addEventListener('think-ready', r, { once: true }));
+(async () => {
+  if (!/^https?:/.test(location.protocol)) return;
+  let A, U, F, cfg;
+  try { [A, U, F, cfg] = await Promise.all([import(V + 'app.js'), import(V + 'auth.js'), import(V + 'firestore.js'), import('../config.js')]); } catch (e) { return; }
+  const app = A.initializeApp(cfg.firebaseConfig), auth = U.getAuth(app), fs = F.getFirestore(app);
+  const dref = (id, i) => F.doc(fs, 'thinkNote', i ? `${id}~${i}` : id);
+  async function read(id) {
+    const s = await F.getDoc(dref(id)); if (!s.exists()) return null; const d = s.data(); let j = d.j || '';
+    for (let i = 1; i < (d.parts || 1); i++) { const x = await F.getDoc(dref(id, i)); j += x.exists() ? x.data().j : ''; }
+    try { return JSON.parse(j); } catch (e) { return null; }
+  }
+  let T = null, busy = false, again = false, last = '';
+  async function write(o) {
+    if (!C.ref) return; if (busy) { again = true; return; } busy = true;
+    try {
+      const meta = window.thinkMeta ? window.thinkMeta() : null;
+      const j = JSON.stringify(o); if (j === last) return; const n = Math.ceil(j.length / CH) || 1;
+      const b = F.writeBatch(fs);
+      for (let i = 0; i < n; i++) b.set(dref(C.ref, i), i ? { j: j.slice(i * CH, (i + 1) * CH) } : { j: j.slice(0, CH), parts: n, _t: o._t || Date.now(), meta });
+      await b.commit(); last = j;
+    } catch (e) { } finally { busy = false; if (again) { again = false; write(window.thinkState()); } }
+  }
+  window.cloudPush = (o, now) => { if (!C.ref) return; clearTimeout(T); T = setTimeout(() => write(o), now ? 0 : 1500); };
+  window.cloudLogin = async () => { const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await U.signInWithPopup(auth, p); } catch (e) { } };
+  U.onAuthStateChanged(auth, async u => {
+    await ready();
+    if (!u) { C.state = 'out'; C.ref = null; window.thinkRepaint(); return; }
+    C.state = 'wait'; window.thinkRepaint();
+    const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
+    const id = (isS || TABLET) ? 's-' + SIHUN : u.uid;
+    let remote = null;
+    try { remote = await read(id); }
+    catch (e) { C.state = String(e.code || '').includes('permission') ? 'deny' : 'off'; window.thinkRepaint(); return; }
+    C.ref = id; C.label = isS ? '시훈' : TABLET ? '시훈(태블릿)' : (u.email || ''); C.state = 'on';
+    const local = window.thinkState();
+    if (remote && (remote._t || 0) > (local._t || 0)) await window.thinkAdopt(remote);
+    else write(local);
+    window.thinkRepaint();
+  });
+})();
+</script>
 
 </body>
 </html>
