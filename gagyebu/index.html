@@ -140,7 +140,7 @@ details .list{margin-top:6px}
 .tmodal{width:min(520px,100%)}#gtl{display:grid;gap:10px}.tg{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px}
 .tgh{display:flex;gap:6px;min-width:0}.tgh .tb{flex:1;width:auto!important;min-width:0;font-weight:700}.tg{min-width:0}.tsw .ts{width:6.5em!important}.tss{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tsw{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.tsw .ts{border:none;background:none;width:7.5em;padding:6px 4px 6px 8px;font:inherit;color:var(--fg);min-width:0}
-.tsw .tx{border:none;background:none;color:var(--muted);padding:4px 8px;cursor:pointer;font-size:1rem}
+.tsw .tm{border:none;border-left:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:.75rem;padding:4px 6px;width:4.4em;cursor:pointer;-webkit-appearance:none;appearance:none;text-align:center}.tsw .tx{border:none;background:none;color:var(--muted);padding:4px 8px;cursor:pointer;font-size:1rem}
 #gtl .tb{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);color:var(--fg);font:inherit;font-weight:700;min-width:0}
 .pick{position:relative;cursor:pointer;display:inline-block}.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .pers{display:flex;gap:4px;margin-bottom:6px}.pers .btn{flex:1;padding-left:0;padding-right:0}.pers .btn[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -259,7 +259,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 20</p>
+ <p style="font-size:.75rem">버전 21</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -711,9 +711,9 @@ const isFixed=x=>x.kind!=="in"&&!!x.fixed;
 function editTree(){let T=ledTree().map(([b,subs])=>[b,subs.map(n=>[n,n])]);
  const read=()=>{const f=$("gtf");if(!f)return;T=[...f.querySelectorAll(".tg")].map(g=>[g.querySelector(".tb").value,[...g.querySelectorAll(".tsw")].map(w=>[w.querySelector(".ts").value,w.dataset.orig||""])])};
  const draw=focus=>{$("gtl").innerHTML=T.map(([b,subs],i)=>`<div class="tg" data-i="${i}"><div class="tgh"><input class="tb" value="${esc(b)}" placeholder="대분류" aria-label="대분류"><button type="button" class="btn small lx" data-tdelb="${i}" aria-label="대분류 지우기">×</button></div>
-  <div class="tss">${subs.map(([c,fx],j)=>`<span class="tsw" data-orig="${esc(fx||"")}"><input class="ts" value="${esc(c)}" placeholder="소분류" aria-label="소분류"><button type="button" class="tx" data-tdels="${i}-${j}" aria-label="소분류 지우기">×</button></span>`).join("")}<button type="button" class="btn small" data-tadds="${i}">＋ 소분류</button></div></div>`).join("");
+  <div class="tss">${subs.map(([c,fx],j)=>`<span class="tsw" data-orig="${esc(fx||"")}"><input class="ts" value="${esc(c)}" placeholder="소분류" aria-label="소분류"><select class="tm" data-tmv="${i}-${j}" aria-label="소분류 옮기기"><option value="">옮기기▾</option>${T.map(([bb],k)=>k===i?"":`<option value="${k}">→ ${esc(bb.trim()||"(이름 없음)")}</option>`).join("")}<option value="del">지우기</option></select></span>`).join("")}<button type="button" class="btn small" data-tadds="${i}">＋ 소분류</button></div></div>`).join("");
   if(focus){const el=$("gtl").querySelector(focus);if(el)el.focus()}};
- modal(`<form class="modal tmodal" id="gtf"><h3>분류 고치기</h3><p class="hint">칸을 눌러 이름을 고치고, ＋로 추가, ×로 지워요.</p><div id="gtl"></div><button type="button" class="btn" id="gtab">＋ 대분류 추가</button>
+ modal(`<form class="modal tmodal" id="gtf"><h3>분류 고치기</h3><p class="hint">칸을 눌러 이름을 고치고, 「옮기기」로 다른 대분류로 보내거나 지워요. 내역도 같이 따라가요.</p><div id="gtl"></div><button type="button" class="btn" id="gtab">＋ 대분류 추가</button>
  <div class="row"><span class="left"><button type="button" class="btn small" id="gtr">처음 목록으로</button></span><button type="button" class="btn" id="gtc">취소</button><button class="btn primary">저장</button></div></form>`);
  draw();
  $("gtl").onclick=e=>{const t=e.target.closest("button");if(!t)return;read();const d=t.dataset;
@@ -721,6 +721,8 @@ function editTree(){let T=ledTree().map(([b,subs])=>[b,subs.map(n=>[n,n])]);
   else if(d.tadds){const i=+d.tadds;T[i][1].push(["",""]);draw(`.tg[data-i="${i}"] .tsw:last-of-type .ts`)}
   else if(d.tdels){const[i,j]=d.tdels.split("-").map(Number);T[i][1].splice(j,1);draw()}
   else if(d.tdelb){const i=+d.tdelb;if(T[i][1].some(([n])=>n)&&!confirm(`「${T[i][0]}」 대분류를 지울까요? 이미 적은 내역은 「기타」로 보여요.`))return;T.splice(i,1);draw()}};
+ $("gtl").onchange=e=>{const t=e.target.closest("select.tm");if(!t||!t.value)return;const v=t.value;read();const[i,j]=t.dataset.tmv.split("-").map(Number);const it=T[i][1].splice(j,1)[0];
+  if(v!=="del"){const k=+v;T[k][1].push(it);draw();toast(`「${it[0]||"소분류"}」을 「${T[k][0]}」로 옮겼어요. 저장을 눌러야 적용돼요`)}else draw()};
  $("gtab").onclick=()=>{read();T.push(["",[["",""]]]);draw(`.tg[data-i="${T.length-1}"] .tb`)};
  $("gtc").onclick=closeForm;$("gtr").onclick=()=>{if(!confirm("처음 목록으로 되돌릴까요?"))return;T=TREE0.map(([b,subs])=>[b,subs.map(n=>[n,""])]);draw()};
  $("gtf").onsubmit=async e=>{e.preventDefault();read();const seen=new Set(),ren={};
@@ -741,7 +743,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=20;
+const VERSION=21;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
