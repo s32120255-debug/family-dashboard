@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="13";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="14";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,7 +109,7 @@ h2{font-size:22px}
 <div id="app"></div>
 <div id="nav"></div>
 <div id="sheet"></div>
-<script src="data.js?v=13"></script>
+<script src="data.js?v=14"></script>
 <script src="figs.js?v=8"></script>
 <script src="nopair.js?v=8"></script>
 <script>
@@ -146,7 +146,9 @@ function buildOrder(o){if(o===1)return SRC();let out;
       const L=gs[gs.length-1];if(L&&(ts.length<4||L.ts.length<4)){L.ts=L.ts.concat(ts);L.id+='-'+a.id}else gs.push({id:a.id,ts})});
     gs.forEach(G=>{const ts=G.ts,k=Math.ceil(ts.length/8),sz=Math.ceil(ts.length/k);
       for(let i=0;i*sz<ts.length;i++){const part=ts.slice(i*sz,(i+1)*sz),nm=[...new Set(part.map(t=>t.b.n))];
-        ar.br.push({n:nm.length>2?nm.slice(0,2).join(', ')+' 외':nm.join(', '),id:'g'+g+'-'+G.id+'-'+i,t:part})}});
+        let nn=nm.length>2?nm.slice(0,2).join(', ')+' 외':nm.join(', ');
+        if(part.some(t=>t.b.n==='문제 해결 방법')&&!nn.includes('문제 해결'))nn+=' · 문제 해결';
+        ar.br.push({n:nn,id:'g'+g+'-'+G.id+'-'+i,t:part})}});
     if(ar.br.length)out.push(ar)}}
   out.forEach(a=>a.br.forEach(b=>b.area=a));return out}
 let OA,OBR;function useOrder(){OA=buildOrder(ORD);OBR=OA.flatMap(a=>a.br)}useOrder();
