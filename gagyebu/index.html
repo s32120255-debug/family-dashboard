@@ -5,9 +5,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>지출 가계부</title>
-<link rel="manifest" href="manifest.json?v=1">
-<link rel="icon" href="icon-192.png?v=1">
-<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#f7f9fb">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Orbit&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -211,25 +211,31 @@ body:has(#layer .overlay) .fab{display:none}
 .co .gbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.co .gbar span{display:block;height:100%;border-radius:3px}
 .cototal{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.cototal b{font-size:1.8rem;font-variant-numeric:tabular-nums;color:var(--warn)}.cototal small{color:var(--muted)}
 .chipall{justify-self:start}
+/* 진지 모드: 장식 없이 */
+.gb{--display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif}
+.gb .top h1{font-size:1.5rem!important;font-weight:600!important;letter-spacing:-.01em!important}.gb .card h2{font-size:1.1rem;font-weight:600}.gb .monthnav b{font-size:1.15rem;font-weight:600}
+.gb .top h1,.gb .card h2,.gb .tab,.gb .modal h3,.gb .gate h1,.gb .monthnav b{word-spacing:normal}
+.gb .card{border-radius:8px;box-shadow:none}.gb .co,.gb .lday{border-radius:6px}.gb .gate h1{font-size:1.4rem;font-weight:600}
+/* 보기만 하는 계정 */
+.ro .gbform,.ro [data-ledimport],.ro [data-leddetail],.ro [data-leddel],.ro [data-gbtree]{display:none!important}
+.robadge{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .lseg label{white-space:nowrap}
 .gbig{display:grid;gap:4px}.gbg summary{list-style:none;cursor:pointer;color:var(--fg);font-size:.9rem}.gbg summary::-webkit-details-marker{display:none}
 .gsubs{display:grid;gap:2px;margin:4px 0 8px 18px;padding-left:10px;border-left:2px solid var(--line)}.gsub{display:flex;justify-content:space-between;gap:8px;font-size:.85rem}.gsub .v{color:var(--muted);font-variant-numeric:tabular-nums}
 .card h2 .lpaste{margin-left:auto}
 </style>
 </head>
-<body class="gb">
+<body class="gb ro">
 <div class="gate" id="gate"><div class="box">
- <span id="gateCat"></span>
  <h1>지출 가계부</h1>
  <p id="gateMsg">불러오는 중…</p>
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 2</p>
+ <p style="font-size:.75rem">버전 4</p>
 </div></div>
 <div class="wrap">
  <header class="top">
-  <span id="topCat"></span>
   <div><h1>지출 가계부</h1><div class="sub" id="today"></div></div>
   <div class="who" id="who"></div>
  </header>
@@ -260,12 +266,12 @@ const CAT=`<svg viewBox="0 0 40 40" aria-hidden="true">${catFace(20,23,13,"#b9dc
 
 
 /* ---------- 지출 가계부 ----------
- 서윤 보드의 「가계부」와 같은 기록(seoyun/main/ledger)을 써요. 카드사별로 모아 봐요. */
+ 기록은 gagyebu/main/ledger, 설정은 gagyebu/cfg. 서윤과 남편 계정이 같이 써요. 카드사별로 모아 봐요. */
 let month=today().slice(0,7),db=null,coSel=store.get("gb-co")||"";
 function closeForm(){$("layer").innerHTML=""}
 function modal(html){$("layer").innerHTML=`<div class="overlay" id="ov">${html}</div>`;$("ov").onclick=e=>{if(e.target.id==="ov")closeForm()};const f=$("layer").querySelector("input,select");if(f)f.focus()}
 async function run(p,ok){try{await p;if(ok)toast(ok)}catch(e){toast("저장하지 못했어요: "+(e&&e.message||"연결을 확인해 주세요"))}}
-$("topCat").innerHTML=CAT;$("gateCat").innerHTML=CAT.replace("<svg",'<svg width="72" height="72"');
+
 /* ---------- 가계부 ----------
  손으로 적고, 분류만 저절로 골라요. (자동 기록·AI 없음)
  seoyun/main/ledger/{id}: {d(날짜), n(내용), amt, cat(분류 또는 "입금"), kind(in|out), acct(어느 돈), createdAt}
@@ -605,7 +611,7 @@ function expensePanel(){
   return`<details class="lday" data-ledday="${k}"${ledOpen.has(k)?" open":""}><summary><span>${dt.getMonth()+1}/${dt.getDate()} ${"일월화수목금토"[dt.getDay()]}</span><span class="lsum"><span class="lout">${t<0?"+"+won(-t):"−"+won(t)}</span> · ${l.length}건</span></summary>
   <ul class="list">${l.map(x=>`<li class="lline"><span class="ln">${esc(x.n||"")}</span><span class="pill"><i class="dot" style="background:${x.kind==="in"?"var(--in)":catColor(x.cat)}"></i>${esc(x.kind==="in"?"환불·입금":bigOf(subOf(x))+" · "+subOf(x))}</span><span class="pill">${esc(coOf(x))}</span><b class="${x.kind==="in"?"lin":"lout"}">${signed(x.amt,x.kind)}</b><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요. 아래 「카드 내역 넣기」로 한꺼번에 넣을 수 있어요.</p>`}</section>`;
  const D=ledDraft;const cs=ledCats();
- const form=`<section class="card"><h2>적기 <button type="button" class="btn small lpaste" data-ledimport="1">카드 내역 넣기</button></h2>
+ const form=`<section class="card gbform"><h2>적기 <button type="button" class="btn small lpaste" data-ledimport="1">카드 내역 넣기</button></h2>
  <form id="ledForm" class="lform" autocomplete="off">
   <div class="lrow"><input type="date" name="d" value="${esc(D.d)}" aria-label="날짜"><input name="amt" inputmode="numeric" placeholder="금액" aria-label="금액" value="${esc(D.amt)}"></div>
   <div class="seg lseg"><label><input type="radio" name="kind" value="out"${D.kind==="out"?" checked":""}>지출</label><label><input type="radio" name="kind" value="in"${D.kind==="in"?" checked":""}>환불·입금</label></div>
@@ -630,7 +636,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)month=today().slice(0,7);else{const[y,m]=month.split("-").map(Number);const t=new Date(y,m-1+n,1);month=`${t.getFullYear()}-${pad(t.getMonth()+1)}`}render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=2;
+const VERSION=4;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
@@ -641,7 +647,7 @@ if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
  let n=0;
  db={ledAdd:async d=>{ledger.push({id:"l"+(++n),...d});render()},ledUpd:async(id,d)=>{ledger=ledger.map(x=>x.id===id?{...x,...d}:x);render()},ledDel:async id=>{ledger=ledger.filter(x=>x.id!==id);render()},
   ledCfg:async d=>{for(const[k,v]of Object.entries(d))ledCfg[k]=(v&&typeof v==="object"&&!Array.isArray(v))?{...(ledCfg[k]||{}),...v}:v;render()}};
- $("gate").hidden=true;$("who").textContent="미리 보기 (저장 안 됨)";render();
+ $("gate").hidden=true;document.body.classList.toggle("ro",location.search.includes("ro"));$("who").textContent="미리 보기 (저장 안 됨)";render();
 }else{
  checkVersion();
  const [{initializeApp},{getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut},F,{firebaseConfig}]=await Promise.all([
@@ -649,20 +655,31 @@ if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
   import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),import("../config.js?v=20")]);
  const app=initializeApp(firebaseConfig);const auth=getAuth(app);
  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
- const ledCol=()=>F.collection(fs,"seoyun","main","ledger");
+ const ledCol=()=>F.collection(fs,"gagyebu","main","ledger");const cfgRef=()=>F.doc(fs,"gagyebu","cfg");
  let unsub=null;
  $("loginBtn").onclick=async()=>{$("gateErr").hidden=true;const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
   try{await signInWithPopup(auth,p)}catch(e){$("gateErr").hidden=false;$("gateErr").textContent=(e.code==="auth/popup-blocked"?"로그인 창이 막혔어요. 주소창 오른쪽 팝업 차단 표시에서 '항상 허용'을 눌러 주세요.":"로그인하지 못했어요.")+"\n[오류 코드: "+(e.code||"unknown")+"]"}};
  $("gateOut").onclick=()=>signOut(auth);
- onAuthStateChanged(auth,user=>{if(unsub){unsub();unsub=null}ledger=[];ledCfg={};db=null;render();
-  if(!user)return gate("서윤 구글 계정으로 들어와요.",true,false);
+ onAuthStateChanged(auth,async user=>{if(unsub){unsub();unsub=null}ledger=[];ledCfg={};db=null;render();
+  if(!user)return gate("서윤이나 남편 구글 계정으로 들어와요.",true,false);
   gate("불러오는 중…",false,false);
-  db={ledAdd:d=>F.addDoc(ledCol(),d),ledUpd:(id,d)=>F.updateDoc(F.doc(ledCol(),id),d),ledDel:id=>F.deleteDoc(F.doc(ledCol(),id)),ledCfg:d=>F.setDoc(F.doc(fs,"seoyun","ledgerCfg"),d,{merge:true})};
+  const EDITORS=["a7750cbaabc67b7edf8827fbe48a9e69dc1f615d56eb802ec848110add6cf3e7","42aee8636feec75eb6107f9c6879b210865646faed8feb2718cc66d7a13234d1"];
+  const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(user.email||"").toLowerCase())))).map(b=>b.toString(16).padStart(2,"0")).join("");
+  const canEdit=EDITORS.includes(h);document.body.classList.toggle("ro",!canEdit);
+  db={ledAdd:d=>F.addDoc(ledCol(),d),ledUpd:(id,d)=>F.updateDoc(F.doc(ledCol(),id),d),ledDel:id=>F.deleteDoc(F.doc(ledCol(),id)),ledCfg:d=>F.setDoc(cfgRef(),d,{merge:true})};
   const u1=F.onSnapshot(ledCol(),snap=>{$("gate").hidden=true;ledger=snap.docs.map(d=>({id:d.id,...d.data()}));render()},
-   err=>{db=null;gate(err&&err.code==="permission-denied"?`${user.email} 계정으로는 열 수 없어요. 서윤 계정으로 다시 로그인해 주세요.`:"불러오지 못했어요: "+(err&&err.message||""),false,true)});
-  const u2=F.onSnapshot(F.doc(fs,"seoyun","ledgerCfg"),snap=>{ledCfg=snap.exists()?snap.data():{};render()},()=>{});
+   err=>{db=null;gate(err&&err.code==="permission-denied"?`${user.email} 계정으로는 열 수 없어요. 서윤이나 남편 계정으로 다시 로그인해 주세요.`:"불러오지 못했어요: "+(err&&err.message||""),false,true)});
+  const u2=F.onSnapshot(cfgRef(),snap=>{ledCfg=snap.exists()?snap.data():{};render()},()=>{});
   unsub=()=>{u1();u2()};
-  $("who").innerHTML=`<span>${esc(user.email)}</span><button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>signOut(auth);
+  // 처음 한 번: 서윤 보드에 적어 둔 가계부 기록이 있으면 같이 쓰는 칸으로 옮겨요 (서윤 계정만 볼 수 있어요)
+  if(canEdit)(async()=>{try{const mv=await F.getDoc(cfgRef());if(mv.exists()&&mv.data().movedFromSeoyun)return;
+   const old=await F.getDocs(F.collection(fs,"seoyun","main","ledger"));const oc=await F.getDoc(F.doc(fs,"seoyun","ledgerCfg"));
+   const cur=await F.getDocs(ledCol());const have=new Set(cur.docs.map(d=>d.data().tx||d.id));
+   const todo=old.docs.filter(d=>!have.has(d.data().tx||d.id));
+   for(const d of todo)await F.setDoc(F.doc(ledCol(),d.id),d.data());
+   const o=oc.exists()?oc.data():{};await F.setDoc(cfgRef(),{learn:o.learn||{},movedFromSeoyun:Date.now()},{merge:true});
+   if(todo.length)toast(`서윤 보드 가계부 기록 ${todo.length}건을 옮겼어요`)}catch(e){}})();
+  $("who").innerHTML=`${canEdit?"":`<span class="robadge">보기만</span>`}<span>${esc(user.email)}</span><button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>signOut(auth);
  });
 }
 </script>

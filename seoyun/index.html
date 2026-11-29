@@ -216,7 +216,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 21</p>
+ <p style="font-size:.75rem">버전 22</p>
 </div></div>
 
 <div class="gate lock" id="lock" hidden><div class="box">
@@ -842,7 +842,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 
 /* ---------- 가계관리 ----------
  seoyun/household: {assets:[{id,name,amt,kind(asset|debt)}], income:{"YYYY-MM":[{id,name,amt}]}}
- 이달 지출은 지출 가계부(../gagyebu/) 기록(seoyun/main/ledger)을 더해요. */
+ 이달 지출은 지출 가계부(../gagyebu/) 기록(gagyebu/main/ledger)을 더해요. */
 let house={};
 const hid=()=>Math.random().toString(36).slice(2,10);
 function housePanel(){
@@ -875,7 +875,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(d.hedit){const x=(house.assets||[]).find(z=>z.id===d.hedit);if(x)return houseForm(x.kind==="debt"?"debt":"asset",x);const y=((house.income||{})[month]||[]).find(z=>z.id===d.hedit);if(y)return houseForm("income",y)}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=21;
+const VERSION=22;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("syReload")!==String(j.v)){sessionStorage.setItem("syReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
@@ -907,7 +907,7 @@ if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
  const app=initializeApp(firebaseConfig);const auth=getAuth(app);
  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
  const col=()=>F.collection(fs,"seoyun","main","items");
- const ledCol=()=>F.collection(fs,"seoyun","main","ledger");
+ const ledCol=()=>F.collection(fs,"gagyebu","main","ledger");
  let unsub=null;
  $("loginBtn").onclick=async()=>{$("gateErr").hidden=true;const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
   try{await signInWithPopup(auth,p)}catch(e){$("gateErr").hidden=false;$("gateErr").textContent=(e.code==="auth/popup-blocked"?"로그인 창이 막혔어요. 주소창 오른쪽 팝업 차단 표시에서 '항상 허용'을 눌러 주세요.":"로그인하지 못했어요.")+"\n[오류 코드: "+(e.code||"unknown")+"]"}};
