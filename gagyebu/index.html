@@ -5,9 +5,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>지출 가계부</title>
-<link rel="manifest" href="manifest.json?v=2">
-<link rel="icon" href="icon-192.png?v=2">
-<link rel="apple-touch-icon" href="icon-192.png?v=2">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <meta name="theme-color" content="#f7f9fb">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Orbit&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -136,6 +136,14 @@ details .list{margin-top:6px}
 .lrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lsel{display:grid;gap:2px;font-size:.8rem;color:var(--muted)}
 .lseg label{flex:1 1 0}
+.gtabs{display:flex;gap:0;margin:0 0 12px;border-bottom:1.5px solid var(--line)}.gtab{flex:1;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-1.5px;padding:10px 4px;font:inherit;font-size:1.05rem;color:var(--muted);cursor:pointer}.gtab[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-color:var(--accent)}.ro .gtabs{display:none}
+.cal{margin-top:4px}.cw,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cw span{text-align:center;font-size:.78rem;color:var(--muted);padding:2px 0}
+.cd{min-height:52px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:3px 4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;color:var(--fg);cursor:pointer;min-width:0}
+.cd.empty{border:none;background:none;cursor:default}.cd .cn{font-size:.82rem}.cd .ca{font-size:.68rem;font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.02em}
+.cd.td .cn{font-weight:700;text-decoration:underline}.cd.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.sun,.cd.sun .cn{color:#c0392b}.sat,.cd.sat .cn{color:#2e5c9a}
+.cday{margin-top:10px}.cday h3{margin:4px 0 6px;font-size:1rem}
 .ldays{display:grid;gap:6px}
 .lday{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
 .lday summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--fg);font-size:.95rem}
@@ -232,7 +240,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 5</p>
+ <p style="font-size:.75rem">버전 6</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -547,7 +555,7 @@ document.addEventListener("submit",e=>{const f=e.target;if(f.id!=="ledForm")retu
  if(kind==="out"&&ledDraft.catManual)learn(n,cat);
  const d=f.d.value||today();
  run(db.ledAdd({d,n:n||"입금",amt,cat,kind,acct:ledDraft.acct||CASH,createdAt:Date.now()}),`${kind==="in"?"입금":cat} ${won(amt)} 적었어요`);
- ledOpen.add(d);Object.assign(ledDraft,{amt:"",n:"",cat:"",catManual:false});saveDraft();
+ ledOpen.add(d);calDay=d;Object.assign(ledDraft,{amt:"",n:"",cat:"",catManual:false});saveDraft();
  if(d.slice(0,7)!==month)month=d.slice(0,7);
  render();setTimeout(()=>{const a=document.querySelector("#ledForm [name=amt]");if(a)a.focus()},0)});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!db)return;const d=b.dataset;
@@ -582,7 +590,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 const COS=[...CARDCOS,CASH];
 const coOf=x=>x.co||cardCo(x.card)||cardCo(x.acct)||CASH;
 const CO_COLORS={"현대카드":"#3d4a5c","국민카드":"#d4a017","삼성카드":"#2f6fd6","하나카드":"#2a9d8f",[CASH]:"#8d99ae"};
-const BIG_COLORS=["#e07a5f","#3d8b6e","#5b7fc7","#8e6cc0","#b56576","#d17a9b","#4f6d7a","#2a9d8f","#8d99ae","#c08552","#d4a017"];let gbOpen=new Set();
+const BIG_COLORS=["#e07a5f","#3d8b6e","#5b7fc7","#8e6cc0","#b56576","#d17a9b","#4f6d7a","#2a9d8f","#8d99ae","#c08552","#d4a017"];let gbOpen=new Set(),calDay=today(),gbTab=store.get("gb-tab")||"cal";
+const calAmt=v=>v<10000?v.toLocaleString("ko-KR"):(v<1000000?(Math.round(v/1000)/10):Math.round(v/10000)).toLocaleString("ko-KR")+"만";
 const netOf=l=>l.reduce((s,x)=>s+(x.kind==="in"?-1:1)*Number(x.amt||0),0);
 const monthOfs=m=>ledger.filter(x=>(x.d||"").slice(0,7)===m);
 function expensePanel(){
@@ -593,8 +602,8 @@ function expensePanel(){
  if(coSel&&!COS.includes(coSel))coSel="";
  const sel=coSel?inM.filter(x=>coOf(x)===coSel):inM;const selTot=netOf(sel);
  const head=`<section class="card"><div class="monthnav"><button class="btn small" data-month="-1" aria-label="이전 달">&lt;</button><b>${y}년 ${mo}월</b><button class="btn small" data-month="1" aria-label="다음 달">&gt;</button>${month!==today().slice(0,7)?`<button class="btn small" data-month="0">이번 달</button>`:""}</div>
- <div class="cototal"><small>이번 달 쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`지난달보다 ▲ ${won(diff)}`:diff<0?`지난달보다 ▼ ${won(-diff)}`:"지난달과 같아요"):""}</small></div>
- <h2 style="font-size:1.15rem">카드사별 <small>누르면 그 카드 내역만 보여요</small></h2>
+ <div class="cototal"><small>이번 달 쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`지난달보다 ▲ ${won(diff)}`:diff<0?`지난달보다 ▼ ${won(-diff)}`:"지난달과 같아요"):""}</small></div></section>`;
+ const coSec=`<section class="card"><h2 style="font-size:1.15rem">카드사별 <small>누르면 그 카드 내역만 보여요</small></h2>
  <div class="cos">${byCo.map(([c,v,n])=>`<button class="co" data-gbco="${esc(c)}" aria-pressed="${coSel===c}"><small><span>${esc(c)}</span><span>${n}건</span></small><b>${won(v)}</b><span class="gbar"><span style="width:${total>0?Math.max(0,Math.min(100,v/total*100)):0}%;background:${CO_COLORS[c]}"></span></span></button>`).join("")}</div>
  ${coSel?`<button class="btn small chipall" data-gbco="">전체 보기</button>`:""}</section>`;
  const label=coSel||"전체";
@@ -606,10 +615,21 @@ function expensePanel(){
  ${bigs.length?`<div class="lstack" role="img" aria-label="대분류별 비율">${bigs.map(([b,v])=>`<span style="flex:${v.t};background:${bc(b)}" title="${esc(b)}"></span>`).join("")}</div>
  <div class="gbig">${bigs.map(([b,v])=>{const subs=Object.entries(v.subs).sort((a,c)=>c[1]-a[1]);return`<details class="gbg"${gbOpen.has(b)?" open":""} data-gbbig="${esc(b)}"><summary class="bar lbar"><span><i class="dot" style="background:${bc(b)}"></i><b>${esc(b)}</b></span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v.t/max*100)}%;background:${bc(b)}"></span></span><span class="v">${won(v.t)} · ${Math.round(v.t/O*100)}%</span></summary>
   <div class="gsubs">${subs.map(([c,a])=>`<div class="gsub"><span>${esc(c)}</span><span class="v">${won(a)} · ${Math.round(a/O*100)}%</span></div>`).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달 쓴 돈이 없어요.</p>`}</section>`;
+ const dayTot={};for(const x of sel){dayTot[x.d]=(dayTot[x.d]||0)+(x.kind==="in"?-1:1)*Number(x.amt||0)}
+ if(calDay&&calDay.slice(0,7)!==month)calDay="";
+ const first=new Date(y,mo-1,1).getDay(),nd=new Date(y,mo,0).getDate(),td=today();
+ let cells="";for(let i=0;i<first;i++)cells+=`<span class="cd empty"></span>`;
+ for(let i=1;i<=nd;i++){const k=`${month}-${pad(i)}`,t=dayTot[k],w=(first+i-1)%7;
+  cells+=`<button type="button" class="cd${k===calDay?" on":""}${k===td?" td":""}${w===0?" sun":w===6?" sat":""}" data-calday="${k}"><span class="cn">${i}</span>${t!=null&&sel.some(x=>x.d===k)?`<span class="ca${t<0?" lin":""}">${t<0?"+":""}${calAmt(Math.abs(t))}</span>`:""}</button>`}
+ const dl=calDay?sel.filter(x=>x.d===calDay).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))||(a.createdAt||0)-(b.createdAt||0)):[];
+ const cdt=calDay?new Date(calDay+"T00:00"):null;
+ const byDay=`<section class="card"><h2>달력 <small>${esc(label)} · 날짜를 누르면 그날 내역이 보여요</small></h2>
+ <div class="cal"><div class="cw">${[..."일월화수목금토"].map((c,i)=>`<span class="${i===0?"sun":i===6?"sat":""}">${c}</span>`).join("")}</div><div class="cg">${cells}</div></div>
+ ${calDay?`<div class="cday"><h3>${cdt.getMonth()+1}월 ${cdt.getDate()}일 ${"일월화수목금토"[cdt.getDay()]}요일 <small>${dl.length}건 · ${won(Math.abs(netOf(dl)))}</small></h3>${dl.length?`<ul class="list">${dl.map(x=>`<li class="lline"><span class="ln">${esc(x.n||"")}</span><span class="pill"><i class="dot" style="background:${x.kind==="in"?"var(--in)":catColor(x.cat)}"></i>${esc(x.kind==="in"?"환불·입금":bigOf(subOf(x))+" · "+subOf(x))}</span><span class="pill">${esc(coOf(x))}</span><b class="${x.kind==="in"?"lin":""}">${x.kind==="in"?"+":""}${won(x.amt)}</b></li>`).join("")}</ul>`:`<p class="empty" style="margin:0">이날 적은 게 없어요.</p>`}</div>`:""}</section>`;
  const days=[...new Set(sel.map(x=>x.d))].sort().reverse();
- const byDay=`<section class="card"><h2>날짜별 <small>${esc(label)}</small></h2>${days.length?`<div class="ldays">${days.map(k=>{const l=sel.filter(x=>x.d===k).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))||(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const t=netOf(l);
-  return`<details class="lday" data-ledday="${k}"${ledOpen.has(k)?" open":""}><summary><span>${dt.getMonth()+1}/${dt.getDate()} ${"일월화수목금토"[dt.getDay()]}</span><span class="lsum"><span class="lout">${t<0?"+"+won(-t):"−"+won(t)}</span> · ${l.length}건</span></summary>
-  <ul class="list">${l.map(x=>`<li class="lline"><span class="ln">${esc(x.n||"")}</span><span class="pill"><i class="dot" style="background:${x.kind==="in"?"var(--in)":catColor(x.cat)}"></i>${esc(x.kind==="in"?"환불·입금":bigOf(subOf(x))+" · "+subOf(x))}</span><span class="pill">${esc(coOf(x))}</span><b class="${x.kind==="in"?"lin":"lout"}">${signed(x.amt,x.kind)}</b><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요. 아래 「카드 내역 넣기」로 한꺼번에 넣을 수 있어요.</p>`}</section>`;
+ const edList=`<section class="card"><h2>${mo}월 적은 내역 <small>${esc(label)} · 세부에서 고치고, ×로 지워요</small></h2>${days.length?`<div class="ldays">${days.map(k=>{const l=sel.filter(x=>x.d===k).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))||(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const t=netOf(l);
+  return`<details class="lday" data-ledday="${k}"${ledOpen.has(k)?" open":""}><summary><span>${dt.getMonth()+1}/${dt.getDate()} ${"일월화수목금토"[dt.getDay()]}</span><span class="lsum"><span class="${t<0?"lin":""}">${t<0?"+":""}${won(Math.abs(t))}</span> · ${l.length}건</span></summary>
+  <ul class="list">${l.map(x=>`<li class="lline"><span class="ln">${esc(x.n||"")}</span><span class="pill">${esc(x.kind==="in"?"환불·입금":bigOf(subOf(x))+" · "+subOf(x))}</span><span class="pill">${esc(coOf(x))}</span><b class="${x.kind==="in"?"lin":""}">${x.kind==="in"?"+":""}${won(x.amt)}</b><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요. 위 「카드 내역 넣기」로 한꺼번에 넣을 수 있어요.</p>`}</section>`;
  const D=ledDraft;const cs=ledCats();
  const form=`<section class="card gbform"><h2>적기 <button type="button" class="btn small lpaste" data-ledimport="1">카드 내역 넣기</button></h2>
  <form id="ledForm" class="lform" autocomplete="off">
@@ -619,7 +639,9 @@ function expensePanel(){
   <div class="lrow"><label class="lsel">분류 ▾<select name="cat" ${D.kind==="in"?"disabled":""}><option value="">${D.kind==="in"?"입금":"고르기"}</option>${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${D.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}<option value="__new">＋ 새 분류</option></select></label>
   <label class="lsel">어느 카드?<select name="acct">${COS.map(n=>`<option${D.acct===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div>
   <button class="btn primary">적기</button></form></section>`;
- return head+form+byDay+cats}
+ const tabs=`<nav class="gtabs" role="tablist"><button class="gtab" data-gbtab="cal" aria-selected="${gbTab!=="edit"}">달력</button><button class="gtab" data-gbtab="edit" aria-selected="${gbTab==="edit"}">적기·고치기</button></nav>`;
+ if(gbTab==="edit"&&!document.body.classList.contains("ro"))return tabs+head+form+edList;
+ return tabs+head+byDay+coSec+cats}
 function render(){
  const ae=document.activeElement;let foc=null;if(ae&&ae.form&&ae.form.id&&ae.name&&$("panel").contains(ae)){let a=null,b=null;try{a=ae.selectionStart;b=ae.selectionEnd}catch(e){}foc=[ae.form.id,ae.name,a,b]}
  $("panel").innerHTML=expensePanel();
@@ -632,11 +654,13 @@ function editTree(){const txt=ledTree().map(([b,subs])=>subs.length===1&&subs[0]
   if(!tree.length)return toast("한 줄 이상 적어 주세요");if(!tree.some(x=>x.s.includes("기타")))tree.push({b:"기타",s:["기타"]});closeForm();run(db.ledCfg({tree}),"분류를 저장했어요")}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.gbtree){if(db)editTree();return}
+ if(d.gbtab){gbTab=d.gbtab;store.set("gb-tab",gbTab);render();scrollTo(0,0);return}
+ if(d.calday){calDay=calDay===d.calday?"":d.calday;const f=document.querySelector("#ledForm [name=d]");if(f&&calDay){f.value=calDay;ledDraft.d=calDay;saveDraft()}render();return}
  if(d.gbco!==undefined){coSel=coSel===d.gbco?"":d.gbco;store.set("gb-co",coSel);render();return}
  if(d.month){const n=Number(d.month);if(n===0)month=today().slice(0,7);else{const[y,m]=month.split("-").map(Number);const t=new Date(y,m-1+n,1);month=`${t.getFullYear()}-${pad(t.getMonth()+1)}`}render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=5;
+const VERSION=6;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
@@ -652,7 +676,7 @@ if(location.hash==="#demo"){ // 화면 미리 보기용(저장 안 됨)
  checkVersion();
  const [{initializeApp},{getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut},F,{firebaseConfig}]=await Promise.all([
   import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
-  import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),import("../config.js?v=20")]);
+  import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),import("../config.js?v=30")]);
  const app=initializeApp(firebaseConfig);const auth=getAuth(app);
  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
  const ledCol=()=>F.collection(fs,"gagyebu","main","ledger");const cfgRef=()=>F.doc(fs,"gagyebu","cfg");
