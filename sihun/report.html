@@ -62,10 +62,10 @@ const CLS={ok:'바로 완성',access:'힌트 보고 고쳐서 완성',unknown:'�
 const KOT={daily:'복습 카드',test:'누적 테스트',wrong:'오답',hw:'숙제',write:'독서 워크지',lit:'문학 개념',fill:'핵심 빈칸',note:'개념 정리'};
 let day=new Date(); let CACHE=null;
 // 📋 과목별 리포트(엄마 11/26): report.html#en · #ko(국어+글쓰기) · #math — 주소 끝이 없으면 전체
-const RSUB=(/^#(en|ko|math|teach|export)$/.exec(location.hash)||[])[1]||'';
+const RSUB=(/^#(en|speed|ko|math|calc|concept|teach|code|export)$/.exec(location.hash)||[])[1]||'';
 const RCARD={'🇺🇸':'en','📖':'ko','✍️':'ko','🔢':'math','🧑‍🏫':'math'};
 // 엄마 11/27 "리포트가 너무 흩어져 있다, 못 찾겠어": 리포트는 이 화면 하나, 위 탭으로 고르기
-const RTABS=[['','📋 하루 전체'],['en','🇺🇸 영어'],['ko','📖 국어·글쓰기'],['math','🔢 수학'],['teach','🧑‍🏫 카츄 가르치기'],['export','📦 기록 내보내기']];
+const RTABS=[['','📋 하루 전체'],['en','🇺🇸 영어'],['speed','⚡ 스피드 영어'],['ko','📖 국어·글쓰기'],['math','🔢 수학'],['calc','🧮 스피드 연산'],['concept','🌳 개념 카드'],['teach','🧑‍🏫 카츄 가르치기'],['code','💻 코딩방'],['export','📦 기록 내보내기']];
 const RMORE={en:[['en:report','🇺🇸 영어 기록 (날짜별 문장·단어)']],ko:[['ko:prev','📖 국어 엄마 보기 (성적·오답·숙제 답)']],math:[['m32:rec','🔢 수학 3-2 기록 (단계·최근 문제)']],teach:[['m32:teach','🧑‍🏫 가르치기 대화 · 직접 해 보기']]};
 const tabsHTML=()=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px">${RTABS.map(([k,l])=>`<a href="#${k}" style="text-decoration:none;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;${k===RSUB?'background:var(--ink);color:var(--card)':'color:var(--ink);background:var(--card)'}">${l}</a>`).join('')}</div>`;
 const moreHTML=()=>(RMORE[RSUB]||[]).length?`<div class="card"><h2>🔎 더 자세히</h2>${RMORE[RSUB].map(([q,l])=>`<p><a href="./?adm=${q}">${l} ▶</a></p>`).join('')}</div>`:'';
@@ -79,6 +79,7 @@ function gate(){
   document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 async function start(){
+  if(XTAB[RSUB]) return XTAB[RSUB](); // 🔬 학습랩 탭은 자기 기록만 읽어요
   M.innerHTML='<div class="muted">기록 불러오는 중…</div>';
   try{
     const [routine,vcheck,changes,results,m32,m32p]=await Promise.all([getD('log/routine'),getD('vocab/check'),getD('meta/changes'),getC('results',orderBy('at','desc'),limit(800)),getC('m32att'),getD('m32/progress').catch(()=>null)]);
@@ -422,6 +423,122 @@ async function renderTeach(){
 const TRK={goal:/구하|묻|뭘|무엇/,cond:/조건|문제에|숫자/,method:/방법|식|왜|더하|빼|곱|나누/,steps:/과정|어디서|나왔|건너|중간/,answer:/답|단위/};
 function trGroup(t){ t=String(t||''); if(/어디서|나왔/.test(t)) return '숫자가 어디서 나왔는지 말 안 함'; if(/구하|묻/.test(t)) return '무엇을 구하는지 말 안 함'; if(/조건/.test(t)) return '조건을 빼먹음'; if(/왜|이유/.test(t)) return '왜 그 계산인지 말 안 함'; if(/순서/.test(t)) return '순서가 뒤죽박죽'; if(/단위|답/.test(t)) return '답·단위를 말 안 함'; return t.slice(0,40); }
 function trBind(){ M.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{ TR_RANGE=b.dataset.tr; renderTeach(); }); }
+// ===== 🔬 학습랩 리포트 탭 4개 (엄마 11/29): 스피드 영어 · 스피드 연산 · 개념 카드 · 코딩방 =====
+// 각 앱이 가족 Firebase에 저장한 기록을 읽기만 해요(고치지 않음). 시간은 보여 주지 않아요.
+const KID16='83afd7e83abd2cf0'; // 시훈 기록 문서 id의 SHA-256 앞 16자리(공개 저장소라 계정은 적지 않음)
+const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+const md=k=>{const p=String(k).split('-');return p.length===3?`${+p[1]}/${+p[2]}`:esc(k)};
+const pctT=(a,n)=>n?Math.round(a/n*100)+'%':'–';
+const loadScript=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>r(true);s.onerror=()=>r(false);document.head.appendChild(s)});
+const labHead=t=>tabsHTML()+`<h1>${t}</h1>`;
+const labEnd=()=>`<p class="muted"><a href="../lab/">← 학습랩</a></p>`;
+
+// 🇺🇸 스피드 영어: speed/u-… (태블릿도 시훈 문서에 저장)
+async function renderSpeed(){
+  M.innerHTML=labHead('⚡ 스피드 영어 리포트')+'<div class="muted">불러오는 중…</div>';
+  let L=[];try{L=await getC('speed')}catch(e){M.innerHTML=labHead('⚡ 스피드 영어 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
+  let st=null;for(const x of L){if(/^u-/.test(x.id)&&await h16(x.id)===KID16){st=x;break}}
+  let h=labHead('⚡ 스피드 영어 리포트');
+  if(!st||!st.days){M.innerHTML=h+'<div class="card"><p class="muted">아직 기록이 없어요.</p></div>'+labEnd();return}
+  if(!window.TALK){if(!window.TALKCORE)await loadScript('../sihun-speed/talk-core.js');await loadScript('../sihun-speed/talk-gen.js')}
+  const LAPN=['','초등 단어','중등 단어','고등 단어','수능 단어'];
+  const sName=n=>{try{return window.TALK.STAGES[n-1].t}catch(e){return ''}};
+  const ks=Object.keys(st.days).filter(k=>st.days[k]&&st.days[k].end).sort().reverse();
+  const cnt=d=>{const A=(d.items||[]).filter(x=>x&&x.k!=='r'&&x.skip!=='quiet');return{n:A.length,ok:A.filter(x=>x.ok1).length,clean:A.filter(x=>x.clean).length,wrong:A.filter(x=>!x.ok1)}};
+  const last=ks[0]?st.days[ks[0]]:null;
+  h+=`<div class="card"><h2>지금</h2><div class="row">${stat((st.stage||1)+'단계','큰 단계')}${stat(ks.length+'일','한 날')}${last?stat(pctT(cnt(last).ok,cnt(last).n),'마지막 날 한 번에 맞힘'):''}</div>
+    ${sName(st.stage||1)?`<p class="muted" style="margin:8px 0 0">${esc(sName(st.stage||1))}</p>`:''}</div>`;
+  h+=`<div class="card"><h2>날짜별</h2><table class="kot"><tr><th>날</th><th>단계</th><th>단어</th><th>한 번에 맞힘</th><th>막힘 없이</th></tr>${ks.slice(0,30).map(k=>{const d=st.days[k],c=cnt(d);
+    return `<tr><td>${md(k)}</td><td>${esc(d.u||d.stage||'')}</td><td>${esc(LAPN[d.lap||1]||'')}</td><td>${c.ok} / ${c.n}</td><td>${c.clean} / ${c.n}</td></tr>`}).join('')}</table>
+    <p class="muted" style="font-size:13px">한 번에 맞힘 = 처음 말한 게 맞음 · 막힘 없이 = 힌트 없이 바로 말함 · 안 들려서 넘어간 문장은 빼고 셈</p></div>`;
+  const W=ks.slice(0,14).map(k=>[k,cnt(st.days[k]).wrong]).filter(([,w])=>w.length);
+  h+=`<div class="card"><h2>틀린 문장 (최근 14일)</h2>${W.length?W.map(([k,w])=>`<details${k===ks[0]?' open':''}><summary><b>${md(k)}</b> · ${w.length}문장</summary><ul>${w.map(x=>`<li>${esc(x.en||x.id)}<br><span class="muted">${esc(x.ko||'')}${x.heard?` · 들린 말: ${esc(x.heard)}`:''}</span></li>`).join('')}</ul></details>`).join(''):'<p class="muted">틀린 문장이 없어요.</p>'}</div>`;
+  M.innerHTML=h+labEnd();
+}
+
+// 🔢 스피드 연산: mathApp/family/app/core + days/{날짜} (여러 조각이면 ~1, ~2 …)
+const CALCN={"A1":"몫찾기","A3":"배수","A6":"약수","B5":"두 자리 × 한 자리","GU":"구구단 무작위","T19":"19단","FR":"가분수 ↔ 대분수","OF":"○의 몇 분의 몇","CO":"함수 코너","A2":"나머지 있는 나눗셈","A7":"약수 개수","B6":"세 자리 × 한 자리","T12":"12~19단","E1":"등식의 성질","C2":"분수 빈칸","D1":"소수 값과 크기","MJ":"배수 판별","DJ":"약수인지 맞히기","MN":"가까운 배수","PR":"약수가 2개뿐인 수","CD":"공약수","GC":"최대공약수","CM":"공배수","LC":"최소공배수","B4":"세 자리 덧셈·뺄셈","B9":"나눗셈 (÷ 한 자리)","B7":"두 자리 × 두 자리","B11":"÷ 두 자리","B12":"계산 순서","C3":"약분 (기약분수로)","C4":"통분해서 크기 비교","CA":"대분수 덧셈·뺄셈","C5":"분모 다른 분수 덧셈·뺄셈","DA":"소수 덧셈·뺄셈","DC":"소수 × 자연수","E3":"규칙 찾기","E4":"□ 두 번 거쳐 구하기","U1":"단위 바꾸기","U2":"시간 더하기·빼기","FA":"분수와 나누기","FN":"자연수와 분수","FU":"단위분수 · 1 만들기","FV1":"가분수 → 대분수","FV2":"대분수 → 가분수","FC":"분수 크기 비교","FS":"분모 같은 분수 뺄셈","FT":"통분하기","FM":"분수의 곱셈","FD":"분수의 나눗셈","NL":"수직선 위 분수","FX":"대응과 식","PF":"거듭제곱·소인수분해","ZI":"정수의 덧셈·뺄셈","ZM":"정수의 곱셈·나눗셈","ZA":"절댓값과 수의 크기","QR":"유리수의 계산","EV":"식의 값","LE":"일차식의 계산","EQ":"일차방정식","PV":"정비례와 반비례","RD":"유한소수와 순환소수","EX":"지수법칙","MO":"단항식의 곱셈·나눗셈","PA":"다항식의 덧셈·뺄셈","IN":"일차부등식","SY":"연립일차방정식","LF":"일차함수","SQ":"제곱근과 근호 계산","PE":"다항식의 전개","FZ":"인수분해","QE":"이차방정식","QF":"이차함수","KN":"큰 수","B13":"세 자리 × 두 자리","B14":"세 자리 ÷ 두 자리","CB":"분모 다른 대분수 덧셈·뺄셈","RO":"어림하기 (올림·버림·반올림)","DM":"소수 × 소수","DD":"소수 ÷ 자연수","DV":"소수 ÷ 소수","RT":"비와 비율","PP":"비례식과 비례배분","AV":"대푯값 (평균·중앙값·최빈값)","AG":"다각형의 각","CP":"경우의 수와 확률","SR":"닮음비","TR":"피타고라스와 삼각비","SD":"편차와 분산","QD":"좌표평면 (사분면·대칭)","LG":"일차함수 식 구하기","QM":"이차함수 그래프","C1":"분모 같은 분수 덧셈","BX":"함수 상자","UW":"길이·들이·무게 계산","PG":"그림그래프·막대그래프","CK":"시계와 시간","GL":"평면도형 (변·꼭짓점)","GO":"원 (반지름·지름)","GA":"각도 계산","GP":"둘레","GS":"넓이","GV":"직육면체와 입체","GR":"원의 둘레·넓이","DF":"분수 ↔ 소수","FQ":"분수 곱셈·나눗셈 (대분수·자연수)","ES":"어림하기","MX":"혼합 계산 (수 4개 · 괄호 두 겹)","DP":"소수의 자릿값 (10배 · 1/10)","PL":"소인수분해로 최대공약수·최소공배수","ZX":"정수·유리수 혼합 계산","FE":"계수가 분수·소수인 방정식","MD":"단항식 × 다항식, 다항식 ÷ 단항식","RZ":"제곱근 식의 계산 (유리화)","FY":"인수분해 (x² 계수가 1이 아님 · 응용)","QG":"이차방정식 (제곱근 · 근의 공식)","TV":"특수각의 삼각비 (30° · 45° · 60°)","SC":"부채꼴 (호의 길이 · 넓이)","SV":"입체도형의 겉넓이와 부피","RF":"상대도수","IA":"원주각","HP":"다항식의 연산","HR":"항등식과 나머지정리","HF":"인수분해 (고차식)","HC":"복소수","HQ":"이차방정식 (판별식 · 근과 계수)","HM":"이차함수의 최대 · 최소","HGV":"그래프로 바로 보기 · 관점 바꾸기","HE":"여러 가지 방정식","HI":"여러 가지 부등식","HK":"경우의 수 (순열 · 조합)","HX":"행렬","HD":"점과 직선","HO":"원의 방정식 · 도형의 이동","HG":"집합과 명제","HH":"함수 (합성 · 역함수 · 유리 · 무리)","HA":"지수","HL":"로그","HN":"지수함수 · 로그함수","HT":"삼각함수","HJ":"사인법칙 · 코사인법칙","HU":"수열","HV":"함수의 극한과 연속","HY":"미분","HZ":"적분","HW":"여러 가지 순열 · 조합 · 이항정리","HB":"확률","HST":"통계 (확률분포 · 추정)","FG":"함수 뼈대 1 (일차함수)","FH":"함수 뼈대 2 (이차함수)","NS":"수 가르기 암산","MM":"머리셈 곱셈","CL":"달력","GB":"도형 기초 (선분·각)","CT":"몇 시간 뒤 · 몇 분 뒤","LX":"문자와 식 다지기","EW":"일차방정식 활용","BN":"큰 수 (만·억·조)","AP":"약수 짝 찾기 (1부터 차례로)","DH":"소수 두 · 세 자리","E5":"규칙 찾기 2","LN":"꺾은선그래프","GQ":"사각형의 각","MF":"분수 · 소수 혼합 계산","CQ":"경우의 수와 확률 2"};
+async function calcRd(...p){const s=await getDoc(doc(fs,'mathApp','family',...p));if(!s.exists())return null;const d=s.data();let j=d.j||'';
+  for(let i=1;i<(d.parts||1);i++){const x=await getDoc(doc(fs,'mathApp','family',...p.slice(0,-1),p[p.length-1]+'~'+i));j+=x.exists()?x.data().j:''}try{return JSON.parse(j)}catch(e){return null}}
+async function renderCalc(){
+  M.innerHTML=labHead('🧮 스피드 연산 리포트')+'<div class="muted">불러오는 중…</div>';
+  let core=null,days={};
+  try{core=await calcRd('app','core');const S=await getDocs(collection(fs,'mathApp','family','days'));
+    for(const d of S.docs){if(d.id.includes('~'))continue;const v=d.data();let o=null;if((v.parts||1)>1)o=await calcRd('days',d.id);else{try{o=JSON.parse(v.j)}catch(e){}}if(o&&(o.sets||[]).length)days[d.id]=o}}
+  catch(e){M.innerHTML=labHead('🧮 스피드 연산 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
+  const nm=id=>CALCN[id]||id, TS=(core&&core.ts)||{};
+  const ks=Object.keys(days).sort(), use=ks.slice(-14), by={};
+  use.forEach(k=>days[k].sets.forEach(x=>{if(x.n)(by[x.type]=by[x.type]||[]).push(x)}));
+  let h=labHead('🧮 스피드 연산 리포트');
+  if(!ks.length){M.innerHTML=h+'<div class="card"><p class="muted">아직 서버에 저장된 기록이 없어요. 스피드 연산은 구글 로그인했을 때만 서버에 저장돼요.</p></div>'+labEnd();return}
+  // 약점 (앱의 「약점 리포트」와 같은 기준, 최근 14일)
+  const rows=Object.keys(by).map(id=>{const ss=by[id],n=ss.reduce((a,x)=>a+x.n,0),w=ss.reduce((a,x)=>a+(x.w||0),0),wr=n?w/n:0,st=TS[id]||{},step=st.step||0;
+    const pq=ss.map(x=>x.t/x.n),hh=Math.floor(pq.length/2),av=a=>a.reduce((x,y)=>x+y,0)/a.length,p1=pq.length>=4?av(pq.slice(0,hh)):null,p2=pq.length>=4?av(pq.slice(hh)):null,dp=p1?(p2-p1)/p1:0;
+    let same=0;if(st.stepLab)for(let i=ss.length-1;i>=0&&ss[i].step===step&&!ss[i].up;i--)same++;
+    const it=ss.flatMap(s=>s.items||[]),first3=ss.reduce((a,s)=>a+(s.items||[]).filter(x=>x.o<3&&!x.ok1).length,0),fixed=it.filter(x=>!x.ok1&&x.ok).length;
+    let stall=0;ss.forEach(s=>{if(!s.items)return;const ms=s.items.map(x=>x.ms).sort((a,b)=>a-b),m=ms[Math.floor(ms.length/2)]||0;stall+=s.items.filter(x=>x.ok1&&x.ms>m*3&&x.ms>4000).length});
+    let late=[];ss.forEach(s=>{if(!s.items||s.n<6)return;const b=s.items.slice().sort((a,c)=>a.o-c.o),q=Math.floor(s.n/2);late.push(b.slice(q).reduce((x,y)=>x+y.ms,0)/(s.n-q)-b.slice(0,q).reduce((x,y)=>x+y.ms,0)/q)});
+    const lateAvg=late.length?late.reduce((a,b)=>a+b,0)/late.length/1000:0;
+    const pats={};it.forEach(x=>{if(!x.ok1&&x.pat)pats[x.pat]=(pats[x.pat]||0)+1});const P=Object.entries(pats).sort((a,b)=>b[1]-a[1]);
+    const score=ss.length<3?0:(wr>=.15?wr*10:wr>=.08?wr*5:0)+(same>=6?1:0)+(dp>=.15?1:0);
+    const why=[];if(ks.length>=5&&ss.length>=3){
+      if(wr>=.2&&P.length&&P[0][1]>=3)why.push(['📘 이해 부족',`같은 모양(${esc(P[0][0])})으로 ${P[0][1]}번 틀렸어요.`]);
+      if(stall>=3)why.push(['🗣️ 꺼내기 막힘',`오래 멈췄다가 맞힌 문제가 ${stall}개예요.`]);
+      if(wr<.2&&(first3>=2||fixed>=3))why.push(['🎯 주의',`처음 3문제에서 ${first3}번 틀리고, 고쳐서 맞힌 게 ${fixed}번이에요.`]);
+      if(lateAvg>=1)why.push(['🔋 후반 집중 저하','세트 뒤쪽이 앞쪽보다 느려져요.']);
+      if(wr<.08&&same>=6)why.push(['🌊 처리속도·컨디션',`거의 안 틀리는데 같은 단계에서 ${same}세트째예요.`])}
+    return{id,ss,n,wr,clean:ss.filter(x=>!x.w).length,dp,p1,same,step:st.stepLab||'',P,score,why}}).sort((a,b)=>b.score-a.score||b.ss.length-a.ss.length);
+  if(ks.length<5)h+=`<div class="card"><p class="muted">지금 ${ks.length}일치 기록이에요. 약한 유형과 막힌 이유는 5일치가 쌓인 뒤에 보여 줘요.</p></div>`;
+  h+=`<div class="card"><h2>유형별 (최근 ${use.length}일)</h2>${rows.map(r=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(nm(r.id))}</b> ${ks.length>=5?(r.score>0?'<span class="bad">약함</span>':'<span class="ok">괜찮음</span>'):''}
+    <div class="muted" style="font-size:14px">${r.ss.length}세트 · ${r.n}문제 · 처음에 맞힘 ${pctT(r.n-Math.round(r.wr*r.n),r.n)} · 하나도 안 틀린 세트 ${r.clean}/${r.ss.length}${r.p1!=null?` · 빠르기 ${Math.abs(r.dp)<.05?'비슷':r.dp<0?Math.round(-r.dp*100)+'% 빨라짐':Math.round(r.dp*100)+'% 느려짐'}`:''}${r.step?` · 지금 단계 ${esc(r.step)}${r.same>=3?` (${r.same}세트째)`:''}`:''}</div>
+    ${r.P.length?`<div style="font-size:14px">틀린 모양: ${r.P.slice(0,3).map(([k,v])=>`${esc(k)} ${v}번`).join(', ')}</div>`:''}${r.why.map(([k,t])=>`<div style="font-size:14px"><b>${k}</b> · ${t}</div>`).join('')}</div>`).join('')}</div>`;
+  h+=`<div class="card"><h2>날짜별</h2><table class="kot"><tr><th>날</th><th>세트</th><th>문제</th><th>처음에 틀림</th><th>단계 올라감</th></tr>${ks.slice().reverse().slice(0,30).map(k=>{const S=days[k].sets,n=S.reduce((a,x)=>a+x.n,0),w=S.reduce((a,x)=>a+(x.items?x.items.filter(i=>!i.ok1).length:(x.w||0)),0);
+    return `<tr><td>${md(k)}</td><td>${S.length}</td><td>${n}</td><td>${w}</td><td>${S.filter(x=>x.up).length||''}</td></tr>`}).join('')}</table></div>`;
+  const W=ks.slice().reverse().slice(0,7).map(k=>[k,days[k].sets.flatMap(x=>(x.items||[]).filter(i=>!i.ok1).map(i=>({...i,type:x.type})))]).filter(([,w])=>w.length);
+  h+=`<div class="card"><h2>틀린 문제 (최근 7일)</h2>${W.length?W.map(([k,w],j)=>`<details${j?'':' open'}><summary><b>${md(k)}</b> · ${w.length}문제</summary><ul>${w.map(i=>`<li>${esc(i.q)} = ${esc(i.a)} <span class="muted">${esc(nm(i.type))}${i.g&&i.g.length?' · 쓴 답 '+esc([].concat(i.g).map(g=>[].concat(g).join('|')).join(' / ')):''}</span></li>`).join('')}</ul></details>`).join(''):'<p class="muted">틀린 문제가 없어요.</p>'}</div>`;
+  M.innerHTML=h+labEnd();
+}
+
+// 🌳 수학 개념 카드: conceptTree/s-… 의 o1(시훈 순서 ①)
+async function renderConcept(){
+  M.innerHTML=labHead('🌳 수학 개념 카드 리포트')+'<div class="muted">불러오는 중…</div>';
+  let S=null;try{const s=await getDoc(doc(fs,'conceptTree','s-'+KID16));const d=s.exists()?s.data():null;S=d&&d.o1?JSON.parse(d.o1):null}
+  catch(e){M.innerHTML=labHead('🌳 수학 개념 카드 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
+  let h=labHead('🌳 수학 개념 카드 리포트');
+  if(!S){M.innerHTML=h+'<div class="card"><p class="muted">아직 기록이 없어요.</p></div>'+labEnd();return}
+  if(!window.CARDS)await loadScript('../concept/data.js');
+  const A=window.CARDS||[],BR={},TW={};A.forEach(a=>a.br.forEach(b=>{BR[b.id]={b,a};b.t.forEach(t=>{TW[t.w]=b})}));
+  const done=S.done||{},prog=S.prog||{};
+  h+=`<div class="card"><h2>영역별 진행</h2><table class="kot"><tr><th>영역</th><th>끝낸 가지</th><th>하는 중</th><th></th></tr>${A.filter(a=>!a.hs||a.br.some(b=>done[b.id]||prog[b.id])).map(a=>{const n=a.br.length,d=a.br.filter(b=>done[b.id]).length,p=a.br.filter(b=>!done[b.id]&&prog[b.id]).length;
+    return `<tr><td>${esc(a.n)}</td><td>${d} / ${n}</td><td>${p||''}</td><td><div class="bar"><i style="width:${n?d/n*100:0}%;background:#2f5fa3"></i></div></td></tr>`}).join('')}</table></div>`;
+  const DY=S.day||{},dd={};Object.keys(DY).forEach(k=>dd[k]=1);Object.values(done).forEach(k=>{if(typeof k==='string')dd[k]=1});
+  const ks=Object.keys(dd).sort().reverse();
+  h+=`<div class="card"><h2>날짜별</h2>${ks.length?`<table class="kot"><tr><th>날</th><th>O/X 맞힘</th><th>낱말 고르기 맞힘</th><th>끝낸 가지</th></tr>${ks.slice(0,30).map(k=>{const y=DY[k]||{},B=Object.keys(done).filter(id=>done[id]===k);
+    return `<tr><td>${md(k)}</td><td>${y.ox?`${y.oxok} / ${y.ox}`:''}</td><td>${y.q?`${y.qok} / ${y.q}`:''}</td><td>${B.map(id=>esc(BR[id]?BR[id].b.n:id)).join(', ')}</td></tr>`}).join('')}</table>`:'<p class="muted">아직 날짜 기록이 없어요.</p>'}
+    <p class="muted" style="font-size:13px">맞힘은 문제마다 처음 답만 세요. O/X·낱말 고르기 날짜 기록은 11/29부터 쌓여요.</p></div>`;
+  const MS=Object.entries(S.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  h+=`<div class="card"><h2>지금 헷갈리는 낱말</h2>${MS.length?`<table class="kot"><tr><th>낱말</th><th>가지</th><th>틀린 횟수</th></tr>${MS.map(([w,n])=>`<tr><td>${esc(w)}</td><td>${esc(TW[w]?TW[w].n:'')}</td><td>${n}</td></tr>`).join('')}</table><p class="muted" style="font-size:13px">나중에 맞히면 횟수가 줄어요.</p>`:'<p class="muted">헷갈리는 낱말이 없어요.</p>'}</div>`;
+  M.innerHTML=h+labEnd();
+}
+
+// 💻 코딩방: sihunCode/main/use/{날짜} (AI 쓴 돈) · games/{id} (작품)
+async function renderCode(){
+  M.innerHTML=labHead('💻 코딩방 리포트')+'<div class="muted">불러오는 중…</div>';
+  let U=[],G=[];try{[U,G]=await Promise.all([getDocs(collection(fs,'sihunCode','main','use')),getDocs(collection(fs,'sihunCode','main','games'))]);U=U.docs.map(d=>({id:d.id,...d.data()}));G=G.docs.map(d=>({id:d.id,...d.data()}))}
+  catch(e){M.innerHTML=labHead('💻 코딩방 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
+  const won=n=>Math.round(n||0).toLocaleString('ko-KR')+'원', dk=t=>t?dkey(new Date(t)):'';
+  let h=labHead('💻 코딩방 리포트');
+  const now=dkey(new Date()).slice(0,7),mon=U.filter(u=>u.id.startsWith(now)).reduce((a,u)=>a+(u.won||0),0);
+  h+=`<div class="card"><h2>AI 쓴 돈</h2><div class="row">${stat(won(mon),'이번 달')}${stat(U.filter(u=>u.won).length+'일','쓴 날 (전체)')}</div>
+    <table class="kot" style="margin-top:8px"><tr><th>날</th><th>쓴 돈</th></tr>${U.filter(u=>u.won).sort((a,b)=>b.id.localeCompare(a.id)).slice(0,30).map(u=>`<tr><td>${md(u.id)}</td><td>${won(u.won)}</td></tr>`).join('')||'<tr><td colspan="2" class="muted">아직 없어요</td></tr>'}</table>
+    <p class="muted" style="font-size:13px">앱이 어림해서 센 돈이에요. 하루 한도는 약 1,000원, 토요일 5,000원.</p></div>`;
+  G.sort((a,b)=>(b.upd||b.made||0)-(a.upd||a.made||0));
+  h+=`<div class="card"><h2>만든 작품</h2>${G.length?G.map(g=>{const N=g.notes||{},vs=Object.keys(N).map(Number).sort((a,b)=>b-a);
+    return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(g.title||'(이름 없음)')}</b> <span class="muted" style="font-size:14px">${g.ver?'버전 '+g.ver:''}${g.made?' · 처음 '+md(dk(g.made)):''}${g.upd?' · 마지막 '+md(dk(g.upd)):''}${g.pub?' · 🌐 웹에 올림':''}</span>
+      ${vs.length?`<details><summary class="muted" style="font-size:14px">고친 내용 ${vs.length}개</summary><ul>${vs.slice(0,15).map(v=>`<li>${v}. ${esc(N[v])}</li>`).join('')}</ul></details>`:''}</div>`}).join(''):'<p class="muted">아직 작품이 없어요.</p>'}</div>`;
+  M.innerHTML=h+labEnd();
+}
+const XTAB={speed:renderSpeed,calc:renderCalc,concept:renderConcept,code:renderCode};
 async function render(){
   if(RSUB==='teach') return renderTeach();
   const k=dkey(day);const C=CACHE;
