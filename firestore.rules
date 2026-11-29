@@ -21,6 +21,19 @@ service cloud.firestore {
     match /seoyun/{document=**} {
       allow read, write: if isSeoyun();
     }
+    // 지출 가계부: 서윤 + 남편
+    function isParent() {
+      return isSeoyun() || (request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'HUSBAND_EMAIL@gmail.com'
+        ]);
+    }
+    // 남편은 보기만
+    match /gagyebu/{document=**} {
+      allow read: if isParent();
+      allow write: if isSeoyun();
+    }
     // 엄마 계정: 시훈이 대시보드 기록을 지우거나 엄마 화면을 볼 수 있어요
     function isMom() {
       return request.auth != null
@@ -48,7 +61,7 @@ service cloud.firestore {
     }
     // 가족 대시보드: 가족 모두 (seoyun, sihunBoard 는 빼고)
     match /{col}/{document=**} {
-      allow read, write: if isFamily() && col != 'seoyun' && col != 'sihunBoard';
+      allow read, write: if isFamily() && col != 'seoyun' && col != 'sihunBoard' && col != 'gagyebu';
     }
   }
 }
