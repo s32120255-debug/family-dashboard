@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="19";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="20";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,6 +109,14 @@ h2{font-size:22px}
 .trail{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;background:var(--bs);border-radius:12px;padding:6px 10px;margin-top:8px;font-size:15px}
 .trail button{color:var(--sub);padding:2px 2px}.trail .now{font-family:'Do Hyeon';color:var(--b);font-size:17px}.trail i{color:var(--sub);font-style:normal}
 .look{border-color:var(--a);background:#fffaf5}
+/* 📖 사전 */
+.cho{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.cho button{border-radius:10px;padding:6px 0;font:400 20px 'Do Hyeon';background:#fff;border:1.5px solid var(--line);color:var(--b)}
+.cho button.on{background:var(--b);border-color:var(--b);color:#fff}
+.dict{padding:2px 14px}
+#dq:focus{outline:2px solid var(--b);outline-offset:0}
+.drow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:11px 0;font-size:19px}
+.drow:last-child{border-bottom:0}.drow .sub{font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -184,13 +192,13 @@ const $=s=>document.querySelector(s);
 function nextBranch(){return OBR.find(b=>!S.done[b.id])||OBR[0]}
 
 /* ───────── 홈: 계통도 ───────── */
-function home(){
+/* 🌳 가지 공부(예전 첫 화면). 엄마 11/30: 첫 화면은 사전, 가지 공부는 사전 맨 아래 단추로 */
+function tree(){
   const nb=(S.last&&!S.done[S.last]&&OBR.find(b=>b.id===S.last))||nextBranch();
   const total=OBR.length,dn=OBR.filter(b=>S.done[b.id]).length;
   const vis=w=>T[w]&&(MOM||!T[w].b.area.hs),learned=Object.keys(S.seen).filter(vis).length, missN=Object.keys(S.miss).filter(vis).length, lookN=new Set(Object.values(S.look||{}).flat().filter(w=>T[w])).size;
-  let h=`<div class="row"><h1>🌳 수학 개념 나무</h1></div>
+  let h=`<div class="row"><button class="sub" data-act="home">📖 사전으로</button></div><div class="row" style="margin-top:6px"><h1>🌳 가지로 공부하기</h1></div>
   <div class="sub">하루에 가지 하나. 카드 보고, 블록 넣고, 풀고, 말해 봐요.</div>
-  ${lookBox()}
   <div class="box"><div class="row"><span class="pill">${esc(nb.area.n)}</span><span class="sp"></span><span class="sub">${nb.t.length}장</span></div>
   <h2 style="margin-top:8px;font-size:28px">${esc(nb.n)}</h2>
   <div class="sub" style="margin-top:4px">${nb.t.map(t=>esc(t.w)).join(' · ')}</div>
@@ -200,9 +208,45 @@ function home(){
   OA.forEach(a=>{h+=`<div class="area"><h2>${esc(a.n)} <small>${a.br.filter(b=>S.done[b.id]).length}/${a.br.length}</small></h2><div class="trunk">`;
     a.br.forEach(b=>{const p=S.prog[b.id];h+=`<button class="br ${S.done[b.id]?'done':p?'half':''} ${b===nb?'today':''}" data-go="${b.id}"><span class="st">${S.done[b.id]?'✓':''}</span><span>${esc(b.n)}</span><span class="sp"></span><span class="n">${b.t.length}장</span></button>`});
     h+=`</div></div>`});
-  h+=`</div><div class="toast center">기록은 ${esc(EMAIL)} 기록으로 저장돼요. <button class="sub" data-act="logout" style="font-size:13px;text-decoration:underline">로그아웃</button></div>`+adminHTML();
+  h+=`</div>`+adminHTML();
   $('#app').innerHTML=h;$('#nav').innerHTML='';
 }
+
+/* 📖 첫 화면 = ㄱㄴㄷ 사전 (엄마 11/30). 검색창(🎤 말로도), 자음 목차, 낱말 누르면 카드 창(꼬리 물기·찾아본 낱말 그대로).
+   쌍자음은 종이 사전처럼 ㄱ·ㄷ·ㅂ·ㅅ·ㅈ 뒤에 붙여요. 고등 낱말도 보여요(작게 '고등') */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',CBASE={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'},JA=[...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'];
+const cho=w=>{const k=w.charCodeAt(0)-0xAC00;if(k<0||k>11171)return 'ㄱ';const c=CHO[Math.floor(k/588)];return CBASE[c]||c};
+const DICT=Object.values(T).sort((a,b)=>a.w.localeCompare(b.w,'ko'));
+let DQ='',DC='ㄱ',LKOPEN=false;
+const nsp=x=>x.replace(/\s+/g,'');
+function dictRows(){const q=nsp(DQ);let L,head='';
+  if(q){L=DICT.filter(t=>nsp(t.w).includes(q));head=`<div class="sub" style="margin-top:8px">「${esc(DQ.trim())}」${L.length?`이(가) 들어간 낱말 ${L.length}개`:''}</div>`}
+  else L=DICT.filter(t=>cho(t.w)===DC);
+  if(!L.length)return head+`<div class="box center sub">아직 카드가 없어요.</div>`;
+  const hl=w=>{if(!q)return esc(w);const i=nsp(w).indexOf(q);if(i<0)return esc(w);let n=0,out='';for(const ch of w){const on=ch!==' '&&n>=i&&n<i+q.length;out+=on?`<b style="color:var(--b)">${esc(ch)}</b>`:esc(ch);if(ch!==' ')n++}return out};
+  return head+`<div class="box dict">${L.map(t=>`<button class="drow" data-peek="${esc(t.w)}"><span>${hl(t.w)}</span><span class="sp"></span><span class="sub">${t.b.area.hs?'고등 · ':''}${esc(t.b.area.n)}</span></button>`).join('')}</div>`}
+function home(){
+  const lk=lookPending().length;
+  let h=`<div class="row"><h1>📖 수학 개념 사전</h1></div>`;
+  if(lk&&!LKOPEN)h+=`<button class="box look row" data-act="lopen" style="width:100%;padding:10px 14px;margin-top:10px"><span class="dh" style="font-size:17px">🔎 지난번에 찾아본 낱말 O/X</span><span class="sp"></span><span class="sub">풀기 ▶</span></button>`;
+  else h+=lookBox();
+  h+=`<div class="row" style="gap:8px;margin-top:12px"><input id="dq" type="search" placeholder="🔍 낱말 찾기" autocomplete="off" value="${esc(DQ)}" style="flex:1;min-width:0;font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid var(--b);border-radius:12px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text">
+    ${(window.SpeechRecognition||window.webkitSpeechRecognition)?`<button class="pill" data-act="dmic" style="font-size:20px;padding:10px 14px;border-radius:12px">${DMIC?'■':'🎤'}</button>`:''}</div>
+  <div class="cho">${JA.map(c=>`<button class="${!DQ&&c===DC?'on':''}" data-cho="${c}">${c}</button>`).join('')}</div>
+  <div id="drows">${dictRows()}</div>
+  <button class="btn ghost" data-act="tree" style="margin-top:18px">🌳 가지로 공부하기</button>
+  <div class="toast center">기록은 ${esc(EMAIL)} 기록으로 저장돼요. <button class="sub" data-act="logout" style="font-size:13px;text-decoration:underline">로그아웃</button></div>`;
+  $('#app').innerHTML=h;$('#nav').innerHTML='';
+  const i=$('#dq');i.oninput=()=>{DQ=i.value;$('#drows').innerHTML=dictRows();document.querySelectorAll('.cho button').forEach(b=>b.classList.toggle('on',!DQ.trim()&&b.dataset.cho===DC))};
+}
+/* 🎤 말로 찾기: 들은 말을 검색창에 넣어요(끝의 마침표·띄어쓰기는 빼요) */
+let DMIC=null;
+function dictMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  if(DMIC){try{DMIC.stop()}catch(e){}return}
+  const r=new SR();r.lang='ko-KR';r.interimResults=false;r.maxAlternatives=1;DMIC=r;
+  r.onresult=e=>{DQ=String(e.results[0][0].transcript||'').replace(/[.?!,]/g,'').trim()};
+  r.onend=r.onerror=()=>{DMIC=null;if(V.view==='home')home()};
+  try{r.start();home()}catch(e){DMIC=null}}
 
 /* 🔎 다음 날 확인(엄마 11/29): 지난날 찾아본 낱말만 모아 O/X 5개. 홈 맨 위, 건너뛰기 가능 */
 const LOOKN=5;
@@ -224,7 +268,7 @@ function lookAnswer(v){const q=LK&&LK.qs[LK.i],st=LK&&LK.st;if(!q||st.end)return
   const ok=(v==='O')===q.truth;S.day=S.day||{};const dd=S.day[today()]=S.day[today()]||{ox:0,oxok:0,q:0,qok:0};dd.ox++;if(ok)dd.oxok++;
   st.end=1;if(ok){st.msgc='ok';st.msg='맞아요! '+esc(q.why);unMiss(q.t.w)}else{st.bad.push(v);st.msgc='no';st.msg=`${q.truth?'O':'X'}예요. ${esc(q.why)}`;markMiss(q.t.w)}
   save();render()}
-function lookEnd(){if(LK){S.lookDone=S.lookDone||{};LK.ds.forEach(d=>S.lookDone[d]=1);save()}LK=null;render()}
+function lookEnd(){LKOPEN=false;if(LK){S.lookDone=S.lookDone||{};LK.ds.forEach(d=>S.lookDone[d]=1);save()}LK=null;render()}
 
 /* 관리자 모드: 순서 ②·③ 고르기 (비번은 다른 앱과 같음) */
 function adminHTML(){
@@ -233,7 +277,7 @@ function adminHTML(){
   return `<div class="box"><div class="row"><div class="dh" style="font-size:18px">관리자 · 공부 순서</div><span class="sp"></span><button class="sub" data-act="adminoff">관리자 끄기</button></div>
   ${[1,2,3].map(o=>`<button class="br ${o===ORD?'today':''}" data-ord="${o}" style="margin-top:8px"><span class="st">${o===ORD?'✓':''}</span><span>${ORD_N[o]}</span></button>`).join('')}
   <div class="sub" style="font-size:13px;margin-top:8px">②·③과 고등수학은 관리자 모드에서만 보여요. 기록은 순서마다 따로 저장돼요. 시훈이 기록은 ①이에요. 관리자를 끄거나 앱을 닫으면 ①로 돌아가요.</div></div>`}
-function setOrd(o){ORD=o;load();useOrder();V={view:'home'};render();window.scrollTo(0,0)}
+function setOrd(o){ORD=o;load();useOrder();V={view:'tree'};render();window.scrollTo(0,0)}
 
 /* ───────── 가지 학습 ───────── */
 function open(id){const b=OBR.find(x=>x.id===id);S.last=id;save();
@@ -408,11 +452,12 @@ function showTrail(){const w=TRAIL[TRAIL.length-1],t=T[w];
   const i=$('.sheet .in');if(i)i.scrollTop=0}
 function closeTrail(){TRAIL=[];TR0=null;$('#sheet').innerHTML=''}
 
-function render(){if(V.view==='home')home();else learn()}
+function render(){if(V.view==='home')home();else if(V.view==='tree')tree();else learn()}
 // 엄마 비밀번호는 SHA-256 값으로만 비교
 async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf],[data-trail],[data-lox]');if(!el)return;const d=el.dataset;
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-cho],[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf],[data-trail],[data-lox]');if(!el)return;const d=el.dataset;
   if(d.go){open(d.go);return}
+  if(d.cho){DC=d.cho;DQ='';render();return}
   if(d.peek){peek(d.peek);return}
   if(d.trail!==undefined){TRAIL=TRAIL.slice(0,+d.trail+1);showTrail();return}
   if(d.lox!==undefined){lookAnswer(d.lox);return}
@@ -421,7 +466,10 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord
   if(d.qa!==undefined||d.ox!==undefined){answer(d.qa!==undefined?d.qa:d.ox);return}
   if(d.leaf!==undefined){V.rev.hide[d.leaf]=V.rev.hide[d.leaf]===0?1:0;render();return}
   const a=d.act;
-  if(a==='home'){V={view:'home'};render()}
+  if(a==='home'){V={view:'home'};render();window.scrollTo(0,0)}
+  else if(a==='tree'){V={view:'tree'};render();window.scrollTo(0,0)}
+  else if(a==='lopen'){LKOPEN=true;render()}
+  else if(a==='dmic')dictMic();
   else if(a==='admin'){V.pw=1;V.pwbad=0;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=7)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}
   else if(a==='pwok'){const i=$('#pw');if(i&&await momPw(i.value)){MOM=true;ss('mc:mom','1');useOrder();V.pw=0;render()}else{V.pwbad=1;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=7)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}}
   else if(a==='oxmore'){V.oxq=V.oxq.concat(V.oxRest);V.oxRest=[];V.i++;V.st={};render()}
