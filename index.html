@@ -5,9 +5,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리집 기지</title>
-<link rel="manifest" href="manifest.json?v=112">
-<link rel="icon" href="icon-192.png?v=112">
-<link rel="apple-touch-icon" href="icon-192.png?v=112">
+<link rel="manifest" href="manifest.json?v=113">
+<link rel="icon" href="icon-192.png?v=113">
+<link rel="apple-touch-icon" href="icon-192.png?v=113">
 <meta name="theme-color" content="#ffc928">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -268,7 +268,7 @@ a.missionbtn{text-decoration:none;display:inline-block}
  <button class="gbtn" id="loginBtn" hidden><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
-<p style="font-size:.75rem">버전 112</p></div></div>
+<p style="font-size:.75rem">버전 113</p></div></div>
 
 <div class="wrap">
  <header class="top">
@@ -428,8 +428,8 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getMessaging,getToken,onMessage,isSupported} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
-import {firebaseConfig} from "./config.js?v=112";
-import {SEED_SCHEDULE} from "./seed.js?v=112";
+import {firebaseConfig} from "./config.js?v=113";
+import {SEED_SCHEDULE} from "./seed.js?v=113";
 
 const DAYS=[["mon","월"],["tue","화"],["wed","수"],["thu","목"],["fri","금"],["sat","토"],["sun","일"]];
 const DAYNAME=Object.fromEntries(DAYS);
@@ -507,6 +507,17 @@ function dateDays(f){const W="일월화수목금토";f.querySelectorAll('input[t
 function normTime(v){v=String(v||"").trim().replace(/[.\s]/g,":");let h,m;const c=/^(\d{1,2}):(\d{1,2})$/.exec(v);
  if(c){h=+c[1];m=+c[2]}else if(/^\d{1,4}$/.test(v)){if(v.length<=2){h=+v;m=0}else{h=+v.slice(0,v.length-2);m=+v.slice(-2)}}else return null;
  if(h>23||m>59)return null;return `${pad(h)}:${pad(m)}`}
+/* 과제 지우기 (sy 11/29 "지운 과제가 계속 떠"): 반복 과제에서 생긴 과제는 문서를 지우면 다시 생겨서,
+ 「이 날만 빼기」는 deleted 표시로 남겨 다시 안 생기게. 반복 과제 통째로 지우면 아직 안 한 과제도 같이 지움(한 과제 포인트는 남김) */
+function delTask(col,id,name){
+ const tpId=col==="taskTpls"?id:((S.tasks.find(x=>x.id===id)||{}).tplId||null),tp=tpId&&S.taskTpls.find(y=>y.id===tpId);
+ const killTpl=()=>{closeForm();run(db.collection("taskTpls").doc(tp.id).delete(),"반복 과제를 지웠어요");for(const x of S.tasks.filter(x=>x.tplId===tp.id&&!x.done))run(db.collection("tasks").doc(x.id).delete())};
+ if(col==="taskTpls"){if(!tp)return confirmDel(col,id,name);
+  $("layer").innerHTML=`<div class="overlay"><div class="modal"><h3>「${esc(name)}」 반복 과제 지우기</h3><p style="margin:0">앞으로 안 생기고, 아직 안 한 과제도 같이 지워요. 한 과제 포인트는 그대로예요.</p><div class="row"><button class="btn" id="dn">취소</button><button class="btn primary" id="dAll">지우기</button></div></div></div>`;
+  $("dn").onclick=closeForm;$("dAll").onclick=killTpl;return}
+ if(!tp)return confirmDel(col,id,name);
+ $("layer").innerHTML=`<div class="overlay"><div class="modal"><h3>「${esc(name)}」 지우기</h3><p style="margin:0">반복 과제에서 생긴 과제예요.</p><div class="row" style="flex-wrap:wrap"><button class="btn" id="dn">취소</button><button class="btn" id="dOne">이 날만 빼기</button><button class="btn primary" id="dAll">반복 과제 통째로 지우기</button></div></div></div>`;
+ $("dn").onclick=closeForm;$("dOne").onclick=()=>{closeForm();run(db.collection("tasks").doc(id).update({deleted:true,done:false}),"이 날만 뺐어요")};$("dAll").onclick=killTpl}
 function closeForm(){$("layer").innerHTML=""}
 function confirmDel(col,id,name){
  $("layer").innerHTML=`<div class="overlay"><div class="modal"><h3>지울까요?</h3><p style="margin:0">「${esc(name)}」을(를) 지워요. 되돌릴 수 없어요.</p><div class="row"><button class="btn" id="dn">취소</button><button class="btn primary" id="dy">지우기</button></div></div></div>`;
@@ -772,7 +783,7 @@ const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)
 const SITE=new URL("./",location.href).href,fixSite=u=>u.startsWith("https://s32120255-debug.github.io/family-dashboard/")?SITE+u.slice(51):u;
 function ensureTasks(){
  if(!db||!["tasks","taskTpls"].every(c=>loadedCols.has(c)))return;
- const t=today(),ws=weekStart(),have=new Set(S.tasks.map(x=>x.id));
+ const t=today(),ws=weekStart(),have=new Set([...S.tasks.map(x=>x.id),...(S.taskGone||[])]);
  for(const c of ["taskTpls","tasks"])for(const x of S[c])if(x.link&&x.link.includes("claude.ai/artifact/1MTzG655j9K3nseEUp1kvB"))run(db.collection(c).doc(x.id).update({link:SITE+"sihun/"}));
  for(const tp of S.taskTpls){const from=tp.from&&tp.from>ws?tp.from:ws;
   for(let d=from;d<=t;d=addDays(d,1)){if(!(tp.days||[]).includes(dayKey(parse(d))))continue;const id=`${tp.id}_${d}`;
@@ -1167,8 +1178,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,td");if(!
  if(b.id==="taskReset"){if(admin)taskReset();return}
  if(d.add==="taskTpls"||d.add==="tasks"){openTaskForm(null);return}
  if(d.edit==="taskTpls"){const tp=S.taskTpls.find(x=>x.id===d.id);if(tp)openTaskForm(tp);return}
- if(d.del==="taskTpls"){const tp=S.taskTpls.find(x=>x.id===d.id);$("layer").innerHTML=`<div class="overlay"><div class="modal"><h3>반복 과제 지우기</h3><p style="margin:0">「${esc(tp.title)}」이(가) 더는 안 생겨요. 이미 생긴 과제는 남아요.</p><div class="row"><button class="btn" id="dn">취소</button><button class="btn primary" id="dy">지우기</button></div></div></div>`;
-   $("dn").onclick=closeForm;$("dy").onclick=()=>{closeForm();run(db.collection("taskTpls").doc(tp.id).delete(),"지웠어요");const inst=S.tasks.find(x=>x.id===`${tp.id}_${today()}`);if(inst&&!inst.done)run(db.collection("tasks").doc(inst.id).delete())};return}
  if(d.add==="tasks"||d.add==="rewards"){openForm(d.add,null,d.add==="tasks"?{points:1,date:today()}:{},null,data=>{if(!data.title){toast("빈 칸을 채워 주세요");return false}
    if(d.add==="tasks")run(db.collection("tasks").add({...data,points:data.points||1,date:data.date||today(),done:false,createdAt:Date.now()}),"과제를 넣었어요");
    else{if(!data.points){toast("쓴 포인트를 적어 주세요");return false}run(db.collection("rewards").add({...data,date:today(),createdAt:Date.now()}),"포인트를 썼어요")}});return}
@@ -1197,6 +1206,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,td");if(!
   if(!on&&x.doneDate&&S.helpLog.some(g=>g.id===`must_${x.id}_${x.doneDate}`))run(db.collection("helpLog").doc(`must_${x.id}_${x.doneDate}`).delete());return}
  if(d.add){const preset=d.add==="events"?{date:selDate}:d.add==="musts"?{date:today(),who:"시훈"}:d.add==="supplies"?{status:"ok"}:{};openForm(d.add,null,preset);return}
  if(d.edit){const doc=S[d.edit].find(x=>x.id===d.id);if(doc)openForm(d.edit,{...doc,repeat:doc.repeat!=null?String(doc.repeat):undefined});return}
+ if(d.del==="tasks"||d.del==="taskTpls"){delTask(d.del,d.id,d.name);return}
  if(d.del){confirmDel(d.del,d.id,d.name);return}
  if(d.chore){doneChore(d.chore);return}
  if((d.wishedit||d.wishgot)&&!db)return toast("저장소에 연결되지 않았어요");
@@ -1354,7 +1364,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=112;
+const VERSION=113;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1439,7 +1449,7 @@ function startData(user){
  const timer=setTimeout(()=>{$("status").textContent="연결이 늦어요. 인터넷을 확인해 주세요."},10000);
  let loaded=0,denied=false;
  for(const c of COLS){let first=true;
-  unsubs.push(db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));
+  unsubs.push(db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks"){S.taskGone=new Set(S.tasks.filter(x=>x.deleted).map(x=>x.id));S.tasks=S.tasks.filter(x=>!x.deleted)}
    if(first){first=false;loadedCols.add(c);if(c==="tasks"||c==="taskTpls")ensureTasks();if(c==="schedule"||c==="schedOverrides")resetSchedOnce();if(++loaded===COLS.length){clearTimeout(timer);$("status").textContent="우리 가족만 보는 화면"}}
    renderAll()},err=>{clearTimeout(timer);
    if(err&&err.code==="permission-denied"){if(!denied){denied=true;stopData();gate(`${user.email} 계정은 아직 허용되지 않았어요. 가족 계정으로 다시 로그인해 주세요.`,false,true)}return}

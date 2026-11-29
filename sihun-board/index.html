@@ -484,7 +484,7 @@ const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)
 // 우리집 대시보드와 같은 규칙·같은 문서 이름으로 반복 과제를 만들어 둠(겹치지 않음)
 function ensureTasks(){
  if(!fs||!["tasks","taskTpls"].every(c=>loaded.has(c)))return;
- const t=today(),ws=weekStart(),have=new Set(S.tasks.map(x=>x.id));
+ const t=today(),ws=weekStart(),have=new Set([...S.tasks.map(x=>x.id),...(S.taskGone||[])]);
  for(const tp of S.taskTpls){const from=tp.from&&tp.from>ws?tp.from:ws;
   for(let d=from;d<=t;d=addDays(d,1)){if(!(tp.days||[]).includes(dayKey(parse(d))))continue;const id=`${tp.id}_${d}`;
    if(!have.has(id)){have.add(id);F.setDoc(F.doc(fs,"tasks",id),{title:tp.title,points:tp.points||1,link:tp.link||null,date:d,tplId:tp.id,done:false,createdAt:Date.now()}).catch(()=>{})}}}
@@ -1023,7 +1023,7 @@ $("playForm").onsubmit=async e=>{e.preventDefault();let v=$("playInput").value.t
 $("playNew").onclick=()=>{playSid="p"+Date.now();renderPlay();toast("새 이야기를 시작해요")};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=90;
+const VERSION=91;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="sbReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1057,7 +1057,7 @@ const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAge
     $("mf").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){$("layer").innerHTML="";pinOpen=true;showWho();renderAll();showTab("mom");window.scrollTo({top:0})}else toast("비밀번호가 달라요")}}};showWho();
   fs=db;let denied=false;
   const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
-  for(const c of FAMILY)unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(!loaded.has(c)){loaded.add(c);ensureTasks()}renderAll();if(c==="rewards")refundOldTickets();if(c==="helpLog")dropMustPts()},onErr));
+  for(const c of FAMILY)unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks"){S.taskGone=new Set(S.tasks.filter(x=>x.deleted).map(x=>x.id));S.tasks=S.tasks.filter(x=>!x.deleted)}if(!loaded.has(c)){loaded.add(c);ensureTasks()}renderAll();if(c==="rewards")refundOldTickets();if(c==="helpLog")dropMustPts()},onErr));
   for(const c of MINE)unsubs.push(F.onSnapshot(F.collection(db,"sihunBoard","main",c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},onErr));
   unsubs.push(F.onSnapshot(F.doc(db,"sihunBoard","main"),s=>{board=s.exists()?s.data():{};renderAll();startGate()},onErr));
   // 엄마 확인: 규칙에서 엄마 계정만 이 문서를 읽을 수 있어요
@@ -1068,7 +1068,7 @@ const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAge
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
 try{wcRestore()}catch(e){}
 renderAll();
-import("./chess-ui.js?v=90").then(m=>{chessApi=m.mountChess($("chessBox"),{
+import("./chess-ui.js?v=91").then(m=>{chessApi=m.mountChess($("chessBox"),{
  gate:()=>({lock:funLock(),used:S.chess.filter(x=>x.date===today()).length,limit:chessLimit()}),
  pay:async()=>{const ok=await payPlay("chess");if(ok){toast("한 판 시작! ♟");renderShop()}return ok}, payInfo:()=>{const n=chessCoupons().length;return n?{label:`🎟 체스권 쓰고 시작 (${n}장)`,note:"사 둔 체스권이 있어요."}:{label:"⭐1점 내고 한 판 시작",note:`과제 포인트 1점으로 한 판 (남은 ⭐${ptBalance("task")}).`}},
  onEnd:r=>{if(!fs)return;S.chess.push({...r,date:today(),createdAt:Date.now()});F.addDoc(sub("chess"),{...r,date:today(),createdAt:Date.now(),by:myName()}).catch(()=>{});if(r.result!=="quit")toast(r.result==="win"?"이겼다! 대단해":r.result==="draw"?"비겼어":"아깝다! 다음에 또 해 보자")}})}).catch(()=>{$("chessBox").innerHTML=`<p class="empty">체스를 불러오지 못했어요.</p>`});
