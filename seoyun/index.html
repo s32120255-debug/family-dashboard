@@ -212,7 +212,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 17</p>
+ <p style="font-size:.75rem">버전 18</p>
 </div></div>
 
 <div class="gate lock" id="lock" hidden><div class="box">
@@ -560,12 +560,12 @@ const LED_RULES={
  병원:["이비인후과","소아청소년과","소아과","정형외과","피부과","한의원","내과","치과","안과","산부인과","의원","병원","약국","검진"],
  교육:["학원","학습지","방과후","교재","문제집","서점","교보문고","영풍문고","예스24","알라딘","과외","수업료","수피온","책"],
  보험:["보험","실비","생명","화재","손해"],
- 주유:["주유","주차","하이패스","고속도로","도로공사","톨게이트","GS칼텍스","SK에너지","에쓰오일","S-OIL","현대오일뱅크","기름","충전소"],
+ 주유:["LPG","주유","주차","하이패스","고속도로","도로공사","톨게이트","GS칼텍스","SK에너지","에쓰오일","S-OIL","현대오일뱅크","기름","충전소"],
  여행:["호텔","리조트","펜션","숙소","야놀자","여기어때","에어비앤비","항공","KTX","SRT","여행","캠핑장"],
- 미용:["미용실","헤어","네일","올리브영","화장품","왁싱","피부관리"],
- 외식:["족발","보쌈","휴게소","회전초밥","한우대가","스타벅스","이디야","메가커피","컴포즈","투썸","빽다방","폴바셋","카페","커피","맥도날드","버거킹","롯데리아","버거","치킨","피자","배달의민족","배민","요기요","쿠팡이츠","파리바게뜨","뚜레쥬르","베이커리","김밥","분식","떡볶이","국밥","짜장","중국집","초밥","고깃집","식당","외식","배달"],
+ 미용:["뷰티","미용실","헤어","네일","올리브영","화장품","왁싱","피부관리"],
+ 외식:["설렁탕","짬뽕","육회","족발","보쌈","휴게소","회전초밥","한우대가","스타벅스","이디야","메가커피","컴포즈","투썸","빽다방","폴바셋","카페","커피","맥도날드","버거킹","롯데리아","버거","치킨","피자","배달의민족","배민","요기요","쿠팡이츠","파리바게뜨","뚜레쥬르","베이커리","김밥","분식","떡볶이","국밥","짜장","중국집","초밥","고깃집","식당","외식","배달"],
  식재료:["고깃간","파머스마켓","로컬푸드","축산","정육점","반찬가게","무인반찬","이마트","홈플러스","롯데마트","하나로","농협","코스트코","트레이더스","마켓컬리","컬리","오아시스","쿠팡프레시","정육","채소","과일","시장","마트","반찬","쌀","우유","계란","두부"],
- 생필품:["이마트24","세븐일레븐","GS25","CU","편의점","다이소","쿠팡","휴지","세제","샴푸","치약","기저귀","물티슈","생필품","생활용품"]};
+ 생필품:["이마트24","세븐일레븐","지에스25","씨유","GS25","CU","편의점","다이소","쿠팡","휴지","세제","샴푸","치약","기저귀","물티슈","생필품","생활용품"]};
 let ledger=[],ledCfg={},ledOpen=new Set();
 const ledCats=()=>ledCfg.cats&&ledCfg.cats.length?ledCfg.cats:LED_CATS;
 const ledAccts=()=>ledCfg.accts||[];
@@ -591,9 +591,19 @@ function acctBal(a){const b=(ledCfg.bals||{})[a.name];if(!b||b.amt==null)return 
 /* 카드 내역 붙여넣기: 카드사 앱의 이용내역을 통째로 복사해 붙이면 한꺼번에 적어요.
  (가맹점 / 카드 이름 / 26. 11. 28 / 18:40 / 일시불 / 22,930원 모양. 거래취소는 빼요) */
 function parseCardText(txt){
- const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·]\s*/,"").trim()).filter(s=>s&&!/^\[.*\]\(.*\)$/.test(s)&&!/^분할(결제|납부)/.test(s));
+ // 링크 모양 [글자](주소)는 글자만 남겨요
+ const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·]\s*/,"").replace(/^\[(.*)\]\([^)]*\)$/,"$1").trim()).filter(s=>s&&!/^분할(결제|납부)/.test(s));
  const out=[];const isAmt=s=>/^~{0,2}-?[\d,]+\s*원~{0,2}$/.test(s);
- for(let i=0;i<L.length;i++){const m=L[i].match(/^(\d{2}|\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);if(!m||i<1)continue;
+ for(let i=0;i<L.length;i++){
+  // 하나카드 모양: 「2026.11.2308:10:51」 / 가맹점 / 본인 8136 / 국내 / 일시불 / 승인번호 / 정상 / … / 금액
+  const h=L[i].match(/^(\d{4})\.(\d{2})\.(\d{2})\s*(\d{2}:\d{2})(:\d{2})?$/);
+  if(h&&L[i+1]){const d=`${h[1]}-${h[2]}-${h[3]}`,merchant=L[i+1],card=L[i+2]||"";let j=i+2,type="",state="",raw="";
+   for(;j<L.length&&j<=i+12;j++){const t=L[j];if(/^\d{4}\.\d{2}\.\d{2}\s*\d{2}:\d{2}/.test(t))break;
+    if(/^(일시불|할부|신판|\d+개월)/.test(t)&&!type)type=t;if(/^(정상|취소|승인취소|매입취소|부분취소)/.test(t))state=t;
+    const a=t.match(/^(-?[\d,]+)\s*원/);if(a){raw=a[1];break}}
+   const amt=toNum(raw);if(!amt)continue;const refund=/^-/.test(raw);const cancel=refund||/취소/.test(state);
+   out.push({d,time:h[4],n:merchant,card,type:state&&state!=="정상"?state:type,amt,cancel,refund,tx:`card|${d}|${h[4]}|${merchant}|${amt}${refund?"|refund":""}`});continue}
+  const m=L[i].match(/^(\d{2}|\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);if(!m||i<1)continue;
   let y=Number(m[1]);if(y<100)y+=2000;const d=`${y}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`;
   let j=i+1,time="",type="";
   if(L[j]&&/^\d{1,2}:\d{2}(:\d{2})?$/.test(L[j])){time=L[j].slice(0,5);j++}
@@ -780,7 +790,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 });
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=17;
+const VERSION=18;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("syReload")!==String(j.v)){sessionStorage.setItem("syReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
