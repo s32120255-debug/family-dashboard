@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1795911030";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1795911079";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3430,7 +3430,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="56";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="59";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -3456,7 +3456,7 @@ function weList(){const ok=id=>TYPES[id]&&!tc(id).home&&!passedT(id);if(S.cfg.we
   const b=planBase(false);let L=S.cfg.order.filter(id=>LIGHT.has(id)&&b[id]);
   if(L.length<5)L=L.concat(queueList().filter(id=>LIGHT.has(id)&&!L.includes(id)&&ok(id)&&!isLocked(id)).slice(0,5-L.length));return L}
 function planNow(){const wk=wkOn();
-  if(wk&&isWE()){const L=weList();if(L.length){const p={},T=weT();for(let k=0;k<T;k++){const id=L[k%L.length];p[id]=(p[id]||0)+1}return p}}
+  if(wk&&isWE()){const L=weList();if(L.length){const p={};let T=weT();/* 구구단 무작위는 주말에도 매일 1세트 */if(TYPES.GU&&(S.cfg.plan.GU||0)>0&&!tc("GU").home&&!L.includes("GU")){p.GU=1;T=Math.max(1,T-1)}for(let k=0;k<T;k++){const id=L[k%L.length];p[id]=(p[id]||0)+1}return p}}
   const p=planBase(wk);try{weakBoost(p)}catch(e){}return p}
 function planBase(wk){const p={},fp=fracNow();let tot=0;
   S.cfg.order.forEach(id=>{const n=S.cfg.plan[id]||0;if(n<=0)return;if(wk&&isWeT(id))return;if(id==="FR"){if(fp&&!p[fp]){p[fp]=1;tot++}return}if(tc(id).home||p[id]||passedT(id))return;p[id]=n;tot+=n});
