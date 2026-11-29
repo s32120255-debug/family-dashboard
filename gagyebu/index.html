@@ -259,7 +259,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 18</p>
+ <p style="font-size:.75rem">버전 19</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -683,14 +683,13 @@ function expensePanel(){
   <label class="lsel">어느 카드?<select name="acct">${COS.map(n=>`<option${D.acct===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div>
   <button class="btn primary">적기</button></form></section>`;
  const ro=document.body.classList.contains("ro");if(ro&&gbTab==="edit")gbTab="day";
- const T=[["day","날짜별"],["item","항목별"],["card","카드별"],...(ro?[]:[["edit","입력"]])];if(!T.some(([k])=>k===gbTab))gbTab="day";
+ if(gbTab==="item")gbTab="day";const T=[["day","내역"],["card","카드별"],...(ro?[]:[["edit","입력"]])];if(!T.some(([k])=>k===gbTab))gbTab="day";
  const tabs=`<nav class="gtabs" role="tablist">${T.map(([k,n])=>`<button class="gtab" data-gbtab="${k}" aria-selected="${gbTab===k}">${n}</button>`).join("")}</nav>`;
  if(gbTab==="edit")return tabs+head+form+listOf(true,`${mo}월 적은 내역 <small>세부에서 고치고, ×로 지워요</small>`);
- if(gbTab==="item")return tabs+head+cats;
  if(gbTab==="card")return tabs+head+coSec+cardsSec+(coSel?listOf(true,`${esc(cardSel?cardLabel(cardSel):coSel)} 날짜별 <small>${won(selTot)}</small>`):"");
  if(!["d","w","m"].includes(per)){const mt=R.ms.map(m=>[m,netOf(inM.filter(x=>x.d.slice(0,7)===m))]);const mx=Math.max(1,...mt.map(([,v])=>v));
-  return tabs+head+`<section class="card"><h2>월별 <small>달을 누르면 그 달 날짜별로 가요</small></h2><div class="mbars">${mt.map(([m,v])=>`<button type="button" class="mb" data-gbmonth="${m}"><span>${Number(m.slice(5))}월</span><span class="track"><span class="fill" style="display:block;width:${v>0?Math.max(2,v/mx*100):0}%;background:var(--accent)"></span></span><b>${won(v)}</b></button>`).join("")}</div></section>`}
- return tabs+head+listOf(true,`날짜별 <small>날짜를 누르면 내역이 보여요</small>`)}
+  return tabs+head+cats+`<section class="card"><h2>월별 <small>달을 누르면 그 달 날짜별로 가요</small></h2><div class="mbars">${mt.map(([m,v])=>`<button type="button" class="mb" data-gbmonth="${m}"><span>${Number(m.slice(5))}월</span><span class="track"><span class="fill" style="display:block;width:${v>0?Math.max(2,v/mx*100):0}%;background:var(--accent)"></span></span><b>${won(v)}</b></button>`).join("")}</div></section>`}
+ return tabs+head+cats+listOf(true,`날짜별 <small>날짜를 누르면 내역이 보여요</small>`)}
 function render(){
  const ae=document.activeElement;let foc=null;if(ae&&ae.form&&ae.form.id&&ae.name&&$("panel").contains(ae)){let a=null,b=null;try{a=ae.selectionStart;b=ae.selectionEnd}catch(e){}foc=[ae.form.id,ae.name,a,b]}
  $("panel").innerHTML=expensePanel();
@@ -740,7 +739,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=18;
+const VERSION=19;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
