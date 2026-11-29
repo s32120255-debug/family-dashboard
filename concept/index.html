@@ -347,7 +347,9 @@ function finish(){const b=V.b;S.done[b.id]=today();const p=S.prog[b.id]=S.prog[b
 function peek(w){const t=T[w];if(!t)return;$('#sheet').innerHTML=`<div class="sheet" data-act="close"><div class="in" onclick="event.stopPropagation()"><div class="row"><span class="pill">${esc(t.b.area.n)} · ${esc(t.b.n)}</span><span class="sp"></span><button class="sub" data-act="close">닫기 ✕</button></div><div style="margin-top:8px">${cardHTML(t,true)}</div></div></div>`}
 
 function render(){if(V.view==='home')home();else learn()}
-document.addEventListener('click',e=>{const el=e.target.closest('[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf]');if(!el)return;const d=el.dataset;
+// 엄마 비밀번호는 SHA-256 값으로만 비교
+async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf]');if(!el)return;const d=el.dataset;
   if(d.go){open(d.go);return}
   if(d.peek){peek(d.peek);return}
   if(d.step!==undefined){V.step=+d.step;V.i=0;V.st={};V.rev=null;stepDone2();render();return}
@@ -356,8 +358,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ord],[dat
   if(d.leaf!==undefined){V.rev.hide[d.leaf]=V.rev.hide[d.leaf]===0?1:0;render();return}
   const a=d.act;
   if(a==='home'){V={view:'home'};render()}
-  else if(a==='admin'){V.pw=1;V.pwbad=0;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=6)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}
-  else if(a==='pwok'){const i=$('#pw');if(i&&i.value.replace(/\D/g,'')==='503553'){MOM=true;ss('mc:mom','1');useOrder();V.pw=0;render()}else{V.pwbad=1;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=6)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}}
+  else if(a==='admin'){V.pw=1;V.pwbad=0;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=7)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}
+  else if(a==='pwok'){const i=$('#pw');if(i&&await momPw(i.value)){MOM=true;ss('mc:mom','1');useOrder();V.pw=0;render()}else{V.pwbad=1;render();setTimeout(()=>{const i=$('#pw');if(i){i.focus();i.oninput=()=>{if(i.value.replace(/\D/g,'').length>=7)$('[data-act="pwok"]').click()};i.onkeydown=e=>{if(e.key==='Enter')$('[data-act="pwok"]').click()}}},0)}}
   else if(a==='oxmore'){V.oxq=V.oxq.concat(V.oxRest);V.oxRest=[];V.i++;V.st={};render()}
   else if(a==='logout'){if(window.cloudLogout)window.cloudLogout()}
   else if(a==='adminoff'){MOM=false;ss('mc:mom',null);ss('mc:ord',null);setOrd(1)}

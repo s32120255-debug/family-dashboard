@@ -75,7 +75,9 @@ function gate(){
   let ok=false;try{ok=sessionStorage.getItem('hub:mom')==='1'}catch(e){}
   if(ok) return start();
   M.innerHTML=`<div class="gate"><h1>엄마 리포트</h1><p class="muted">엄마 비밀번호</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><p><button class="btn" id="go">열기</button></p><p id="e" class="bad"></p></div>`;
-  const go=()=>{if(document.getElementById('pw').value==='503553'){try{sessionStorage.setItem('hub:mom','1')}catch(e){}start()}else document.getElementById('e').textContent='비밀번호가 달라요'};
+  // 엄마 비밀번호는 SHA-256 값으로만 비교
+  async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
+  const go=async()=>{if(await momPw(document.getElementById('pw').value)){try{sessionStorage.setItem('hub:mom','1')}catch(e){}start()}else document.getElementById('e').textContent='비밀번호가 달라요'};
   document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 async function start(){
