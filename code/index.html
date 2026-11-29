@@ -482,11 +482,13 @@ function fileOut() {
   };
   let ok = !FILE_LOCK; try { if (sessionStorage.getItem('code:mom') === '1') ok = true; } catch (e) {}
   if (ok) return save();
+  // 엄마 비밀번호는 코드에 그대로 두지 않고 SHA-256 값으로만 비교
+  async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
   const d = document.createElement('div'); d.className = 'sheet';
-  d.innerHTML = `<div class="panel"><h2>📎 엄마만</h2><p>엄마 비밀번호를 넣으면 「${esc(g.title)}」 ${n}번째 모습 파일을 받아요.</p><input id="mpw" type="password" inputmode="numeric" autocomplete="off" maxlength="6" style="font:inherit;font-size:22px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;letter-spacing:6px"><p class="mini" id="mpwMsg" style="min-height:20px"></p><div class="row" style="justify-content:flex-end"><button class="btn w s" id="mpx">닫기</button><button class="btn s" id="mpgo">받기</button></div></div>`;
+  d.innerHTML = `<div class="panel"><h2>📎 엄마만</h2><p>엄마 비밀번호를 넣으면 「${esc(g.title)}」 ${n}번째 모습 파일을 받아요.</p><input id="mpw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="font:inherit;font-size:22px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;letter-spacing:6px"><p class="mini" id="mpwMsg" style="min-height:20px"></p><div class="row" style="justify-content:flex-end"><button class="btn w s" id="mpx">닫기</button><button class="btn s" id="mpgo">받기</button></div></div>`;
   document.body.appendChild(d);
   const inp = $('#mpw', d); inp.focus();
-  const go = () => { if (inp.value.replace(/\D/g, '') === '503553') { try { sessionStorage.setItem('code:mom', '1'); } catch (e) {} d.remove(); save(); } else { $('#mpwMsg', d).textContent = '비밀번호가 달라요.'; inp.value = ''; } };
+  const go = async () => { if (await momPw(inp.value)) { try { sessionStorage.setItem('code:mom', '1'); } catch (e) {} d.remove(); save(); } else { $('#mpwMsg', d).textContent = '비밀번호가 달라요.'; inp.value = ''; } };
   $('#mpgo', d).onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
   $('#mpx', d).onclick = () => d.remove();
 }

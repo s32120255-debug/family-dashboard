@@ -1102,7 +1102,7 @@ const HUB=(()=>{
       <button style="margin-top:10px;width:100%;padding:12px;border:none;border-radius:12px;background:#3b6cf6;color:#fff;font-size:17px;font-weight:800;cursor:pointer">열기</button>
       <div class="gmsg" style="margin-top:8px;font-size:14px;color:#e5484d;min-height:20px"></div></div>`;
     const inp=el.querySelector('input'),btn=el.querySelector('button'),m=el.querySelector('.gmsg');
-    const go=()=>{if(inp.value.replace(/\D/g,'')==='503553'){mom=true;try{sessionStorage.setItem('hub:mom','1')}catch(e){}ok()}else{m.textContent='비밀번호가 달라요';inp.value=''}};
+    const go=async()=>{if(await momPw(inp.value)){mom=true;try{sessionStorage.setItem('hub:mom','1')}catch(e){}ok()}else{m.textContent='비밀번호가 달라요';inp.value=''}};
     btn.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>inp.focus(),50)}
   return {today:()=>dkey(),dkey,db,back:k=>window.__hubBack&&window.__hubBack(k),gate};
 })();
@@ -5423,11 +5423,12 @@ const TOOLS={
   draw(); }
 };
 
-// ===== 엄마 보기 (비밀번호 503553) =====
+// ===== 엄마 보기 (엄마 비밀번호, SHA-256 값으로만 비교) =====
+async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
 function parentGate(tab){ tab=typeof tab==='string'?tab:'rec'; let ok=false; try{ ok=sessionStorage.getItem('m32:mom')==='1'||sessionStorage.getItem('hub:mom')==='1'; }catch(e){} if(ok) return parent(tab);
   const m=modal(`<h2>👩 엄마 보기</h2><p>비밀번호를 눌러 주세요.</p><div class="disp"><span class="fld on" id="pw" style="min-width:160px;letter-spacing:6px"></span></div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join('')}<button class="fn" data-d="x">닫기</button><button data-d="0">0</button><button class="fn" data-d="b">⌫</button></div><div class="fb" id="pwf"></div>`);
-  let s=''; m.querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{ const d=b.dataset.d; if(d==='x'){ m.remove(); return; } if(d==='b') s=s.slice(0,-1); else s+=d; m.querySelector('#pw').textContent='●'.repeat(s.length);
-    if(s.length===6){ if(s==='503553'){ try{ sessionStorage.setItem('m32:mom','1'); }catch(e){} m.remove(); parent(tab); } else { s=''; m.querySelector('#pw').textContent=''; const f=m.querySelector('#pwf'); f.className='fb show x'; f.textContent='비밀번호가 달라요.'; } } }); }
+  let s=''; m.querySelectorAll('.keys button').forEach(b=>b.onclick=async()=>{ const d=b.dataset.d; if(d==='x'){ m.remove(); return; } if(d==='b') s=s.slice(0,-1); else s+=d; m.querySelector('#pw').textContent='●'.repeat(s.length);
+    if(s.length===7){ if(await momPw(s)){ try{ sessionStorage.setItem('m32:mom','1'); }catch(e){} m.remove(); parent(tab); } else { s=''; m.querySelector('#pw').textContent=''; const f=m.querySelector('#pwf'); f.className='fb show x'; f.textContent='비밀번호가 달라요.'; } } }); }
 const fmtKey=k=>{ const m=String(k).split('|'); if(m.length!==3) return k; if(m[1]==='0'&&m[2]==='1') return m[0]; return m[0]==='0'?`${m[1]}/${m[2]}`:`${m[0]}과 ${m[1]}/${m[2]}`; };
 const WHYL=Object.fromEntries(WHY.map(w=>[w[0],w[1]+' '+w[2]]));
 function parent(tab='rec'){ CUR='parent'; toHub.later=true; const A=allAtt();
@@ -8977,7 +8978,7 @@ $('#kprev').onclick=()=>{clearInterval(window._tm);resetAll();setPlanMode(false)
 $('#kfull').onclick=()=>{clearInterval(window._tm);resetAll();setPlanMode(!PLAN);if(PLAN)openStep(firstOpen());else go(KH='daily')};
 
 /* ================= 👀 엄마용 미리보기 (답 포함 · 비밀번호) ================= */
-let PV=null;const PVPW='503553';
+let PV=null;
 const fmtT=a=>{const d=new Date(a);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
 const fmtD=a=>{const d=new Date(a);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
 const mmss=s=>s?`${Math.floor(s/60)}분 ${s%60}초`:'';
@@ -9055,7 +9056,7 @@ function viewPrev(){
   if(!PV||!PV.ok){PV={ok:false,w:MAXW,tab:'log'};let hm=false;try{hm=sessionStorage.getItem('hub:mom')==='1'}catch(e){}if(hm)PV.ok=true;else{
     $('#main').innerHTML=`<div class="card" style="text-align:center"><h2>👩 엄마 보기</h2><div class="muted">기록·성적·답이 들어 있어요. 비밀번호를 넣어 주세요.</div>
     <div class="row" style="justify-content:center;margin-top:14px"><input id="pvpw" type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;padding:10px;border:2px solid var(--line);border-radius:12px;width:180px;text-align:center"><button class="btn" id="pvgo">열기</button></div><div id="pvmsg" class="muted" style="margin-top:8px"></div></div>`;
-    const tryPw=()=>{if($('#pvpw').value.trim()===PVPW){PV.ok=true;viewPrev()}else{$('#pvmsg').textContent='비밀번호가 달라요.';$('#pvpw').value=''}};
+    const tryPw=async()=>{if(await momPw($('#pvpw').value)){PV.ok=true;viewPrev()}else{$('#pvmsg').textContent='비밀번호가 달라요.';$('#pvpw').value=''}};
     $('#pvgo').onclick=tryPw;$('#pvpw').onkeydown=e=>{if(e.key==='Enter')tryPw()};$('#pvpw').focus();return}}
   const ws=[...new Set(CARDS.map(c=>c.w).concat(BANK.map(b=>b.w)))].sort();
   $('#main').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">👩 엄마 보기</h2><button class="btn ghost sm" id="pvlock">🔒 잠그기</button></div>
