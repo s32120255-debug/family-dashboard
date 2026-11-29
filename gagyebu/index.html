@@ -257,7 +257,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 10</p>
+ <p style="font-size:.75rem">버전 11</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -358,7 +358,17 @@ function acctBal(a){const b=(ledCfg.bals||{})[a.name];if(!b||b.amt==null)return 
  return ledger.filter(x=>x.acct===a.name&&(x.createdAt||0)>(b.at||0)).reduce((s,x)=>s+(x.kind==="in"?1:-1)*Number(x.amt||0),Number(b.amt))}
 /* 카드 내역 붙여넣기: 카드사 앱의 이용내역을 통째로 복사해 붙이면 한꺼번에 적어요.
  (가맹점 / 카드 이름 / 26. 11. 28 / 18:40 / 일시불 / 22,930원 모양. 거래취소는 빼요) */
+function parseNhText(txt){
+ // NH농협카드 웹 「카드이용내역」: 「653<탭>2026/11/25」 다음 줄 「19:30:43<탭>승인번호<탭>9,900원<탭>가맹점<탭>일시불<탭>할부<탭>취소여부」
+ const t=String(txt||"").replace(/&#x9;/g,"\t").replace(/&gt;/g,">");if(!/농협|NH/.test(t)||!/\d{4}\/\d{2}\/\d{2}/.test(t))return[];
+ const cm=t.match(/\d{4}-\d{2}\*\*-\*{4}-(\d{4})\s*([^\n(]*?)\s*(?:카드)?\s*\(/);const card=`농협카드 ${cm?cm[1]:""}${cm&&cm[2]?" "+cm[2].replace(/카드$/,"").trim():""}`.trim();
+ const re=/(\d{4})\/(\d{2})\/(\d{2})\s*\n?\s*(\d{2}:\d{2})(?::\d{2})?[\t ]+\d{4,12}[\t ]+(-?[\d,]+)\s*원[\t ]*([^\t\n]+?)[\t ]+(일시불|할부)[\t ]*([^\t\n]*?)[\t ]*(취소[^\t\n]*)?(?:[\t ]+매출전표|\n|$)/g;
+ const out=[];let m;while((m=re.exec(t))){const d=`${m[1]}-${m[2]}-${m[3]}`,time=m[4],n=m[6].trim(),raw=m[5];const amt=toNum(raw);if(!amt)continue;
+  const rest=((m[8]||"")+" "+(m[9]||"")).replace(/매출전표|영수증/g,"").trim();const refund=/^-/.test(raw),cancel=refund||/취소/.test(rest);const type=m[7]+(/\d+\s*개월/.test(rest)?" "+rest.match(/\d+\s*개월/)[0]:"");
+  out.push({d,time,n,card,co:"농협카드",type,amt,cancel,refund,tx:`card|${d}|${time}|${n}|${amt}${refund?"|refund":""}`})}
+ return out}
 function parseCardText(txt){
+ {const nh=parseNhText(txt);if(nh.length)return nh}
  // 링크 모양 [글자](주소)는 글자만 남겨요
  const L=String(txt||"").split(/\r?\n/).map(s=>s.replace(/^\s*[*•·]\s*/,"").replace(/^\[(.*)\]\([^)]*\)$/,"$1").trim()).filter(s=>s&&!/^분할(결제|납부)/.test(s));
  const out=[];const isAmt=s=>/^~{0,2}-?[\d,]+\s*원~{0,2}$/.test(s);
@@ -451,8 +461,8 @@ async function readPdfItems(file){const pdfjs=await import(PDFJS+"pdf.min.mjs");
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();for(const i of tc.items)items.push({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,p})}
  return items}
 // 카드사 이름 (현대·국민·삼성·하나)
-const CARDCOS=["현대카드","국민카드","삼성카드","하나카드"];
-function cardCo(t){t=String(t||"");return /현대|Kia|기아/i.test(t)?"현대카드":/국민|KB/i.test(t)?"국민카드":/삼성/.test(t)?"삼성카드":/하나/.test(t)?"하나카드":""}
+const CARDCOS=["현대카드","국민카드","삼성카드","하나카드","농협카드"];
+function cardCo(t){t=String(t||"");return /현대|Kia|기아/i.test(t)?"현대카드":/국민|KB/i.test(t)?"국민카드":/삼성/.test(t)?"삼성카드":/하나/.test(t)?"하나카드":/농협|NH/i.test(t)?"농협카드":""}
 function matchAcct(card){const A=ledAccts();const c=String(card||"").replace(/\s/g,"");if(!c)return"";
  const hit=A.find(a=>{const n=a.name.replace(/\s/g,"");return n&&(c.includes(n)||n.includes(c))});if(hit)return hit.name;
  // 두 글자 이상 같은 낱말이 있으면 (예: 「네이버」, 「하이패스」)
@@ -606,13 +616,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 
 const COS=[...CARDCOS,CASH];
 const coOf=x=>x.co||cardCo(x.card)||cardCo(x.acct)||CASH;
-const CO_COLORS={"현대카드":"#3d4a5c","국민카드":"#d4a017","삼성카드":"#2f6fd6","하나카드":"#2a9d8f",[CASH]:"#8d99ae"};
+const CO_COLORS={"현대카드":"#3d4a5c","국민카드":"#d4a017","삼성카드":"#2f6fd6","하나카드":"#2a9d8f","농협카드":"#3d8b6e",[CASH]:"#8d99ae"};
 const BIG_COLORS=["#e07a5f","#3d8b6e","#5b7fc7","#8e6cc0","#b56576","#d17a9b","#4f6d7a","#2a9d8f","#8d99ae","#c08552","#d4a017"];let gbOpen=new Set(),gbTab=store.get("gb-tab")||"day";
 const calAmt=v=>v<10000?v.toLocaleString("ko-KR"):(v<1000000?(Math.round(v/1000)/10):Math.round(v/10000)).toLocaleString("ko-KR")+"만";
 const netOf=l=>l.reduce((s,x)=>s+(x.kind==="in"?-1:1)*Number(x.amt||0),0);
 const cardKey=x=>String(x.card||"").trim()||"(카드 이름 없음)";
 const cardInfo=k=>((ledCfg.cards||{})[k])||{};
-const cardLabel=k=>cardInfo(k).nick||k.replace(/^(국민카드|삼성카드|하나카드|현대카드)\s*(카드|본인)?\s*/,"").trim()||k;
+const cardLabel=k=>cardInfo(k).nick||k.replace(/^(국민카드|삼성카드|하나카드|현대카드|농협카드)\s*(카드|본인)?\s*/,"").trim()||k;
 let cardSel=store.get("gb-card")||"";
 const monthOfs=m=>ledger.filter(x=>(x.d||"").slice(0,7)===m);
 let per=store.get("gb-per")||"m";const PER={d:[0,"일"],w:[0,"주"],m:[1,"월"],q:[3,"분기"],h:[6,"반기"],y:[12,"년"]};
@@ -640,7 +650,7 @@ function expensePanel(){
   ${g?`<span class="gbar"><span style="width:${pct}%;background:${v>=g?"var(--in)":CO_COLORS[coSel]}"></span></span><small class="crdg">${v>=g?`실적 ${won(g)} 채웠어요`:`실적 ${won(g)}까지 ${won(g-v)} 남음`}</small>`:`<small class="crdg">${per==="m"?"실적 기준 없음":"실적은 월로 볼 때 나와요"}</small>`}</button><button type="button" class="btn small crde" data-gbcardset="${esc(k)}">실적·이름</button></div>`}).join("")||`<p class="empty" style="margin:0">이 달 이 카드사 내역이 없어요.</p>`}</div></section>`:"";
  const isNow=perRange(today()).label===R.label;const fxT=inM.filter(isFixed).reduce((a,x)=>a+Number(x.amt||0),0);
  const head=`<section class="card"><div class="seg pers">${Object.entries(PER).map(([k,[,n]])=>`<button type="button" class="btn small" data-gbper="${k}" aria-pressed="${per===k}">${n}</button>`).join("")}</div><div class="monthnav"><button class="btn small" data-month="-1" aria-label="이전">&lt;</button><b>${R.label}</b><button class="btn small" data-month="1" aria-label="다음">&gt;</button>${isNow?"":`<button class="btn small" data-month="0">${cn}</button>`}</div>
- <div class="cototal"><small>쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`${pn}보다 ▲ ${won(diff)}`:diff<0?`${pn}보다 ▼ ${won(-diff)}`:`${pn}과 같아요`):""}</small></div>${total?`<div class="fxs"><span class="fx"><small>고정지출</small><b>${won(fxT)}</b></span><span class="fx"><small>비고정</small><b>${won(total-fxT)}</b></span></div>`:""}</section>`;
+ <div class="cototal"><small>쓴 돈</small><b>${won(total)}</b><small>${prev?(diff>0?`${pn}보다 ▲ ${won(diff)}`:diff<0?`${pn}보다 ▼ ${won(-diff)}`:`${pn}과 같아요`):""}</small></div>${total?(fixedSet().size?`<div class="fxs"><span class="fx"><small>고정지출</small><b>${won(fxT)}</b></span><span class="fx"><small>비고정</small><b>${won(total-fxT)}</b></span></div>`:`<p class="hint" style="margin:6px 0 0">고정지출은 아직 안 정했어요. 「분류 고치기」에서 소분류마다 「고정」을 눌러 정해요.</p>`):""}</section>`;
  const coSec=`<section class="card"><h2 style="font-size:1.15rem">카드별 <small>카드를 누르면 그 카드 내역만 보여요</small></h2>
  <div class="cos">${byCo.map(([c,v,n])=>`<button class="co" data-gbco="${esc(c)}" aria-pressed="${coSel===c}"><small><span>${esc(c)}</span><span>${n}건</span></small><b>${won(v)}</b><span class="gbar"><span style="width:${total>0?Math.max(0,Math.min(100,v/total*100)):0}%;background:${CO_COLORS[c]}"></span></span></button>`).join("")}</div>
 </section>`;
@@ -686,7 +696,7 @@ function editCard(k){const c=cardInfo(k);
  <div class="row"><button type="button" class="btn" id="gcc">취소</button><button class="btn primary">저장</button></div></form>`);
  $("gcc").onclick=closeForm;$("gcf").goal.oninput=e=>{const v=fmtAmt(e.target.value);if(v!==e.target.value)e.target.value=v};
  $("gcf").onsubmit=e=>{e.preventDefault();const g=e.target;closeForm();run(db.ledCfg({cards:{[k]:{nick:g.nick.value.trim(),goal:toNum(g.goal.value)||0,co:coSel||cardCo(k)}}}),"저장했어요")}}
-const FIXED0=["관리비·공과금","통신비","보험","학원·수업"];
+const FIXED0=[];
 const fixedSet=()=>new Set(Array.isArray(ledCfg.fixed)?ledCfg.fixed:FIXED0);
 const isFixed=x=>x.kind!=="in"&&fixedSet().has(subOf(x));
 function editTree(){const FS=fixedSet();let T=ledTree().map(([b,subs])=>[b,subs.map(n=>[n,FS.has(n)])]);
@@ -718,7 +728,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=10;
+const VERSION=11;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
