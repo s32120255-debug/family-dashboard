@@ -145,6 +145,7 @@ details .list{margin-top:6px}
 .pick{position:relative;cursor:pointer;display:inline-block}.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .pers{display:flex;gap:4px;margin-bottom:6px}.pers .btn{flex:1;padding-left:0;padding-right:0}.pers .btn[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .mbars{display:grid;gap:6px}.mb{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;color:var(--fg);cursor:pointer;text-align:left}.mb .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.mb b{font-variant-numeric:tabular-nums}
+#ldf .lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#ldf .lrow label{min-width:0}#ldf .lrow input{width:100%;min-width:0;box-sizing:border-box}
 .fxs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fx{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg)}.fx small{color:var(--muted);font-size:.8rem}.fx b{font-variant-numeric:tabular-nums}
 .fxtag{font-style:normal;font-size:.72rem;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;margin-left:4px}
 .fxb[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}.tsw .tf{border:none;border-left:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:.75rem;padding:4px 6px;cursor:pointer}.tsw .tf[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -243,7 +244,7 @@ body:has(#layer .overlay) .fab{display:none}
 .gb .top h1,.gb .card h2,.gb .tab,.gb .modal h3,.gb .gate h1,.gb .monthnav b{word-spacing:normal}
 .gb .card{border-radius:8px;box-shadow:none}.gb .co,.gb .lday{border-radius:6px}.gb .gate h1{font-size:1.4rem;font-weight:600}
 /* 보기만 하는 계정 */
-.ro .gbform,.ro [data-ledimport],.ro [data-leddetail],.ro [data-leddel],.ro [data-gbtree]{display:none!important}
+.ro .gbform,.ro [data-ledimport],.ro [data-leddetail],.ro [data-leddel],.ro [data-ledfix],.ro [data-gbtree]{display:none!important}
 .robadge{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .lseg label{white-space:nowrap}
 .gbig{display:grid;gap:4px}.gbg summary{list-style:none;cursor:pointer;color:var(--fg);font-size:.9rem}.gbg summary::-webkit-details-marker{display:none}
@@ -258,7 +259,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 15</p>
+ <p style="font-size:.75rem">버전 16</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -590,12 +591,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(d.ledfix){const x=ledById(d.ledfix);if(!x)return;const nv=!isFixed(x);const nm=String(x.n||"").trim();const N=fixNames();nv?N.add(nm):N.delete(nm);
   run(Promise.all([db.ledUpd(x.id,{fixed:nv}),db.ledCfg({fixN:[...N]})]),nv?`고정지출로 했어요. 앞으로 「${nm}」 이름으로 들어오는 내역도 고정이에요.`:`「${nm}」 고정에서 뺐어요`);return}
  if(d.leddel){const x=ledById(d.leddel);if(!x)return;if(!confirm(`「${x.n}」 ${won(x.amt)} 지울까요?`))return;return run(db.ledDel(x.id),"지웠어요")}
- if(d.leddetail){const x=ledById(d.leddetail);if(!x)return;const isIn=x.kind==="in";
-  modal(`<form class="modal" id="ldf"><h3>세부</h3><p class="hint">${esc(x.d)} · ${esc(x.acct||CASH)} · <b>${signed(x.amt,x.kind)}</b></p><label>내용<input name="n" value="${esc(x.n||"")}"></label>
-  ${isIn?"":`<label>분류<select name="cat">${ledCats().concat(ledCats().includes(x.cat)?[]:[x.cat||"기타"]).map(c=>`<option${(x.cat||"기타")===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>`}
+ if(d.leddetail){const x=ledById(d.leddetail);if(!x)return;const isIn=x.kind==="in";const cur=subOf(x);
+  modal(`<form class="modal" id="ldf"><h3>세부 고치기</h3>${x.card?`<p class="hint">${esc(x.card)}</p>`:""}<label>내용<input name="n" value="${esc(x.n||"")}"></label>
+  <div class="lrow"><label>날짜<input type="date" name="d" value="${esc(x.d)}"></label><label>금액<input name="amt" inputmode="numeric" value="${Number(x.amt||0).toLocaleString("ko-KR")}"></label></div>
+  ${isIn?"":`<label>분류<select name="cat">${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}${ledCats().includes(cur)?"":`<option selected>${esc(cur)}</option>`}</select></label>`}
+  <label>카드사<select name="co">${COS.map(c=>`<option${coOf(x)===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
   <div class="row"><button type="button" class="btn" id="ldc">취소</button><button class="btn primary">저장</button></div></form>`);
-  $("ldc").onclick=closeForm;$("ldf").onsubmit=ev=>{ev.preventDefault();const g=ev.target;const n=g.n.value.trim()||x.n;const p={n};
-   if(!isIn){p.cat=g.cat.value;if(p.cat!==x.cat)learn(n,p.cat)}closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
+  $("ldc").onclick=closeForm;$("ldf").amt.oninput=e=>{const v=fmtAmt(e.target.value);if(v!==e.target.value)e.target.value=v};
+  $("ldf").onsubmit=ev=>{ev.preventDefault();const g=ev.target;const n=g.n.value.trim()||x.n;const amt=toNum(g.amt.value);if(!amt)return toast("금액을 적어 주세요");
+   const p={n,d:g.d.value||x.d,amt,co:g.co.value};if(!isIn){p.cat=g.cat.value;if(p.cat!==cur)learn(n,p.cat)}closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
  if(d.ledaddacct){modal(`<form class="modal" id="laf"><h3>돈 칸 추가</h3><label>이름<input name="n" placeholder="예: 서윤 통장, 남편 상품권"></label><label>누구 돈<input name="w" placeholder="예: 서윤" value="${esc((ledAccts()[0]||{}).who||"")}"></label>
   <label>종류<select name="t"><option value="bank">🏦 통장</option><option value="voucher">🎫 지역상품권</option><option value="card">💳 카드</option><option value="cash">👛 현금</option></select></label>
   <div class="row"><button type="button" class="btn" id="lac">취소</button><button class="btn primary">추가</button></div></form>`);
@@ -665,7 +669,7 @@ function expensePanel(){
  const cats=`<section class="card"><h2>항목별 <small>${won(selTot)}</small><button type="button" class="btn small lpaste" data-gbtree="1">분류 고치기</button></h2>
  ${bigs.length?`<div class="lstack" role="img" aria-label="대분류별 비율">${bigs.map(([b,v])=>`<span style="flex:${v.t};background:${bc(b)}" title="${esc(b)}"></span>`).join("")}</div>
  <div class="gbig">${bigs.map(([b,v])=>{const subs=Object.entries(v.subs).sort((a,c)=>c[1]-a[1]);return`<details class="gbg"${gbOpen.has(b)?" open":""} data-gbbig="${esc(b)}"><summary class="bar lbar"><span><i class="dot" style="background:${bc(b)}"></i><b>${esc(b)}</b></span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v.t/max*100)}%;background:${bc(b)}"></span></span><span class="v">${won(v.t)} · ${Math.round(v.t/O*100)}%</span></summary>
-  <div class="gsubs">${subs.map(([c,a])=>{const L=outs.filter(x=>subOf(x)===c).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return`<details class="gsd"${gbOpen.has("s:"+c)?" open":""} data-gbbig="s:${esc(c)}"><summary class="gsub"><span>${esc(c)} <small>${L.length}건 ▾</small></span><span class="v">${won(a)} · ${Math.round(a/O*100)}%</span></summary><ul class="list rlist">${L.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}</span></div><b class="ra">${won(x.amt)}</b></li>`).join("")}</ul></details>`}).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달 쓴 돈이 없어요.</p>`}</section>`;
+  <div class="gsubs">${subs.map(([c,a])=>{const L=outs.filter(x=>subOf(x)===c).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return`<details class="gsd"${gbOpen.has("s:"+c)?" open":""} data-gbbig="s:${esc(c)}"><summary class="gsub"><span>${esc(c)} <small>${L.length}건 ▾</small></span><span class="v">${won(a)} · ${Math.round(a/O*100)}%</span></summary><ul class="list rlist">${L.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}</span></div><b class="ra">${won(x.amt)}</b><span class="re"><button class="btn small fxb" data-ledfix="${x.id}" aria-pressed="${isFixed(x)}">고정</button><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span></li>`).join("")}</ul></details>`}).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달 쓴 돈이 없어요.</p>`}</section>`;
  const days=[...new Set(sel.map(x=>x.d))].sort();
  if(days.length&&!days.some(k=>ledOpen.has(k)))ledOpen.add(days[days.length-1]);
  const listOf=(edit,title)=>`<section class="card"><h2>${title}</h2>${days.length?`<div class="ldays">${days.map(k=>{const l=sel.filter(x=>x.d===k).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))||(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const t=netOf(l);
@@ -738,7 +742,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=15;
+const VERSION=16;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
