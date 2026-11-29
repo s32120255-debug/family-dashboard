@@ -174,6 +174,7 @@ details .list{margin-top:6px}
 .lstack{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
 .rmemo{display:block;font-size:.78rem;color:var(--fg);opacity:.75;white-space:pre-wrap;word-break:break-all;margin-top:2px}#ldf textarea{width:100%;box-sizing:border-box;font:inherit}
 .perfbtn{vertical-align:middle;margin-left:6px;font-weight:600}.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 0;border-bottom:1px solid var(--line)}.plist .pl,.plist .pr{display:flex;flex-direction:column;min-width:0}.plist .pr{text-align:right}.plist small{color:var(--muted);font-size:.78rem}.plist .gbar{grid-column:1/-1}.plist .ok{color:var(--in)}.plist .mut{color:var(--muted);font-weight:400}
+.sprow{display:grid;grid-template-columns:minmax(0,1fr) 7em auto;gap:6px;margin:6px 0}.sprow select,.sprow input{min-width:0;width:100%;box-sizing:border-box}
 .v .dl{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-align:right}.v .dl.up{color:var(--warn)}.v .dl.dn{color:var(--in)}
 .lbar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock{z-index:45}
@@ -262,7 +263,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 27</p>
+ <p style="font-size:.75rem">버전 28</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -340,6 +341,9 @@ let ledger=[],ledCfg={},ledOpen=new Set();
 const ledTree=()=>Array.isArray(ledCfg.tree)&&ledCfg.tree.length?ledCfg.tree.map(x=>[x.b,x.s||[]]):TREE0;
 const ledCats=()=>{const t=ledTree().flatMap(([,subs])=>subs);for(const c of ledCfg.extraCats||[])if(!t.includes(c))t.push(c);return t};
 const subOf=x=>OLDCAT[x.cat]||x.cat||"기타";
+const hasParts=x=>x&&x.kind!=="in"&&Array.isArray(x.parts)&&x.parts.length>1;
+const expand=x=>hasParts(x)?x.parts.map((q,i)=>({...x,amt:Number(q.amt||0),cat:q.cat,_part:i})):[x];
+const partsTxt=x=>hasParts(x)?"나눔: "+x.parts.map(q=>`${OLDCAT[q.cat]||q.cat} ${Number(q.amt||0).toLocaleString("ko-KR")}`).join(" · "):"";
 const bigOf=c=>{for(const[b,subs]of ledTree())if(subs.includes(c))return b;return"기타"};
 const ledAccts=()=>ledCfg.accts||[];
 const catColor=c=>{const i=ledCats().indexOf(c);return LED_COLORS[(i<0?ledCats().length:i)%LED_COLORS.length]};
@@ -597,13 +601,27 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   modal(`<form class="modal" id="ldf"><h3>세부 고치기</h3>${x.card?`<p class="hint">${esc(x.card)}</p>`:""}<label>내용<input name="n" value="${esc(x.n||"")}"></label>
   <div class="lrow"><label>날짜<input type="date" name="d" value="${esc(x.d)}"></label><label>금액<input name="amt" inputmode="numeric" value="${Number(x.amt||0).toLocaleString("ko-KR")}"></label></div>
   ${isIn?`<label>원래 결제 (이 환불이 어느 결제를 돌려받은 건지)<select name="ref"><option value="">고르지 않음</option>${ledger.filter(z=>z.kind!=="in"&&z.d<=x.d&&z.d>=ymd(new Date(new Date(x.d+"T00:00").getTime()-120*864e5))).sort((a,b)=>((coOf(b)===coOf(x))-(coOf(a)===coOf(x)))||((b.amt===x.amt)-(a.amt===x.amt))||b.d.localeCompare(a.d)).map(z=>`<option value="${z.id}"${x.ref===z.id?" selected":""}>${md(z.d)} ${esc(z.n)} ${won(z.amt)} · ${esc(coOf(z))}</option>`).join("")}</select></label>`:""}
-  ${isIn?"":`<label>분류<select name="cat">${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}${ledCats().includes(cur)?"":`<option selected>${esc(cur)}</option>`}</select></label>`}
+  ${isIn?"":`<label>분류<select name="cat">${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}${ledCats().includes(cur)?"":`<option selected>${esc(cur)}</option>`}</select></label>
+  <div class="splits" id="lsp"></div><button type="button" class="btn small" id="lspa">＋ 금액 나눠 다른 분류에 넣기</button><p class="hint" id="lspr" hidden></p>`}
   <label>카드사<select name="co">${COS.map(c=>`<option${coOf(x)===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
   <label>메모<textarea name="memo" rows="2" placeholder="이 건에 남길 말">${esc(x.memo||"")}</textarea></label>
   <div class="row"><button type="button" class="btn" id="ldc">취소</button><button class="btn primary">저장</button></div></form>`);
-  $("ldc").onclick=closeForm;$("ldf").amt.oninput=e=>{const v=fmtAmt(e.target.value);if(v!==e.target.value)e.target.value=v};
+  const catOpts=sel=>ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${sel===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+  const spRow=(c,a)=>`<div class="sprow"><select class="spc">${catOpts(c)}</select><input class="spa" inputmode="numeric" placeholder="금액" value="${a?Number(a).toLocaleString("ko-KR"):""}"><button type="button" class="btn small lx spx" aria-label="빼기">×</button></div>`;
+  const spSum=()=>[...document.querySelectorAll("#lsp .sprow")].reduce((s2,r)=>s2+(toNum(r.querySelector(".spa").value)||0),0);
+  const spUpd=()=>{const el=$("lspr");if(!el)return;const n=document.querySelectorAll("#lsp .sprow").length;el.hidden=!n;if(n){const rest=(toNum($("ldf").amt.value)||0)-spSum();el.textContent=rest>=0?`위 「분류」에는 남은 ${won(rest)}이 들어가요`:`나눈 금액이 결제 금액보다 ${won(-rest)} 많아요`;el.style.color=rest<0?"var(--warn)":""}};
+  if(!isIn){if(hasParts(x))$("lsp").innerHTML=x.parts.slice(1).map(q=>spRow(q.cat,q.amt)).join("");
+   $("lspa").onclick=()=>{$("lsp").insertAdjacentHTML("beforeend",spRow("",0));const r=$("lsp").lastElementChild;r.querySelector(".spa").focus();spUpd()};
+   $("lsp").onclick=e=>{const b=e.target.closest(".spx");if(b){b.closest(".sprow").remove();spUpd()}};
+   $("lsp").oninput=e=>{if(e.target.classList.contains("spa")){const v=fmtAmt(e.target.value);if(v!==e.target.value)e.target.value=v}spUpd()};spUpd()}
+  $("ldc").onclick=closeForm;$("ldf").amt.oninput=e=>{const v=fmtAmt(e.target.value);if(v!==e.target.value)e.target.value=v;spUpd()};
   $("ldf").onsubmit=ev=>{ev.preventDefault();const g=ev.target;const n=g.n.value.trim()||x.n;const amt=toNum(g.amt.value);if(!amt)return toast("금액을 적어 주세요");
-   const p={n,d:g.d.value||x.d,amt,co:g.co.value,memo:g.memo.value.trim()};if(isIn)p.ref=g.ref.value||null;if(!isIn){p.cat=g.cat.value;if(p.cat!==cur)learn(n,p.cat)}closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
+   const p={n,d:g.d.value||x.d,amt,co:g.co.value,memo:g.memo.value.trim()};if(isIn)p.ref=g.ref.value||null;
+   if(!isIn){p.cat=g.cat.value;if(p.cat!==cur)learn(n,p.cat);
+    const sp=[...document.querySelectorAll("#lsp .sprow")].map(r=>({cat:r.querySelector(".spc").value,amt:toNum(r.querySelector(".spa").value)||0})).filter(q=>q.amt>0);
+    const rest=amt-sp.reduce((a,q)=>a+q.amt,0);if(rest<0)return toast("나눈 금액이 결제 금액보다 많아요");
+    p.parts=sp.length?[{cat:p.cat,amt:rest},...sp]:null}
+   closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
  if(d.ledaddacct){modal(`<form class="modal" id="laf"><h3>돈 칸 추가</h3><label>이름<input name="n" placeholder="예: 서윤 통장, 남편 상품권"></label><label>누구 돈<input name="w" placeholder="예: 서윤" value="${esc((ledAccts()[0]||{}).who||"")}"></label>
   <label>종류<select name="t"><option value="bank">🏦 통장</option><option value="voucher">🎫 지역상품권</option><option value="card">💳 카드</option><option value="cash">👛 현금</option></select></label>
   <div class="row"><button type="button" class="btn" id="lac">취소</button><button class="btn primary">추가</button></div></form>`);
@@ -637,9 +655,9 @@ const cardLabel=k=>cardInfo(k).nick||k.replace(/^(국민카드|삼성카드|하�
 let cardSel=store.get("gb-card")||"";
 function perfView(){const m=today().slice(0,7);const L=ledger.filter(x=>(x.d||"").slice(0,7)===m);
  const ks=[...new Set([...Object.keys(ledCfg.cards||{}).filter(k=>Number(cardInfo(k).goal||0)>0),...L.filter(x=>x.card).map(cardKey)])];
- const rows=ks.map(k=>{const l=L.filter(x=>cardKey(x)===k);const g=Number(cardInfo(k).goal||0);const v=netOf(l.filter(x=>!x.noPerf));const co=cardInfo(k).co||(l[0]?coOf(l[0]):cardCo(k));return{k,g,v,co}}).sort((a,b)=>(!!b.g-!!a.g)||(a.g&&b.g?(a.g-a.v)-(b.g-b.v):b.v-a.v));
+ const rows=ks.map(k=>{const l=L.filter(x=>cardKey(x)===k);const g=Number(cardInfo(k).goal||0);const v=netOf(l.filter(x=>!x.noPerf));const co=cardInfo(k).co||(l[0]?coOf(l[0]):cardCo(k));return{k,g,v,co}}).filter(r=>r.g>0).sort((a,b)=>(!!b.g-!!a.g)||(a.g&&b.g?(a.g-a.v)-(b.g-b.v):b.v-a.v));
  modal(`<div class="modal perfm"><h3>${Number(m.slice(5))}월 카드 실적</h3>${rows.length?`<ul class="list plist">${rows.map(r=>{const pct=r.g?Math.min(100,Math.max(0,r.v/r.g*100)):0;const done=r.g&&r.v>=r.g;
-  return`<li><div class="pl"><b>${esc(cardLabel(r.k))}</b><small>${esc(r.co)}</small></div><div class="pr">${r.g?(done?`<b class="ok">채웠어요</b>`:`<b>${won(r.g-r.v)} 남음</b>`):`<b class="mut">기준 없음</b>`}<small>${won(r.v)}${r.g?` / ${won(r.g)}`:""}</small></div>${r.g?`<span class="gbar"><span style="width:${pct}%;background:${done?"var(--in)":(CO_COLORS[r.co]||"var(--accent)")}"></span></span>`:""}</li>`}).join("")}</ul>`:`<p class="empty">이번 달 카드 내역이 없어요.</p>`}
+  return`<li><div class="pl"><b>${esc(cardLabel(r.k))}</b><small>${esc(r.co)}</small></div><div class="pr">${r.g?(done?`<b class="ok">채웠어요</b>`:`<b>${won(r.g-r.v)} 남음</b>`):`<b class="mut">기준 없음</b>`}<small>${won(r.v)}${r.g?` / ${won(r.g)}`:""}</small></div>${r.g?`<span class="gbar"><span style="width:${pct}%;background:${done?"var(--in)":(CO_COLORS[r.co]||"var(--accent)")}"></span></span>`:""}</li>`}).join("")}</ul>`:`<p class="empty">실적 기준을 넣은 카드가 없어요.</p>`}
  <p class="hint">기준은 카드별 탭의 「실적·이름」에서 정해요. 「실적 제외」한 건은 빠져 있어요.</p><div class="row"><button type="button" class="btn primary" id="pfc">닫기</button></div></div>`);$("pfc").onclick=closeForm}
 const refOf=x=>x&&x.kind==="in"&&x.ref?ledger.find(z=>z.id===x.ref)||null:null;
 const monthOfs=m=>ledger.filter(x=>(x.d||"").slice(0,7)===m);
@@ -673,10 +691,10 @@ function expensePanel(){
  <div class="cos">${byCo.map(([c,v,n])=>`<button class="co" data-gbco="${esc(c)}" aria-pressed="${coSel===c}"><small><span>${esc(c)}</span><span>${n}건</span></small><b>${won(v)}</b><span class="gbar"><span style="width:${total>0?Math.max(0,Math.min(100,v/total*100)):0}%;background:${CO_COLORS[c]}"></span></span></button>`).join("")}</div>
 </section>`;
  const label=gbTab==="card"&&coSel?coSel:"전체";
- const outs=sel.filter(x=>x.kind!=="in");const linked=sel.filter(x=>refOf(x));const sgn=x=>(x.kind==="in"?-1:1)*Number(x.amt||0);const subX=x=>refOf(x)?subOf(refOf(x)):subOf(x);const O=Math.max(1,outs.concat(linked).reduce((s,x)=>s+sgn(x),0));
+ const outs=sel.filter(x=>x.kind!=="in").flatMap(expand);const linked=sel.filter(x=>refOf(x));const sgn=x=>(x.kind==="in"?-1:1)*Number(x.amt||0);const subX=x=>refOf(x)?subOf(refOf(x)):subOf(x);const O=Math.max(1,outs.concat(linked).reduce((s,x)=>s+sgn(x),0));
  const big={};for(const x of outs.concat(linked)){const c=subX(x),b=bigOf(c);(big[b]=big[b]||{t:0,subs:{}}).t+=sgn(x);big[b].subs[c]=(big[b].subs[c]||0)+sgn(x)}
  const pSel=gbTab==="card"&&coSel?prevM.filter(x=>coOf(x)===coSel&&(!cardSel||cardKey(x)===cardSel)):prevM;const pB={},pS={};
- for(const x of pSel.filter(x=>x.kind!=="in").concat(pSel.filter(x=>refOf(x)))){const c=subX(x),b=bigOf(c);pB[b]=(pB[b]||0)+sgn(x);pS[c]=(pS[c]||0)+sgn(x)}
+ for(const x of pSel.filter(x=>x.kind!=="in").flatMap(expand).concat(pSel.filter(x=>refOf(x)))){const c=subX(x),b=bigOf(c);pB[b]=(pB[b]||0)+sgn(x);pS[c]=(pS[c]||0)+sgn(x)}
  if(Object.keys(big).length)for(const[c,v]of Object.entries(pS)){if(!v)continue;const b=bigOf(c);const g=big[b]=big[b]||{t:0,subs:{}};if(!(c in g.subs))g.subs[c]=0}
  const dl=(a,b)=>{b=b||0;const d=a-b;return d>0?`<small class="dl up">${pn}보다 ▲ ${won(d)}</small>`:d<0?`<small class="dl dn">${pn}보다 ▼ ${won(-d)}</small>`:`<small class="dl">${pn}과 같아요</small>`};
  const bigs=Object.entries(big).sort((a,b)=>b[1].t-a[1].t);const max=Math.max(1,...bigs.map(([,v])=>v.t));
@@ -684,12 +702,12 @@ function expensePanel(){
  const cats=`<section class="card"><h2>항목별 <small>${won(selTot)}</small><button type="button" class="btn small lpaste" data-gbtree="1">분류 고치기</button></h2>
  ${bigs.length?`<div class="lstack" role="img" aria-label="대분류별 비율">${bigs.map(([b,v])=>`<span style="flex:${v.t};background:${bc(b)}" title="${esc(b)}"></span>`).join("")}</div>
  <div class="gbig">${bigs.map(([b,v])=>{const subs=Object.entries(v.subs).sort((a,c)=>c[1]-a[1]);return`<details class="gbg"${gbOpen.has(b)?" open":""} data-gbbig="${esc(b)}"><summary class="bar lbar"><span><i class="dot" style="background:${bc(b)}"></i><b>${esc(b)}</b></span><span class="track"><span class="fill" style="display:block;width:${v.t>0?Math.max(3,v.t/max*100):0}%;background:${bc(b)}"></span></span><span class="v">${won(v.t)} · ${Math.round(v.t/O*100)}%${dl(v.t,pB[b])}</span></summary>
-  <div class="gsubs">${subs.map(([c,a])=>{const L=outs.concat(linked).filter(x=>subX(x)===c).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return`<details class="gsd"${gbOpen.has("s:"+c)?" open":""} data-gbbig="s:${esc(c)}"><summary class="gsub"><span>${esc(c)} <small>${L.length}건 ▾</small></span><span class="v">${won(a)} · ${Math.round(a/O*100)}%${dl(a,pS[c])}</span></summary><ul class="list rlist">${L.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}${x.noPerf?` <i class="fxtag">실적 제외</i>`:""}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}${refOf(x)?` · ↩ ${esc(refOf(x).n)} ${md(refOf(x).d)} 환불`:""}</span>${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra${x.kind==="in"?" lin":""}">${x.kind==="in"?"−":""}${won(x.amt)}</b><span class="re">${x.kind==="in"?"":`<button class="btn small fxb" data-ledfix="${x.id}" aria-pressed="${isFixed(x)}">고정</button>`}${gbTab==="card"?`<button class="btn small fxb" data-lednp="${x.id}" aria-pressed="${!!x.noPerf}">실적 제외</button>`:""}<button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span></li>`).join("")}</ul></details>`}).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 기간에 쓴 돈이 없어요.</p>`}${(()=>{const R2=sel.filter(x=>x.kind==="in"&&!refOf(x)).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return R2.length?`<details class="gsd gref"${gbOpen.has("s:환불")?" open":""} data-gbbig="s:환불"><summary class="gsub"><span><b>환불·입금</b> <small>${R2.length}건 ▾ · 원래 결제를 안 고른 것</small></span><span class="v lin">−${won(R2.reduce((a,x)=>a+Number(x.amt||0),0))}</span></summary><ul class="list rlist">${R2.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}</span>${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra lin">−${won(x.amt)}</b><span class="re"><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span></li>`).join("")}</ul></details>`:""})()}</section>`;
+  <div class="gsubs">${subs.map(([c,a])=>{const L=outs.concat(linked).filter(x=>subX(x)===c).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return`<details class="gsd"${gbOpen.has("s:"+c)?" open":""} data-gbbig="s:${esc(c)}"><summary class="gsub"><span>${esc(c)} <small>${L.length}건 ▾</small></span><span class="v">${won(a)} · ${Math.round(a/O*100)}%${dl(a,pS[c])}</span></summary><ul class="list rlist">${L.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}${x.noPerf?` <i class="fxtag">실적 제외</i>`:""}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}${refOf(x)?` · ↩ ${esc(refOf(x).n)} ${md(refOf(x).d)} 환불`:""}</span>${hasParts(x)?`<span class="rmemo">${esc(x._part!=null?`나눈 것 (전체 ${won(x.parts.reduce((a,q)=>a+Number(q.amt||0),0))})`:partsTxt(x))}</span>`:""}${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra${x.kind==="in"?" lin":""}">${x.kind==="in"?"−":""}${won(x.amt)}</b><span class="re">${x.kind==="in"?"":`<button class="btn small fxb" data-ledfix="${x.id}" aria-pressed="${isFixed(x)}">고정</button>`}${gbTab==="card"?`<button class="btn small fxb" data-lednp="${x.id}" aria-pressed="${!!x.noPerf}">실적 제외</button>`:""}<button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span></li>`).join("")}</ul></details>`}).join("")}</div></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 기간에 쓴 돈이 없어요.</p>`}${(()=>{const R2=sel.filter(x=>x.kind==="in"&&!refOf(x)).sort((p,q)=>(p.d+(p.at||"")).localeCompare(q.d+(q.at||"")));return R2.length?`<details class="gsd gref"${gbOpen.has("s:환불")?" open":""} data-gbbig="s:환불"><summary class="gsub"><span><b>환불·입금</b> <small>${R2.length}건 ▾ · 원래 결제를 안 고른 것</small></span><span class="v lin">−${won(R2.reduce((a,x)=>a+Number(x.amt||0),0))}</span></summary><ul class="list rlist">${R2.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}</span><span class="rs">${md(x.d)} · ${esc(coOf(x))}</span>${hasParts(x)?`<span class="rmemo">${esc(x._part!=null?`나눈 것 (전체 ${won(x.parts.reduce((a,q)=>a+Number(q.amt||0),0))})`:partsTxt(x))}</span>`:""}${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra lin">−${won(x.amt)}</b><span class="re"><button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span></li>`).join("")}</ul></details>`:""})()}</section>`;
  const days=[...new Set(sel.map(x=>x.d))].sort();
  if(days.length&&!days.some(k=>ledOpen.has(k)))ledOpen.add(days[days.length-1]);
  const listOf=(edit,title)=>`<section class="card"><h2>${title}</h2>${days.length?`<div class="ldays">${days.map(k=>{const l=sel.filter(x=>x.d===k).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))||(a.createdAt||0)-(b.createdAt||0));const dt=new Date(k+"T00:00");const t=netOf(l);
   return`<details class="lday" data-ledday="${k}"${ledOpen.has(k)?" open":""}><summary><span>${dt.getMonth()+1}/${dt.getDate()} ${"일월화수목금토"[dt.getDay()]}</span><span class="lsum"><span class="${t<0?"lin":""}">${t<0?"−":""}${won(Math.abs(t))}</span> · ${l.length}건</span></summary>
-  <ul class="list rlist">${l.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}${x.noPerf?` <i class="fxtag">실적 제외</i>`:""}</span><span class="rs">${x.kind==="in"?(refOf(x)?`↩ ${esc(refOf(x).n)} ${md(refOf(x).d)} 환불`:"환불·입금 · 원래 결제 안 고름"):esc(bigOf(subOf(x))+" · "+subOf(x))} · ${esc(coOf(x))}</span>${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra${x.kind==="in"?" lin":""}">${x.kind==="in"?"−":""}${won(x.amt)}</b>${edit?`<span class="re">${x.kind==="in"?"":`<button class="btn small fxb" data-ledfix="${x.id}" aria-pressed="${isFixed(x)}">고정</button>`}${gbTab==="card"?`<button class="btn small fxb" data-lednp="${x.id}" aria-pressed="${!!x.noPerf}">실적 제외</button>`:""}<button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span>`:""}</li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요. 위 「카드 내역 넣기」로 한꺼번에 넣을 수 있어요.</p>`}</section>`;
+  <ul class="list rlist">${l.map(x=>`<li class="rl"><div class="rm"><span class="rn">${esc(x.n||"")}${isFixed(x)?` <i class="fxtag">고정</i>`:""}${x.noPerf?` <i class="fxtag">실적 제외</i>`:""}</span><span class="rs">${x.kind==="in"?(refOf(x)?`↩ ${esc(refOf(x).n)} ${md(refOf(x).d)} 환불`:"환불·입금 · 원래 결제 안 고름"):esc(bigOf(subOf(x))+" · "+subOf(x))} · ${esc(coOf(x))}</span>${hasParts(x)?`<span class="rmemo">${esc(x._part!=null?`나눈 것 (전체 ${won(x.parts.reduce((a,q)=>a+Number(q.amt||0),0))})`:partsTxt(x))}</span>`:""}${x.memo?`<span class="rmemo">${esc(x.memo)}</span>`:""}</div><b class="ra${x.kind==="in"?" lin":""}">${x.kind==="in"?"−":""}${won(x.amt)}</b>${edit?`<span class="re">${x.kind==="in"?"":`<button class="btn small fxb" data-ledfix="${x.id}" aria-pressed="${isFixed(x)}">고정</button>`}${gbTab==="card"?`<button class="btn small fxb" data-lednp="${x.id}" aria-pressed="${!!x.noPerf}">실적 제외</button>`:""}<button class="btn small" data-leddetail="${x.id}">세부</button><button class="btn small lx" data-leddel="${x.id}" aria-label="지우기">×</button></span>`:""}</li>`).join("")}</ul></details>`}).join("")}</div>`:`<p class="empty" style="margin:0">이 달에 적은 게 없어요. 위 「카드 내역 넣기」로 한꺼번에 넣을 수 있어요.</p>`}</section>`;
  const D=ledDraft;const cs=ledCats();
  const form=`<section class="card gbform"><h2>적기 <button type="button" class="btn small lpaste" data-ledimport="1">카드 내역 넣기</button><button type="button" class="btn small lpaste" data-gbtree="1">분류 고치기</button></h2>
  <form id="ledForm" class="lform" autocomplete="off">
@@ -745,8 +763,8 @@ function editTree(){let T=ledTree().map(([b,subs])=>[b,subs.map(n=>[n,n])]);
   const tree=T.map(([b,subs])=>{b=b.trim();let s=subs.map(([x,o])=>[x.trim(),o]).filter(([x])=>x);if(!s.length&&b)s=[[b,""]];s=s.filter(([x])=>x!=="입금"&&!seen.has(x)&&seen.add(x));s.forEach(([x,o])=>{if(o&&o!==x)ren[o]=x});return{b,s:s.map(([x])=>x)}}).filter(x=>x.b&&x.s.length);
   if(!tree.length)return toast("대분류를 하나 이상 적어 주세요");if(!tree.some(x=>x.s.includes("기타")))tree.push({b:"기타",s:["기타"]});closeForm();
   const learnNew={};for(const[k,v]of Object.entries(ledCfg.learn||{}))if(ren[v])learnNew[k]=ren[v];
-  const moves=ledger.filter(x=>x.kind!=="in"&&ren[subOf(x)]);
-  try{await db.ledCfg(Object.keys(learnNew).length?{tree,learn:learnNew}:{tree});for(const x of moves)await db.ledUpd(x.id,{cat:ren[subOf(x)]});
+  const moves=ledger.filter(x=>x.kind!=="in"&&(ren[subOf(x)]||(hasParts(x)&&x.parts.some(q=>ren[OLDCAT[q.cat]||q.cat]))));
+  try{await db.ledCfg(Object.keys(learnNew).length?{tree,learn:learnNew}:{tree});for(const x of moves){const u={};if(ren[subOf(x)])u.cat=ren[subOf(x)];if(hasParts(x))u.parts=x.parts.map(q=>({...q,cat:ren[OLDCAT[q.cat]||q.cat]||q.cat}));await db.ledUpd(x.id,u)}
    toast(moves.length?`분류를 저장하고, 이름 바뀐 분류의 내역 ${moves.length}건도 옮겼어요`:"분류를 저장했어요")}catch(err){toast("저장하지 못했어요: "+(err&&err.message||""))}}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.gbtree){if(db)editTree();return}
@@ -760,7 +778,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=27;
+const VERSION=28;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
