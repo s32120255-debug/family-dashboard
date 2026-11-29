@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="17";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="18";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("mcv")===String(j.v))return;sessionStorage.setItem("mcv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,25 +103,32 @@ h2{font-size:22px}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(20,30,50,.35);display:flex;align-items:flex-end;justify-content:center}
 .sheet .in{background:#fff;border-radius:20px 20px 0 0;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
 .toast{font-size:14px;color:var(--sub);margin-top:8px}
+/* 🔎 꼬리 물기: 뜻 속 낱말 */
+.lk{color:var(--b);border-bottom:2.5px solid #8fb0e0;padding-bottom:1px;cursor:pointer}
+.def b .lk{border-bottom-color:var(--b)}
+.trail{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;background:var(--bs);border-radius:12px;padding:6px 10px;margin-top:8px;font-size:15px}
+.trail button{color:var(--sub);padding:2px 2px}.trail .now{font-family:'Do Hyeon';color:var(--b);font-size:17px}.trail i{color:var(--sub);font-style:normal}
+.look{border-color:var(--a);background:#fffaf5}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="nav"></div>
 <div id="sheet"></div>
-<script src="data.js?v=14"></script>
+<script src="data.js?v=15"></script>
 <script src="figs.js?v=8"></script>
-<script src="nopair.js?v=8"></script>
+<script src="nopair.js?v=9"></script>
 <script>
 "use strict";
 /* ───────── 저장 (이 기기 안) ───────── */
 /* 기록은 구글 계정마다 서버(conceptTree/{uid})에 저장. 순서 ①②③은 o1·o2·o3로 따로. 이 기기에도 계정별로 한 벌 둬요 */
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}};
 let MOM=ss('mc:mom')==='1', ORD=MOM?(+ss('mc:ord')||1):1, KEY, S;
-let UID=null,DOC={},EMAIL='';
-function load(){KEY='o'+ORD;S={done:{},prog:{},miss:{},seen:{},spoke:{},last:null};
+let UID=null,DOC={},EMAIL='',LK=null;
+function load(){LK=null;KEY='o'+ORD;S={done:{},prog:{},miss:{},seen:{},spoke:{},last:null,look:{},lookDone:{}};
   try{const j=DOC[KEY]?JSON.parse(DOC[KEY]):null;if(j)S=Object.assign(S,j)}catch(e){}}
 load();
+/* 🔎 찾아본 낱말(엄마 11/29): look[날짜]=[낱말…] 시훈이가 눌러서 연 낱말, lookDone[날짜]=1 다음 날 O/X 끝냄(또는 건너뜀) */
 let saveT=null;
 function save(){if(!UID)return;DOC[KEY]=JSON.stringify(S);DOC._t=Date.now();try{localStorage.setItem('conceptTree:'+UID,JSON.stringify(DOC))}catch(e){}
   clearTimeout(saveT);saveT=setTimeout(()=>{if(window.cloudSave)window.cloudSave(DOC)},800)}
@@ -180,14 +187,15 @@ function nextBranch(){return OBR.find(b=>!S.done[b.id])||OBR[0]}
 function home(){
   const nb=(S.last&&!S.done[S.last]&&OBR.find(b=>b.id===S.last))||nextBranch();
   const total=OBR.length,dn=OBR.filter(b=>S.done[b.id]).length;
-  const vis=w=>T[w]&&(MOM||!T[w].b.area.hs),learned=Object.keys(S.seen).filter(vis).length, missN=Object.keys(S.miss).filter(vis).length;
+  const vis=w=>T[w]&&(MOM||!T[w].b.area.hs),learned=Object.keys(S.seen).filter(vis).length, missN=Object.keys(S.miss).filter(vis).length, lookN=new Set(Object.values(S.look||{}).flat().filter(w=>T[w])).size;
   let h=`<div class="row"><h1>🌳 수학 개념 나무</h1></div>
   <div class="sub">하루에 가지 하나. 카드 보고, 블록 넣고, 풀고, 말해 봐요.</div>
+  ${lookBox()}
   <div class="box"><div class="row"><span class="pill">${esc(nb.area.n)}</span><span class="sp"></span><span class="sub">${nb.t.length}장</span></div>
   <h2 style="margin-top:8px;font-size:28px">${esc(nb.n)}</h2>
   <div class="sub" style="margin-top:4px">${nb.t.map(t=>esc(t.w)).join(' · ')}</div>
   <button class="btn" data-go="${nb.id}">${S.prog[nb.id]?'이어서 하기':'오늘 가지 시작'}</button></div>
-  <div class="box"><div class="row"><div class="dh" style="font-size:18px">내 나무</div><span class="sp"></span><span class="sub">가지 ${dn}/${total} · 만난 낱말 ${learned}${missN?` · 다시 볼 낱말 ${missN}`:''}</span></div>
+  <div class="box"><div class="row"><div class="dh" style="font-size:18px">내 나무</div><span class="sp"></span><span class="sub">가지 ${dn}/${total} · 만난 낱말 ${learned}${lookN?` · 찾아본 낱말 ${lookN}`:''}${missN?` · 다시 볼 낱말 ${missN}`:''}</span></div>
   <div class="sub" style="font-size:13px;margin-top:2px">다른 가지가 궁금하면 눌러서 골라도 돼요.</div>`;
   OA.forEach(a=>{h+=`<div class="area"><h2>${esc(a.n)} <small>${a.br.filter(b=>S.done[b.id]).length}/${a.br.length}</small></h2><div class="trunk">`;
     a.br.forEach(b=>{const p=S.prog[b.id];h+=`<button class="br ${S.done[b.id]?'done':p?'half':''} ${b===nb?'today':''}" data-go="${b.id}"><span class="st">${S.done[b.id]?'✓':''}</span><span>${esc(b.n)}</span><span class="sp"></span><span class="n">${b.t.length}장</span></button>`});
@@ -195,6 +203,28 @@ function home(){
   h+=`</div><div class="toast center">기록은 ${esc(EMAIL)} 기록으로 저장돼요. <button class="sub" data-act="logout" style="font-size:13px;text-decoration:underline">로그아웃</button></div>`+adminHTML();
   $('#app').innerHTML=h;$('#nav').innerHTML='';
 }
+
+/* 🔎 다음 날 확인(엄마 11/29): 지난날 찾아본 낱말만 모아 O/X 5개. 홈 맨 위, 건너뛰기 가능 */
+const LOOKN=5;
+function lookPending(){return Object.keys(S.look||{}).filter(d=>d<today()&&!(S.lookDone||{})[d]&&(S.look[d]||[]).some(w=>T[w])).sort()}
+function lookBox(){const ds=lookPending();if(!ds.length){LK=null;return ''}
+  if(!LK||LK.ds.join()!==ds.join()){const ws=[...new Set(ds.flatMap(d=>S.look[d]).filter(w=>T[w]))],per=shuf(ws).map(w=>shuf(oxItems(T[w]))),qs=[];let r=0;
+    while(qs.length<LOOKN&&per.some(p=>p.length>r)){per.forEach(p=>{if(qs.length<LOOKN&&p[r])qs.push(p[r])});r++}
+    LK={ds,ws,qs:shuf(qs),i:0,st:{}}}
+  const y=new Date();y.setDate(y.getDate()-1);const yd=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+  const q=LK.qs[LK.i],st=LK.st;st.bad=st.bad||[];
+  let h=`<div class="box look"><div class="row"><div class="dh" style="font-size:19px">🔎 ${ds.length===1&&ds[0]===yd?'어제':'지난번에'} 내가 찾아본 낱말</div><span class="sp"></span><span class="sub">${q?`${LK.i+1}/${LK.qs.length}`:''}</span></div>
+  <div class="chips">${LK.ws.map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div>`;
+  if(q){h+=`<div class="q" style="margin-top:10px">${esc(q.text)}</div><div class="ox">${['O','X'].map(o=>`<button class="opt ${st.end&&((o==='O')===q.truth)?'good':''} ${st.bad.includes(o)?'bad':''}" data-lox="${o}">${o}</button>`).join('')}</div>`;
+    if(st.msg)h+=`<div class="msg ${st.msgc}">${st.msg}</div>`;
+    h+=st.end?`<button class="btn ghost" data-act="${LK.i<LK.qs.length-1?'lnext':'ldone'}">${LK.i<LK.qs.length-1?'다음':'다 했어요'}</button>`:`<div class="center" style="margin-top:8px"><button class="sub" data-act="lskip" style="font-size:14px;text-decoration:underline">오늘은 건너뛰기</button></div>`}
+  else h+=`<button class="btn ghost" data-act="ldone">확인</button>`;
+  return h+`</div>`}
+function lookAnswer(v){const q=LK&&LK.qs[LK.i],st=LK&&LK.st;if(!q||st.end)return;
+  const ok=(v==='O')===q.truth;S.day=S.day||{};const dd=S.day[today()]=S.day[today()]||{ox:0,oxok:0,q:0,qok:0};dd.ox++;if(ok)dd.oxok++;
+  st.end=1;if(ok){st.msgc='ok';st.msg='맞아요! '+esc(q.why);unMiss(q.t.w)}else{st.bad.push(v);st.msgc='no';st.msg=`${q.truth?'O':'X'}예요. ${esc(q.why)}`;markMiss(q.t.w)}
+  save();render()}
+function lookEnd(){if(LK){S.lookDone=S.lookDone||{};LK.ds.forEach(d=>S.lookDone[d]=1);save()}LK=null;render()}
 
 /* 관리자 모드: 순서 ②·③ 고르기 (비번은 다른 앱과 같음) */
 function adminHTML(){
@@ -232,15 +262,35 @@ function go(d){const k=STEPS[V.step][0],list=listFor(k),n=list?list.length:1;
   render()}
 function stepDone2(){const p=S.prog[V.b.id]=S.prog[V.b.id]||{};p.step=V.step;save()}
 
+/* 🔎 꼬리 물기(엄마 11/29): 뜻·예·헷갈리지 마 안의 다른 개념 낱말에 밑줄 → 누르면 그 카드. 고등 낱말도 열려요(호기심) */
+const LKN=(()=>{const m={};Object.keys(T).forEach(w=>{const b=w.replace(/\(.*\)/,'').trim();[w,b].forEach(k=>{if(!k)return;(m[k]=m[k]||new Set()).add(w)})});
+  return Object.keys(m).filter(k=>m[k].size===1).map(k=>[k,[...m[k]][0]]).sort((a,b)=>b[0].length-a[0].length)})();
+const HG=/[ㄱ-ㅎㅏ-ㅣ가-힣]/,PT='은는이가을를의에도로과와만쪽예인';
+/* 글 s를 낱말 덩어리로: 긴 낱말부터, 낱말 앞은 띄어쓰기·기호(글자 중간 X).
+   한 글자 낱말은 앞에 숫자·영문·닫는 괄호도 X(100원, X자, 4cm면), 뒤도 띄어쓰기·조사만. '만'은 늘 조사로 봐요. '할 수 있어요'의 수, '가지 않아요'의 가지는 빼요. used: 카드 안에서 낱말마다 한 번만 */
+function linkHTML(s,self,used){let out='',i=0;s=String(s);
+  while(i<s.length){let hit=null;const a=s[i-1];
+    if(!(a&&HG.test(a)))for(const [k,w] of LKN){if(!s.startsWith(k,i))continue;const c=s[i+k.length];
+      if(k.length===1&&(k==='만'||(a&&/[0-9A-Za-z)]/.test(a))||(c&&HG.test(c)&&!PT.includes(c))||/^(반 친구|천의 폭)/.test(s.slice(i,i+4))))continue;
+      if(k==='수'&&/^ *(있|없)/.test(s.slice(i+1)))continue;
+      if(k==='실수'&&!(T[self]&&T[self].g>=9))continue;/* '실수를 찾기'의 실수(잘못) */
+      if(k==='해'&&!(T[self]&&/^(rel|hs[123])$/.test(T[self].b.area.id)))continue;/* 해가 뜰 때·해도 같게 같은 말 */
+      if(k==='가지'&&!/([0-9]|(몇|여러|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열) )$/.test(s.slice(0,i)))continue;
+      hit=[k,w];break}
+    if(hit){const [k,w]=hit;out+=(w===self||used[w])?esc(k):(used[w]=1,`<span class="lk" role="button" data-peek="${esc(w)}">${esc(k)}</span>`);i+=k.length}
+    else{out+=esc(s[i]);i++}}
+  return out}
+const defLink=(d,self,used)=>parts(d).map(p=>typeof p==='string'?linkHTML(p,self,used):'<b>'+linkHTML(p.ans,self,used)+'</b>').join('');
+
 /* 1. 카드 */
 /* 고등 낱말은 관리자 모드에서만 이어 보여요 */
 const lnOK=w=>T[w]&&(MOM||!T[w].b.area.hs);
-function cardHTML(t,small){return `<div class="word">${esc(t.w)}${t.adv?' <span class="pill" style="font-size:14px;vertical-align:middle">심화</span>':''}</div><div class="en">${esc(t.en)}</div>
+function cardHTML(t,small){const u={};return `<div class="word">${esc(t.w)}${t.adv?' <span class="pill" style="font-size:14px;vertical-align:middle">심화</span>':''}</div><div class="en">${esc(t.en)}</div>
   ${t.fig?`<div class="fig">${FIG(t.fig,t.w)}</div>`:''}
-  <div class="def">${defHTML(t.d)}</div>
-  <div class="lab">예</div><div class="ex">${esc(t.ex)}</div>
-  <div class="lab">헷갈리지 마</div><div class="warn"><s>${esc(t.x)}</s><br>→ ${esc(t.why)}</div>
-  ${!small&&(t.ln||[]).filter(lnOK).length?`<div class="lab">이어지는 낱말</div><div class="chips">${t.ln.filter(lnOK).map(w=>`<button class="chip" data-peek="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}`}
+  <div class="def">${defLink(t.d,t.w,u)}</div>
+  <div class="lab">예</div><div class="ex">${linkHTML(t.ex,t.w,u)}</div>
+  <div class="lab">헷갈리지 마</div><div class="warn"><s>${esc(t.x)}</s><br>→ ${linkHTML(t.why,t.w,u)}</div>
+  ${(t.ln||[]).filter(w=>T[w]).length?`<div class="lab">이어지는 낱말</div><div class="chips">${t.ln.filter(w=>T[w]).map(w=>`<button class="chip" data-peek="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}`}
 function cardView(){return `<div class="box">${cardHTML(V.b.t[V.i])}</div>`}
 
 /* 2. 블록 넣기: 뜻의 빈칸에 블록을 골라 넣기. 두 번 틀리면 정답과 이유 */
@@ -343,15 +393,29 @@ function finish(){const b=V.b;S.done[b.id]=today();const p=S.prog[b.id]=S.prog[b
   <button class="btn ghost" data-act="home">오늘은 여기까지</button></div>`;
   $('#nav').innerHTML=''}
 
-/* 이어지는 낱말 살짝 보기 */
-function peek(w){const t=T[w];if(!t)return;$('#sheet').innerHTML=`<div class="sheet" data-act="close"><div class="in" onclick="event.stopPropagation()"><div class="row"><span class="pill">${esc(t.b.area.n)} · ${esc(t.b.n)}</span><span class="sp"></span><button class="sub" data-act="close">닫기 ✕</button></div><div style="margin-top:8px">${cardHTML(t,true)}</div></div></div>`}
+/* 🔎 꼬리 물기 창: TRAIL = 지나온 길(맨 앞은 출발 카드). 연 낱말은 그날 「찾아본 낱말」로 기록 */
+let TRAIL=[],TR0=null;
+function lookRec(w){const d=today(),L=S.look[d]=S.look[d]||[];if(!L.includes(w)){L.push(w);save()}}
+function peek(w){if(!T[w])return;
+  if(!TRAIL.length){TR0=V.view==='learn'&&STEPS[V.step][0]==='card'?V.b.t[V.i].w:null;TRAIL=TR0&&TR0!==w?[TR0]:[]}
+  const at=TRAIL.indexOf(w);if(at>=0)TRAIL=TRAIL.slice(0,at+1);else TRAIL.push(w);
+  if(w!==TR0)lookRec(w);showTrail()}
+function trailBack(){TRAIL.pop();if(!TRAIL.length||(TRAIL.length===1&&TRAIL[0]===TR0))closeTrail();else showTrail()}
+function showTrail(){const w=TRAIL[TRAIL.length-1],t=T[w];
+  $('#sheet').innerHTML=`<div class="sheet" data-act="bg"><div class="in"><div class="row">${TRAIL.length>1?'<button class="sub" data-act="tback">◀ 앞 낱말로</button>':''}<span class="sp"></span><button class="sub" data-act="close">닫기 ✕</button></div>
+  ${TRAIL.length>1?`<div class="trail">🔎 ${TRAIL.map((x,i)=>i===TRAIL.length-1?`<span class="now">${esc(x)}</span>`:`<button data-trail="${i}">${esc(x)}</button><i>›</i>`).join('')}</div>`:''}
+  <div style="margin-top:10px"><span class="pill">${esc(t.b.area.n)} · ${esc(t.b.n)}</span></div><div style="margin-top:6px">${cardHTML(t,true)}</div></div></div>`;
+  const i=$('.sheet .in');if(i)i.scrollTop=0}
+function closeTrail(){TRAIL=[];TR0=null;$('#sheet').innerHTML=''}
 
 function render(){if(V.view==='home')home();else learn()}
 // 엄마 비밀번호는 SHA-256 값으로만 비교
 async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf]');if(!el)return;const d=el.dataset;
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord],[data-go],[data-act],[data-step],[data-blk],[data-qa],[data-ox],[data-peek],[data-leaf],[data-trail],[data-lox]');if(!el)return;const d=el.dataset;
   if(d.go){open(d.go);return}
   if(d.peek){peek(d.peek);return}
+  if(d.trail!==undefined){TRAIL=TRAIL.slice(0,+d.trail+1);showTrail();return}
+  if(d.lox!==undefined){lookAnswer(d.lox);return}
   if(d.step!==undefined){V.step=+d.step;V.i=0;V.st={};V.rev=null;stepDone2();render();return}
   if(d.blk!==undefined){pickBlock(d.blk);return}
   if(d.qa!==undefined||d.ox!==undefined){answer(d.qa!==undefined?d.qa:d.ox);return}
@@ -364,7 +428,11 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-ord
   else if(a==='logout'){if(window.cloudLogout)window.cloudLogout()}
   else if(a==='adminoff'){MOM=false;ss('mc:mom',null);ss('mc:ord',null);setOrd(1)}
   else if(d.ord){ss('mc:ord',d.ord);setOrd(+d.ord)}
-  else if(a==='close')$('#sheet').innerHTML='';
+  else if(a==='close')closeTrail();
+  else if(a==='bg'){if(e.target===el)closeTrail()}
+  else if(a==='tback')trailBack();
+  else if(a==='lnext'){LK.i++;LK.st={};render()}
+  else if(a==='lskip'||a==='ldone')lookEnd();
   else if(a==='next')go(1);else if(a==='prev')go(-1);
   else if(a==='rec')toggleRec();
   else if(a==='reveal'){V.st.show=!V.st.show;render()}

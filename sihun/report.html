@@ -519,6 +519,9 @@ async function renderConcept(){
   h+=`<div class="card"><h2>날짜별</h2>${ks.length?`<table class="kot"><tr><th>날</th><th>O/X 맞힘</th><th>낱말 고르기 맞힘</th><th>끝낸 가지</th></tr>${ks.slice(0,30).map(k=>{const y=DY[k]||{},B=Object.keys(done).filter(id=>done[id]===k);
     return `<tr><td>${md(k)}</td><td>${y.ox?`${y.oxok} / ${y.ox}`:''}</td><td>${y.q?`${y.qok} / ${y.q}`:''}</td><td>${B.map(id=>esc(BR[id]?BR[id].b.n:id)).join(', ')}</td></tr>`}).join('')}</table>`:'<p class="muted">아직 날짜 기록이 없어요.</p>'}
     <p class="muted" style="font-size:13px">맞힘은 문제마다 처음 답만 세요. O/X·낱말 고르기 날짜 기록은 11/29부터 쌓여요.</p></div>`;
+  // 🔎 꼬리 물기로 시훈이가 직접 찾아본 낱말(11/29~), 다음 날 O/X 했는지
+  const LO=S.look||{},LD=S.lookDone||{},lks=Object.keys(LO).sort().reverse();
+  h+=`<div class="card"><h2>🔎 스스로 찾아본 낱말</h2>${lks.length?`<table class="kot"><tr><th>날</th><th>찾아본 낱말</th><th>다음 날 O/X</th></tr>${lks.slice(0,30).map(k=>`<tr><td>${md(k)}</td><td>${(LO[k]||[]).map(esc).join(', ')}</td><td>${LD[k]?'✓':''}</td></tr>`).join('')}</table>`:'<p class="muted">아직 없어요. 카드 뜻 속 밑줄 낱말을 눌러 따라가면 여기 쌓여요.</p>'}</div>`;
   const MS=Object.entries(S.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,20);
   h+=`<div class="card"><h2>지금 헷갈리는 낱말</h2>${MS.length?`<table class="kot"><tr><th>낱말</th><th>가지</th><th>틀린 횟수</th></tr>${MS.map(([w,n])=>`<tr><td>${esc(w)}</td><td>${esc(TW[w]?TW[w].n:'')}</td><td>${n}</td></tr>`).join('')}</table><p class="muted" style="font-size:13px">나중에 맞히면 횟수가 줄어요.</p>`:'<p class="muted">헷갈리는 낱말이 없어요.</p>'}</div>`;
   M.innerHTML=h+labEnd();
