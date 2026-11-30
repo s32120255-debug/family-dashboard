@@ -1035,6 +1035,7 @@ table.lmap th small{font-weight:500;color:var(--muted)}
  .rdchk{margin-top:14px;background:#f4f7fc;border-radius:12px;padding:12px 14px}
  .bibtn{display:flex;gap:6px} .bibtn .blk{padding:6px 16px;font-size:17px;min-width:0} .bisame{color:var(--ok)} .bidiff{color:var(--bad)}
  .hwev{margin-top:10px;background:#eefaf2;border-left:4px solid var(--ok);border-radius:8px;padding:8px 12px;font-size:17px;line-height:1.7}
+.sumtap{border-bottom:2px dotted #2f5fa3;cursor:pointer;padding:0 1px}.sumtap.used{background:#e3ecfa;border-radius:4px}.sumframe{font-size:22px;line-height:2.2;font-weight:700;color:#1d2a44;word-break:keep-all}.sumgap{display:inline-block;min-width:90px;border-bottom:3px solid #9fb0c9;text-align:center;color:#9fb0c9}.sumgap.cur{border-color:#2f5fa3;color:#2f5fa3}.sumblk{display:inline-block;background:#e3ecfa;border:2px solid #2f5fa3;border-radius:8px;padding:0 8px;line-height:1.5;color:#1d2a44}.sumwords{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:10px;font-size:26px;font-weight:900;color:var(--navy)}.sumwords span{border-bottom:2px solid #f2c94c}
 .hwcopy{margin-top:14px;background:#fff8d6;border:3px solid #f2c94c;border-radius:16px;padding:16px;text-align:center}
 .hwcl{font-weight:900;color:#8a6400;font-size:16px}
 .hwcw{font-size:20px;margin-top:6px}
@@ -8338,7 +8339,12 @@ RDX['w6-bi']=[
  [{q:'민화는 정해진 규칙을 따랐을까?',o:['따르지 않고 자유롭게 바꿔 그렸다','정해진 규칙을 꼼꼼히 따랐다'],key:0,sum:'민화 = 정해진 규칙 <b>따르지 않음</b> → 자유로운 상상력 → 생명이 살아 넘침',
    w:[['민화','옛날 보통 사람들이 그린 그림'],['회화','그림'],['자유자재','마음대로 자유롭게'],['얽매이지','묶여서 꼼짝 못 하지']]}]
 ];
-READS.push({id:'w6-bi',w:6,bi:true,day:'mon',title:'6주차 비문학 숙제',sub:'교재 28~30쪽 · 47~50번',chunks:[
+/* ✍️ 한 줄 요약 블록 (엄마 11/30 "지문에서 찾아서 요약하는 블록 방식, 틀이 있어야 해"): 문장 틀의 빈칸을 지문 속 말을 눌러 채움.
+   sum:{chunk, frame:[글자 | 빈칸번호], slots:[{ask,a:정답 구절}], taps:[{t:구절, why:글에서 그 말이 하는 일}]} — 구절은 지문에 그대로 있는 말 */
+const W6BI_SUM={chunk:2,frame:['한지를 만들 때는 ',0,'에 ',1,'을 넣어 삶은 뒤, ',2,'에 담가 표백한다.'],
+ slots:[{ask:'종이 원료가 되는 것은?',a:'백피'},{ask:'삶을 때 넣는 표백제는?',a:'잿물'},{ask:'일주일 동안 담가 두는 물은 어떤 물이지?',a:'철분기가 없는 물'}],
+ taps:[{t:'닥나무',why:'백피를 벗겨 내는 나무'},{t:'백피',why:'겉껍질을 벗긴 것, 실질적인 종이 원료'},{t:'잿물',why:'백피를 삶을 때 넣는 표백제'},{t:'볏짚',why:'잿물을 만드는 재료'},{t:'산화칼륨',why:'잿물의 주성분'},{t:'흐르는 물',why:'삶은 백피를 씻는 물'},{t:'햇빛',why:'물속에서 표백이 되게 하는 것'},{t:'철분기가 없는 물',why:'한지를 만들 때 쓰는 물'}]};
+READS.push({id:'w6-bi',w:6,bi:true,day:'mon',sum:W6BI_SUM,title:'6주차 비문학 숙제',sub:'교재 28~30쪽 · 47~50번',chunks:[
  {title:'미생물의 종 (고3 문제)',pg:28,paras:[
   ['그림의 각 점은 두 미생물 사이의 유전 거리와 유전체 유사도 간의 관계를 나타낸다.','그림을 보면 두 미생물의 유전 거리가 가깝다고 해서 유전체 유사도가 반드시 높은 것은 아님을 알 수 있다.'],
   ['반면에 유전체 유사도가 70% 이상일 경우 유전 거리는 일정 수준 미만이 되는 것을 볼 수 있다.','이러한 관계로부터 서로 유전 거리가 가까우며 70% 이상의 유전체 유사도를 보이는 미생물 집단이라고 하는 미생물 종의 정의가 도출된다.']],
@@ -8448,7 +8454,7 @@ READS.push({id:'w6-king',w:6,title:'안데르센 ② 벌거벗은 임금님',sub
 ]});
 let WR=null;
 const RDK=id=>'sihun_ko_read_'+id;
-function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});if(R.essay)S.push({k:'e',lab:'서술형'});return S}
+function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});if(R.sum)S.push({k:'s',lab:'한 줄 요약'});if(R.essay)S.push({k:'e',lab:'서술형'});return S}
 function wrPsg(c,hot,mark,hint){return `<div class="hwp"><div class="hwpt">📖 ${c.title} <span class="muted">· 교재 ${c.pg}쪽</span></div>${c.paras.map((para,pi)=>`<p>${c.labels?`<b class="chip">${c.labels[pi]}</b> `:''}${para.map((t,si)=>{const k=pi+'.'+si;return `<span class="hs ${hot?'tap':''} ${(mark||[]).includes(k)?'got':''} ${(hint||[]).includes(k)?'hint':''}" data-rs="${k}">${t}</span>`}).join(c.poem?'<br>':' ')}</p>`).join('')}</div>`}
 function wrSent(R,ci,k){const [a,b]=k.split('.').map(Number);return R.chunks[ci].paras[a][b].replace(/<[^>]+>/g,'')}
 function wrText(E){const t=WR.txt;const end=s=>/[.!?。]$/.test(s)?s:s+'.';return `${(t[0]||'').trim()} 소녀는 ${(t[2]||'').trim()} 결국 ${end((t[3]||'').trim())}`.replace(/\s+/g,' ')}
@@ -8470,6 +8476,17 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
      ${WR.fb==='ok'?`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt ${k===q.a?'right':''}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div class="exp" style="margin-left:0">⭕ ${q.exp}</div>
        <div class="hwcopy"><div class="hwcl">📝 종이에 옮겨 적기</div><div class="hwcw">교재 <b>${q.pg}쪽</b> · <b>${q.no}번</b></div><div class="hwcv">${copy}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="wq">✏️ 종이에 적었어요 ✓</button></div></div>`
      :`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt" data-wo="${k}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div id="wfb">${WR.fb?`<div class="alert alertbad" style="margin-top:10px">다시! 💡 ${q.h||(R.bi?'글':'이야기')+'에서 근거 문장을 찾아봐요.'}</div>`:''}</div>`}
+     </div></div>`}
+  else if(st.k==='s'){const M=R.sum,c=R.chunks[M.chunk];WR.sm=WR.sm||{f:{},miss:0,k:0};const sm=WR.sm;const cur=M.slots.findIndex((x,i)=>!sm.f[i]);
+    const tapped=(t)=>{let h=t;M.taps.forEach((x,i)=>{const j=h.indexOf(x.t);if(j>=0&&h.slice(0,j).lastIndexOf('<')<=h.slice(0,j).lastIndexOf('>')&&!h.includes('data-tp="'+i+'"'))h=h.slice(0,j)+`<span class="sumtap ${Object.values(sm.f).includes(x.t)?'used':''}" data-tp="${i}">${x.t}</span>`+h.slice(j+x.t.length)});return h};
+    const hintK=cur>=0&&sm.k>=2?(()=>{let r='';c.paras.forEach((p,pi)=>p.forEach((t,si)=>{if(!r&&t.includes(M.slots[cur].a))r=pi+'.'+si}));return r})():'';
+    const psg=`<div class="hwp"><div class="hwpt">📖 ${c.title} <span class="muted">· 교재 ${c.pg}쪽</span></div>${c.paras.map((para,pi)=>`<p>${para.map((t,si)=>`<span class="hs ${hintK===pi+'.'+si?'hint':''}">${tapped(t)}</span>`).join(c.poem?'<br>':' ')}</p>`).join('')}</div>`;
+    const sent=M.frame.map(x=>typeof x==='number'?(sm.f[x]?`<b class="sumblk">${sm.f[x]}</b>`:`<span class="sumgap ${x===cur?'cur':''}">${x===cur?'?':'&nbsp;'}</span>`):x).join('');
+    const full=M.frame.map(x=>typeof x==='number'?sm.f[x]:x).join('');
+    h=`<div class="hwsplit"><div class="card hwl">${psg}</div><div class="card hwr"><div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">✍️ 한 줄 요약</span><span class="muted">글에서 찾아 빈칸 채우기</span></div>
+     <div class="sumframe">${sent}</div>
+     ${cur>=0?`<div class="qt" style="margin-top:12px">💬 ${M.slots[cur].ask}</div><div class="muted" style="margin-top:4px">왼쪽 글에서 점선 친 말을 눌러요.</div><div id="wfb"></div>`
+     :`<div class="hwcopy"><div class="hwcl">📝 공책에 옮겨 적기 · 띄어쓰기 그대로</div><div class="sumwords">${full.split(' ').map(w=>`<span>${w}</span>`).join('')}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="wsum">✏️ 옮겨 적었어요 ✓</button></div></div>`}
      </div></div>`}
   else if(st.k==='e'){const c=R.chunks[E.ev1.chunk];
     const ruleBox=`<div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">서술형</span><span class="chip warn">교재 ${E.pg}쪽 · ${E.no}번</span></div><div class="qt">${E.q}</div>
@@ -8509,6 +8526,10 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
       if(k===q.a){if(!WR.fb)WR.qok++;WR.fb='ok';redraw()}else{WR.miss++;WR.fb='bad';WR.qm++;o.classList.add('wrongpick');fb('다시! 💡 '+(q.h||(R.bi?'글':'이야기')+'에서 근거 문장을 찾아봐요.'))}});
     const wq=$('#wq');if(wq)wq.onclick=async()=>{WR.fb=null;if(WR.qi<c.qs.length-1)WR.qi++;else if(WR.st<S.length-1){WR.st++;WR.qi=0}else{wq.disabled=true;await wrSave(R,true);WR=null;
       $('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">✅</div><h2>${R.title} 끝!</h2><div class="muted">종이에 옮겨 적은 것까지 다 했어요.</div></div>`;window.scrollTo(0,0);const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS);return}top()}}
+  if(st.k==='s'){const M=R.sum,sm=WR.sm;const cur=M.slots.findIndex((x,i)=>!sm.f[i]);
+    document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{if(cur<0)return;const x=M.taps[+b.dataset.tp];
+      if(x.t===M.slots[cur].a){sm.f[cur]=x.t;sm.k=0;wrKeep(R);redraw()}else{sm.miss++;sm.k++;wrKeep(R);if(sm.k>=2){redraw();fb(`「${x.t}」 = 글에서 <b>${x.why}</b>. 노랗게 칠해진 문장에서 찾아봐요. 💬 ${M.slots[cur].ask}`)}else fb(`「${x.t}」 = 글에서 <b>${x.why}</b>. 이 칸 질문을 다시 봐요: ${M.slots[cur].ask}`)}});
+    const ws=$('#wsum');if(ws)ws.onclick=async()=>{ws.disabled=true;if(WR.st<S.length-1){WR.st++;WR.qi=0;top();return}await wrSave(R,true);WR=null;$('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">✅</div><h2>${R.title} 끝!</h2><div class="muted">한 줄 요약까지 다 했어요.</div></div>`;window.scrollTo(0,0);const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS)}}
   if(st.k==='e'){
     document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>{if(+b.dataset.er===E.restate.a){WR.es='ev1';WR.hint=false;top()}else{WR.emiss++;bad(b,'💡 '+E.restate.why)}});
     const wh=$('#whint');if(wh)wh.onclick=()=>{WR.hint=true;redraw();fb('💡 '+E[WR.es].hint+' (노랗게 빛나는 문장 중에서)')};
@@ -8532,14 +8553,15 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
     $('#wsave').onclick=async()=>{if(!pad.strokes.length){$('#wmsg').textContent='한 글자만 써 볼까?';return}const b=$('#wsave');b.disabled=true;b.textContent='저장 중…';
       await wrSave(R,true,pad.snap(700),$('#wcopied').checked);
       b.textContent='✓ 저장됨';$('#wmsg').textContent='저장했어요 ✓';const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS)}}}
-function wrKeep(R){const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd'].forEach(k=>keep[k]=WR[k]);keep.sec0=WR.sec0+Math.round((Date.now()-WR.t0)/1000);store(RDK(R.id),keep)}
+function wrKeep(R){const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd','sm'].forEach(k=>keep[k]=WR[k]);keep.sec0=WR.sec0+Math.round((Date.now()-WR.t0)/1000);store(RDK(R.id),keep)}
 async function wrRestart(R){if(WR.st>0||WR.qi>0){WR.restart=1;await wrSave(R,false)}store(RDK(R.id),null);WR=null;viewWrite(R.w,R.bi?R.id:null);window.scrollTo(0,0)}
 async function wrSave(R,fin,img,copied){const E=R.essay;const sec=WR.sec0+Math.round((Date.now()-WR.t0)/1000);const qn=R.chunks.reduce((a,c)=>a+c.qs.length,0);
   const rec={type:'write',id:R.id,w:R.w,title:R.title,done:fin,restart:!fin&&!!WR.restart,qn,qok:WR.qok,miss:WR.miss,emiss:WR.emiss,bmiss:WR.bmiss,stage:wrStages(R)[WR.st].lab,
     ev:[WR.ev1&&wrSent(R,E.ev1.chunk,WR.ev1),WR.ev2&&wrSent(R,E.ev2.chunk,WR.ev2)].filter(Boolean),text:WR.txt[3]?wrText(E):'',parts:Object.assign({},WR.txt),asked:Object.keys(WR.asked).length,copied:!!copied,sec};
   if(WR.rd)rec.reads=Object.entries(WR.rd).map(([ci,x])=>{const c=R.chunks[+ci];return {title:c&&c.title,np:c?c.paras.length:0,p:Math.min(x.p||0,c?c.paras.length:0),chk:x.chk||[],words:x.words||0,skip:!!x.skip,done:!!x.done,sec:(x.sec||0)+(x.t0?Math.round((Date.now()-x.t0)/1000):0)}});
+  if(R.sum&&WR.sm){const M=R.sum;rec.sum=M.frame.map(x=>typeof x==='number'?(WR.sm.f[x]||'(  )'):x).join('');rec.sumMiss=WR.sm.miss}
   if(img)rec.img=img;if(R.bi){rec.bi=true;rec.area=R.chip||'비문학'}
-  const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd'].forEach(k=>keep[k]=WR[k]);keep.sec0=sec;
+  const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd','sm'].forEach(k=>keep[k]=WR[k]);keep.sec0=sec;
   store(RDK(R.id),fin?null:keep);WR.sec0=sec;WR.t0=Date.now();
   push(rec);await flushPend()}
 /* ================= 📒 워크지 숙제 (판서자료에 필기 없는 칸 = 숙제) =================
