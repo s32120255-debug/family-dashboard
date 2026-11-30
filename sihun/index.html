@@ -8139,7 +8139,7 @@ function rdSentHTML(R,ci,pi,si,cur,X){let t=R.chunks[ci].paras[pi][si];
   return t}
 function rdView(R,st){const ci=st.c,c=R.chunks[ci],D=RDX[R.id][ci],x=rdState(ci);x.t0=x.t0||Date.now();const np=c.paras.length;
   const total=c.paras.reduce((a,p)=>a+p.length,0);const done=c.paras.slice(0,x.p).reduce((a,p)=>a+p.length,0)+(x.p<np?x.s+1:0);
-  if(x.p>=np){return `<div class="card"><div class="row" style="justify-content:space-between"><b>🗺️ 이야기 지도 · ${c.title}</b><span class="muted">다 읽었어요!</span></div>
+  if(x.p>=np){return `<div class="card"><div class="row" style="justify-content:space-between"><b>🗺️ ${R.bi?'글의':'이야기'} 지도 · ${c.title}</b><span class="muted">다 읽었어요!</span></div>
     ${D.map((d,i)=>`<div class="bimr"><b class="pno">${i+1}</b><div>${esc1(d.sum)}</div></div>`).join('')}
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="rdgo">문제 풀러 가기 →</button></div></div>`}
   const para=c.paras[x.p],d=D[x.p];const atEnd=x.s>=para.length;
@@ -8150,7 +8150,7 @@ function rdView(R,st){const ci=st.c,c=R.chunks[ci],D=RDX[R.id][ci],x=rdState(ci)
   if(!atEnd)h+=`<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn ghost" id="rdprev" ${x.p===0&&x.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rdnx">${x.s<para.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`;
   else{x.o=x.o||{};const ord=x.o[x.p]=x.o[x.p]||shuffle([0,1]);
     h+=`<div class="rdchk"><div class="muted" style="font-weight:700">문단 끝 확인</div><div class="qt" style="margin:6px 0">${esc1(d.q)}</div>
-     ${x.okNow?`<div class="exp" style="margin-left:0">✅ ${esc1(d.o[0])}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rdnp">${x.p<np-1?'다음 문단 →':'🗺️ 이야기 지도 →'}</button></div>`
+     ${x.okNow?`<div class="exp" style="margin-left:0">✅ ${esc1(d.o[0])}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rdnp">${x.p<np-1?'다음 문단 →':R.bi?'🗺️ 글의 지도 →':'🗺️ 이야기 지도 →'}</button></div>`
      :`<div class="blocks" style="flex-direction:column;align-items:stretch">${ord.map(j=>`<button class="blk" style="text-align:left" data-rc="${j}">${esc1(d.o[j])}</button>`).join('')}</div><div id="rdfb"></div><div class="row" style="margin-top:8px"><button class="btn ghost sm" id="rdback">◀ 문단 다시 읽기</button></div>`}</div>`}
   h+=`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost sm" id="rdskip">문제 먼저 볼래요</button></div></div>`;
   return h}
@@ -8216,18 +8216,58 @@ const READS=[
    {lab:'결국 ~했다',role:'결과',pre:'결국',ask:'그래서 결국 카렌은 어떻게 되었어?',kw:['벌','불행','멈출','멈추지','멈추','버림','혼자','춤','해골','끌려','파멸'],re:'카렌에게 마지막에 어떤 일이 일어났지? 내가 고른 근거 문장을 다시 봐요.'}],
   tip:'구조: 어떤(부가 설명) + 소녀는(주체) + ~하여(원인) + 결국 ~했다(결과)',model:'힘든 삶을 살던 소녀는 욕심을 절제하지 못하여 불행한 결말에 이르고 말았다.'}}
 ];
+/* 📒 6주차 비문학 숙제 (엄마 11/30 "지문 있으면 독서 방식으로"): 한 문장씩 읽기 → 문단 끝 확인 → 🗺️ 글의 지도 → 문제 → 종이엔 옮겨 적기만.
+   bi:true = 비문학 숙제(서술형·원고지 없음). day = 그 요일 오늘 할 것에 붙음. chk:true = 답지 없어 Claude가 푼 답 */
+RDX['w6-bi']=[
+ [{q:'유전 거리가 가까우면, 유전체 유사도는 어떻다고 했지?',o:['높을 수도 있고 낮을 수도 있다 (반드시 높은 건 아니다)','반드시 높다'],key:1,sum:'유전 거리가 가까워도 유사도가 <b>반드시 높지는 않음</b> (부정!)',
+   w:[['미생물','눈에 안 보일 만큼 아주 작은 생물'],['유전','부모의 성질이 자식에게 전해지는 것'],['유사도','얼마나 비슷한지 나타낸 정도']]},
+  {q:'유전체 유사도가 70% 이상이면, 유전 거리는?',o:['일정 수준보다 가깝다 (미만)','일정 수준보다 멀다'],key:0,sum:'유사도 70% 이상 → 거리는 일정 수준 <b>미만</b> → 이것이 같은 종의 뜻',
+   w:[['미만','그 수에 못 미침, 더 작음'],['도출','끌어내어 얻음'],['정의','뜻을 정해 밝힘']]}],
+ [{q:'지금 힘을 합쳐 먼저 칠 곳은 어디지?',o:['큰 성과 도시','궁벽하고 먼 고을'],key:1,sum:'먼 산골은 <b>나중에</b> ↔ 큰 성과 도시는 <b>지금 함께</b>',
+   w:[['궁벽','도시에서 멀리 떨어진 외진 산골 (산간벽지의 벽)'],['토벌','군대를 보내 적을 쳐 없앰'],['멸할지라','없애자 (멸망·멸종의 멸)']]}],
+ [{q:'잿물의 표백력은 어떻다고 했지?',o:['강하지 않다. 대신 닥섬유를 상하게 하지 않는다','아주 강해서 종이를 새하얗게 만든다'],key:3,sum:'닥나무 껍질 → 백피(종이 원료) → 잿물 넣고 삶기 (표백력은 <b>강하지 않으나</b> 섬유를 안 다치게)',
+   w:[['닥나무','껍질로 한지를 만드는 나무'],['원료','물건을 만드는 바탕 재료'],['표백','하얗게 만듦'],['잿물','재를 물에 우려낸 물'],['손상','상하게 함']]},
+  {q:'한지를 만들 때는 어떤 물을 쓸까?',o:['철분이 없는 물','철분이 많은 물'],key:2,sum:'물에 담가 햇빛으로 표백 → 철분은 종이를 상하게 해서 <b>철분 없는 물</b>을 씀',
+   w:[['산화','산소와 만나 변함 (쇠가 녹스는 것처럼)'],['함유','안에 들어 있음'],['촉진','더 빨리 되게 함']]}],
+ [{q:'민화는 정해진 규칙을 따랐을까?',o:['따르지 않고 자유롭게 바꿔 그렸다','정해진 규칙을 꼼꼼히 따랐다'],key:0,sum:'민화 = 정해진 규칙 <b>따르지 않음</b> → 자유로운 상상력 → 생명이 살아 넘침',
+   w:[['민화','옛날 보통 사람들이 그린 그림'],['회화','그림'],['자유자재','마음대로 자유롭게'],['얽매이지','묶여서 꼼짝 못 하지']]}]
+];
+READS.push({id:'w6-bi',w:6,bi:true,day:null,title:'6주차 비문학 숙제',sub:'교재 28~30쪽 · 47~50번',chunks:[
+ {title:'미생물의 종 (고3 문제)',pg:28,paras:[
+  ['그림의 각 점은 두 미생물 사이의 유전 거리와 유전체 유사도 간의 관계를 나타낸다.','그림을 보면 두 미생물의 유전 거리가 가깝다고 해서 유전체 유사도가 반드시 높은 것은 아님을 알 수 있다.'],
+  ['반면에 유전체 유사도가 70% 이상일 경우 유전 거리는 일정 수준 미만이 되는 것을 볼 수 있다.','이러한 관계로부터 서로 유전 거리가 가까우며 70% 이상의 유전체 유사도를 보이는 미생물 집단이라고 하는 미생물 종의 정의가 도출된다.']],
+  qs:[{no:47,pg:28,chk:true,q:'다음 중 일치하지 <b>않는</b> 것은?',opts:['두 미생물 간의 유전 거리가 가까우면 유전체 유사도가 높다.','유전체 유사도가 높으면 유전 거리는 일정 수준 미만이다.','유전 거리를 알아도 유전체 유사도를 정확히 알기는 불가능하다.','유전체 유사도를 알면 유전 거리를 대체적으로 예측할 수 있다.','유전 거리와 유전체 유사도는 상호 관련성이 있다.'],a:0,ev:['0.1'],
+   h:'"반드시 높은 것은 아님" 문장을 다시 봐요. 부정한 부분을 뒤집은 선지가 있어요.',
+   exp:'"유전 거리가 가깝다고 해서 유전체 유사도가 반드시 높은 것은 <b>아님</b>" → ①은 부정한 말을 뒤집었어요. ②는 70% 이상이면 미만이라 맞고, ③은 가까워도 높을 수도 낮을 수도 있으니 맞아요. ④·⑤도 둘이 서로 관련 있다는 말이라 맞아요.'}]},
+ {title:'의병의 글',pg:29,paras:[['궁벽하고 먼 고을은 기회를 보다 토벌할 수 있으니','큰 성과 도시에 힘을 합쳐 함께 멸할지라.']],
+  qs:[{no:48,pg:29,q:'다음 중 적절하지 <b>않은</b> 것은?',opts:['왜노에 동조하는 무리가 있다.','주권과 국력이 매우 위축되었다.','실제의 전투 역량은 아직 충분치 못하다.','다른 지역의 의병과 힘을 합치자.','작은 고을부터 탈환하자.'],a:4,ev:['0.1'],
+   h:'수업에서 짝을 찾았지? 먼 산골은 나중에 ↔ 큰 도시는 지금.',
+   exp:'수업에서 함께 풀었어요. "큰 성과 도시에 힘을 합쳐 함께 멸할지라" → <b>큰 도시부터</b>. 먼 고을은 "기회를 보다" 나중에. ⑤ "작은 고을부터"는 순서를 뒤집었어요. 탈환 = 빼앗긴 것을 다시 찾아옴.'}]},
+ {title:'한지 만들기',pg:29,paras:[
+  ['증기로 찌거나 삶은 닥나무의 껍질에서 겉껍질을 벗긴 것을 백피라고 한다.','이것이 실질적인 종이 원료이다.','이 백피를 적당한 크기로 잘라 삶는데, 이때 표백제로 잿물을 넣는다.','잿물은 볏짚, 콩대, 메밀대 등을 태운 재로 만드는데, 주성분이 산화칼륨으로 표백력은 강하지 않으나 닥섬유를 손상시키지 않는다.'],
+  ['6~7시간 정도 삶은 백피를 흐르는 물에 씻은 뒤 일주일 정도 물속에 담가 놓는다.','물속에서 햇빛의 작용으로 오존, 과산화수소가 발생하여 산화 표백되는 것이다.','이때 사용하는 물에 철분이 함유되어 있으면 종이의 산화를 촉진하므로, 한지 제조 과정에서는 철분기가 없는 물을 사용한다.']],
+  qs:[{no:49,pg:29,q:'위 글을 읽은 학생들의 반응으로 적절하지 <b>않은</b> 것은?',opts:['한지를 생산하고 있는 지역의 물은 철분 함유량이 아주 적거나 거의 없을 거야.','한지 외에도 조상들의 지혜가 담긴 전통 기술에는 어떤 것들이 있는지 찾아 봐야겠어.','한지를 만드는 원료나 첨가물은 모두 자연에서 채취한 것이니까 오염 물질의 배출이 적을 거야.','한지를 만들 때 주변에서 구할 수 있는 재료만으로 표백력이 매우 강한 잿물을 만들어 쓴 조상들의 지혜가 놀라워.','한지 제조 과정을 보니 사람의 손이 많이 가서 생산성이 낮은 것 같아. 원리는 살리되 경제성을 높일 수 있는 방안을 찾을 수 있다면 참 좋을 텐데.'],a:3,ev:['0.3'],
+   h:'잿물의 표백력이 어떻다고 했지? 부정한 부분을 찾아봐요.',
+   exp:'"표백력은 강하지 <b>않으나</b>" → ④ "표백력이 매우 강한 잿물"은 부정한 말을 뒤집었어요. ①은 철분기 없는 물을 쓰니 맞고, ③은 볏짚·콩대·햇빛처럼 자연 재료라 괜찮아요. ②·⑤는 글을 읽고 든 생각이라 괜찮아요.'}]},
+ {title:'민화',pg:30,paras:[['민화는 일반 회화와 같이 정해진 규칙을 따르지 않고 자유로운 상상력을 통하여 자유자재로 변형시킨 회화이다.','틀에 얽매이지 않는 자유로움 속에서 생명이 살아 넘치는 미술품을 창조할 수 있었던 것이다.']],
+  qs:[{no:50,pg:30,q:'위 글을 바탕으로 하여 &lt;보기&gt;의 그림을 감상한 내용으로 적절하지 <b>않은</b> 것은?',
+   box:'<b>&lt;보기&gt;</b> (교재 그림: 머리와 발에 불꽃이 붙고, 코가 크고, 둥근 반점이 있는 개)<br>문배도란 새해에 대문 양옆에 붙여서 집안의 액운을 막고자 하는 용도로 제작된 민화의 한 종류이다. 문배도에는 재앙과 악귀를 쫓고 가정의 평안을 기원하는 민중의 소망이 담겨 있다.',
+   opts:['개의 발과 머리에 불을 그린 것을 보니, 일상적인 관념에서 탈피한 작가의 기발한 상상력을 느낄 수 있군.','개의 코를 주먹코로 크게 확대 변형하여 그린 것을 보니, 생명력을 강조하려는 작가의 의도를 느낄 수 있군.','개의 발을 우람하게 그린 것을 보니, 현실 세계를 주관적으로 해석하고 변용하는 민화의 세계를 이해할 수 있군.','개의 꼬리털을 위로 뻗치게 그려 놓은 것을 보니, 대상이 지닌 생동감을 표현하고자 하는 작가의 의도를 찾을 수 있군.','개의 둥근 반점을 일정 간격으로 그려 넣은 것을 보니, 동물 그림의 화법에 충실히 따르려고 하는 태도가 나타나 있군.'],a:4,ev:['0.0'],
+   h:'민화는 정해진 규칙을 따랐어, 안 따랐어?',
+   exp:'민화는 정해진 규칙을 따르지 <b>않고</b> 자유롭게 바꿔 그려요. ⑤ "화법에 충실히 따르려고"는 부정한 말을 뒤집었어요. ①~④는 모두 자유로운 상상력·변형·생명력 이야기라 맞아요.'}]}
+]});
 let WR=null;
 const RDK=id=>'sihun_ko_read_'+id;
-function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});S.push({k:'e',lab:'서술형'},{k:'g',lab:'원고지'});return S}
+function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});if(R.essay)S.push({k:'e',lab:'서술형'},{k:'g',lab:'원고지'});return S}
 function wrPsg(c,hot,mark,hint){return `<div class="hwp"><div class="hwpt">📖 ${c.title} <span class="muted">· 교재 ${c.pg}쪽</span></div>${c.paras.map((para,pi)=>`<p>${c.labels?`<b class="chip">${c.labels[pi]}</b> `:''}${para.map((t,si)=>{const k=pi+'.'+si;return `<span class="hs ${hot?'tap':''} ${(mark||[]).includes(k)?'got':''} ${(hint||[]).includes(k)?'hint':''}" data-rs="${k}">${t}</span>`}).join(' ')}</p>`).join('')}</div>`}
 function wrSent(R,ci,k){const [a,b]=k.split('.').map(Number);return R.chunks[ci].paras[a][b].replace(/<[^>]+>/g,'')}
 function wrText(E){const t=WR.txt;const end=s=>/[.!?。]$/.test(s)?s:s+'.';return `${(t[0]||'').trim()} 소녀는 ${(t[2]||'').trim()} 결국 ${end((t[3]||'').trim())}`.replace(/\s+/g,' ')}
-function viewWrite(w){const L=READS.filter(r=>r.w===(w||MAXW));
-  if(!L.length){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">📚</div><h2>독서 워크지 준비 중</h2><div class="muted">엄마가 이번 주 워크지를 올리면 여기에 생겨요.</div></div>`;return}
+function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:!r.bi));
+  if(!L.length){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">📚</div><h2>${id?'숙제':'독서 워크지'} 준비 중</h2><div class="muted">엄마가 이번 주 워크지를 올리면 여기에 생겨요.</div></div>`;return}
   if(!WR||!L.some(r=>r.id===WR.id)){const id=L[0].id;const sv=store(RDK(id));
     WR=Object.assign({id,st:0,qi:0,qok:0,miss:0,qm:0,es:'q',ev1:null,ev2:null,txt:{},asked:{},ord:[],bmiss:0,emiss:0,sec0:0},sv||{},{t0:Date.now(),fb:null,hint:false})}
   const R=READS.find(r=>r.id===WR.id);const E=R.essay;const S=wrStages(R);const st=S[WR.st];let h='';wrKeep(R);
-  const head=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📚 ${R.title}</h2><span class="muted">${R.sub}</span></div>
+  const head=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${R.bi?'📒':'📚'} ${R.title}</h2><span class="muted">${R.sub}</span></div>
    <div class="seg" style="margin-top:10px">${S.map((s,k)=>`<button disabled style="opacity:1" class="${k===WR.st?'on':''}">${k<WR.st?'✅ ':''}${s.lab}</button>`).join('')}</div>
    ${st.k!=='g'?`<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost sm" id="wsrs">🔄 처음부터 다시</button><button class="btn ghost sm" id="wsvp">💾 여기까지 저장</button><span class="muted" id="wsvm"></span></div>`:''}</div>`;
   if(st.k==='r'&&rdOn(R,st.c)){h=rdView(R,st)}
@@ -8235,11 +8275,11 @@ function viewWrite(w){const L=READS.filter(r=>r.w===(w||MAXW));
   else if(st.k==='q'){const c=R.chunks[st.c];const q=c.qs[WR.qi];
     const ox=q.ox!==undefined;const opts=ox?['⭕ 같은 뜻 (O)','❌ 다른 뜻 (X)']:q.opts;const copy=ox?`[ ${q.a===0?'O':'X'} ]`:N[q.a];
     h=`<div class="hwsplit"><div class="card hwl">${wrPsg(c,false,[],WR.hint&&q.ev?q.ev:[])}</div><div class="card hwr">
-     <div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">독서</span><span class="chip warn">교재 ${q.pg}쪽 · ${q.no}번</span><span class="muted">${WR.qi+1} / ${c.qs.length}</span></div>
+     <div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">${R.bi?'비문학':'독서'}</span><span class="chip warn">교재 ${q.pg}쪽 · ${q.no}번</span><span class="muted">${WR.qi+1} / ${c.qs.length}</span></div>
      <div class="qt" style="margin:8px 0">${q.q}</div>${q.box?`<div class="box" style="margin-left:0">${q.box}</div>`:''}${ox?`<div class="tbox" style="margin:8px 0">${q.ox}</div>`:''}
      ${WR.fb==='ok'?`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt ${k===q.a?'right':''}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div class="exp" style="margin-left:0">⭕ ${q.exp}</div>
        <div class="hwcopy"><div class="hwcl">📝 종이에 옮겨 적기</div><div class="hwcw">교재 <b>${q.pg}쪽</b> · <b>${q.no}번</b></div><div class="hwcv">${copy}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="wq">✏️ 종이에 적었어요 ✓</button></div></div>`
-     :`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt" data-wo="${k}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div id="wfb">${WR.fb?`<div class="alert alertbad" style="margin-top:10px">다시! 💡 ${q.h||'이야기에서 근거 문장을 찾아봐요.'}</div>`:''}</div>`}
+     :`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt" data-wo="${k}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div id="wfb">${WR.fb?`<div class="alert alertbad" style="margin-top:10px">다시! 💡 ${q.h||(R.bi?'글':'이야기')+'에서 근거 문장을 찾아봐요.'}</div>`:''}</div>`}
      </div></div>`}
   else if(st.k==='e'){const c=R.chunks[E.ev1.chunk];
     const ruleBox=`<div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">서술형</span><span class="chip warn">교재 ${E.pg}쪽 · ${E.no}번</span></div><div class="qt">${E.q}</div>
@@ -8267,7 +8307,7 @@ function viewWrite(w){const L=READS.filter(r=>r.w===(w||MAXW));
     <label class="row" style="gap:8px;margin-top:8px;font-weight:700"><input type="checkbox" id="wcopied" style="width:22px;height:22px"> 교재 원고지에도 옮겨 적었어요</label>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="wsave">💾 저장</button></div><div class="muted" id="wmsg" style="text-align:right"></div></div>`}
   $('#main').innerHTML=head+h;
-  const redraw=()=>{viewWrite(w)};const top=()=>{redraw();window.scrollTo(0,0)};
+  const redraw=()=>{viewWrite(w,id)};const top=()=>{redraw();window.scrollTo(0,0)};
   const fb=(m)=>{const f=$('#wfb');if(f)f.innerHTML=`<div class="alert alertbad" style="margin-top:10px">${m}</div>`};
   const bad=(el,m)=>{if(el){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),450)}fb(m)};
   const wrs=$('#wsrs');if(wrs)wrs.onclick=()=>wrRestart(R);
@@ -8276,8 +8316,9 @@ function viewWrite(w){const L=READS.filter(r=>r.w===(w||MAXW));
   if(st.k==='r'&&rdOn(R,st.c))rdBind(R,st,()=>{WR.st++;WR.qi=0;WR.fb=null;WR.hint=false;wrKeep(R);top()},redraw);
   if(st.k==='q'){const c=R.chunks[st.c];const q=c.qs[WR.qi];
     document.querySelectorAll('[data-wo]').forEach(o=>o.onclick=()=>{const k=+o.dataset.wo;
-      if(k===q.a){if(!WR.fb)WR.qok++;WR.fb='ok';redraw()}else{WR.miss++;WR.fb='bad';WR.qm++;o.classList.add('wrongpick');fb('다시! 💡 '+(q.h||'이야기에서 근거 문장을 찾아봐요.'))}});
-    const wq=$('#wq');if(wq)wq.onclick=()=>{WR.fb=null;if(WR.qi<c.qs.length-1)WR.qi++;else{WR.st++;WR.qi=0}top()}}
+      if(k===q.a){if(!WR.fb)WR.qok++;WR.fb='ok';redraw()}else{WR.miss++;WR.fb='bad';WR.qm++;o.classList.add('wrongpick');fb('다시! 💡 '+(q.h||(R.bi?'글':'이야기')+'에서 근거 문장을 찾아봐요.'))}});
+    const wq=$('#wq');if(wq)wq.onclick=async()=>{WR.fb=null;if(WR.qi<c.qs.length-1)WR.qi++;else if(WR.st<S.length-1){WR.st++;WR.qi=0}else{wq.disabled=true;await wrSave(R,true);WR=null;
+      $('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">✅</div><h2>${R.title} 끝!</h2><div class="muted">종이에 옮겨 적은 것까지 다 했어요.</div></div>`;window.scrollTo(0,0);const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS);return}top()}}
   if(st.k==='e'){
     document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>{if(+b.dataset.er===E.restate.a){WR.es='ev1';WR.hint=false;top()}else{WR.emiss++;bad(b,'💡 '+E.restate.why)}});
     const wh=$('#whint');if(wh)wh.onclick=()=>{WR.hint=true;redraw();fb('💡 '+E[WR.es].hint+' (노랗게 빛나는 문장 중에서)')};
@@ -8299,12 +8340,12 @@ function viewWrite(w){const L=READS.filter(r=>r.w===(w||MAXW));
       await wrSave(R,true,pad.snap(700),$('#wcopied').checked);
       b.textContent='✓ 저장됨';$('#wmsg').textContent='저장했어요 ✓';const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS)}}}
 function wrKeep(R){const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd'].forEach(k=>keep[k]=WR[k]);keep.sec0=WR.sec0+Math.round((Date.now()-WR.t0)/1000);store(RDK(R.id),keep)}
-async function wrRestart(R){if(WR.st>0||WR.qi>0){WR.restart=1;await wrSave(R,false)}store(RDK(R.id),null);WR=null;viewWrite(R.w);window.scrollTo(0,0)}
+async function wrRestart(R){if(WR.st>0||WR.qi>0){WR.restart=1;await wrSave(R,false)}store(RDK(R.id),null);WR=null;viewWrite(R.w,R.bi?R.id:null);window.scrollTo(0,0)}
 async function wrSave(R,fin,img,copied){const E=R.essay;const sec=WR.sec0+Math.round((Date.now()-WR.t0)/1000);const qn=R.chunks.reduce((a,c)=>a+c.qs.length,0);
   const rec={type:'write',id:R.id,w:R.w,title:R.title,done:fin,restart:!fin&&!!WR.restart,qn,qok:WR.qok,miss:WR.miss,emiss:WR.emiss,bmiss:WR.bmiss,stage:wrStages(R)[WR.st].lab,
     ev:[WR.ev1&&wrSent(R,E.ev1.chunk,WR.ev1),WR.ev2&&wrSent(R,E.ev2.chunk,WR.ev2)].filter(Boolean),text:WR.txt[3]?wrText(E):'',parts:Object.assign({},WR.txt),asked:Object.keys(WR.asked).length,copied:!!copied,sec};
   if(WR.rd)rec.reads=Object.entries(WR.rd).map(([ci,x])=>{const c=R.chunks[+ci];return {title:c&&c.title,np:c?c.paras.length:0,p:Math.min(x.p||0,c?c.paras.length:0),chk:x.chk||[],words:x.words||0,skip:!!x.skip,done:!!x.done,sec:(x.sec||0)+(x.t0?Math.round((Date.now()-x.t0)/1000):0)}});
-  if(img)rec.img=img;
+  if(img)rec.img=img;if(R.bi){rec.bi=true;rec.area='비문학'}
   const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd'].forEach(k=>keep[k]=WR[k]);keep.sec0=sec;
   store(RDK(R.id),fin?null:keep);WR.sec0=sec;WR.t0=Date.now();
   push(rec);await flushPend()}
@@ -8957,10 +8998,10 @@ function kgAfterDaily(L){const i=L.findIndex(x=>x.k==='daily');if(i>=0)L.splice(
 function dayBase(d){return (KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat(kgAfterDaily(dayBase0(d))).concat(leafStep(d)).concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const wd=new Date(d+'T12:00:00').getDay();const W=MAXW;const R=Array.from({length:W},(_,i)=>i+1);
   if(wd===0)return [];
-  if(wd<=4){const [day,,A]=DAYS[wd-1];const H=HW.find(h=>h.w===W&&h.day===day);
+  if(wd<=4){const [day,,A]=DAYS[wd-1];const H=HW.find(h=>h.w===W&&h.day===day);const B=READS.find(r=>r.w===W&&r.bi&&r.day===day);
     /* 목요일 = 국어 클리닉 날(엄마 11/26): 맨 위에 2주 전 주차(이번 주차−2) 전체 누테. 주차가 바뀌면 저절로 따라감 */
     const C=wd===4&&W-2>=1&&BANK.some(b=>b.w===W-2)?[{k:'test',r:[W-2],cnt:20,label:`📮 ${W-2}주차 전체 누테`,sub:'클리닉 날 · 2주 전 주차 전체 20문항'}]:[];
-    return C.concat([{k:'daily',w:W,day,area:A,label:`📝 ${W}주차 ${A} 복습`,sub:'블록으로 빈칸 채우기'}].concat(H?[{k:'hw',set:H.id,w:W,label:`📒 ${H.title}`,sub:'앱에서 생각 → 종이엔 옮겨 적기만'}]:[],[{k:'fill',w:W,area:A,label:'✍️ 핵심 빈칸 쓰기',sub:'왼쪽 보고 빈칸 단어만 S펜으로'},{k:'test',r:R,area:A,cnt:10,label:`📮 ${A} 누테`,sub:`1~${W}주차 ${A}만 10문항`}]))}
+    return C.concat([{k:'daily',w:W,day,area:A,label:`📝 ${W}주차 ${A} 복습`,sub:'블록으로 빈칸 채우기'}].concat(H?[{k:'hw',set:H.id,w:W,label:`📒 ${H.title}`,sub:'앱에서 생각 → 종이엔 옮겨 적기만'}]:[],B?[{k:'read',w:W,id:B.id,label:`📒 ${B.title}`,sub:'한 문장씩 읽기 → 문제 → 종이엔 옮겨 적기만'}]:[],[{k:'fill',w:W,area:A,label:'✍️ 핵심 빈칸 쓰기',sub:'왼쪽 보고 빈칸 단어만 S펜으로'},{k:'test',r:R,area:A,cnt:10,label:`📮 ${A} 누테`,sub:`1~${W}주차 ${A}만 10문항`}]))}
   if(wd===5)return [{k:'read',w:W,label:'📚 독서 워크지',sub:'읽기 → 문제 → 내 말로 서술형 → 원고지'}];
   return [{k:'test',r:[W],cnt:20,label:`📮 ${W}주차 대비 누테`,sub:'선생님 시험처럼 20문항 · OMR'}]}
 KO_PLAN.steps=dayBase(HUB.today());
@@ -8973,7 +9014,7 @@ HUB.db.then(()=>loadExtras()).catch(()=>{});
 let PLAN=true,PS=0;
 const PDK=()=>'sihun_ko_plan_'+HUB.today();
 function stepDone(i){const s=KO_PLAN.steps[i];const loc=store(PDK())||[];if(loc.includes(i))return true;
-  return KS.today.some(r=>s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false:s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
+  return KS.today.some(r=>s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
 function markStep(i){const loc=store(PDK())||[];if(!loc.includes(i)){loc.push(i);store(PDK(),loc)}}
 function restView(){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:40px 18px"><div style="font-size:56px">🛌</div><h2 style="font-size:24px">오늘은 국어 쉬는 날!</h2><div class="muted">일요일은 날개 수업 듣는 날이에요. 내일 다시 만나요.</div></div>`}
 function firstOpen(){const i=KO_PLAN.steps.findIndex((_,k)=>!stepDone(k));return i<0?KO_PLAN.steps.length-1:i}
@@ -8984,7 +9025,7 @@ function planBar(){const el=$('#kplan');if(!el)return;if(!PLAN){el.innerHTML='';
   el.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const k=+b.dataset.ps;if(k<0||k>=n)return;clearInterval(window._tm);resetAll();openStep(k)});const km=$('#kmom');if(km)km.onclick=()=>$('#kprev').click()}
 async function openStep(i){PS=i;const s=KO_PLAN.steps[i];planBar();window.scrollTo(0,0);if(!s){restView();return}
   if(s.k==='fill'){KH='fill';FL={w:s.w,area:s.area};viewFill();return}
-  if(s.k==='read'){KH='wk';WR=null;viewWrite(s.w);return}
+  if(s.k==='read'){KH='wk';WR=null;viewWrite(s.w,s.id);return}
   if(s.k==='hw'){KH='hw';HWS=null;viewHW(s.set);return}
   if(s.k==='cls'){KH='cls';viewCls(s.part,s.cid||'w5');return}
   if(s.k==='leaf'){KH='map';ktOpenStep(s);return}
@@ -9032,7 +9073,7 @@ function momRow(r){const t=fmtT(r.at);let a='',b='',more='';
   else if(r.type==='note'){a=`✍️ ${r.week}주차 ${r.area} 개념 메모`;b=`${r.strokes||0}획 · ${mmss(r.sec)}`}
   else if(r.type==='hw'){const its=r.items||[];const mi=its.filter(x=>x&&!x.skipped&&!x.ok);a=`📒 ${r.w}주차 ${r.title}${r.done?'':' <span class="chip warn">중간 저장</span>'}`;b=`${r.answered}/${r.n}문항 · 한 번에 ${r.first} · 종이에 옮김 ${r.copied} · ${mmss(r.sec)}`;
     if(mi.length)more=`<div class="pvx">헤맨 문항: ${mi.map(x=>`${x.no||'생각'}번(${x.hint?'힌트 ':''}틀림 ${x.miss||0})`).join(', ')}</div>`;const sk=its.filter(x=>x&&x.skipped);if(sk.length)more+=`<div class="pvx">안 한 문항: ${sk.map(x=>x.no||'생각').join(', ')}</div>`}
-  else if(r.type==='write'){a=`📚 독서 워크지 · ${r.title||''}${r.done===false?` <span class="chip warn">중간 저장 · ${r.stage||''}</span>`:''}`;b=`문제 ${r.qok}/${r.qn} 한 번에 · 서술형 헤맴 ${r.emiss||0} · 순서 실수 ${r.bmiss}번 · ${mmss(r.sec)}${r.copied?' · 교재에 옮김':''}`;more=`${(r.ev||[]).length?`<div class="pvx">고른 근거: ${r.ev.map(x=>'“'+x+'”').join(' ')}</div>`:''}<div class="pvx" style="color:#1c2533;font-size:15px">✏️ ${r.text||''}</div>${r.img?`<img src="${r.img}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px">`:''}`}
+  else if(r.type==='write'){a=`${r.bi?'📒 비문학 숙제':'📚 독서 워크지'} · ${r.title||''}${r.done===false?` <span class="chip warn">중간 저장 · ${r.stage||''}</span>`:''}`;b=`문제 ${r.qok}/${r.qn} 한 번에${r.bi?'':` · 서술형 헤맴 ${r.emiss||0} · 순서 실수 ${r.bmiss}번`} · ${mmss(r.sec)}${r.copied?' · 교재에 옮김':''}`;more=`${(r.ev||[]).length?`<div class="pvx">고른 근거: ${r.ev.map(x=>'“'+x+'”').join(' ')}</div>`:''}<div class="pvx" style="color:#1c2533;font-size:15px">✏️ ${r.text||''}</div>${r.img?`<img src="${r.img}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px">`:''}`}
   else if(r.type==='gram'){a='🔤 문법 연습';b=mmss(r.sec)}
   else if(r.type==='kg'){a=`🧭 계통도 · ${r.title||''}`;b=`한 번에 ${r.first}/${r.n}`}
   else if(r.type==='struct'){a='🧩 비문학 구조 훈련';b=`${(r.slots||[]).filter(x=>x.ok).length}/${(r.slots||[]).length} 빈칸`}
