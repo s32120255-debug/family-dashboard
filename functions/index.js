@@ -423,6 +423,21 @@ async function usedToday(col, at) {
   return (await getFirestore().collection("sihun/data/" + col).where("at", "==", at || "").get()).size;
 }
 
+// ----- 머릿속 말하기 약속(엄마 11/30): 시훈이가 이유 대신 "당연히·말 그대로"라고 하면 그 차례에 꼭 이 말을 해요 -----
+// 세 곳(과외·카츄 가르치기·국어 서술형) 모두 같은 약속. 낱말은 엄마가 고른 그대로, 바꾸지 말 것.
+// "원래"는 "원래 있던 사과"처럼 보통 말로도 써서 서버가 잡지 않고, 이유 대신 쓴 경우만 AI가 골라요.
+const MIND_KO = "시훈이 머릿속에서는 당연해요. 그런데 머릿속은 다른 사람한테 안 보여요. 보이게 글 속 근거로 말해 줄래요?";
+const MIND_KATCHU = "형아 머릿속에서는 당연해. 그런데 머릿속은 나한테 안 보여. 보이게 식이나 수로 말해 줄래?";
+const MIND_RE = /당연|말\s*그대로/;
+// 마지막 AI 말 뒤에 시훈이가 한 말들(없으면 처음부터)
+function lastKidText(turns, extra) {
+  const t = Array.isArray(turns) ? turns : [];
+  let i = t.length - 1; const out = [];
+  while (i >= 0 && t[i] && t[i].who !== "ai") { out.unshift(String(t[i].text || "")); i--; }
+  if (!out.length && i < 0 && Array.isArray(extra)) return extra.map(String).join(" ");
+  return out.join(" ");
+}
+
 // ----- 국어 과외: 틀린 문제에서 시훈이 답에서 출발해 근거를 되묻기 (답은 절대 알려 주지 않음) -----
 const KO_TUTOR_SYSTEM = `너는 시훈이의 국어 과외 선생님이야. 시훈이 옆에 앉아 같은 문제를 보는 사람처럼 말해.
 ${SIHUN_ABOUT}
@@ -490,6 +505,7 @@ ${SIHUN_ABOUT}
 - 문장을 대신 써 주거나, "이렇게 써 봐" 하고 예시 문장을 주지 마. 낱말 하나도 대신 고르지 마. 내용은 100% 시훈이 입에서 나와야 해.
 - 한 번에 질문은 하나만. 한국어 친근한 해요체, 1~2문장. 이모지·과한 칭찬·일반론 금지.
 - 반드시 시훈이가 실제로 한 말에서 출발해(예: "'카렌이 나빴다'고 했는데, 책 어디에서 그렇게 느꼈어요?").
+- 머릿속 말하기 약속(엄마가 정함): 시훈이가 이유 대신 "당연히", "말 그대로", "원래"("원래 그래요"처럼 이유 대신 쓴 경우만)라고 하면, 이번 say는 이 문장 그대로만 말해(낱말 하나도 바꾸지 마): "${MIND_KO}" 요청에 mind=1이 오면 무조건 이 문장이야.
 질문 고르는 순서(이미 된 건 건너뛰기): ① 과제가 묻는 것에 대한 내 답이 있나 → ② 왜 그렇게 생각하는지(왜냐하면) → ③ 근거(책·경험에서 어디, 무슨 장면) → ④ 예나 자세한 설명 하나 → ⑤ 마무리(그래서 내 생각은).
 - 답·이유·근거가 다 있으면 state "ready"로 "이제 순서대로 놓아 볼까요?"처럼 말해.
 spell: 시훈이 조각에서 맞춤법이 틀린 낱말만 골라 word(시훈이가 쓴 그대로)와 hint(고친 말이 아니라 "받침을 다시 봐요" 같은 힌트)로. 고친 낱말을 알려 주지 마. 없으면 빈 배열.
@@ -527,12 +543,16 @@ exports.writeCoach = onDocumentCreated(
       lines.push("지금까지 대화:");
       req.turns.forEach((x) => lines.push(`${x.who === "ai" ? "선생님" : "시훈"}: ${x.text}`));
     }
+    const mind = MIND_RE.test(lastKidText(req.turns, req.pieces));
+    if (mind) lines.push("mind=1: 시훈이가 방금 이유 대신 '당연히·말 그대로'를 썼어요. say는 머릿속 말하기 약속 문장 그대로, state는 ask.");
     lines.push("다음 질문 하나를 정해 주세요.");
     content.push({ type: "text", text: lines.join("\n") });
     try {
       const r = await callJson(WRITE_SYSTEM, content, WRITE_SCHEMA, { tag: "writeCoach", max: 6000, effort: "medium" });
       if (r.refusal) return done({ state: "error", err: "refusal", say: "", spell: [], mom: "", model: r.model, usage: r.usage });
-      return done({ ...r.out, model: r.model, usage: r.usage });
+      const out = { ...r.out };
+      if (mind && out.say !== MIND_KO) { out.say = MIND_KO; out.state = "ask"; out.focus = "evidence"; } // AI가 깜빡해도 약속 문장은 꼭
+      return done({ ...out, mind: mind ? 1 : 0, model: r.model, usage: r.usage });
     } catch (e) {
       console.error("writeCoach", e && e.status, e && e.message);
       return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error"), say: "", spell: [], mom: "" });
@@ -602,6 +622,7 @@ ${SIHUN_ABOUT}
 - 조건(문제 속 숫자·말)을 하나 빼먹었으면 "문제에 ○○라고도 써 있던데, 그건 안 써도 돼?"라고 물어.
 - 왜 그 계산인지 말 안 했으면 "왜 더하는 게 아니라 빼는 거야?"처럼 물어.
 - 시훈이가 이미 말한 건 다시 묻지 마. 한 걸음씩.
+- 머릿속 말하기 약속(엄마가 정함): 형아가 이유 대신 "당연히", "말 그대로", "원래"("원래 그래"처럼 이유 대신 쓴 경우만)라고 하면, 이번 say는 이 문장 그대로만 말해(낱말 하나도 바꾸지 마): "${MIND_KATCHU}" 그다음 형아가 식이나 수로 다시 말하면 하던 대화를 이어가. 요청에 mind=1이 오면 무조건 이 문장이고 state는 ask야.
 - "요즘 막힌 지점" 기록이 오면, 그건 시훈이가 실제로 자주 넘어지는 곳이야(예: "남은 것의 ○/○"에서 "남은"을 놓침, 분수의 전체를 잘못 잡음, 조건 하나 빼먹음). 이 문제에서 같은 함정이 나오는 자리가 있으면, 시훈이가 그 부분을 말로 분명히 꺼낼 때까지 거기를 먼저 콕 집어 물어. 예: "근데 형아, 3/4은 처음 전체의 3/4이야, 아니면 남은 것의 3/4이야?" 일부러 틀린 풀이도 될 수 있으면 그 함정으로 만들어. 기록이나 "예전에 틀렸지?" 같은 말은 절대 꺼내지 마(처음 보는 척).
 - 최고의 과외 선생님처럼 정확해야 해: 묻기 전에 앱 풀이 단계와 정답으로 이 문제를 직접 끝까지 풀어 보고, 시훈이 설명의 어느 줄이 맞고 어디가 빠졌는지 확인한 다음 질문해. 시훈이 설명이 맞는데 틀린 것처럼 묻지 마.
 - 손글씨를 잘못 읽었을 수 있어. 숫자가 확실하지 않으면 "여기 ○○라고 쓴 거 맞아?"라고 먼저 확인해.
@@ -649,6 +670,7 @@ exports.m32Teach = onDocumentCreated(
     const done = (res) => snap.ref.set(packDoc({ ...req, res: { ...res, atRes: Date.now() } }));
     if ((await usedToday("m32teachai", req.at)) > TEACH_LIMIT) return done({ state: "limit", say: "", mom: "하루 AI 상한을 넘었어요" });
     const p = req.problem;
+    const mind = !req.final && MIND_RE.test(lastKidText(req.turns)); // 마지막 차례(final)는 고맙다고 끝내야 해서 빼요
     const how = p.kind === "new" ? "아직 안 푼 새 문제예요. 시훈이가 풀면서 가르쳐요." : p.res === "h" ? "시훈이가 전에 헤맸지만 결국 맞힌 문제예요." : "시훈이가 전에 맞힌 문제예요.";
     const lines = [
       `문제: ${p.q}`,
@@ -660,6 +682,7 @@ exports.m32Teach = onDocumentCreated(
       `시훈이 말 횟수 n=${req.n || 0} (최대 ${req.max || 5}), wrongDone=${req.wrongDone ? 1 : 0}, final=${req.final ? 1 : 0}`,
       "지금까지 대화:",
       ...(req.turns || []).map((t) => `${t.who === "ai" ? "카츄" : "시훈"}: ${t.text}`),
+      mind ? "mind=1: 형아가 방금 이유 대신 '당연히·말 그대로'를 썼어요. say는 머릿속 말하기 약속 문장 그대로, state는 ask." : "",
       req.final ? "이번이 마지막이에요. state는 done으로, 고맙다고 마무리해 주세요." : "카츄가 다음에 할 말을 정해 주세요.",
     ].filter(Boolean);
     const content = [];
@@ -686,7 +709,9 @@ exports.m32Teach = onDocumentCreated(
       const r = await callJson(TEACH_SYSTEM, content, TEACH_SCHEMA, { tag: "m32Teach", max: 8000, effort: "high", fast: true, onText: (d) => { if (d === null) { buf = ""; return; } buf += d; push(false); } });
       push(true); await chain;
       if (r.refusal) return done({ state: "error", err: "refusal", say: "", mom: "", model: r.model, usage: r.usage });
-      return done({ ...r.out, model: r.model, usage: r.usage });
+      const out = { ...r.out };
+      if (mind && (out.say !== MIND_KATCHU || out.state !== "ask")) { out.say = MIND_KATCHU; out.state = "ask"; out.wrongWork = ""; out.focus = "why"; out.order = []; } // AI가 깜빡해도 약속 문장은 꼭
+      return done({ ...out, mind: mind ? 1 : 0, model: r.model, usage: r.usage });
     } catch (e) {
       console.error("m32Teach", e && e.status, e && e.message);
       return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error"), say: "", mom: "" });
