@@ -560,6 +560,84 @@ exports.writeCoach = onDocumentCreated(
   }
 );
 
+// ----- ✍️ 한 줄 요약 「혼자 말하기」(엄마 11/30): 글을 가리고 시훈이가 먼저 자기 말로 말해요 -----
+// AI(Opus)는 판단만 해요. 엉뚱한 말이 있으면 그 낱말(word)만 고르고, 시훈이에게 하는 말은 서버가 정해진 문장으로 넣어요.
+// "틀렸어요"는 절대 안 해요. 앱이 sihun/data/kosum/{id} 에 요청을 쓰면 같은 문서에 res를 채워요.
+const KOSUM_LIMIT = 150;
+const KOSUM_SYSTEM = `너는 초등학교 3학년 시훈이가 방금 읽은 글을 자기 말로 한두 문장 요약해 말한 것을 듣고 판단하는 국어 선생님이야.
+${SIHUN_ABOUT}
+시훈이 말은 음성 인식으로 받아 적은 거라 글자가 틀릴 수 있어. 뜻으로 알아들어.
+판단(state):
+- "ok": 묻는 말에 맞게, 글의 핵심 뜻을 시훈이 말로 담았어. 정답 예시와 낱말·순서가 같을 필요 없어. 조금 빠진 게 있어도 핵심이 맞으면 ok. 너무 엄격하게 굴지 마.
+- "find": 시훈이 문장에 글에 없는 말, 글과 반대되는 말, 엉뚱한 말이 있어. word에 그 말을 시훈이 문장에서 글자 그대로(2~10글자, 한 덩어리) 옮겨 적어. 가장 중요한 하나만.
+- "ask": 엉뚱한 말은 없는데 묻는 말의 핵심이 빠졌어. say에 빠진 쪽을 떠올리게 하는 짧은 질문 하나(해요체, 1문장). 정답 낱말을 말하지 마. "틀렸어요", "아니에요", "정답" 같은 말 금지.
+phase가 "why"이면: 시훈이가 앞 문장에 대해 이유·예·결론을 덧붙인 말을 판단해. 글과 맞는 이유·예·결론이 있으면 ok. 같은 규칙으로 find/ask.
+n: 시훈이 이번 말이 몇 문장인지(뜻이 끝나는 덩어리 수, 받아 적기에 마침표가 없어도 뜻으로 세).
+parts: 시훈이 이번 말에 들어 있는 것만 골라("생각"=글의 핵심을 말함, "이유"=왜인지 말함, "예"=예를 듦).
+mom: 엄마에게 남기는 한 문장. 시훈이가 무엇을 어떻게 말했는지 구체적으로(일반론, 성격 탓 금지).`;
+const KOSUM_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["state", "word", "say", "n", "parts", "mom"],
+  properties: {
+    state: { type: "string", enum: ["ok", "find", "ask"] },
+    word: { type: "string" }, say: { type: "string" },
+    n: { type: "integer" },
+    parts: { type: "array", items: { type: "string", enum: ["생각", "이유", "예"] } },
+    mom: { type: "string" },
+  },
+};
+// 받침 있으면 "이", 없으면 "가"
+function iGa(w) {
+  const c = String(w).trim().slice(-1).charCodeAt(0);
+  if (c >= 0xac00 && c <= 0xd7a3) return (c - 0xac00) % 28 ? "이" : "가";
+  return "이(가)";
+}
+const KOSUM_FIND = (w) => `시훈이 문장에 「${w}」${iGa(w)} 있어요. 글 어디에 그 말이 나와요? 눌러 볼래요?`;
+const KOSUM_ASK = "글에서 그 부분을 한 번 더 떠올려 볼래요? 묻는 말을 다시 보고 말해 봐요.";
+exports.koSum = onDocumentCreated(
+  { document: "sihun/data/kosum/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, maxInstances: 3 },
+  async (event) => {
+    const snap = event.data;
+    const req = unpackDoc(snap && snap.data());
+    if (!req || !req.text || req.res) return;
+    const done = (res) => snap.ref.set(packDoc({ ...req, res: { ...res, atRes: Date.now() } }));
+    if ((await usedToday("kosum", req.at)) > KOSUM_LIMIT) return done({ state: "limit", say: "", word: "", mom: "하루 AI 상한을 넘었어요" });
+    const text = String(req.text || "").slice(0, 600);
+    // 머릿속 말하기 약속: "당연히·말 그대로"면 AI 판단 없이 약속 문장
+    if (MIND_RE.test(text)) return done({ state: "ask", mind: 1, say: MIND_KO, word: "", n: 0, parts: [], mom: "이유 대신 '당연히·말 그대로'를 씀" });
+    const lines = [
+      `phase: ${req.phase === "why" ? "why" : "main"} · 영역: ${req.area || ""}`,
+      `읽은 글: ${String(req.psg || "").slice(0, 6000)}`,
+      `묻는 말: ${req.q || ""}`,
+      `정답 예시(시훈이에게 보이지 않음, 참고만): ${req.model || ""}`,
+      req.keys && req.keys.length ? `핵심 말: ${req.keys.join(" / ")}` : "",
+      req.phase === "why" ? `시훈이 앞 문장: ${req.prev || ""}` : "",
+    ];
+    if (req.turns && req.turns.length) {
+      lines.push("지금까지:");
+      req.turns.slice(-8).forEach((x) => lines.push(`${x.who === "ai" ? "선생님" : "시훈"}: ${x.text}`));
+    }
+    lines.push(`시훈이가 이번에 한 말: ${text}`);
+    try {
+      const r = await callJson(KOSUM_SYSTEM, [{ type: "text", text: lines.filter(Boolean).join("\n") }], KOSUM_SCHEMA, { tag: "koSum", max: 3000, effort: "low" });
+      if (r.refusal) return done({ state: "error", err: "refusal", say: "", word: "", mom: "", model: r.model, usage: r.usage });
+      const o = { ...r.out };
+      const sq = (t) => String(t).replace(/\s+/g, "");
+      if (o.state === "find") {
+        const w = String(o.word || "").trim();
+        if (w && sq(text).includes(sq(w))) { o.word = w; o.say = KOSUM_FIND(w); } // 정해진 문장은 서버가
+        else { o.state = "ask"; o.word = ""; }
+      }
+      if (o.state === "ask") { o.word = ""; if (!o.say || /틀렸|틀린|아니에요|정답/.test(o.say)) o.say = KOSUM_ASK; }
+      if (o.state === "ok") { o.word = ""; o.say = ""; }
+      return done({ ...o, mind: 0, model: r.model, usage: r.usage });
+    } catch (e) {
+      console.error("koSum", e && e.status, e && e.message);
+      return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error"), say: "", word: "", mom: "" });
+    }
+  }
+);
+
 // ----- 국어 분석: 엄마 리포트 「🔍 국어 AI 분석」 -----
 const KOANA_SYSTEM = `너는 시훈이의 국어 과외 선생님이고, 지금 엄마에게 국어 공부를 보고하는 중이야.
 ${SIHUN_ABOUT}
@@ -723,7 +801,7 @@ exports.m32Teach = onDocumentCreated(
 // AI 요청 문서에 답(res)이 처음 채워질 때 토큰 수를 sihun/data/aiuse/{YYYY-MM} 에 더해요. 앱 코드는 안 건드려요.
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
-for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "m32teachai", "enchat", "enwrite", "enhand", "enteach"]) {
+for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach"]) {
   exports["aiUse_" + col] = onDocumentUpdated(
     { document: "sihun/data/" + col + "/{id}", region: "asia-northeast3", maxInstances: 2 },
     async (event) => {

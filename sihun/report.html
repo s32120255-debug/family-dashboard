@@ -182,6 +182,14 @@ function biLine(r){const b=biSum(r);let h='';
     h+=`<br>🔍 근거 문장 쪼개기 ${A.length}문장: `+st.map(k=>{const c=cnt(k);return c.n?`${nm[k]} 한 번에 ${c.first}/${c.n} (평균 ${mmss(c.avg)})`:''}).filter(Boolean).join(' · ');
     const hard=A.filter(a=>Object.values(a.miss||{}).some(v=>v));if(hard.length)h+=`<br><span class="muted">막힌 문장:</span> `+hard.map(a=>`“${esc(a.t||'')}…” <span class="bad">${st.filter(k=>(a.miss||{})[k]).map(k=>nm[k]+' '+a.miss[k]+'번').join(', ')}</span>`).join(' / ');}
   return h}
+// ✍️ 혼자 이어 말하기 (엄마 11/30 최종 목표: 묻지 않아도 처음부터 끝까지 혼자 길게 말하고 쓰기)
+// 한 줄 요약에서 묻기 전에 혼자 말한 문장 수·이어 주는 말 수. 요약한 날 3번 연속 「세 문장 + 이어 주는 말 1번」이면 문단 쓰기 알림(엄마 OK 11/30)
+const PARA_RULE={days:3,n:3,link:1};
+function soloDays(RS,k){const D={};RS.forEach(r=>{if(r.type!=='write'||!r.solo||!r.at)return;const d=dkey(new Date(r.at));if(d>k)return;const o=D[d]=D[d]||{n:0,link:0,c:0};o.n=Math.max(o.n,+r.solo.n||0);o.link=Math.max(o.link,+r.solo.link||0);o.c++});
+  const ks=Object.keys(D).sort();const ok=d=>D[d].n>=PARA_RULE.n&&D[d].link>=PARA_RULE.link;const last=ks.slice(-PARA_RULE.days);
+  return {D,ks,ready:last.length===PARA_RULE.days&&last.every(ok)}}
+function soloLine(S,k){if(!S.ks.length)return '';const L=S.ks.slice(-7);
+  return `<p>✍️ <b>혼자 이어 말한 문장</b> <span class="muted">(한 줄 요약에서 묻기 전에)</span><br>${L.map(d=>`${md(d)} <b>${S.D[d].n}문장</b> · 이어 주는 말 ${S.D[d].link}번`).join(' &nbsp;|&nbsp; ')}<br><span class="muted" style="font-size:13px">목표: 요약한 날 ${PARA_RULE.days}번 연속 혼자 ${PARA_RULE.n}문장 + 이어 주는 말 → 문단 쓰기로</span></p>`}
 const KOAREA={'비문학':'비문학','문학':'문학','문법':'문법','스키마':'스키마'};
 async function koFill(KR){
   const el=document.getElementById('kobody'); if(!el) return; const src=await koSrc();
@@ -222,6 +230,7 @@ async function koFill(KR){
       h+=`<li><b>${r.bi?(r.area||'비문학')+' 숙제 (읽기 방식)':'독서 워크지'}</b> · ${esc(r.title)} — 문제 한 번에 ${r.qok}/${r.qn}${r.miss?` · 틀린 고르기 ${r.miss}`:''}${r.emiss?` · 서술형 헤맴 ${r.emiss}`:''}${r.asked?` · 되물음 ${r.asked}번`:''}${r.restart?' <span class="muted">(🔄 처음부터 다시 하기 전 첫 시도)</span>':''}${r.done===false?` <span class="muted">(중간 저장 · ${esc(r.stage||'')})</span>`:''}${time}
         ${r.ev&&r.ev.length?`<br><span class="muted">고른 근거:</span> ${r.ev.map(e=>'“'+esc(e)+'”').join(' ')}`:''}
         ${r.parts&&Object.keys(r.parts).length?`<br><span class="muted">시훈이가 쓴 말:</span> ${Object.values(r.parts).map(v=>'「'+esc(v)+'」').join(' ')}`:''}
+        ${r.sumFirst?`<br>✍️ <b>한 줄 요약</b> · 처음 혼자 말한 문장: 「${esc(r.sumFirst)}」${r.solo?` <span class="muted">(${r.solo.n}문장 · 이어 주는 말 ${r.solo.link}번${(r.solo.parts||[]).length?' · '+r.solo.parts.map(esc).join('·'):''})</span>`:''}${r.sumFinal?`<br><span class="muted">고친 문장:</span> <b>${esc(r.sumFinal)}</b>`:''}${r.sumLadder?' <span class="muted">(중간에 틀+블록 계단 씀)</span>':''}${(r.sumMom||[]).length?`<br><span class="muted">선생님 메모:</span> ${r.sumMom.map(esc).join(' / ')}`:''}${(r.sumTurns||[]).length>1?`<details><summary class="muted" style="font-size:13px">선생님과 나눈 말 (${r.sumTurns.length})</summary>${r.sumTurns.map(x=>`<div>${x.who==='ai'?'🧑‍🏫':'🙋'} ${esc(x.text)}</div>`).join('')}</details>`:''}`:''}
         ${(r.reads||[]).map(x=>`<br>📖 한 문장씩 읽기 · ${esc(x.title||'')}: ${x.skip&&!x.done?'<span class="muted">건너뜀(문제 먼저)</span>':`${x.p}/${x.np}문단${x.chk&&x.chk.some(v=>v)?` · <span class="bad">문단 확인 틀림: ${x.chk.map((v,i)=>v?(i+1)+'문단 '+v+'번':'').filter(Boolean).join(', ')}</span>`:' · 문단 확인 모두 한 번에'}${x.words?` · 낱말 뜻 ${x.words}번`:''} · ${mmss(x.sec||0)}`}`).join('')}${r.text?`<br><span class="muted">완성 문장:</span> <b>${esc(r.text)}</b>`:''}${r.img?`<div class="pen"><img src="${r.img}" alt="원고지"></div>`:''}</li>`; }
     else if(r.type==='wrong'||r.type==='retry'){ h+=`<li><b>${r.type==='wrong'?'오답 다시 풀기':'틀린 문제 다시'}</b> — ${r.ok?'<span class="ok">맞음</span>':'<span class="bad">또 틀림</span>'} <span class="muted">${esc(strip(r.q||'').slice(0,50))}</span></li>`;
       if(!r.ok){const b=src.bank[r.id];wrongAll.push({src:r.type==='wrong'?'오답 다시':'다시 풀기',id:r.id,w:b&&b.w,area:b&&b.area,pick:[].concat(r.pickText||[]).join(', '),ans:[].concat(r.ansText||(b?[b.opts[b.a]]:[])).join(', '),q:b?b.q:r.q});} }
@@ -314,7 +323,7 @@ async function writeFill(k){ const el=document.getElementById('wrbody'); if(!el)
     ${w.final?`<div><span class="muted">완성 글:</span> <b>${esc(w.final)}</b></div>`:''}
     ${w.img?`<div class="pen"><div class="muted">원고지 (S펜)</div><img src="${w.img}" alt="원고지"></div>`:''}${w.photo?`<div class="pen"><div class="muted">📷 종이 사진</div><img src="${w.photo}" alt="종이"></div>`:''}</div>`}).join('');
 }
-const AIN={enchat:'영어 카츄',m32tutor:'수학 과외',m32teachai:'수학 가르치기',m32ana:'수학 분석',kotutor:'국어 과외',koana:'국어 분석',writecoach:'글쓰기 첨삭'};
+const AIN={enchat:'영어 카츄',m32tutor:'수학 과외',m32teachai:'수학 가르치기',m32ana:'수학 분석',kotutor:'국어 과외',kosum:'국어 한 줄 요약',koana:'국어 분석',writecoach:'글쓰기 첨삭'};
 const usd=v=>(v.in||0)*4/1e6+(v.out||0)*20/1e6; // Opus 5.5: 입력 $4, 출력 $20 (100만 토큰당)
 const won=d=>'약 '+Math.round(d*1450).toLocaleString('ko-KR')+'원';
 async function aiUse(k){ const el=document.getElementById('aiuse'); if(!el) return; const M=await getD('aiuse/'+k.slice(0,7)).catch(()=>null); const D=(M&&M.days)||{};
@@ -618,6 +627,8 @@ async function render(){
   const k=dkey(day);const C=CACHE;
   const D=await getD('daily/'+k).catch(()=>null)||{subjects:{}};const S=D.subjects||{};
   let h=tabsHTML()+`<h1>📋 시훈 ${RSUB?RTITLE[RSUB]+' ':'하루 '}리포트</h1><div class="nav"><button id="pv">◀</button><div class="d">${day.getMonth()+1}월 ${day.getDate()}일 (${'일월화수목금토'[day.getDay()]})</div><button id="nx">▶</button><button id="td">오늘</button></div>`;
+  const SOLO=soloDays(C.results||[],k);
+  if(SOLO.ready&&!RSUB)h+=`<div class="card" style="border:2px solid #2f5fa3;background:#eef3fb"><h2 style="margin:0">✍️ 이제 문단 쓰기로 넘어갈 때예요</h2><p style="margin:6px 0 0">시훈이가 한 줄 요약에서 ${PARA_RULE.days}번 연속, 묻기 전에 혼자 ${PARA_RULE.n}문장 넘게 이어 말했어요. Claude에게 "문단 쓰기 시작하자"고 말해 주세요.</p></div>`;
   // 영어
   const en=(S.en&&S.en.actual)||{};const R=(C.routine&&C.routine.days&&C.routine.days[k])||{};const V=(C.vcheck&&C.vcheck.days&&C.vcheck.days[k])||{};
   const vn=(en.vocab&&en.vocab.n)||V.n||0, vk=(en.vocab&&en.vocab.known)||V.known||0;
@@ -634,7 +645,7 @@ async function render(){
     ${clsL?`<ul>${clsL}</ul>`:''}${!vn&&!(en.main||R.n)&&!(C.routine&&C.routine.map&&C.routine.map.days&&C.routine.map.days[k])?'<p class="muted">이날 영어 기록이 없어요.</p>':''}</div>`;
   // 국어 (엄마 11/23: 그날 한 것 + 틀린 문제를 시훈 답·정답 나란히)
   const KR=C.results.filter(r=>r.at&&dkey(new Date(r.at))===k).sort((a,b)=>a.at<b.at?-1:1);
-  h+=`<div class="card"><h2>📖 국어</h2><div id="kobody">${KR.length?'<p class="muted">불러오는 중…</p>':'<p class="muted">이날 국어 기록이 없어요.</p>'}</div></div>`;
+  h+=`<div class="card"><h2>📖 국어</h2>${SOLO.ready&&RSUB?'<p><b>✍️ 이제 문단 쓰기로 넘어갈 때예요.</b> Claude에게 "문단 쓰기 시작하자"고 말해 주세요.</p>':''}${soloLine(SOLO,k)}<div id="kobody">${KR.length?'<p class="muted">불러오는 중…</p>':'<p class="muted">이날 국어 기록이 없어요.</p>'}</div></div>`;
   // 수학
   const MA=C.m32.filter(d=>d.date===k).flatMap(d=>d.items||[]);const MI=MA.filter(x=>x.mode==='solve');const mo=MI.filter(x=>x.res==='o'||x.res==='h').length,mx=MI.filter(x=>x.res==='x').length,ms=MI.filter(x=>x.res==='s').length;
   const mt=MA.reduce((a,x)=>a+(+x.sec||0),0);const ma=(S.math&&S.math.actual)||{};
