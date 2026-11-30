@@ -8434,6 +8434,8 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
     const ti=$('#wtin');if(ti){const k=+WR.es[1];const x=E.slots[k];ti.focus();
       $('#wback').onclick=()=>{WR.txt[k]=ti.value.trim();WR.es=k===0?'say':'s'+(k===3?2:0);top()};
       $('#wok').onclick=()=>{const v=ti.value.trim();if(v.replace(/\s/g,'').length<2){fb('한 낱말 이상 써 볼까?');return}
+        // 머릿속 말하기 약속(엄마 11/30): "당연히·말 그대로"가 있으면 고쳐 써야 넘어가요
+        if(/당연|말\s*그대로/.test(v)){WR.txt[k]=v;fb('💬 시훈이 머릿속에서는 당연해요. 그런데 머릿속은 다른 사람한테 안 보여요. 보이게 글 속 근거로 말해 줄래요?');return}
         if(x.kw&&!WR.asked[k]&&!x.kw.some(t=>v.includes(t))){WR.asked[k]=1;WR.txt[k]=v;fb('💬 '+x.re+'<br><small>고쳐도 되고, 내 생각이 맞으면 그대로 「이렇게 쓸래요」를 한 번 더 눌러요.</small>');return}
         WR.txt[k]=v;WR.es=k===0?'s2':k===2?'s3':'ord';WR.ord=[];WR.sh=null;top()}}
     document.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{const i=+b.dataset.od;if(i===WR.ord.length){WR.ord.push(i);redraw()}else{WR.bmiss++;bad(b,'💡 순서: 어떤 → 소녀는 → ~하여 → 결국 ~했다')}});
