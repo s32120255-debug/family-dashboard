@@ -510,12 +510,11 @@ function taskCat(x){const tp=tplOf(x);return String((x.cat!=null?x.cat:tp&&tp.ca
 let taskDraft=null;
 function taskOrd(x){if(taskDraft&&taskDraft.has(x.id))return taskDraft.get(x.id);if(x.order!=null)return x.order;const tp=tplOf(x);return tp&&tp.order!=null?tp.order:1e15+(x.createdAt||0)}
 // 대분류 없는 과제는 묶지 않고 혼자(엄마 11/26 「대분류 안 정한 건 혼자 나와 있게」): 과제 하나짜리 무리(solo)로 대분류들 사이를 오감
-// 시훈이 대시보드(엄마 11/30 「밑에 떠 있는 거 안 뜨게」): 대분류가 하나라도 있으면 대분류 없는 과제는 맨 아래 「기타」 한 묶음으로, 처음엔 접혀 있음
+// 시훈이 대시보드(엄마 11/30 「밑에 떠 있는 거 안 뜨게」 → 「아예 안 떠야 해」): 대분류가 하나라도 있으면 대분류 없는 과제는 시훈이 화면에 안 보임(우리집 기지엔 보임)
 function taskGroups(l){const g=[];for(const x of l.slice().sort((a,b)=>taskOrd(a)-taskOrd(b))){const c=taskCat(x);if(!c){g.push({cat:"",key:"#"+x.id,solo:true,items:[x]});continue}let o=g.find(y=>y.key===c);if(!o)g.push(o={cat:c,key:c,items:[]});o.items.push(x)}
- if(!g.some(y=>!y.solo)||!g.some(y=>y.solo))return g;
- const etc=g.filter(y=>y.solo).flatMap(y=>y.items),named=g.filter(y=>!y.solo),same=named.find(y=>y.key==="기타");
- if(same){same.items.push(...etc);same.etc=true;return named}
- return[...named,{cat:"기타",key:"기타",etc:true,items:etc}]}
+ return g.some(y=>!y.solo)?g.filter(y=>!y.solo):g}
+const anyCat=()=>S.tasks.some(x=>taskCat(x))||S.taskTpls.some(tp=>String(tp.cat||"").trim());
+const shownTask=x=>!anyCat()||!!taskCat(x);
 function taskMoved(l,id,dir,cat){const g=taskGroups(l);
  if(cat==null){const o=g.find(y=>y.items.some(x=>x.id===id));if(o&&o.solo)cat=o.key}
  if(cat!=null){const i=g.findIndex(y=>y.key===cat),j=i+dir;if(i<0||j<0||j>=g.length)return null;[g[i],g[j]]=[g[j],g[i]]}
@@ -527,7 +526,7 @@ async function saveTaskOrder(l){const b=F.writeBatch(fs),tp=new Set();
 const mvBtns=(a,v)=>`<span class="mv"><button class="icon" ${a}="${esc(v)}" data-dir="-1" aria-label="위로">▲</button><button class="icon" ${a}="${esc(v)}" data-dir="1" aria-label="아래로">▼</button></span>`;
 function taskGroupHTML(l,row,canMove){const bar=canMove&&taskDraft&&l.some(x=>taskDraft.has(x.id))?`<li class="tsave"><span>순서를 바꿨어요. 저장해야 반영돼요.</span><button type="button" class="btn small" data-tcancel="1">취소</button><button type="button" class="btn small primary" data-tsave="1">저장</button></li>`:"";return bar+taskGroupHTML0(l,row,canMove)}
 function taskGroupHTML0(l,row,canMove){const g=taskGroups(l);if(!g.some(y=>y.cat))return g.flatMap(y=>y.items).map(row).join("");
- const f=taskFolds();return g.map(y=>{if(y.solo)return y.items.map(x=>row(x).replace('<li class="item','<li class="item solo')).join("");const fk=y.etc?"+기타":y.cat,shut=y.etc?!f.includes(fk):f.includes(fk),dn=y.items.filter(x=>x.done).length;
+ const f=taskFolds();return g.map(y=>{if(y.solo)return y.items.map(x=>row(x).replace('<li class="item','<li class="item solo')).join("");const fk=y.cat,shut=f.includes(fk),dn=y.items.filter(x=>x.done).length;
   return`<li class="tcat"><button type="button" class="tcatb" data-tfold="${esc(fk)}" aria-expanded="${!shut}"><span class="tf">${shut?"▸":"▾"}</span>${esc(y.cat||"기타")}<small>${dn}/${y.items.length}${dn===y.items.length?" ✓":""}</small></button>${canMove&&g.length>1?mvBtns("data-mvcat",y.cat):""}</li>`+(shut?"":y.items.map(x=>row(x).replace('<li class="item','<li class="item ingrp')).join(""))}).join("")}
 // 대분류 접고 펴기(엄마 11/26): 이 기기에만 기억
 function taskFolds(){try{return JSON.parse(localStorage.getItem("taskFold")||"[]")}catch(e){return[]}}
@@ -539,10 +538,10 @@ function renderTasks(){
  $("ptText").textContent=`쓸 수 있는 과제 포인트 ⭐${earned-used}`;
  renderGrow(earned,used,week);
  const row=(x,late)=>`<li class="item ${x.done?"done":""} ${late?"overdue":""}"><button class="check ${x.done?"on":""}" data-task="${x.id}" aria-label="${x.done?"안 했어요":"했어요"}">${x.done?"✓":""}</button><span class="t">${esc(x.title)}</span>${taskLink(x)?`<a class="go" href="${esc(taskLink(x))}" target="_blank" rel="noopener" aria-label="바로 가기" title="바로 가기">GO</a>`:""}${late?`<span class="pill warn">${diffDays(t,x.date)}일 밀림</span>`:""}<span class="pill ok">⭐${Number(x.points)||0}</span>${mom&&!late?mvBtns("data-mv",x.id):""}</li>`;
- const tl=todayTasks(t);
+ const tl=todayTasks(t).filter(shownTask);
  const dn=tl.filter(x=>x.done).length;
  $("taskList").innerHTML=bonusLine(t)+(tl.length?`<li class="meta" style="list-style:none;padding:0 4px">${tl.length}개 중 ${dn}개 했어요</li>`:"")+(taskGroupHTML(tl,x=>row(x,false),mom)||`<li class="empty">오늘 과제가 없어요.</li>`);
- const late=S.tasks.filter(x=>!x.done&&x.date<t).sort((a,b)=>a.date.localeCompare(b.date));
+ const late=S.tasks.filter(x=>!x.done&&x.date<t&&shownTask(x)).sort((a,b)=>a.date.localeCompare(b.date));
  $("lateBox").innerHTML=late.length?`<p class="meta" style="margin:6px 4px">밀린 과제 ${late.length}개</p><ul class="list">${late.map(x=>row(x,true)).join("")}</ul>`:"";
 }
 
@@ -834,7 +833,7 @@ const playLimit=()=>Number(board.playLimit)||30;
 const chessLimit=()=>Number(board.chessLimit)||3;
 // 엄마 설정에서 켜면 오늘 과제를 다 해야 게임·체스가 열려요(기본 꺼짐). 오늘 과제가 없으면 열림.
 const gateOn=()=>board.gateTasks===true;
-function tasksLeft(){const t=today();return S.tasks.filter(x=>x.date===t&&!x.done).length}
+function tasksLeft(){const t=today();return S.tasks.filter(x=>x.date===t&&!x.done&&shownTask(x)).length}
 function funLock(){if(!gateOn())return null;const n=tasksLeft();return n?`오늘 과제 ${n}개를 다 하면 열려요.`:null}
 let playSid=null,chessApi=null;
 function curSid(){if(playSid)return playSid;const t=today();const l=S.play.filter(m=>m.date===t).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));return l.length?l[0].sid:null}
@@ -1028,7 +1027,7 @@ $("playForm").onsubmit=async e=>{e.preventDefault();let v=$("playInput").value.t
 $("playNew").onclick=()=>{playSid="p"+Date.now();renderPlay();toast("새 이야기를 시작해요")};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=92;
+const VERSION=93;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="sbReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1073,7 +1072,7 @@ const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAge
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
 try{wcRestore()}catch(e){}
 renderAll();
-import("./chess-ui.js?v=92").then(m=>{chessApi=m.mountChess($("chessBox"),{
+import("./chess-ui.js?v=93").then(m=>{chessApi=m.mountChess($("chessBox"),{
  gate:()=>({lock:funLock(),used:S.chess.filter(x=>x.date===today()).length,limit:chessLimit()}),
  pay:async()=>{const ok=await payPlay("chess");if(ok){toast("한 판 시작! ♟");renderShop()}return ok}, payInfo:()=>{const n=chessCoupons().length;return n?{label:`🎟 체스권 쓰고 시작 (${n}장)`,note:"사 둔 체스권이 있어요."}:{label:"⭐1점 내고 한 판 시작",note:`과제 포인트 1점으로 한 판 (남은 ⭐${ptBalance("task")}).`}},
  onEnd:r=>{if(!fs)return;S.chess.push({...r,date:today(),createdAt:Date.now()});F.addDoc(sub("chess"),{...r,date:today(),createdAt:Date.now(),by:myName()}).catch(()=>{});if(r.result!=="quit")toast(r.result==="win"?"이겼다! 대단해":r.result==="draw"?"비겼어":"아깝다! 다음에 또 해 보자")}})}).catch(()=>{$("chessBox").innerHTML=`<p class="empty">체스를 불러오지 못했어요.</p>`});
