@@ -8245,18 +8245,18 @@ function rdSentHTML(R,ci,pi,si,cur,X){let t=R.chunks[ci].paras[pi][si];
   return t}
 function rdView(R,st){const ci=st.c,c=R.chunks[ci],D=RDX[R.id][ci],x=rdState(ci);x.t0=x.t0||Date.now();const np=c.paras.length;
   const total=c.paras.reduce((a,p)=>a+p.length,0);const done=c.paras.slice(0,x.p).reduce((a,p)=>a+p.length,0)+(x.p<np?x.s+1:0);
-  if(x.p>=np){return `<div class="card"><div class="row" style="justify-content:space-between"><b>🗺️ ${R.bi?'글의':'이야기'} 지도 · ${c.title}</b><span class="muted">다 읽었어요!</span></div>
+  if(x.p>=np){return `<div class="card"><div class="row" style="justify-content:space-between"><b>🗺️ ${R.mapLab||(R.bi?'글의 지도':'이야기 지도')} · ${c.title}</b><span class="muted">다 읽었어요!</span></div>
     ${D.map((d,i)=>`<div class="bimr"><b class="pno">${i+1}</b><div>${esc1(d.sum)}</div></div>`).join('')}
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="rdgo">문제 풀러 가기 →</button></div></div>`}
   const para=c.paras[x.p],d=D[x.p];const atEnd=x.s>=para.length;
   let h=`<div class="card rdcard"><div class="row" style="justify-content:space-between;align-items:center"><b>📖 ${c.title}</b><span class="muted">${x.p+1}번째 문단 / ${np}</span></div>
    <div class="rdbar"><i style="width:${Math.round(Math.min(done,total)/total*100)}%"></i></div>
-   <div class="rdpara">${para.map((t,si)=>{const cur=si===x.s&&!atEnd;const cls=cur?'rdnow':si<x.s||atEnd?'rdpast':'rdnext';return `<span class="rds ${cls} ${atEnd&&si===d.key&&x.hl?'hint':''}" data-rd="${si}"><span class="sn">${si+1}</span>${rdSentHTML(R,ci,x.p,si,cur,d)}</span>`}).join(' ')}</div>
+   <div class="rdpara">${para.map((t,si)=>{const cur=si===x.s&&!atEnd;const cls=cur?'rdnow':si<x.s||atEnd?'rdpast':'rdnext';return `<span class="rds ${cls} ${atEnd&&si===d.key&&x.hl?'hint':''}" data-rd="${si}"><span class="sn">${si+1}</span>${rdSentHTML(R,ci,x.p,si,cur,d)}</span>`}).join(c.poem?'<br>':' ')}</div>
    <div id="rdw" class="muted" style="font-size:15px;min-height:22px">${!atEnd&&d.w&&d.w.some(([w])=>para[x.s].includes(w))?'점선 낱말을 누르면 쉬운 뜻이 나와요.':''}</div>`;
   if(!atEnd)h+=`<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn ghost" id="rdprev" ${x.p===0&&x.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rdnx">${x.s<para.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`;
   else{x.o=x.o||{};const ord=x.o[x.p]=x.o[x.p]||shuffle([0,1]);
     h+=`<div class="rdchk"><div class="muted" style="font-weight:700">문단 끝 확인</div><div class="qt" style="margin:6px 0">${esc1(d.q)}</div>
-     ${x.okNow?`<div class="exp" style="margin-left:0">✅ ${esc1(d.o[0])}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rdnp">${x.p<np-1?'다음 문단 →':R.bi?'🗺️ 글의 지도 →':'🗺️ 이야기 지도 →'}</button></div>`
+     ${x.okNow?`<div class="exp" style="margin-left:0">✅ ${esc1(d.o[0])}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rdnp">${x.p<np-1?'다음 문단 →':'🗺️ '+(R.mapLab||(R.bi?'글의 지도':'이야기 지도'))+' →'}</button></div>`
      :`<div class="blocks" style="flex-direction:column;align-items:stretch">${ord.map(j=>`<button class="blk" style="text-align:left" data-rc="${j}">${esc1(d.o[j])}</button>`).join('')}</div><div id="rdfb"></div><div class="row" style="margin-top:8px"><button class="btn ghost sm" id="rdback">◀ 문단 다시 읽기</button></div>`}</div>`}
   h+=`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost sm" id="rdskip">문제 먼저 볼래요</button></div></div>`;
   return h}
@@ -8272,7 +8272,7 @@ function rdBind(R,st,next,redraw){const ci=st.c,x=rdState(ci),D=RDX[R.id][ci],c=
   document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const j=+b.dataset.rc;x.chk[x.p]=x.chk[x.p]||0;
     if(j===0){x.okNow=true;re();return}
     x.chk[x.p]++;b.classList.add('anno');b.disabled=true;x.hl=true;document.querySelectorAll('.rds').forEach(s=>{if(+s.dataset.rd===D[x.p].key)s.classList.add('hint')});
-    $('#rdfb').innerHTML='<div class="cgloss" style="margin-top:8px">노랗게 빛나는 문장을 다시 읽어 봐요. 그 문장에 답이 있어요.</div>'})}
+    $('#rdfb').innerHTML='<div class="cgloss" style="margin-top:8px">노랗게 칠해진 문장을 다시 읽어 봐요. 그 문장에 답이 있어요.</div>'})}
 const READS=[
 {id:'w5-pink',w:5,title:'안데르센 ① 분홍신',sub:'교재 18~23쪽 · 33~43번',chunks:[
  {title:'빨간 신 (앞부분)',pg:18,paras:[
@@ -8338,7 +8338,7 @@ RDX['w6-bi']=[
  [{q:'민화는 정해진 규칙을 따랐을까?',o:['따르지 않고 자유롭게 바꿔 그렸다','정해진 규칙을 꼼꼼히 따랐다'],key:0,sum:'민화 = 정해진 규칙 <b>따르지 않음</b> → 자유로운 상상력 → 생명이 살아 넘침',
    w:[['민화','옛날 보통 사람들이 그린 그림'],['회화','그림'],['자유자재','마음대로 자유롭게'],['얽매이지','묶여서 꼼짝 못 하지']]}]
 ];
-READS.push({id:'w6-bi',w:6,bi:true,day:null,title:'6주차 비문학 숙제',sub:'교재 28~30쪽 · 47~50번',chunks:[
+READS.push({id:'w6-bi',w:6,bi:true,day:'mon',title:'6주차 비문학 숙제',sub:'교재 28~30쪽 · 47~50번',chunks:[
  {title:'미생물의 종 (고3 문제)',pg:28,paras:[
   ['그림의 각 점은 두 미생물 사이의 유전 거리와 유전체 유사도 간의 관계를 나타낸다.','그림을 보면 두 미생물의 유전 거리가 가깝다고 해서 유전체 유사도가 반드시 높은 것은 아님을 알 수 있다.'],
   ['반면에 유전체 유사도가 70% 이상일 경우 유전 거리는 일정 수준 미만이 되는 것을 볼 수 있다.','이러한 관계로부터 서로 유전 거리가 가까우며 70% 이상의 유전체 유사도를 보이는 미생물 집단이라고 하는 미생물 종의 정의가 도출된다.']],
@@ -8362,26 +8362,110 @@ READS.push({id:'w6-bi',w:6,bi:true,day:null,title:'6주차 비문학 숙제',sub
    h:'민화는 정해진 규칙을 따랐어, 안 따랐어?',
    exp:'민화는 정해진 규칙을 따르지 <b>않고</b> 자유롭게 바꿔 그려요. ⑤ "화법에 충실히 따르려고"는 부정한 말을 뒤집었어요. ①~④는 모두 자유로운 상상력·변형·생명력 이야기라 맞아요.'}]}
 ]});
+/* 📒 6주차 문학 숙제 (엄마 11/30 OK: 지문 있으면 독서 방식): 시를 한 줄씩 → 문단 끝 확인 → 시의 지도 → 문제. poem:true = 줄바꿈 그대로 */
+RDX['w6-mun']=[
+ [{q:'화자는 지금 무엇을 하고 있지?',o:['모란이 필 때까지 나의 봄을 기다리고 있다','봄을 기다리는 것을 그만두었다'],key:1,sum:'모란이 피기까지 → <b>나의 봄을 기다림</b>',w:[['모란','봄에 크고 화려하게 피는 꽃']]},
+  {q:'모란이 떨어지면 화자는 어떤 마음이 될까?',o:['봄을 잃은 설움(슬픔)에 잠긴다','화가 나서 꽃을 원망한다'],key:1,sum:'모란이 지면 → 봄을 잃은 <b>설움</b>',w:[['비로소','그제야'],['여읜','떠나보낸, 잃은']]},
+  {q:'모란이 자취도 없어지자, 화자의 보람은 어떻게 됐지?',o:['서운하게 무너졌다','더 크게 뻗쳐올랐다'],key:3,sum:'오월, 모란이 <b>자취도 없이</b> 사라짐 → 내 보람도 서운하게 무너짐',w:[['무덥던','찌는 듯 덥던'],['천지','하늘과 땅, 온 세상'],['자취','남아 있는 흔적'],['보람','애쓴 끝에 느끼는 기쁨']]},
+  {q:'모란이 지면 화자는 얼마 동안 섭섭해 울지?',o:['일 년 내내(삼백예순 날)','딱 하루'],key:1,sum:'모란이 지면 내 한 해도 끝 → <b>일 년 내내 섭섭해</b> 욺',w:[['삼백예순 날','360일, 일 년 내내'],['하냥','늘, 한결같이'],['우옵네다','웁니다']]},
+  {q:'마지막에 화자는 어떻게 하겠다고 하지?',o:['그래도 다시 봄을 기다리겠다','이제 봄을 기다리지 않겠다'],key:1,sum:'그래도 <b>다시 기다림</b> · "찬란한 슬픔의 봄" = 눈부신데 슬픈 봄 (역설)',w:[['찬란한','눈부시게 빛나는']]}],
+ [{q:'〈보기〉에서 「모란이 피기까지는」의 모란은 어떤 대상이라고 했지?',o:['봄이라는 계절에 곧 사라질(소멸을 앞둔) 대상','겨울에도 영원히 피어 있는 대상'],key:1,sum:'모란 = 봄이라는 <b>계절</b>에 <b>사라질</b> 대상 ↔ 「고고」 = 겨울날 고고함',w:[['속성','그것이 가진 성질'],['고고','높고 깨끗함 (5주차 고고함)']]},
+  {q:'전자(「모란이 피기까지는」)가 중점을 둔 것은?',o:['대상을 보고 생긴 내 마음(주관적 정서)의 표현','대상 자체를 그림 그리듯 묘사하기'],key:0,sum:'전자(모란) = <b>내 마음(정서)</b> ↔ 후자(고고) = 대상 <b>묘사</b>',w:[['전자','앞에 말한 것'],['후자','뒤에 말한 것'],['촉발','어떤 일을 일으킴'],['주관적','내 생각·느낌 그대로의']]}]
+];
+READS.push({id:'w6-mun',w:6,bi:true,chip:'문학',mapLab:'시의 지도',day:'tue',title:'6주차 문학 숙제',sub:'교재 33쪽 · 54~59번 · 「모란이 피기까지는」',chunks:[
+ {title:'모란이 피기까지는 (김영랑)',pg:33,poem:true,paras:[
+  ['모란이 피기까지는','나는 아직 나의 봄을 기다리고 있을 테요'],
+  ['모란이 뚝뚝 떨어져 버린 날','나는 비로소 봄을 여읜 설움에 잠길 테요'],
+  ['오월 어느 날 그 하루 무덥던 날','떨어져 누운 꽃잎마저 시들어 버리고는','천지에 모란은 자취도 없어지고','뻗쳐오르던 내 보람 서운케 무너졌느니'],
+  ['모란이 지고 말면 그뿐 내 한 해는 다 가고 말아','삼백예순 날 하냥 섭섭해 우옵네다'],
+  ['모란이 피기까지는','나는 아직 기다리고 있을 테요 찬란한 슬픔의 봄을']],
+  qs:[{no:57,pg:33,q:'이 시의 시간적 배경은?',opts:['봄 (오월)','겨울','가을'],a:0,copy:'[ 봄 (오월) ]',ev:['2.0','1.1'],
+    h:'"오월 어느 날", "봄을 여읜"을 찾아봐요.',exp:'"<b>오월</b> 어느 날", "<b>봄</b>을 여읜 설움" → 모란이 피고 지는 <b>봄</b>(늦봄 오월)이에요.'},
+   {no:58,pg:33,q:'화자의 정서로 옳은 것을 모두 고르면? (교재: 설움 / 서운함 / 섭섭함 / 원망 / 비판 / 분노, 중복 응답 가능)',opts:['설움 · 서운함 · 섭섭함','설움 · 원망 · 분노','비판 · 분노','서운함 · 비판'],a:0,copy:'[ 설움, 서운함, 섭섭함 ]',ev:['1.1','2.3','3.1'],
+    h:'시에 그대로 나오는 마음 낱말을 찾아봐요. 누구를 탓하는 말이 있어?',exp:'시에 그대로 나와요: "봄을 여읜 <b>설움</b>", "<b>서운</b>케 무너졌느니", "하냥 <b>섭섭</b>해 우옵네다". 누구를 원망하거나 비판·분노하는 말은 없어요.'},
+   {no:59,pg:33,q:'화자의 태도는?',opts:['다시 봄이 오기를 기다린다.','슬픔에 좌절하여 모든 것을 포기한다.','상황을 제거하기 위해 대결한다.','상황을 초극하여 승화한다.'],a:0,copy:'[ ✓ 다시 봄이 오기를 기다린다 ]',ev:['4.1'],
+    h:'마지막 줄에서 화자가 무엇을 하겠다고 했지?',exp:'마지막 줄 "나는 아직 <b>기다리고 있을 테요</b>" → 다시 기다려요. 슬프지만 포기하지 않고(②X), 싸우지도 않아요(③X). ④ 초극(뛰어넘음)·승화(더 높은 것으로 바꿈)라는 말은 시에 없어요.'}]},
+ {title:'〈보기〉 씌워서 읽기',pg:33,paras:[
+  ['김영랑의 \'모란이 피기까지는\'과 김종길의 \'고고\'는 대상이 지닌 특정 속성을 통해 화자가 경험한 아름다움을 드러낸다.','\'모란이 피기까지는\'에서는 봄이라는 계절에 소멸을 앞둔 대상을 통해, \'고고\'에서는 겨울날 대상의 고고함이 드러나는 순간을 통해 대상의 아름다움이 경험되고 있다.'],
+  ['한편, 전자는 대상 자체보다는 대상에서 촉발된 주관적 정서의 표현에, 후자는 정서의 직접적 표현보다는 대상 자체의 묘사에 중점을 두고 있다.']],
+  qs:[{no:54,pg:33,q:'이 시는 꽃의 <b>영속성</b>에 대한 아름다움을 경험하고 쓴 시다.',opts:['O','X'],a:1,copy:'[ X ]',ev:['0.1'],
+    h:'〈보기〉에서 모란을 어떤 대상이라고 했지? 영속성 = 영원히 계속됨.',exp:'〈보기〉: 모란은 <b>소멸을 앞둔</b>(곧 사라질) 대상. 영속성(영원히 계속됨)이 아니라 <b>사라짐</b> 속의 아름다움이에요. 시에도 "모란이 뚝뚝 떨어져 버린 날".'},
+   {no:55,pg:33,q:'이 시는 대상 자체의 묘사에 중점을 두고 있는 시다.',opts:['O','X'],a:1,copy:'[ X ]',ev:['1.0'],
+    h:'전자와 후자 중 「모란이 피기까지는」은 어느 쪽이지?',exp:'전자(「모란이 피기까지는」)는 <b>주관적 정서의 표현</b>에 중점. 대상 자체의 묘사는 후자(「고고」)예요. 전자·후자 <b>바꿔치기</b> 조심!'},
+   {no:56,pg:33,q:'이 시에서 아름다움을 경험하기 위한 가장 중요한 속성은?',opts:['계절','공간'],a:0,copy:'[ 계절 ]',ev:['0.1'],
+    h:'〈보기〉 둘째 문장에서 "봄이라는 ○○"를 찾아봐요.',exp:'"봄이라는 <b>계절</b>에 소멸을 앞둔 대상". 모란은 봄에만 피었다 져요.'}]}
+]});
+/* 📚 6주차 독서 (금): 안데르센 ② 벌거벗은 임금님. 70번 서술형은 엄마와 글쓰기 설계안 정한 뒤 essay로 넣음. 뜻을 묻는 낱말(극심·탕진·무능·막대·아연실색·배낭·낙인·우둔·자명·운집)은 뜻 미리 안 알려 줌 */
+RDX['w6-king']=[
+ [{q:'임금은 나라 돈을 어디에 썼지?',o:['자신을 꾸미는 데(새 옷)','백성의 형편을 살피는 데'],key:1,sum:'새 옷에 집착하는 임금 → 백성에는 <b>무관심</b>, 나라 돈으로 치장',w:[['집착','한 가지에 마음이 매달림'],['형편','살아가는 사정'],['치장','잘 보이게 꾸밈'],['의복','옷']]},
+  {q:'사기꾼이 말한 옷감은 누구 눈에 보이지 않는다고 했지?',o:['어리석은 사람','착한 사람'],key:1,sum:'사기꾼: "<b>어리석은 자</b>에게는 안 보이는 옷감" (거짓 조건)',w:[['아뢰었다','윗사람께 말씀드렸다'],['신비한','이상하고 놀라운']]},
+  {q:'사기꾼들은 받은 비단실과 금실을 어떻게 했지?',o:['몰래 숨기고 베 짜는 시늉만 했다','열심히 옷감을 짰다'],key:2,sum:'임금이 돈을 줌 → 사기꾼은 실을 <b>숨기고</b> 짜는 <b>시늉</b>만',w:[['하사','임금이 아랫사람에게 줌'],['진귀한','보기 드물고 귀한'],['베틀','옷감(베)을 짜는 틀'],['이슥하도록','밤이 꽤 깊도록'],['시늉','하는 척 흉내']]},
+  {q:'장관은 텅 빈 베틀을 보고 왜 감탄하는 척했지?',o:['자격이 없다는 게 드러날까 두려워서','옷감이 정말 아름다워서'],key:3,sum:'장관도 안 보임 → 들킬까 봐 <b>보이는 척</b>',w:[['염려','걱정'],['충직한','충성스럽고 정직한'],['탄로','숨긴 일이 드러남'],['짐짓','일부러 그런 척']]}],
+ [{q:'임금은 왜 "아름답구나!"라고 큰 소리로 말했지?',o:['자기만 못 본다는 게 드러날까 봐','옷이 정말 아름다워서'],key:2,sum:'임금도 안 보임 → <b>들킬까 봐</b> 큰 소리로 칭찬, 신하들도 보이는 척',w:[['몸소','직접'],['흡족하도다','아주 마음에 든다'],['찬사','칭찬하는 말']]},
+  {q:'군중은 왜 모두 임금의 옷을 칭송했지?',o:['안 보인다고 하면 바보로 찍힐까 봐','옷이 정말 보여서'],key:5,sum:'행진 → 군중도 칭송 (안 보인다고 하면 <b>찍힐까 봐</b>) = 거짓이 퍼짐',w:[['더할 나위 없이','더 바랄 것이 없을 만큼'],['맞장구','남의 말에 그렇다고 맞춰 줌'],['칭송','칭찬하여 높임'],['고백','숨긴 것을 털어놓음']]},
+  {q:'아이가 한 말은?',o:['임금님은 아무것도 입지 않았다','임금님 옷이 참 아름답다'],key:1,sum:'<b>아이의 진실</b> "아무것도 안 입었는걸!" → 모두 소리침, 임금은 그래도 행진',w:[['삽시간','아주 짧은 시간'],['일제히','모두 한꺼번에'],['행차','높은 사람이 길을 감'],['의연한','흔들리지 않고 꿋꿋한'],['시종','곁에서 모시는 사람']]},
+  {q:'임금은 누구 탓이라고 했지?',o:['진실보다 체면을 먼저 택한 자기 자신','신하들만'],key:7,sum:'사기꾼은 사라짐 → 임금: "<b>내가 먼저</b> 진실보다 <b>체면</b>을 택했다"',w:[['종적','간 곳의 흔적'],['덩그러니','홀로 쓸쓸히'],['나지막이','조금 낮은 소리로'],['체면','남에게 보이는 내 모습, 자존심'],['바른말','옳은 말, 진실']]},
+  {q:'임금은 왜 빈 베틀을 남겨 두었지?',o:['진실을 외면했던 그날을 잊지 않으려고','다시 옷을 짜려고'],key:5,sum:'아이에게 상 → 백성을 살핌, 빈 베틀로 <b>그날을 기억</b> (뉘우침)',w:[['허영','겉만 꾸며 잘 보이려는 마음'],['외면','보고도 못 본 척함']]}]
+];
+READS.push({id:'w6-king',w:6,title:'안데르센 ② 벌거벗은 임금님',sub:'교재 38~44쪽 · 63~74번',chunks:[
+ {title:'벌거벗은 임금님 1부',pg:38,paras:[
+  ['옛날 어느 나라에 새 옷에 유난히 집착하는 임금이 있었다.','그는 백성의 형편을 살피는 일에는 무관심했고, 자신을 치장하는 데 나라 돈을 아낌없이 탕진했다.','하루에도 몇 차례씩 의복을 갈아입을 만큼 사치가 ⓑ극심했다.'],
+  ['어느 날 사기꾼 두 명이 궁전을 찾아와 이렇게 아뢰었다.','"저희가 짜는 옷감은 빛깔과 무늬가 화려할 뿐 아니라, 어리석은 자의 눈에는 결코 보이지 않는 신비한 옷감입니다."'],
+  ['임금은 그 옷을 입으면 신하들 가운데 유능한 자와 무능한 자를 가려낼 수 있으리라 여겼다.','그리하여 두 사람에게 막대한 돈을 하사하며 옷감을 짜도록 명했다.','사기꾼들은 진귀한 비단실과 금실을 받아 몰래 배낭에 숨겨 두고, 텅 빈 베틀 앞에 앉아 밤이 이슥하도록 베를 짜는 시늉만 했다.'],
+  ['얼마 뒤 임금은 궁금해졌다.','그러나 정작 자신의 눈에 옷감이 보이지 않을까 염려되어, 충직한 늙은 장관을 먼저 보냈다.','장관은 베틀이 텅 비어 있는 것을 보고 아연실색했다.','하지만 자신이 장관의 자격을 갖추지 못했다는 사실이 탄로 날까 두려워 짐짓 감탄했다.']],
+  qs:[{no:63,pg:38,q:'위 내용을 보고 추리할 수 있는 사실은 무엇일까요?',opts:['사기꾼들은 신비한 옷감을 만들 수 있는 능력을 가지고 있다.','높은 관직에 있는 사람도 어리석은 행동을 할 때가 있다.'],a:1,ev:['3.3'],
+    h:'충직한 늙은 장관이 무엇을 했는지 다시 봐요.',exp:'장관은 높은 자리 사람인데도 텅 빈 베틀을 보고 들킬까 봐 <b>짐짓 감탄</b>했어요 → 높은 사람도 어리석은 행동을 해요. ①은 사기꾼이 실을 숨기고 <b>시늉만</b> 했으니 틀려요.'},
+   {no:64,pg:38,q:'ⓑ \'극심\'의 뜻을 판단하려면 앞뒤를 살펴봐요. "하루에도 몇 차례씩 의복을 갈아입을 만큼 사치가 극심했다." 알맞은 한자는?',opts:['劇(심할 극) + 甚(심할 심)','克(극복할 극) + 心(마음 심)'],a:0,ev:['0.2'],
+    h:'하루에 몇 번씩 옷을 갈아입는 건 사치가 어느 정도라는 걸까?',exp:'"하루에도 몇 차례씩 갈아입을 만큼" → 사치가 아주 <b>심했다</b>. 심할 극 + 심할 심 = 극심. 극복·마음과는 상관없어요.'},
+   {no:65,pg:39,q:'단어의 뜻을 앞뒤를 읽고 판단해 보았습니다. 적절하지 <b>않은</b> 판단은?',opts:['자신을 장식하는 데 많은 돈을 쓴 거라서.. \'탕진\'은 \'돈을 다 써버림\'의 의미를 가진 것 같아.','어리석은 자에게는 안 보이는 비단이라고 했으니까.. \'무능\'은 능력이 없다는 의미이겠지.','임금이 신하들을 구분하기 위해 내린 돈이니까.. \'막대\'는 하인처럼 함부로 대한다는 의미 아닐까?','장관은 자신이 어리석은 신하라는 것을 믿을 수 없었을 테니.. \'아연실색\'은 놀라서 얼굴빛이 하얗게 된 것을 의미하지 않을까?'],a:2,ev:['2.1'],
+    h:'"막대한 돈을 하사하며" — 막대는 돈의 무엇을 말할까?',exp:'"<b>막대한 돈</b>" → 막대는 돈이 <b>아주 많다</b>는 뜻. 하인처럼 함부로 대한다는 뜻이 아니에요.'},
+   {no:66,pg:39,q:'사기꾼들은 귀한 비단과 실을 배낭에 넣었습니다. 한자어 \'배\'의 의미가 <b>다른</b> 하나는?',box:'배낭: 등에 메는 가방 (교재 그림: 가방을 등에 멘 사람)',opts:['풍경화의 배경은 산이다.','친구는 나를 배신하였다.','나는 수영장에서 배영을 한다.','나는 친구보다 2배로 잠이 많다.'],a:3,ev:['2.2'],
+    h:'배낭은 몸의 어디에 메지? 다른 낱말도 그 뜻이 들어 있나 봐요.',exp:'배낭 = <b>등(背)</b>에 메는 주머니. 배경(그림 뒤쪽)·배신(등을 돌림)·배영(등 대고 헤엄)도 등 배(背). ④ 2배는 <b>곱 배(倍)</b>예요.'}]},
+ {title:'벌거벗은 임금님 2부',pg:40,paras:[
+  ['마침내 임금이 몸소 신하들을 거느리고 베 짜는 방을 찾았다.','임금의 눈에도 [ Ⓐ ]','그러나 앞서 다녀간 신하들이 모두 보인다고 하니, 임금은 자신만 보지 못한다는 사실이 드러날까 봐 짐짓 큰 소리로 말했다.','"오, 참으로 아름답구나. 흡족하도다!"','신하들도 저마다 보이는 척하며 찬사를 늘어놓았다.'],
+  ['행진 전날 밤, 사기꾼들은 촛불을 밝힌 채 밤새 옷을 짓는 척했다.','이튿날 그들은 존재하지도 않는 옷을 임금에게 입히는 시늉을 했다.','임금은 거울 앞에서 이리저리 몸을 비추며 감탄했고, 신하들은 "더할 나위 없이 잘 어울리십니다!" 하고 맞장구를 쳤다.','드디어 행진이 시작되었다.','길가에 운집한 군중도 하나같이 임금의 옷을 칭송했다.','보이지 않는다고 고백하는 순간, 우둔하거나 무능한 사람으로 낙인찍힐 것이 자명했기 때문이다.'],
+  ['바로 그때 한 아이가 깔깔 웃으며 외쳤다.','"그치만 임금님은 아무것도 입지 않았는걸!"','아이의 말은 군중 사이로 삽시간에 퍼져 나갔고, 이윽고 모든 사람이 일제히 소리쳤다.','"임금님이 벌거벗었다!"','임금은 온몸이 떨렸지만, 이제 와서 행차를 중단할 수는 없다고 생각했다.','그는 오히려 더욱 의연한 척 걸음을 옮겼고, 시종들은 있지도 않은 옷자락을 높이 받친 채 그 뒤를 따랐다.'],
+  ['행진이 끝나자 임금은 곧장 사기꾼들을 찾게 했다.','그러나 두 사람은 이미 비단실과 금실, 막대한 돈을 챙겨 종적을 감춘 뒤였다.','텅 빈 베틀만이 덩그러니 남아 있었다.','그날 밤, 임금은 신하들을 불러 모았다.','"그대들은 아무것도 보이지 않았는데 어찌하여 보인다고 하였는가?"','신하들은 고개를 들지 못했다.','임금은 한동안 말이 없다가 나지막이 입을 열었다.','"아니다. 그대들을 탓할 수만은 없구나. 내가 먼저 진실보다 체면을 택했으니, 누가 감히 내게 바른말을 할 수 있었겠느냐."'],
+  ['이튿날 임금은 그 아이를 궁전으로 불러들였다.','그리고 모든 신하 앞에서 아이에게 상을 내리며 말했다.','"이 나라에서 가장 눈 밝은 사람은 바로 이 아이로다."','그 뒤로 임금은 화려한 옷 대신 백성의 삶을 살피는 데 마음을 쏟았다.','그리고 궁전 안에 아무것도 걸리지 않은 빈 베틀 하나를 남겨 두었다.','허영에 눈이 멀어 진실을 외면했던 그날을 잊지 않기 위해서였다.']],
+  qs:[{no:67,pg:40,q:'"그러나" 뒤의 내용을 통해서 추론할 수 있는 Ⓐ에 들어갈 말은?',opts:['뚜렷이 옷이 보였다.','아무 것도 보이지 않았다.'],a:1,ev:['0.2'],
+    h:'"그러나" 뒤에서 임금이 무엇이 드러날까 봐 걱정했지?',exp:'"그러나" 뒤에 "자신만 보지 <b>못한다는</b> 사실이 드러날까 봐" → 임금 눈에도 <b>아무것도 안 보였어요</b>. \'그러나\'는 앞뒤가 반대일 때 써요: 신하들은 보인다는데 ↔ 나는 안 보여.'},
+   {no:'68 (1)',pg:41,q:'예시 문장과 같은 뜻인가요?<br>"보이지 않는다고 털어놓으면, 어리석거나 능력이 없는 사람으로 찍힐 것이 뻔했기 때문이다."',box:'(예시) 보이지 않는다고 고백하는 순간, 우둔하거나 무능한 사람으로 낙인찍힐 것이 자명했기 때문이다.',opts:['O (같은 뜻)','X (다른 뜻)'],a:0,copy:'[ O ]',ev:['1.5'],
+    h:'고백 ↔ 털어놓음, 우둔 ↔ 어리석음, 자명 ↔ 뻔함. 짝을 하나씩 맞춰 봐요.',exp:'고백=<b>털어놓음</b>, 우둔=<b>어리석음</b>, 무능=<b>능력이 없음</b>, 낙인찍힘=<b>찍힘</b>, 자명=<b>뻔함</b>. 낱말만 바뀌고 뜻은 같아요.'},
+   {no:'68 (2)',pg:41,q:'예시 문장과 같은 뜻인가요?<br>"보이지 않는 것이 우둔하거나 무능한 것은 아니라는 사실을 증명할 수 있기 때문이었다."',box:'(예시) 보이지 않는다고 고백하는 순간, 우둔하거나 무능한 사람으로 낙인찍힐 것이 자명했기 때문이다.',opts:['O (같은 뜻)','X (다른 뜻)'],a:1,copy:'[ X ]',ev:['1.5'],
+    h:'예시는 "찍힐까 봐 두렵다"는 말이야, "증명할 수 있다"는 말이야?',exp:'예시는 말하면 바보로 <b>찍힐 게 뻔하다</b>는 뜻. "아니라는 걸 증명할 수 있다"는 <b>반대</b> 내용이에요.'},
+   {no:'68 (3)',pg:41,chk:true,q:'예시 문장과 같은 뜻인가요?<br>"안 보인다고 솔직히 말하는 즉시 무능력자로 취급받을 것이 분명했기 때문이다."',box:'(예시) 보이지 않는다고 고백하는 순간, 우둔하거나 무능한 사람으로 낙인찍힐 것이 자명했기 때문이다.',opts:['O (같은 뜻)','X (다른 뜻)'],a:0,copy:'[ O ]',ev:['1.5'],
+    h:'고백하는 순간 ↔ 말하는 즉시, 자명 ↔ 분명. 짝을 맞춰 봐요.',exp:'고백하는 순간=<b>솔직히 말하는 즉시</b>, 낙인찍힘=<b>취급받음</b>, 자명=<b>분명</b>. 같은 뜻이에요.'},
+   {no:69,pg:41,q:'위 내용은 전체 구조의 일부분입니다. C에 들어갈 내용은?',box:'A 거짓 조건의 제시 → B 거짓의 세계 확산 → <b>C</b> → D 뉘우침',opts:['거짓을 실토하는 것은 두려운 일이므로 C에 들어갈 말은 끝없는 거짓말','뉘우친 임금은 착한 사람이므로 C에 들어갈 말은 거짓의 실토','천진난만한 아이의 솔직한 진술 때문에 반전이 일어났으니 C에 들어갈 말은 아이의 진실','신하들이 동조해서 일이 더 커졌으므로 C에 들어갈 말은 신하들의 어리석음'],a:2,ev:['2.1'],
+    h:'거짓이 퍼진 뒤, 뉘우치기 전에 무슨 일이 일어났지?',exp:'거짓이 퍼진 뒤(B) → 한 아이가 "아무것도 입지 않았는걸!" = <b>아이의 진실</b>(C) → 임금이 뉘우침(D). 이야기 지도 순서 그대로예요.'},
+   {no:71,pg:42,q:'같은 내용이라도 작가가 강조하는 주제에 따라 다른 구조의 문장을 만듭니다. 글의 제목은 \'벌거벗은 임금님\'입니다. 가장 주제를 잘 드러내는 문장은?',box:'축: 인식 · 인물 · 행동 · 가치 · 권력<br>A 진실(옷이 없다) · 아이(순수, 솔직) · 말함 · 있는 그대로 보기 · 권력 없는 자가 진실을 말함<br>B 거짓(옷이 있다) · 어른들(체면, 두려움) · 침묵·동조 · 남의 평가 의식하기 · 권력 있는 자가 진실을 외면함',opts:['진실하지 못했던 임금님이 아이로 인해 뉘우치게 되다.','진실했던 아이가 어리석은 임금님에게 통쾌한 반전을 선사하다.','체면을 앞세우던 신하가 임금과 함께 아이에게 놀림거리가 되다.','돈만 밝히는 사기꾼이 권력자들을 속이고 사라졌다.'],a:0,ev:['3.7'],
+    h:'제목의 주인공은 누구지? 그 사람이 마지막에 어떻게 됐어?',exp:'제목이 「벌거벗은 <b>임금님</b>」 → 주인공은 임금. 진실하지 못했던 임금이 아이 덕분에 <b>뉘우치는</b> 문장이 주제를 가장 잘 드러내요. ②는 아이, ③은 신하, ④는 사기꾼이 중심이에요.'},
+   {no:72,pg:42,q:'임금님을 보기 위해 군중이 운집을 했네요. \'운집하다\'의 \'운\'은 무엇을 닮았나요?',box:'길가에 운집한 군중도 하나같이 임금의 옷을 칭송했다. (교재 그림: 임금 둘레로 사람들이 빽빽이 모여 있음)',opts:['運 움직일 운 (운반)','隕 떨어질 운 (운석)','雲 구름 운 (풍운)','韻 소리 운 (운율)'],a:2,ev:['1.4'],
+    h:'그림 속 사람들은 하늘에 있는 무엇처럼 잔뜩 모여 있지?',exp:'사람들이 <b>구름처럼</b> 모여든 모습 → 雲 구름 운. 운집(雲集) = 구름처럼 많이 모임.'},
+   {no:73,pg:43,q:'다음 이야기 속에서 Ⓐ와 짝이 되는 이야기 속 인물은 누구입니까?',box:'옛날 어떤 나라에 당나귀 귀를 가진 임금님이 살았습니다. 누구도 이 사실을 남들에게 이야기하지 못하도록 철저하게 명령을 했습니다. 그러던 어느 날 이발사가 임금님 머리를 자르려고 하는데 임금님 귀가 너무 못생겨서 충격을 받아 덜덜 떨었습니다. 이발을 마치자, 임금님께서 "비밀을 지키라 그렇지 아니하고 누설하면 네 목숨을 부지하지 못할 것이다!" 경고하였습니다. Ⓐ <b>이발사</b>는 그 후로 임금님 귀가 당나귀 귀인 것을 사람들에게 말하고 싶어 안달이 나고, <b>결국 참지 못해 대나무 밭에 가서 외쳤습니다.</b> 그 이후, 대나무밭에 바람이 불기 시작하면 \'임금님 귀는 당나귀 귀!!\'라는 소리가 들렸고 나라 전체가 왕의 귀가 당나귀 귀라는 걸 모르는 사람이 한 명도 없게 되었답니다.....',opts:['벌거벗은 임금님','어리석은 신하들','막대한 돈을 가로챈 신하들','행진에서 깔깔 웃는 아이'],a:3,ev:['2.1'],
+    h:'이발사가 외친 것은 진실이야, 거짓이야? 벌거벗은 임금님에서 진실을 외친 사람은?',exp:'이발사는 끝내 참지 못하고 <b>진실</b>(임금님 귀는 당나귀 귀)을 외쳐요 → 「벌거벗은 임금님」에서 진실을 외친 <b>아이</b>와 짝이에요.'},
+   {no:74,pg:44,chk:true,q:'위 이야기에서 \'위마\'의 내용과 연결되는 문장은 무엇입니까?',box:'지록위마(指鹿爲馬): 가리킬 지 · 사슴 록 · 할 위 · 말 마<br>사슴을 가리켜(진실을 보면서) 말이라고 한다(거짓을 말한다).<br>윗사람을 농락하여 권세를 마음대로 휘두르는 것, 거짓을 억지로 우겨서 남을 속이는 것을 뜻해요.',opts:['사기꾼은 벌거벗은 임금님을 속여 멋있는 옷을 입고 있다고 말했어요.','신하들은 벌거벗은 임금님을 보고 멋있는 옷을 입고 있다고 칭찬했어요.','아이는 벌거벗은 임금님을 보고 진실을 말했어요.','임금님은 자신의 모습을 차마 솔직히 말하지 못했어요.'],a:1,ev:['1.2'],
+    h:'지록위마: 진짜(사슴)를 "보면서" 다른 것(말)이라고 "한다". 벌거벗은 임금님을 보면서 멋진 옷이라고 한 사람은?',exp:'위마 = 말이라고 <b>한다</b>(거짓을 말함). 사슴을 <b>보면서</b> 말이라고 하듯, 벌거벗은 임금님을 <b>보고도</b> 멋진 옷이라고 칭찬한 <b>신하들</b>. ③은 진실을 말했고, ④는 말을 못 한 거예요.'}]}
+]});
 let WR=null;
 const RDK=id=>'sihun_ko_read_'+id;
-function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});if(R.essay)S.push({k:'e',lab:'서술형'},{k:'g',lab:'원고지'});return S}
-function wrPsg(c,hot,mark,hint){return `<div class="hwp"><div class="hwpt">📖 ${c.title} <span class="muted">· 교재 ${c.pg}쪽</span></div>${c.paras.map((para,pi)=>`<p>${c.labels?`<b class="chip">${c.labels[pi]}</b> `:''}${para.map((t,si)=>{const k=pi+'.'+si;return `<span class="hs ${hot?'tap':''} ${(mark||[]).includes(k)?'got':''} ${(hint||[]).includes(k)?'hint':''}" data-rs="${k}">${t}</span>`}).join(' ')}</p>`).join('')}</div>`}
+function wrStages(R){const S=[];R.chunks.forEach((c,i)=>{S.push({k:'r',c:i,lab:`${i+1}부 읽기`});S.push({k:'q',c:i,lab:`${i+1}부 문제`})});if(R.essay)S.push({k:'e',lab:'서술형'});return S}
+function wrPsg(c,hot,mark,hint){return `<div class="hwp"><div class="hwpt">📖 ${c.title} <span class="muted">· 교재 ${c.pg}쪽</span></div>${c.paras.map((para,pi)=>`<p>${c.labels?`<b class="chip">${c.labels[pi]}</b> `:''}${para.map((t,si)=>{const k=pi+'.'+si;return `<span class="hs ${hot?'tap':''} ${(mark||[]).includes(k)?'got':''} ${(hint||[]).includes(k)?'hint':''}" data-rs="${k}">${t}</span>`}).join(c.poem?'<br>':' ')}</p>`).join('')}</div>`}
 function wrSent(R,ci,k){const [a,b]=k.split('.').map(Number);return R.chunks[ci].paras[a][b].replace(/<[^>]+>/g,'')}
 function wrText(E){const t=WR.txt;const end=s=>/[.!?。]$/.test(s)?s:s+'.';return `${(t[0]||'').trim()} 소녀는 ${(t[2]||'').trim()} 결국 ${end((t[3]||'').trim())}`.replace(/\s+/g,' ')}
 function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:!r.bi));
   if(!L.length){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">📚</div><h2>${id?'숙제':'독서 워크지'} 준비 중</h2><div class="muted">엄마가 이번 주 워크지를 올리면 여기에 생겨요.</div></div>`;return}
   if(!WR||!L.some(r=>r.id===WR.id)){const id=L[0].id;const sv=store(RDK(id));
     WR=Object.assign({id,st:0,qi:0,qok:0,miss:0,qm:0,es:'q',ev1:null,ev2:null,txt:{},asked:{},ord:[],bmiss:0,emiss:0,sec0:0},sv||{},{t0:Date.now(),fb:null,hint:false})}
-  const R=READS.find(r=>r.id===WR.id);const E=R.essay;const S=wrStages(R);const st=S[WR.st];let h='';wrKeep(R);
+  const R=READS.find(r=>r.id===WR.id);const E=R.essay;const S=wrStages(R);if(WR.st>=S.length){WR.st=S.length-1;if(R.essay)WR.es='ord'}const st=S[WR.st];let h='';wrKeep(R);
   const head=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${R.bi?'📒':'📚'} ${R.title}</h2><span class="muted">${R.sub}</span></div>
    <div class="seg" style="margin-top:10px">${S.map((s,k)=>`<button disabled style="opacity:1" class="${k===WR.st?'on':''}">${k<WR.st?'✅ ':''}${s.lab}</button>`).join('')}</div>
    ${st.k!=='g'?`<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost sm" id="wsrs">🔄 처음부터 다시</button><button class="btn ghost sm" id="wsvp">💾 여기까지 저장</button><span class="muted" id="wsvm"></span></div>`:''}</div>`;
   if(st.k==='r'&&rdOn(R,st.c)){h=rdView(R,st)}
   else if(st.k==='r'){const c=R.chunks[st.c];h=`<div class="card">${st.c===0?'<div class="alert" style="margin-top:0">천천히 읽어요. 다 읽으면 그 부분 문제를 바로 풀어요.</div>':'<div class="alert" style="margin-top:0">이어지는 이야기예요. ①~④ 문단 번호를 보며 읽어요.</div>'}${wrPsg(c,false)}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="wnext">다 읽었어요 →</button></div></div>`}
   else if(st.k==='q'){const c=R.chunks[st.c];const q=c.qs[WR.qi];
-    const ox=q.ox!==undefined;const opts=ox?['⭕ 같은 뜻 (O)','❌ 다른 뜻 (X)']:q.opts;const copy=ox?`[ ${q.a===0?'O':'X'} ]`:N[q.a];
+    const ox=q.ox!==undefined;const opts=ox?['⭕ 같은 뜻 (O)','❌ 다른 뜻 (X)']:q.opts;const copy=q.copy||(ox?`[ ${q.a===0?'O':'X'} ]`:N[q.a]);
     h=`<div class="hwsplit"><div class="card hwl">${wrPsg(c,false,[],WR.hint&&q.ev?q.ev:[])}</div><div class="card hwr">
-     <div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">${R.bi?'비문학':'독서'}</span><span class="chip warn">교재 ${q.pg}쪽 · ${q.no}번</span><span class="muted">${WR.qi+1} / ${c.qs.length}</span></div>
+     <div class="row" style="gap:6px;margin-bottom:6px"><span class="chip">${R.chip||(R.bi?'비문학':'독서')}</span><span class="chip warn">교재 ${q.pg}쪽 · ${q.no}번</span><span class="muted">${WR.qi+1} / ${c.qs.length}</span></div>
      <div class="qt" style="margin:8px 0">${q.q}</div>${q.box?`<div class="box" style="margin-left:0">${q.box}</div>`:''}${ox?`<div class="tbox" style="margin:8px 0">${q.ox}</div>`:''}
      ${WR.fb==='ok'?`<div class="opts" style="margin-left:0">${opts.map((o,k)=>`<div class="opt ${k===q.a?'right':''}"><span class="no">${ox?'':N[k]}</span><span>${o}</span></div>`).join('')}</div><div class="exp" style="margin-left:0">⭕ ${q.exp}</div>
        <div class="hwcopy"><div class="hwcl">📝 종이에 옮겨 적기</div><div class="hwcw">교재 <b>${q.pg}쪽</b> · <b>${q.no}번</b></div><div class="hwcv">${copy}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="wq">✏️ 종이에 적었어요 ✓</button></div></div>`
@@ -8404,7 +8488,7 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
       h=`<div class="card">${ruleBox}<div class="alert">⑤ 내가 쓴 조각을 <b>구조 순서</b>대로 눌러 문장을 만들어요. <span class="muted">${E.tip}</span></div>
       <div class="gguide" style="min-height:60px">${WR.ord.map(i=>parts[i]).join(' ')}${WR.ord.length<4?' <span class="cz cur">&nbsp;</span>':''}</div>
       ${WR.ord.length<4?`<div class="blocks">${WR.sh.filter(i=>!WR.ord.includes(i)).map(i=>`<button class="blk" data-od="${i}">${parts[i]}</button>`).join('')}</div>`:`<div class="exp" style="margin-left:0">⭕ 내 문장 완성! 「어떤 + 소녀는 + ~하여 + 결국 ~했다」 구조를 지켰어요.</div>`}<div id="wfb"></div>
-      <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn ghost sm" id="wedit">✏️ 칸 고치기</button>${WR.ord.length===4?'<button class="btn" id="wnext">원고지에 옮겨 쓰기 →</button>':''}</div></div>`}}
+      <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn ghost sm" id="wedit">✏️ 칸 고치기</button></div>${WR.ord.length===4?`<div class="hwcopy"><div class="hwcl">📝 교재 ${E.pg}쪽 ${E.no}번에 옮겨 적기</div><div class="hwcv" style="font-size:22px;line-height:1.7">${wrText(E)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="wfin">✏️ 교재에 옮겨 적었어요 ✓</button></div></div>`:''}</div>`}}
   else{const txt=wrText(E);const cols=8;const rows=Math.max(4,Math.ceil(txt.length/cols)+1);const pen=store('sihun_penOnly')!==false;
     h=`<div class="card"><div class="hwcopy" style="margin-top:0"><div class="hwcl">📝 교재 ${E.pg}쪽 ${E.no}번 원고지에 옮겨 적기</div><div class="hwcv" style="font-size:22px;line-height:1.7">${txt}</div></div>
     <div class="muted" style="margin-top:8px">먼저 여기 원고지에 S펜으로 써 보고, 교재에 옮겨 적어요. 한 칸에 한 글자, 띄어쓰기는 한 칸 비우기.</div>
@@ -8439,7 +8523,8 @@ function viewWrite(w,id){const L=READS.filter(r=>r.w===(w||MAXW)&&(id?r.id===id:
         if(x.kw&&!WR.asked[k]&&!x.kw.some(t=>v.includes(t))){WR.asked[k]=1;WR.txt[k]=v;fb('💬 '+x.re+'<br><small>고쳐도 되고, 내 생각이 맞으면 그대로 「이렇게 쓸래요」를 한 번 더 눌러요.</small>');return}
         WR.txt[k]=v;WR.es=k===0?'s2':k===2?'s3':'ord';WR.ord=[];WR.sh=null;top()}}
     document.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{const i=+b.dataset.od;if(i===WR.ord.length){WR.ord.push(i);redraw()}else{WR.bmiss++;bad(b,'💡 순서: 어떤 → 소녀는 → ~하여 → 결국 ~했다')}});
-    const we=$('#wedit');if(we)we.onclick=()=>{WR.es='s0';WR.ord=[];top()}}
+    const we=$('#wedit');if(we)we.onclick=()=>{WR.es='s0';WR.ord=[];top()};
+    const wf=$('#wfin');if(wf)wf.onclick=async()=>{wf.disabled=true;await wrSave(R,true,null,true);WR=null;$('#main').innerHTML=`<div class="card" style="text-align:center;padding:30px 18px"><div style="font-size:46px">✅</div><h2>${R.title} 끝!</h2><div class="muted">교재에 옮겨 적은 것까지 다 했어요.</div></div>`;window.scrollTo(0,0);const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='read')planAfter(PS)}}
   const gw=$('#gw');if(gw){const cols=+gw.dataset.cols,rows=+gw.dataset.rows;const fit=()=>{const c=Math.min(Math.floor((gw.parentNode.clientWidth-4)/cols),Math.round(window.PEN_MM*window.penPxPerMm()));gw.style.width=c*cols+'px';gw.style.height=c*rows+'px';gw.style.backgroundSize=c+'px '+c+'px'};fit();
     const pad=new KPad($('#gcv'));pad.width=4;$('#gundo').onclick=()=>pad.undo();$('#gclr').onclick=()=>pad.clear();
     $('#gback').onclick=()=>{WR.st--;WR.es='ord';top()};
@@ -8453,7 +8538,7 @@ async function wrSave(R,fin,img,copied){const E=R.essay;const sec=WR.sec0+Math.r
   const rec={type:'write',id:R.id,w:R.w,title:R.title,done:fin,restart:!fin&&!!WR.restart,qn,qok:WR.qok,miss:WR.miss,emiss:WR.emiss,bmiss:WR.bmiss,stage:wrStages(R)[WR.st].lab,
     ev:[WR.ev1&&wrSent(R,E.ev1.chunk,WR.ev1),WR.ev2&&wrSent(R,E.ev2.chunk,WR.ev2)].filter(Boolean),text:WR.txt[3]?wrText(E):'',parts:Object.assign({},WR.txt),asked:Object.keys(WR.asked).length,copied:!!copied,sec};
   if(WR.rd)rec.reads=Object.entries(WR.rd).map(([ci,x])=>{const c=R.chunks[+ci];return {title:c&&c.title,np:c?c.paras.length:0,p:Math.min(x.p||0,c?c.paras.length:0),chk:x.chk||[],words:x.words||0,skip:!!x.skip,done:!!x.done,sec:(x.sec||0)+(x.t0?Math.round((Date.now()-x.t0)/1000):0)}});
-  if(img)rec.img=img;if(R.bi){rec.bi=true;rec.area='비문학'}
+  if(img)rec.img=img;if(R.bi){rec.bi=true;rec.area=R.chip||'비문학'}
   const keep={};['id','st','qi','qok','miss','qm','es','ev1','ev2','txt','asked','ord','bmiss','emiss','rd'].forEach(k=>keep[k]=WR[k]);keep.sec0=sec;
   store(RDK(R.id),fin?null:keep);WR.sec0=sec;WR.t0=Date.now();
   push(rec);await flushPend()}
@@ -9137,7 +9222,7 @@ function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const
     /* 목요일 = 국어 클리닉 날(엄마 11/26): 맨 위에 2주 전 주차(이번 주차−2) 전체 누테. 주차가 바뀌면 저절로 따라감 */
     const C=wd===4&&W-2>=1&&BANK.some(b=>b.w===W-2)?[{k:'test',r:[W-2],cnt:20,label:`📮 ${W-2}주차 전체 누테`,sub:'클리닉 날 · 2주 전 주차 전체 20문항'}]:[];
     return C.concat([{k:'daily',w:W,day,area:A,label:`📝 ${W}주차 ${A} 복습`,sub:'블록으로 빈칸 채우기'}].concat(H?[{k:'hw',set:H.id,w:W,label:`📒 ${H.title}`,sub:'앱에서 생각 → 종이엔 옮겨 적기만'}]:[],B?[{k:'read',w:W,id:B.id,label:`📒 ${B.title}`,sub:'한 문장씩 읽기 → 문제 → 종이엔 옮겨 적기만'}]:[],[{k:'fill',w:W,area:A,label:'✍️ 핵심 빈칸 쓰기',sub:'왼쪽 보고 빈칸 단어만 S펜으로'},{k:'test',r:R,area:A,cnt:10,label:`📮 ${A} 누테`,sub:`1~${W}주차 ${A}만 10문항`}]))}
-  if(wd===5)return [{k:'read',w:W,label:'📚 독서 워크지',sub:'읽기 → 문제 → 내 말로 서술형 → 원고지'}];
+  if(wd===5)return [{k:'read',w:W,label:'📚 독서 워크지',sub:'읽기 → 문제 → 내 말로 서술형 → 교재에 옮겨 적기'}];
   return [{k:'test',r:[W],cnt:20,label:`📮 ${W}주차 대비 누테`,sub:'선생님 시험처럼 20문항 · OMR'}]}
 KO_PLAN.steps=dayBase(HUB.today());
 KO_PLAN.base=KO_PLAN.steps.slice();let KX=[];
@@ -9208,7 +9293,7 @@ function momRow(r){const t=fmtT(r.at);let a='',b='',more='';
   else if(r.type==='note'){a=`✍️ ${r.week}주차 ${r.area} 개념 메모`;b=`${r.strokes||0}획 · ${mmss(r.sec)}`}
   else if(r.type==='hw'){const its=r.items||[];const mi=its.filter(x=>x&&!x.skipped&&!x.ok);a=`📒 ${r.w}주차 ${r.title}${r.done?'':' <span class="chip warn">중간 저장</span>'}`;b=`${r.answered}/${r.n}문항 · 한 번에 ${r.first} · 종이에 옮김 ${r.copied} · ${mmss(r.sec)}`;
     if(mi.length)more=`<div class="pvx">헤맨 문항: ${mi.map(x=>`${x.no||'생각'}번(${x.hint?'힌트 ':''}틀림 ${x.miss||0})`).join(', ')}</div>`;const sk=its.filter(x=>x&&x.skipped);if(sk.length)more+=`<div class="pvx">안 한 문항: ${sk.map(x=>x.no||'생각').join(', ')}</div>`}
-  else if(r.type==='write'){a=`${r.bi?'📒 비문학 숙제':'📚 독서 워크지'} · ${r.title||''}${r.done===false?` <span class="chip warn">중간 저장 · ${r.stage||''}</span>`:''}`;b=`문제 ${r.qok}/${r.qn} 한 번에${r.bi?'':` · 서술형 헤맴 ${r.emiss||0} · 순서 실수 ${r.bmiss}번`} · ${mmss(r.sec)}${r.copied?' · 교재에 옮김':''}`;more=`${(r.ev||[]).length?`<div class="pvx">고른 근거: ${r.ev.map(x=>'“'+x+'”').join(' ')}</div>`:''}<div class="pvx" style="color:#1c2533;font-size:15px">✏️ ${r.text||''}</div>${r.img?`<img src="${r.img}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px">`:''}`}
+  else if(r.type==='write'){a=`${r.bi?`📒 ${r.area||'비문학'} 숙제`:'📚 독서 워크지'} · ${r.title||''}${r.done===false?` <span class="chip warn">중간 저장 · ${r.stage||''}</span>`:''}`;b=`문제 ${r.qok}/${r.qn} 한 번에${r.bi?'':` · 서술형 헤맴 ${r.emiss||0} · 순서 실수 ${r.bmiss}번`} · ${mmss(r.sec)}${r.copied?' · 교재에 옮김':''}`;more=`${(r.ev||[]).length?`<div class="pvx">고른 근거: ${r.ev.map(x=>'“'+x+'”').join(' ')}</div>`:''}<div class="pvx" style="color:#1c2533;font-size:15px">✏️ ${r.text||''}</div>${r.img?`<img src="${r.img}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px">`:''}`}
   else if(r.type==='gram'){a='🔤 문법 연습';b=mmss(r.sec)}
   else if(r.type==='kg'){a=`🧭 계통도 · ${r.title||''}`;b=`한 번에 ${r.first}/${r.n}`}
   else if(r.type==='struct'){a='🧩 비문학 구조 훈련';b=`${(r.slots||[]).filter(x=>x.ok).length}/${(r.slots||[]).length} 빈칸`}
