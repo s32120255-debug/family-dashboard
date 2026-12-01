@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script>
+<meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script><script>/*화면이 멈추면(옛 버전 스크립트 오류) 새 버전으로 한 번 다시 받기*/addEventListener("load",function(){setTimeout(function(){if(window.__appOK)return;try{var k="stuckReload",n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",Date.now());location.replace(u.toString())},4000)});</script>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리집 푸드</title>
@@ -65,6 +65,7 @@ textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;
 .day{list-style:none;border:1.5px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:6px}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px}.dh b{font-family:var(--display);font-weight:400;font-size:1.1rem}
 .m3{display:grid;gap:4px}.m3 span{display:inline-block;min-width:2.6em;color:var(--muted);font-size:.85rem}
 .card h2 select{font-size:.85rem;font-family:var(--body);max-width:60%}
+.icon.del{color:var(--warn)}
 .item .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
 .item .t b{font-weight:700}
 .item.done{opacity:.6}
@@ -142,7 +143,7 @@ const TABS=TABS0.slice();const tabsNow=()=>isAdmin()?[...TABS0,["admin","⚙ 관
 const PEOPLE=["시훈","엄마","아빠"];
 
 const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[],recipes:[],mealPlan:[]};let planId=null;let FS={}; // FS = settings/food {budget,seeded}
-let momAcct=false,pinOpen=false,famPin=null;const isAdmin=()=>momAcct||pinOpen;
+let momAcct=location.hash==="#demo",pinOpen=false,famPin=null;const isAdmin=()=>momAcct||pinOpen;
 let tab="snack",fridgeCat="all",snackKind="all",q="",F=null,fs=null,user=null;
 try{const t=sessionStorage.getItem("fdTab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
 
@@ -179,7 +180,7 @@ function itemRow(x,showPlace){
  const tags=(showPlace?`<span class="pill place">${PLACE_NAME[x.place]}</span>`:"")+(x.snack&&tab!=="snack"?`<span class="pill snack">간식</span>`:"")+(x.snack&&x.kind?`<span class="pill place">${esc(x.kind)}</span>`:"")+(x.place==="fridge"&&x.cat&&tab!=="fridge"?`<span class="pill place">${esc(x.cat)}</span>`:"");
  const pic=x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:"";
  const name=pic+`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!x.empty?` <span class="meta">${esc(x.qty)}</span>`:""}${x.empty?` <span class="meta">다 먹음</span>`:""}</span>`;
- const edit=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`;
+ const edit=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`+(isAdmin()?`<button class="icon del" data-delitem="${x.id}" aria-label="삭제">🗑</button>`:"");
  if(x.empty)return`<li class="item done">${name}${tags}${inShop(x.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-toshop="${x.id}">장보기에</button>`}<button class="btn small" data-refill="${x.id}">채움</button>${edit}</li>`;
  const eat=x.snack?`<button class="btn small snack" data-eat="${x.id}">먹기</button>`:`<button class="btn small" data-eat="${x.id}">하나 씀</button>`;
  return`<li class="item">${name}${tags}${expPill(x)}${eat}${edit}</li>`}
@@ -203,7 +204,7 @@ function renderMain(){
   const s=S.shopping.filter(x=>!x.done&&String(x.name).includes(q));
   H.innerHTML=`<h2>「${esc(q)}」 찾기</h2>`;L.innerHTML=`${l.map(x=>itemRow(x,true)).join("")}${s.map(x=>`<li class="item"><span class="t"><b>${esc(x.name)}</b></span><span class="pill info">장보기 목록</span></li>`).join("")||(l.length?"":`<li class="empty">없어요. 장보기에 넣을까요? <button class="btn small" data-qshop="1">「${esc(q)}」 장보기에</button></li>`)}`;return}
  if(tab==="recipe"){const l=S.recipes.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ko"));
-  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b><br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button></li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
+  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b><br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button>${isAdmin()?`<button class="icon del" data-delrecipe="${r.id}" aria-label="삭제">🗑</button>`:""}</li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
   $("foot").textContent="AI 식단을 짤 때 여기 레시피를 먼저 써요.";return}
  if(tab==="meal"){renderMeal(H,L);return}
  if(tab==="admin"){renderAdmin(H,L);return}
@@ -359,9 +360,9 @@ function editRecipe(r){const isNew=!r.id;
 function renderAdmin(H,L){$("addBox").hidden=true;
  const users=Object.entries(FS.who||{});
  H.innerHTML=`<h2>⚙ 관리 <button class="btn small" id="budgetEdit">예산 ${won(budget())} 고치기</button></h2>
-  <p class="note">계정별 먹는 사람: ${users.length?users.map(([u,n])=>`${esc(n)}${user&&u===user.uid?"(이 계정)":""} <button class="linkbtn" data-unwho="${esc(u)}">지우기</button>`).join(" · "):"아직 없어요"}</p>`;
+  <p class="note">관리자 모드에서는 재고·레시피 줄마다 🗑 삭제가 보여요. 기록은 ↺(되돌리기) 또는 🗑(기록만 삭제).</p><p class="note">계정별 먹는 사람: ${users.length?users.map(([u,n])=>`${esc(n)}${user&&u===user.uid?"(이 계정)":""} <button class="linkbtn" data-unwho="${esc(u)}">지우기</button>`).join(" · "):"아직 없어요"}</p>`;
  const logs=S.foodLog.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
- L.innerHTML=`<li class="sep">먹은 기록 (최근 40개, ↺ 취소하면 개수·포인트 되돌림)</li>`+(logs.length?logs.map(l=>{const d=new Date(l.at||0);return`<li class="item"><span class="meta">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</span><span class="t"><b>${esc(l.who||"")}</b> ${esc(l.name||"")}${l.kind?` <span class="meta">${esc(l.kind)}</span>`:""}</span><button class="icon" data-undo="${l.id}" aria-label="취소">↺</button></li>`}).join(""):`<li class="empty">아직 없어요.</li>`)}
+ L.innerHTML=`<li class="sep">먹은 기록 (최근 40개, ↺ 취소하면 개수·포인트 되돌림)</li>`+(logs.length?logs.map(l=>{const d=new Date(l.at||0);return`<li class="item"><span class="meta">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</span><span class="t"><b>${esc(l.who||"")}</b> ${esc(l.name||"")}${l.kind?` <span class="meta">${esc(l.kind)}</span>`:""}</span><button class="icon" data-undo="${l.id}" aria-label="취소">↺</button><button class="icon del" data-dellog="${l.id}" aria-label="기록만 삭제">🗑</button></li>`}).join(""):`<li class="empty">아직 없어요.</li>`)}
 function undoLog(l){if(!confirm(`${l.who} ${l.name} 먹은 기록을 취소할까요? 개수를 1 되돌리고${l.who==="시훈"?" 과제 포인트 1점도 돌려줘요":""}.`))return;
  const b=F.writeBatch(fs);b.delete(docRef("foodLog",l.id));
  const x=S.pantry.find(y=>y.id===l.food);if(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);b.update(docRef("pantry",x.id),{qty:m?(Number(m[1])+1)+m[2]:x.qty||"",empty:false})}
@@ -393,6 +394,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.allmeals){const p=S.mealPlan.find(y=>y.id===d.allmeals);if(p)toMeals(p);return}
  if(d.buyname){run(F.addDoc(col("shopping"),{name:d.buyname,done:false,from:"AI 식단",createdAt:Date.now()}),"장보기에 넣었어요");return}
  if(b.id==="admBtn"){adminLogin();return}
+ if(d.delitem&&isAdmin()){const x=S.pantry.find(y=>y.id===d.delitem);if(x&&confirm(`「${x.name}」 지울까요?`))run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요");return}
+ if(d.delrecipe&&isAdmin()){const r=S.recipes.find(y=>y.id===d.delrecipe);if(r&&confirm(`「${r.name}」 레시피를 지울까요?`))run(F.deleteDoc(docRef("recipes",r.id)),"지웠어요");return}
+ if(d.dellog&&isAdmin()){if(confirm("이 먹은 기록만 지울까요? (개수·포인트는 그대로)"))run(F.deleteDoc(docRef("foodLog",d.dellog)),"기록을 지웠어요");return}
  if(d.undo){const l=S.foodLog.find(y=>y.id===d.undo);if(l&&isAdmin())undoLog(l);return}
  if(d.unwho){if(isAdmin()&&confirm("이 계정의 먹는 사람 설정을 지울까요? 다음에 먹을 때 다시 골라요."))run(F.setDoc(docRef("settings","food"),{who:{[d.unwho]:F.deleteField()}},{merge:true}),"지웠어요");return}
  if(b.id==="whoReset"){if(confirm(`이 계정은 지금 「${myWho()}」로 기록해요. 다시 고를까요?`))run(F.setDoc(docRef("settings","food"),{who:{[user.uid]:F.deleteField()}},{merge:true}),"다음에 먹을 때 다시 골라요");return}
@@ -405,7 +409,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=9;
+const VERSION=10;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -450,6 +454,7 @@ gate("불러오는 중…",false,false);
   renderAll()});
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
 }
+window.__appOK=1;
 </script>
 </body>
 </html>
