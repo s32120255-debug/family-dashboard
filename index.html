@@ -920,7 +920,7 @@ function renderNotes(){pushStateText();
  if($("notesFold"))$("notesFold").onclick=()=>{notesOpen=false;renderNotes()};
 }
 const PLACES=[["fridge","냉장고"],["snack","간식"],["storage","부식창고"]];let pantryPlace="fridge";
-function renderPantry(){const t=today();
+function renderPantry(){if(!$("pantryTabs"))return;const t=today();
  $("pantryTabs").innerHTML=PLACES.map(([k,l])=>`<button type="button" data-pplace="${k}" aria-pressed="${k===pantryPlace}">${l} ${S.pantry.filter(x=>x.place===k).length}</button>`).join("");
  const l=S.pantry.filter(x=>x.place===pantryPlace).sort((a,b)=>(a.empty?1:0)-(b.empty?1:0)||(a.expiry||"9999").localeCompare(b.expiry||"9999")||String(a.name).localeCompare(b.name));
  $("pantryList").innerHTML=l.length?l.map(x=>{let ex="";if(x.expiry){const dd=diffDays(x.expiry,t);ex=dd<0?`<span class="pill warn">${-dd}일 지남</span>`:dd<=2?`<span class="pill low">${dd?"D-"+dd:"오늘까지"}</span>`:`<span class="meta">~${parse(x.expiry).getMonth()+1}/${parse(x.expiry).getDate()}</span>`}
@@ -1367,7 +1367,7 @@ $("ateNext").onclick=()=>{const n=addDays(ateEnd||today(),7);ateEnd=n>=today()?n
 $("ateCopy").onclick=()=>{if(!db)return;const t=today();const plan=S.meals.find(x=>x.id===t);if(!plan)return toast("오늘 식단표가 비어 있어요");
  const cur=S.ate.find(x=>x.id===t)||{};const data={};for(const k of ["breakfast","lunch","dinner"])data[k]=cur[k]||plan[k]||null;data.snack=cur.snack||null;
  run(db.collection("ate").doc(t).set(data),"오늘 식단표대로 기록했어요")};
-$("pantryForm").onsubmit=e=>{e.preventDefault();const v=$("pantryInput").value.trim();if(!v)return;if(!db)return toast("저장소에 연결되지 않았어요");
+if($("pantryForm"))$("pantryForm").onsubmit=e=>{e.preventDefault();const v=$("pantryInput").value.trim();if(!v)return;if(!db)return toast("저장소에 연결되지 않았어요");
  const m=v.match(/^(.*?)\s+(\d+\s*\S*|반\s*\S*)$/);const name=(m?m[1]:v).trim(),qty=m?m[2]:null;
  $("pantryInput").value="";run(db.collection("pantry").add({name,place:pantryPlace,qty,expiry:null,createdAt:Date.now()}),`${PLACES.find(p=>p[0]===pantryPlace)[1]}에 넣었어요`)};
 $("foodForm").onsubmit=e=>{e.preventDefault();const v=$("foodInput").value.trim();if(!v)return;if(!db)return toast("저장소에 연결되지 않았어요");
@@ -1380,7 +1380,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=116;
+const VERSION=117;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
