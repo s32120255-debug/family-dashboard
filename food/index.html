@@ -215,6 +215,7 @@ function renderMain(){
    <div class="bar"><i style="width:${Math.min(100,st.spent/budget()*100)}%"></i></div>
    <div class="stats"><div><b>${st.left}</b><span>남은 간식</span></div><div><b>${st.daysLeft}</b><span>말일까지 날</span></div><div><b>${st.ateToday}</b><span>오늘 먹은 개수</span></div></div>
    ${healthWarn().length?`<div class="hwarn">🚨 건강 경고등: 시훈이 오늘 ${healthWarn().map(([k,n])=>`${esc(k)} ${n}개`).join(", ")}</div>`:""}
+   ${(()=>{const by={};items().filter(x=>x.snack&&x.buyMonth===month()&&Number(x.price)).forEach(x=>{const c=x.card||"카드 안 적음";by[c]=(by[c]||0)+Number(x.price)});const e=Object.entries(by);return e.length?`<p class="note">결제: ${e.map(([c,v])=>`${esc(c)} ${won(v)}`).join(" · ")}</p>`:""})()}
    <p class="note">간식은 매달 1일에만 사요. 편의점은 안 가요. 이걸로 말일까지.${st.noPrice?` 값이 안 적힌 간식 ${st.noPrice}개 (✎에서 적기).`:""}</p></div>`;
   if(!FS.seeded202612&&month()==="2026-12")head+=`<button class="btn" id="seedBtn">12월 쿠팡 간식 10가지 넣기 (151,450원)</button>`;
   {const ks=kinds(),cnt=k=>l.filter(x=>!x.empty&&(k==="all"||(k==="기타"?!x.kind:x.kind===k))).length;if(snackKind!=="all"&&snackKind!=="기타"&&!ks.includes(snackKind))snackKind="all";
@@ -230,7 +231,7 @@ function renderMain(){
 
 function renderPts(){$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
-function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed()}catch(e){}}
+function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3()}catch(e){}}
 
 /* ---------- 쓰기 ---------- */
 const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
@@ -279,13 +280,14 @@ function editItem(x){
   <label>유통기한<input type="date" name="expiry" value="${esc(x.expiry||"")}"></label>
   <label>산 값 (원, 한 묶음 전체)<input type="text" inputmode="numeric" name="price" value="${esc(x.price||"")}"></label>
   <label>산 달<input type="month" name="buyMonth" value="${esc(x.buyMonth||"")}"></label>
+  <label>결제 카드<input type="text" name="card" list="cardList" value="${esc(x.card||"")}"><datalist id="cardList">${[...new Set(items().map(y=>y.card).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
   ${x.empty?`<label class="row"><input type="checkbox" name="refill" checked> 채움 (다시 있음)</label>`:""}
   <div class="row" style="justify-content:space-between"><button type="button" class="btn small" id="efDel">삭제</button><span class="row"><button type="button" class="btn" data-close>취소</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let newPic;const f=box.querySelector("form");
   $("efFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{newPic=await shrink(file);$("efPic").src=newPic;$("efPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
   if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
   f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
-   const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,kind:String(d.get("kind")||"").trim()||null};
+   const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,card:String(d.get("card")||"").trim()||null,kind:String(d.get("kind")||"").trim()||null};
    if(newPic!==undefined)data.img=newPic;
    if(!x.empty||d.get("refill")==="on")data.empty=false;closeLayer();run(F.updateDoc(docRef("pantry",x.id),data),"저장했어요")};
   $("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요")}}})}
@@ -297,8 +299,14 @@ let fixing=false;
 function fixSeed(){if(fixing||!fs||!FS.seeded202612||FS.priceFix2||!S.pantry.length)return;fixing=true;const b=F.writeBatch(fs);
  for(const x of S.pantry){if(x.buyMonth!=="2026-12")continue;const r=SEED_DEC.find(y=>y[0]===x.name);if(!r)continue;const u={};if(!Number(x.price))u.price=r[3];if(!x.img)u.img=r[5];if(!x.kind)u.kind=r[4];if(x.name==="참크래커"&&x.qty==="10상자")u.qty="150개";if(Object.keys(u).length)b.update(docRef("pantry",x.id),u)}
  b.set(docRef("settings","food"),{priceFix2:true},{merge:true});b.commit().catch(()=>{fixing=false})}
+// 12/1 sy: 과자 묶음은 국민쿠팡카드 결제, 돼지불고기(반조리)는 냉장에 바로(가계부 참조) — 한 번만
+let fixing3=false;
+function fixSeed3(){if(fixing3||!fs||FS.fix3||!S.pantry.length)return;fixing3=true;const b=F.writeBatch(fs);
+ for(const x of S.pantry)if(x.buyMonth==="2026-12"&&SEED_DEC.some(y=>y[0]===x.name)&&!x.card)b.update(docRef("pantry",x.id),{card:"국민쿠팡카드"});
+ if(!S.pantry.some(x=>String(x.name).includes("불고기")))b.set(F.doc(col("pantry")),{name:"돼지불고기 (반조리)",qty:"",place:"fridge",cat:"반찬",snack:false,expiry:null,empty:false,createdAt:Date.now()});
+ b.set(docRef("settings","food"),{fix3:true},{merge:true});b.commit().catch(()=>{fixing3=false})}
 async function seedDec(){if(FS.seeded202612)return;const b=F.writeBatch(fs);const now=Date.now();
- SEED_DEC.forEach(([name,qty,place,price,kind,img],i)=>b.set(F.doc(col("pantry")),{name,qty,place,snack:true,cat:"",expiry:null,empty:false,price,kind,img,buyMonth:"2026-12",createdAt:now+i}));
+ SEED_DEC.forEach(([name,qty,place,price,kind,img],i)=>b.set(F.doc(col("pantry")),{name,qty,place,snack:true,cat:"",expiry:null,empty:false,price,kind,img,card:"국민쿠팡카드",buyMonth:"2026-12",createdAt:now+i}));
  b.set(docRef("settings","food"),{seeded202612:true,priceFix2:true,budget:budget()},{merge:true});FS.seeded202612=true;run(b.commit(),"12월 간식 10가지를 넣었어요")}
 // 사진: 긴 변 320px JPEG(약 20KB)로 줄여 pantry.img 에 저장
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))};im.src=r.result};r.readAsDataURL(file)})}
@@ -375,7 +383,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=6;
+const VERSION=7;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
