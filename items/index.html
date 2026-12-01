@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script><script>/*화면이 멈추면(옛 버전 스크립트 오류) 새 버전으로 한 번 다시 받기*/addEventListener("load",function(){setTimeout(function(){if(window.__appOK)return;try{var k="stuckReload",n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",Date.now());location.replace(u.toString())},4000)});</script>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우리집 물건</title>
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<meta name="theme-color" content="#f2f5f8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 우리집 물건 (sy 12/1): 소모품 / 비품, 보관장소 = 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑.
+   데이터 items{name,kind:"소모품"|"비품",place,spot(자세한 자리),qty,status:ok|low|out(소모품),note,img,createdAt}
+   장보기는 우리집 기지·우리집 푸드와 같은 shopping 컬렉션. 관리자 = 우리집 기지 관리자 비밀번호(settings/main.pin) */
+:root{
+ --bg:#f2f5f8;--card:#fff;--fg:#1e2731;--muted:#66727f;--line:#dbe2ea;--soft:#eaeff4;
+ --accent:#4a6a8a;--accent-soft:#e1e9f1;--on-accent:#fff;--sup:#2f7a6b;--sup-soft:#e0f0ec;
+ --warn:#c0392b;--warn-soft:#fbe6e3;--low:#a86f12;--low-soft:#fbf1dc;
+ --body:"Noto Sans KR",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{
+ --bg:#12171c;--card:#1a2129;--fg:#e6ecf2;--muted:#9aa7b4;--line:#2c3743;--soft:#212a33;
+ --accent:#8fb0d0;--accent-soft:#223140;--on-accent:#0f1720;--sup:#6cc4b0;--sup-soft:#17302b;
+ --warn:#f08b7e;--warn-soft:#3a1f1c;--low:#e9be62;--low-soft:#33291a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#app{display:grid;gap:12px;min-width:0}.card>*{min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{font-weight:700;font-size:1.6rem;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}
+.top h1 img{width:36px;height:36px;border-radius:9px}
+.top .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500;text-decoration:none;color:inherit;display:inline-flex;align-items:center;gap:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.small{padding:5px 10px;font-size:.88rem;border-radius:9px}
+.icon{border:none;background:none;cursor:pointer;padding:4px 6px;color:var(--muted);font-size:1rem}
+.icon.del{color:var(--warn)}
+.linkbtn{border:none;background:none;text-decoration:underline;cursor:pointer;color:var(--muted);padding:0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.tabs button{min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 2px;cursor:pointer;font-weight:500;font-size:.88rem;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs .n{font-size:.75rem;opacity:.75;margin-left:3px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.card h2{font-weight:700;font-size:1.2rem;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.sub button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:.9rem}
+.sub button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.addrow{display:flex;gap:6px;flex-wrap:wrap}
+.addrow input[type=text]{flex:1 1 180px;min-width:0}
+input[type=text],input[type=password],select,textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.92rem;color:var(--muted)}
+.opts label{display:inline-flex;gap:4px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;background:none;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.pic{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:#fff}.pic.big{width:88px;height:88px}
+.item .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.item .t b{font-weight:700}
+.meta{color:var(--muted);font-size:.85rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:700;white-space:nowrap;border:none}
+button.pill{cursor:pointer}
+.pill.ok{background:var(--sup-soft);color:var(--sup)}.pill.low{background:var(--low-soft);color:var(--low)}.pill.out{background:var(--warn-soft);color:var(--warn)}
+.pill.place{background:var(--soft);color:var(--muted)}.pill.kind{background:var(--accent-soft);color:var(--accent)}
+.empty{color:var(--muted);padding:12px;text-align:center;list-style:none}
+.sep{font-size:.85rem;color:var(--muted);margin:6px 2px 0;list-style:none;font-weight:700}
+.search{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
+.note{font-size:.88rem;color:var(--muted);margin:0}
+.layer{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:50;padding:16px}
+.layer form,.layer .box{background:var(--card);border-radius:16px;padding:18px;width:min(420px,100%);display:grid;gap:10px;max-height:90vh;overflow:auto}
+.layer h3{font-weight:700;font-size:1.2rem;margin:0}
+.layer label{display:grid;gap:4px;font-size:.92rem;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;max-width:90vw;text-align:center}
+#gate{min-height:70vh;display:grid;place-items:center;text-align:center}
+#gate .box{display:grid;gap:12px;justify-items:center}
+#gate img{width:96px;height:96px;border-radius:22px}
+#gateErr{white-space:pre-wrap;color:var(--warn);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <h1><img src="icon-192.png?v=1" alt="">우리집 물건</h1>
+  <div class="r"><span id="who"></span></div>
+ </div>
+
+ <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
+
+ <div id="app" hidden>
+  <input class="search" id="q" type="search" placeholder="어디 있지? 이름이나 자리로 찾기" aria-label="이름으로 찾기">
+  <nav class="tabs" id="tabs"></nav>
+  <section class="card"><div id="head" style="display:grid;gap:8px"></div><div id="addBox"></div><ul class="list" id="list"></ul><p class="note" id="foot"></p></section>
+ </div>
+</div>
+<div id="layer"></div>
+
+<script type="module">
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+// 보관장소 (sy 12/1 그대로): 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑
+const PLACES=[["anbang","안방","안방"],["anbath","안방화장실","안방 화장실"],["kitchen","부엌","부엌·베란다"],["kbath","부엌화장실","부엌 화장실"],["pantry","팬트리","현관 팬트리"],["entry","입구방","입구방"],["shoe","신발장","현관 신발장"],["roof","옥탑","옥탑"],["stair","계단 밑","옥탑 계단 밑"]];
+const PNAME=Object.fromEntries(PLACES.map(p=>[p[0],p[2]]));
+const KINDS=["소모품","비품"];
+const ST={ok:["넉넉","ok"],low:["조금 남음","low"],out:["다 떨어짐","out"]};
+const TABS=[["all","전체"],...PLACES.map(p=>[p[0],p[1]]),["need","떨어진 것"]];
+
+const S={items:[],shopping:[],locations:[],supplies:[]};let IS={}; // IS = settings/items {imported}
+let pinOpen=location.hash==="#demo",famPin=null;const isAdmin=()=>pinOpen;
+let tab="all",kindF="all",q="",F=null,fs=null,user=null;
+try{const t=sessionStorage.getItem("itTab");if(TABS.some(x=>x[0]===t))tab=t;const k=sessionStorage.getItem("itKind");if(k)kindF=k}catch(e){}
+
+const placeLabel=p=>PNAME[p]||"자리 안 정함";
+const isNeed=x=>x.kind==="소모품"&&(x.status==="low"||x.status==="out");
+const inShop=name=>S.shopping.some(s=>!s.done&&s.name===name);
+const byName=(a,b)=>String(a.name).localeCompare(String(b.name),"ko");
+const sortL=l=>l.sort((a,b)=>(a.kind===b.kind?0:a.kind==="소모품"?-1:1)||byName(a,b));
+
+/* ---------- 그리기 ---------- */
+function row(x,showPlace){
+ const pic=x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:"";
+ const where=[showPlace?placeLabel(x.place):"",x.spot||""].filter(Boolean).join(" · ");
+ const t=`<span class="t"><b>${esc(x.name)}</b>${x.qty?` <span class="meta">${esc(x.qty)}</span>`:""}${where?`<br><span class="meta">${esc(where)}</span>`:""}${x.note?`<br><span class="meta">${esc(x.note)}</span>`:""}</span>`;
+ const kind=kindF==="all"||showPlace?`<span class="pill kind">${esc(x.kind||"비품")}</span>`:"";
+ let st="";if(x.kind==="소모품"){const s=ST[x.status]||ST.ok;st=`<button class="pill ${s[1]}" data-st="${x.id}" aria-label="상태 바꾸기: 지금 ${s[0]}">${s[0]}</button>`;
+  if(isNeed(x))st+=inShop(x.name)?`<span class="meta">장보기에 있음</span>`:`<button class="btn small" data-toshop="${x.id}">장보기에</button>`}
+ const tools=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`+(isAdmin()?`<button class="icon del" data-del="${x.id}" aria-label="삭제">🗑</button>`:"");
+ return`<li class="item">${pic}${t}${kind}${st}${tools}</li>`}
+
+function renderTabs(){const n={all:S.items.length,need:S.items.filter(isNeed).length};PLACES.forEach(([k])=>n[k]=S.items.filter(x=>x.place===k).length);
+ $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}" title="${esc(PNAME[k]||l)}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
+
+function addForm(){
+ if(tab==="need")return"";
+ const place=tab==="all"?`<label>어디 <select id="addPlace">${PLACES.map(([k,,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>`:"";
+ const k0=kindF==="비품"?"비품":"소모품";
+ return`<form id="addForm" style="display:grid;gap:8px"><div class="addrow"><input type="text" id="addName" placeholder="물건 이름 (예: 휴지 2묶음)" aria-label="물건 이름" autocomplete="off"><button class="btn primary">추가</button></div>
+  <div class="opts"><span class="seg" id="addKind">${KINDS.map(k=>`<button type="button" data-ak="${k}" aria-pressed="${k===k0}">${k}</button>`).join("")}</span>${place}<label>자리 <input type="text" id="addSpot" size="10" placeholder="예: 서랍 2칸" autocomplete="off"></label></div></form>`}
+
+function renderMain(){
+ const H=$("head"),L=$("list");$("addBox").hidden=!!q;$("foot").textContent="";
+ if(q){const l=sortL(S.items.filter(x=>[x.name,x.spot,x.note,placeLabel(x.place)].join(" ").includes(q)));
+  H.innerHTML=`<h2>「${esc(q)}」 찾기</h2>`;
+  L.innerHTML=l.map(x=>row(x,true)).join("")||`<li class="empty">없어요. 적어 두면 다음에 찾을 수 있어요.</li>`;return}
+ if(tab==="need"){const l=S.items.filter(isNeed).sort((a,b)=>(a.status==="out"?0:1)-(b.status==="out"?0:1)||byName(a,b));
+  H.innerHTML=`<h2>떨어진 것 ${l.some(x=>!inShop(x.name))?'<button class="btn small" id="allShop">모두 장보기에</button>':""}</h2>`;
+  L.innerHTML=l.map(x=>row(x,true)).join("")||`<li class="empty">떨어진 소모품이 없어요.</li>`;
+  $("foot").textContent="소모품 상태를 「조금 남음」이나 「다 떨어짐」으로 바꾸면 여기 모여요. 장보기는 우리집 기지·푸드와 같은 목록이에요.";return}
+ let l=tab==="all"?S.items.slice():S.items.filter(x=>x.place===tab);
+ const cnt=k=>k==="all"?l.length:l.filter(x=>(x.kind||"비품")===k).length;
+ let head=`<h2>${tab==="all"?"전체":esc(PNAME[tab])}</h2><div class="sub">${["all",...KINDS].map(k=>`<button type="button" data-kf="${k}" aria-pressed="${kindF===k}">${k==="all"?"전체":k} ${cnt(k)}</button>`).join("")}</div>`;
+ if(tab==="all"&&!IS.imported&&(S.locations.length||S.supplies.length))head+=`<button class="btn" id="importBtn">우리집 기지에 적어 둔 것 가져오기 (물건 위치 ${S.locations.length}, 소모품 ${S.supplies.length})</button>`;
+ H.innerHTML=head;
+ if(kindF!=="all")l=l.filter(x=>(x.kind||"비품")===kindF);
+ if(tab==="all"){let h="";const groups=[...PLACES.map(p=>p[0]),""];
+  for(const p of groups){const g=sortL(l.filter(x=>(PNAME[x.place]?x.place:"")===p));if(g.length)h+=`<li class="sep">${esc(placeLabel(p))}</li>`+g.map(x=>row(x,false)).join("")}
+  L.innerHTML=h||`<li class="empty">적어 둔 물건이 없어요.</li>`;return}
+ sortL(l);
+ if(kindF==="all"){const a=l.filter(x=>x.kind==="소모품"),b=l.filter(x=>x.kind!=="소모품");
+  L.innerHTML=(a.length?`<li class="sep">소모품</li>`+a.map(x=>row(x,false)).join(""):"")+(b.length?`<li class="sep">비품</li>`+b.map(x=>row(x,false)).join(""):"")||`<li class="empty">적어 둔 물건이 없어요.</li>`}
+ else L.innerHTML=l.map(x=>row(x,false)).join("")||`<li class="empty">적어 둔 ${kindF}이 없어요.</li>`}
+
+function renderWho(){const a=$("admBtn");if(a)a.textContent=pinOpen?"관리자 잠그기":"관리자"}
+function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
+function renderAll(){renderTabs();renderMain();renderWho()}
+
+/* ---------- 쓰기 ---------- */
+const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
+async function run(p,msg){try{await p;if(msg)toast(msg)}catch(e){toast("저장하지 못했어요: "+(e.code||e.message||""))}}
+function parseName(v){const m=v.match(/^(.*?)\s*(\d+\s*[^\d\s]*)$/);return m&&m[1]?{name:m[1].trim(),qty:m[2].replace(/\s+/g,"")}:{name:v,qty:""}}
+function bindAdd(){const f=$("addForm");if(!f)return;
+ f.querySelectorAll("[data-ak]").forEach(b=>b.onclick=()=>f.querySelectorAll("[data-ak]").forEach(c=>c.setAttribute("aria-pressed",c===b)));
+ f.onsubmit=e=>{e.preventDefault();const v=$("addName").value.trim();if(!v||!fs)return;
+  const{name,qty}=parseName(v);const kind=f.querySelector('[data-ak][aria-pressed="true"]').dataset.ak;const place=tab==="all"?$("addPlace").value:tab;
+  const data={name,qty,kind,place,spot:$("addSpot").value.trim(),note:"",createdAt:Date.now()};if(kind==="소모품")data.status="ok";
+  $("addName").value="";$("addSpot").value="";run(F.addDoc(col("items"),data),`${PNAME[place]}에 ${kind}으로 적었어요`)}}
+
+function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))};im.src=r.result};r.readAsDataURL(file)})}
+
+function editItem(x){
+ layer(`<form id="ef"><h3>고치기</h3><label>이름<input type="text" name="name" value="${esc(x.name)}" required></label>
+  <label>구분<select name="kind">${KINDS.map(k=>`<option${(x.kind||"비품")===k?" selected":""}>${k}</option>`).join("")}</select></label>
+  <label>보관장소<select name="place">${PNAME[x.place]?"":'<option value="" selected>자리 안 정함</option>'}${PLACES.map(([k,,l])=>`<option value="${k}"${x.place===k?" selected":""}>${l}</option>`).join("")}</select></label>
+  <label>자리 (예: 붙박이장 위 칸, 베란다 선반)<input type="text" name="spot" value="${esc(x.spot||"")}"></label>
+  <label>양 (예: 3개, 1박스)<input type="text" name="qty" value="${esc(x.qty||"")}"></label>
+  <label>상태 (소모품)<select name="status">${Object.entries(ST).map(([k,[l]])=>`<option value="${k}"${(x.status||"ok")===k?" selected":""}>${l}</option>`).join("")}</select></label>
+  <label>메모 (예: 사는 곳, 산 날)<input type="text" name="note" value="${esc(x.note||"")}"></label>
+  <div class="row"><img id="efPic" class="pic big" src="${esc(x.img||"")}" alt=""${x.img?"":" hidden"}><label class="btn small">사진<input type="file" accept="image/*" id="efFile" hidden></label>${x.img?'<button type="button" class="btn small" id="efNoPic">사진 빼기</button>':""}</div>
+  <div class="row" style="justify-content:space-between">${isAdmin()?'<button type="button" class="btn small" id="efDel">삭제</button>':"<span></span>"}<span class="row"><button type="button" class="btn" data-close>취소</button><button class="btn primary">저장</button></span></div></form>`,box=>{
+  let newPic;const f=box.querySelector("form");
+  $("efFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{newPic=await shrink(file);$("efPic").src=newPic;$("efPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
+  if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
+  if($("efDel"))$("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("items",x.id)),"지웠어요")}};
+  f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
+   const kind=d.get("kind");const data={name,kind,place:d.get("place")||"",spot:String(d.get("spot")||"").trim(),qty:String(d.get("qty")||"").trim(),note:String(d.get("note")||"").trim(),status:kind==="소모품"?d.get("status")||"ok":null};
+   if(newPic!==undefined)data.img=newPic;closeLayer();run(F.updateDoc(docRef("items",x.id),data),"고쳤어요")}})}
+
+// 우리집 기지 「물건 위치」(locations{name,place 글}) · 「소모품」(supplies{name,status,note})을 한 번 옮겨 옴. 기지 쪽 기록은 그대로 둠
+function guessPlace(s){s=String(s||"");const m=[["anbath",/안방\s*(화장실|욕실)/],["kbath",/(부엌|주방)\s*(화장실|욕실)/],["stair",/계단/],["anbang",/안방/],["kitchen",/부엌|주방|베란다|싱크/],["pantry",/팬트리/],["shoe",/신발장/],["entry",/입구방/],["roof",/옥탑|옥상/]].find(([,r])=>r.test(s));return m?m[0]:""}
+function importOld(){const n=S.locations.length+S.supplies.length;if(!confirm(`우리집 기지에 적어 둔 ${n}개를 가져올까요?\n물건 위치는 비품, 소모품은 소모품으로 넣어요. 장소를 알 수 없는 건 「자리 안 정함」으로 들어가니 ✎로 골라 주세요.`))return;
+ const b=F.writeBatch(fs),have=new Set(S.items.map(x=>x.name+"|"+x.kind)),now=Date.now();let k=0;
+ for(const x of S.locations){if(!x.name||have.has(x.name+"|비품"))continue;b.set(F.doc(col("items")),{name:x.name,kind:"비품",place:guessPlace(x.place),spot:x.place||"",qty:"",note:"",createdAt:now+k++,from:"locations"})}
+ for(const x of S.supplies){if(!x.name||have.has(x.name+"|소모품"))continue;b.set(F.doc(col("items")),{name:x.name,kind:"소모품",place:guessPlace(x.note),spot:"",qty:"",status:ST[x.status]?x.status:"ok",note:x.note||"",createdAt:now+k++,from:"supplies"})}
+ b.set(docRef("settings","items"),{imported:now},{merge:true});run(b.commit(),`${k}개 가져왔어요`)}
+
+function adminLogin(){if(pinOpen){pinOpen=false;return renderAll()}
+ if(!famPin)return toast("우리집 기지에서 관리자 비밀번호를 먼저 정해 주세요");
+ layer(`<form id="pf"><h3>관리자 비밀번호</h3><label>우리집 기지와 같은 비밀번호<input type="password" id="pinIn" inputmode="numeric" autocomplete="off"></label><div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary">열기</button></div></form>`,box=>{$("pinIn").focus();
+  box.querySelector("form").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){closeLayer();pinOpen=true;renderAll();toast("관리자: 🗑로 지울 수 있어요")}else toast("비밀번호가 달라요")}})}
+function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>`;const box=$("layer").firstElementChild;
+ box.onclick=e=>{if(e.target===box||e.target.closest("[data-close]"))closeLayer()};bind&&bind(box);const i=box.querySelector("input[type=text]");if(i)i.focus()}
+function closeLayer(){$("layer").innerHTML=""}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;q="";$("q").value="";try{sessionStorage.setItem("itTab",tab)}catch(_){}renderAdd();renderAll();return}
+ if(d.kf){kindF=d.kf;try{sessionStorage.setItem("itKind",kindF)}catch(_){}renderAdd();renderMain();return}
+ if(!fs)return;
+ const find=id=>S.items.find(y=>y.id===id);
+ if(d.st){const x=find(d.st);if(!x)return;const nx={ok:"low",low:"out",out:"ok"}[x.status||"ok"];run(F.updateDoc(docRef("items",x.id),{status:nx}),`${x.name}: ${ST[nx][0]}`);return}
+ if(d.toshop){const x=find(d.toshop);if(x)run(F.addDoc(col("shopping"),{name:x.name,done:false,from:"물건",createdAt:Date.now()}),"장보기에 넣었어요");return}
+ if(d.edit){const x=find(d.edit);if(x)editItem(x);return}
+ if(d.del&&isAdmin()){const x=find(d.del);if(x&&confirm(`「${x.name}」 지울까요?`))run(F.deleteDoc(docRef("items",x.id)),"지웠어요");return}
+ if(b.id==="allShop"){const bt=F.writeBatch(fs);const l=S.items.filter(x=>isNeed(x)&&!inShop(x.name));l.forEach((x,i)=>bt.set(F.doc(col("shopping")),{name:x.name,done:false,from:"물건",createdAt:Date.now()+i}));run(bt.commit(),`${l.length}개 장보기에 넣었어요`);return}
+ if(b.id==="importBtn"){importOld();return}
+ if(b.id==="admBtn"){adminLogin();return}
+});
+renderAdd();
+$("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
+
+/* ---------- 새 버전 자동 새로고침 ---------- */
+const VERSION=1;
+async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
+ if(j.v>VERSION){const k="itReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
+  if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
+checkVersion();document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVersion();renderAll()}});setInterval(checkVersion,10*60*1000);
+
+/* ---------- 미리보기(#demo): 로그인 없이 예시 데이터 ---------- */
+if(location.hash==="#demo"){
+ S.items=[{id:"1",name:"두루마리 휴지",kind:"소모품",place:"pantry",spot:"아래 칸",qty:"2묶음",status:"low"},{id:"2",name:"키친타월",kind:"소모품",place:"kitchen",spot:"싱크대 위",status:"ok"},{id:"3",name:"세탁 세제",kind:"소모품",place:"kitchen",spot:"베란다 선반",status:"out"},
+  {id:"4",name:"전동 드릴",kind:"비품",place:"roof",spot:"공구함"},{id:"5",name:"우산",kind:"비품",place:"shoe",qty:"4개"},{id:"6",name:"여권",kind:"비품",place:"anbang",spot:"서랍장 맨 위",note:"가족 4개"},{id:"7",name:"캠핑 의자",kind:"비품",place:"entry",spot:"창고 안쪽",qty:"2개"},{id:"8",name:"건전지 AA",kind:"소모품",place:"entry",spot:"서랍 2칸",qty:"8개",status:"ok"},{id:"9",name:"멀티탭",kind:"비품",place:""},{id:"10",name:"치약",kind:"소모품",place:"anbath",spot:"거울장",qty:"3개",status:"ok"},{id:"11",name:"크리스마스 트리",kind:"비품",place:"stair"}];
+ S.shopping=[{id:"s1",name:"세탁 세제"}];S.locations=[{id:"l1",name:"리모컨",place:"안방 협탁"}];
+ const fake=()=>Promise.resolve();F={collection:()=>0,doc:()=>0,addDoc:fake,setDoc:fake,updateDoc:fake,deleteDoc:fake,writeBatch:()=>({update(){},set(){},delete(){},commit:fake})};fs={};
+ $("app").hidden=false;$("who").innerHTML=`미리보기 <button class="btn small" id="admBtn">관리자</button>`;renderAll()}
+else{
+/* ---------- Firebase ---------- */
+const unsubs=[];
+const gate=(msg,showLogin,showOut)=>{$("gate").hidden=false;$("app").hidden=true;$("gateMsg").textContent=msg;$("loginBtn").hidden=!showLogin;$("gateOut").hidden=!showOut};
+const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+gate("불러오는 중…",false,false);
+(async()=>{
+ const V="10.14.1";
+ const [{initializeApp},A,FF,{firebaseConfig}]=await Promise.all([
+  import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+  import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),import("../config.js")]);
+ F=FF;const app=initializeApp(firebaseConfig);const auth=A.getAuth(app);
+ let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.initializeFirestore(app,{})}
+ $("loginBtn").onclick=async()=>{$("gateErr").hidden=true;const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  try{await A.signInWithPopup(auth,p)}catch(e){$("gateErr").hidden=false;$("gateErr").textContent=(e.code==="auth/popup-blocked"?"로그인 창이 막혔어요. 주소창 오른쪽 팝업 차단 표시에서 '항상 허용'을 눌러 주세요.":"로그인하지 못했어요.")+"\n[오류 코드: "+(e.code||"unknown")+"]"}};
+ $("gateOut").onclick=()=>A.signOut(auth);
+ A.onAuthStateChanged(auth,u=>{
+  unsubs.splice(0).forEach(f=>f());fs=null;for(const c in S)S[c]=[];user=u;
+  if(!u){$("who").innerHTML="";gate(inApp?"이 앱 안에서는 구글 로그인이 막혀요. 「다른 브라우저로 열기」(Chrome)를 눌러 주세요.":"가족 구글 계정으로 들어와요.",!inApp,false);return}
+  $("gate").hidden=true;$("app").hidden=false;
+  $("who").innerHTML=`<button class="btn small" id="admBtn">관리자</button> <button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
+  fs=db;let denied=false;
+  const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
+  pinOpen=false;
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","items"),s=>{IS=s.exists()?s.data():{};renderAll()},()=>{}));
+  for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},onErr));
+  renderAll()});
+})().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
+}
+window.__appOK=1;
+</script>
+</body>
+</html>
