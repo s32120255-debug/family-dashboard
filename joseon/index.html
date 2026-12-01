@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -282,10 +282,16 @@ function play(){songStop();try{AC=AC||new (window.AudioContext||window.webkitAud
   let t=AC.currentTime+.15,at=0;seq.forEach(([i,m,d])=>{tone(m,t,d);const ms=at*1000;setTimeout(()=>{if(run.stop)return;document.querySelectorAll('.syl.now').forEach(x=>x.classList.remove('now'));const el=document.querySelector(`.syl[data-k="${i}"]`);if(el)el.classList.add('now')},ms);t+=d;at+=d});
   setTimeout(()=>{if(run.stop)return;document.querySelectorAll('.syl.now').forEach(x=>x.classList.remove('now'));SONG=null;if(!PV()){D.song=(D.song||[]).concat([{d:today(),hide:HIDE}]).slice(-60);save()}},at*1000+200)}
 function song(){micStop();nav([['⏮ 처음으로',home]]);
-  function draw(){$('#app').innerHTML=pvBar()+`<h1>🎵 태정태세 노래</h1><div class="sub">왕 이름 첫 글자 27개예요. 글자를 누르면 그 왕이 누군지 나와요.</div>
+  /* 🎬 엄마 12/1 "우리가 아는 노래로": 유요(U-Yo) 「조선 왕 이름(묘호) 2분만에 노래로 외우기」 — 저작권이 있는 노래라 가락을 베끼지 않고 유튜브 플레이어로만 보여 줘요(자동 재생 없음) */
+  const YT='Xe4LtAT64oA';
+  function draw(){$('#app').innerHTML=pvBar()+`<h1>🎵 태정태세 노래</h1>
+    <div class="box"><h2>🎬 우리가 아는 노래</h2><div class="sub">유요 「조선 왕 이름 2분만에 노래로 외우기」</div>
+    <div style="position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden;background:#e9edf4"><iframe src="https://www.youtube-nocookie.com/embed/${YT}?rel=0" title="조선 왕 이름 노래" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+    <a class="link" href="https://www.youtube.com/watch?v=${YT}" target="_blank" rel="noopener">화면이 안 나오면 유튜브에서 열기</a></div>
+    <h2 style="margin-top:18px">✏️ 글자 짚으며 연습</h2><div class="sub">왕 이름 첫 글자 27개예요. 글자를 누르면 그 왕이 누군지 나와요. 아래 「연습 가락」은 앱이 만든 짧은 가락이에요.</div>
     ${LINES.map(([a,b])=>`<div class="song">${KINGS.slice(a,b).map((k,j)=>`<button class="syl ${HIDE?'hid':''}" data-k="${a+j}">${HIDE?'○':syl(a+j)}</button>`).join('')}</div>`).join('')}
     <div id="kn" class="story" style="min-height:58px"><span class="sub">글자를 눌러 보세요.</span></div>
-    <button class="btn" id="pl">▶ 노래 듣기</button>
+    <button class="btn" id="pl">▶ 연습 가락 듣기</button>
     <div class="chips"><button class="chip ${SLOW?'on':''}" id="sl">천천히</button><button class="chip ${SLOW?'':'on'}" id="nm">보통</button></div>
     <button class="btn ghost" id="hd">${HIDE?'👀 글자 다시 보기':'🙈 가리고 부르기'}</button>`;
     document.querySelectorAll('.syl').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(HIDE){b.textContent=syl(k);b.classList.remove('hid')}
