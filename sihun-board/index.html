@@ -227,7 +227,7 @@ body.noscroll{overflow:hidden}
   <section data-tab="grow" class="card wide" style="--tape:var(--yellow)">
    <h2><span class="ttl">과제 포인트</span><small>우리집 기지와 같은 포인트</small></h2>
    <div class="sum" id="ptBox" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-   <div class="row"><button class="btn primary" id="snackBtn" type="button">🏪 상점 가기</button><span class="meta">간식·체스·끝말잇기·받고 싶은 보상을 과제 포인트로 사요</span></div>
+   <div class="row"><button class="btn primary" id="snackBtn" type="button">🏪 상점 가기</button><a class="btn" href="../food/">🍬 간식 (우리집 푸드)</a><span class="meta">간식은 우리집 푸드에서 먹어요. 끝말잇기·받고 싶은 보상은 상점에서</span></div>
    <p class="meta" style="margin:0">보상으로 쓴 기록</p><ul class="list" id="gRewards"></ul>
   </section>
   <section data-tab="grow" class="card wide" style="--tape:var(--pink)">
@@ -593,12 +593,12 @@ async function spendPoint(title,use,n=1,from="task",extra={}){
 // 간식·체스는 rewards{use:"snack"|"chess"}, 받고 싶은 보상은 우리집 기지와 같은 형식(rewards{wishId} + wishes{got,rewardId})
 // 우리집 기지 상점 「🎒 시훈 과제」 칸과 같은 기록: 고정 상품 rewards{title,points,who:"시훈",use,date,createdAt,by}
 // 체스·끝말잇기는 산 기록이 곧 판 열기 권(usedAt 없을 때). 받고 싶은 보상은 우리집 기지처럼 해 줄 사람 승인 요청(wishes.req{src:"task"})
-const SHOP_FIXED=[{k:"snack",e:"🍪",n:"간식 1개",p:1,sm:"말하고 누르고 먹어요"},{k:"chess",e:"♟",n:"체스 1판",p:1,sm:"게임 탭 체스판이 열려요"},{k:"wordchain",e:"🔤",n:"끝말잇기 1판",p:1,sm:"게임 탭 끝말잇기가 열려요"}];
+// 간식은 우리집 푸드(../food/)에서, 체스는 포인트 없이 열림(sy 12/1)
+const SHOP_FIXED=[{k:"wordchain",e:"🔤",n:"끝말잇기 1판",p:1,sm:"게임 탭 끝말잇기가 열려요"}];
 const shopWishes=()=>S.wishes.filter(w=>w.who==="시훈"&&!w.got).sort((a,b)=>((Number(a.points)||1e9)-(Number(b.points)||1e9))||((a.createdAt||0)-(b.createdAt||0)));
 function shopItems(){const t=ptBalance("task");const items=SHOP_FIXED.map(x=>({...x}));
- const ch=items.find(x=>x.k==="chess"),wc=items.find(x=>x.k==="wordchain"),lock=funLock(),usedC=S.chess.filter(x=>x.date===today()).length,lim=chessLimit();
- ch.sm="사면 바로 한 판 시작";wc.sm="사면 바로 한 판 시작";
- if(chessApi&&chessApi.isOpen()){ch.off=true;ch.why="하던 판 먼저 끝내자";ch.go=1}else if(lock){ch.off=true;ch.why="과제를 다 하면 열려요"}else if(usedC>=lim){ch.off=true;ch.why=`오늘 ${lim}판 다 했어`}
+ const wc=items.find(x=>x.k==="wordchain");
+ wc.sm="사면 바로 한 판 시작";
  if(WC&&!WC.over){wc.off=true;wc.why="하던 판 먼저 끝내자";wc.go=1}
  for(const w of shopWishes()){const p=Number(w.points)||0;items.push({k:"wish",id:w.id,e:"🎁",n:w.title,sm:w.to?`${w.to}${w.to==="시훈"?"이가 해요":"가 해 줘요"}`:"",p,why:w.req?`${w.to||"상대"} 승인 기다리는 중`:!p?"엄마가 점수를 정해 줘야 해요":"",off:!!w.req||!p})}
  for(const it of items)if(!it.off&&t<it.p){it.off=true;it.why=`${it.p-t}점 더 모아요`}
@@ -1029,7 +1029,7 @@ $("playForm").onsubmit=async e=>{e.preventDefault();let v=$("playInput").value.t
 $("playNew").onclick=()=>{playSid="p"+Date.now();renderPlay();toast("새 이야기를 시작해요")};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=94;
+const VERSION=95;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="sbReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1076,7 +1076,7 @@ try{wcRestore()}catch(e){}
 renderAll();
 import("./chess-ui.js?v=94").then(m=>{chessApi=m.mountChess($("chessBox"),{
  gate:()=>({lock:funLock(),used:S.chess.filter(x=>x.date===today()).length,limit:chessLimit()}),
- pay:async()=>{const ok=await payPlay("chess");if(ok){toast("한 판 시작! ♟");renderShop()}return ok}, payInfo:()=>{const n=chessCoupons().length;return n?{label:`🎟 체스권 쓰고 시작 (${n}장)`,note:"사 둔 체스권이 있어요."}:{label:"⭐1점 내고 한 판 시작",note:`과제 포인트 1점으로 한 판 (남은 ⭐${ptBalance("task")}).`}},
+ // 체스는 포인트 없이 바로(sy 12/1): pay 없음
  onEnd:r=>{if(!fs)return;S.chess.push({...r,date:today(),createdAt:Date.now()});F.addDoc(sub("chess"),{...r,date:today(),createdAt:Date.now(),by:myName()}).catch(()=>{});if(r.result!=="quit")toast(r.result==="win"?"이겼다! 대단해":r.result==="draw"?"비겼어":"아깝다! 다음에 또 해 보자")}})}).catch(()=>{$("chessBox").innerHTML=`<p class="empty">체스를 불러오지 못했어요.</p>`});
 </script>
 </body>

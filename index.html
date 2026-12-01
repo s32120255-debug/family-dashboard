@@ -362,10 +362,9 @@ a.missionbtn{text-decoration:none;display:inline-block}
   </section>
 
   <section class="card" data-tab="food">
-   <h2>냉장고·간식·부식창고</h2>
-   <div class="tabs" id="pantryTabs"></div>
-   <form class="addrow" id="pantryForm"><input id="pantryInput" placeholder="넣은 것 적기 (예: 우유 2개)" aria-label="먹을거리"><button class="btn primary">추가</button></form>
-   <ul class="list" id="pantryList"></ul>
+   <h2>냉장고·간식·창고</h2>
+   <p class="status" style="margin:0">냉장·냉동·창고와 간식은 「우리집 푸드」 앱으로 옮겼어요. 시훈이 간식(과제 포인트 1점)도 거기서 먹어요.</p>
+   <div><a class="btn primary" href="food/">🍬 우리집 푸드 열기</a></div>
   </section>
 
 
@@ -1055,7 +1054,8 @@ function openWish(w){const def={title:"받고 싶은 보상",f:[["who","누가 (
 // 🏪 상점: 엄마·아빠가 자기 「받고 싶은 보상」(who=나, points 정해진 것)을 가족 도움 포인트로 사기. 기록은 wishGot과 같은 형식
 let shopTab="task";
 // 시훈 고정 상품: rewards{use,who:"시훈",points:1,date,createdAt,by,(kind:"help")} — 시훈이 대시보드가 같은 기록을 봄(체스는 안 쓴 chess 기록이 있으면 판이 열림)
-const FIXED_ITEMS=[{k:"snack",e:"🍪",n:"간식 1개",p:1,sm:"말하고 누르고 먹어요"},{k:"chess",e:"♟",n:"체스 1판",p:1,sm:"시훈기지에서 1점 내면 바로 시작해요",go:1},{k:"wordchain",e:"🔤",n:"끝말잇기 1판",p:1,sm:"시훈기지에서 1점 내면 바로 시작해요",go:1}];
+// 간식은 우리집 푸드(food/)로, 체스는 포인트 없이 열림(sy 12/1)
+const FIXED_ITEMS=[{k:"wordchain",e:"🔤",n:"끝말잇기 1판",p:1,sm:"시훈기지에서 1점 내면 바로 시작해요",go:1}];
 // 산 기록: 누가 무엇을 언제(최근 15개). 관리자 모드에서 취소(포인트 돌려줌)
 function renderBought(){const fmt=ms=>{const d=new Date(ms);return`${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
  const l=S.rewards.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,15);
@@ -1081,7 +1081,7 @@ function renderGrow(){
  const t=today(),ws=weekStart(),sum=l=>l.reduce((a,x)=>a+(Number(x.points)||0),0);
  const earned=sum(S.tasks.filter(x=>x.done))+bonusSum(S.tasks),used=sum(S.rewards.filter(x=>x.kind!=="help")),week=sum(S.tasks.filter(x=>x.done&&x.doneDate>=ws))+bonusSum(S.tasks,ws);
  $("gPts").innerHTML=`<div class="pt main"><small>쓸 수 있는 과제 포인트</small><b>⭐ ${earned-used}</b></div><div class="pt"><small>이번 주 모은</small><b>${week}</b></div><div class="pt"><small>지금까지 모은</small><b>${earned}</b></div><div class="pt"><small>쓴 포인트</small><b>${used}</b></div>`;
- {const tu=S.rewards.filter(x=>x.use&&x.date===t);$("useToday").textContent=`오늘 간식 ${tu.filter(x=>x.use==="snack").length}개 · 체스 ${tu.filter(x=>x.use==="chess").length}판 썼어요`}
+ {const tu=S.rewards.filter(x=>x.use&&x.date===t);$("useToday").textContent=`오늘 간식 ${tu.filter(x=>x.use==="snack").length}개 썼어요 (우리집 푸드)`}
  const rw=S.rewards.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
  $("gRewards").innerHTML=rw.length?rw.slice(0,10).map(r=>{const d=r.createdAt?new Date(r.createdAt):null;return`<li class="item"><span class="meta">${d?`${d.getMonth()+1}/${d.getDate()}`:""}</span><span class="t">${esc(r.title)}${r.kind==="help"?` <span class="meta">가족 도움·${esc(r.who||"")}</span>`:` <span class="meta">과제</span>`}</span><span class="pill warn">-${Number(r.points)||0}</span>${r.use?`<button class="icon" data-unuse="${r.id}" aria-label="취소">↺</button>`:""}</li>`}).join(""):`<li class="empty">아직 쓴 포인트가 없어요.</li>`;
  const tot={},wk={};for(const g of [...S.helpLog,...S.choreLog]){if(!g.who)continue;const v=Number(g.points)||0;tot[g.who]=(tot[g.who]||0)+v;if(g.date>=ws)wk[g.who]=(wk[g.who]||0)+v}
@@ -1380,7 +1380,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=115;
+const VERSION=116;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}

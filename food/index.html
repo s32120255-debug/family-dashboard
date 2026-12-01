@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우리집 푸드</title>
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<meta name="theme-color" content="#f3faf4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 우리집 푸드: 냉장·냉동·창고(부식) + 간식 모아 보기 + 장보기.
+   데이터는 우리집 기지와 같은 Firestore 컬렉션 pantry / shopping 을 씀.
+   pantry{name,place:fridge|freezer|storage,snack:bool,cat:반찬|신선|"",qty,expiry,empty,createdAt}
+   (옛 place:"snack" 은 창고 + 간식 표시로 읽음)
+   시훈이가 간식을 먹으면 과제 포인트 1점: rewards{title,points:1,who:"시훈",use:"snack",date,createdAt,by,food} — 우리집 기지·시훈이 대시보드와 같은 기록 */
+:root{
+ --bg:#f3faf4;--card:#fff;--fg:#1f2a22;--muted:#66756a;--line:#d8eadb;--soft:#e8f5ea;
+ --accent:#2f9e5b;--accent-soft:#dcf2e3;--on-accent:#fff;--snack:#e8590c;--snack-soft:#fff0e3;
+ --warn:#d9480f;--warn-soft:#ffe8dc;--low:#b7791f;--low-soft:#fff6d6;--info:#2f6fd6;--info-soft:#e3edff;
+ --display:"Jua","Noto Sans KR",sans-serif;--body:"Noto Sans KR",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{
+ --bg:#111813;--card:#18211b;--fg:#e8f1ea;--muted:#9fb0a4;--line:#2b3a2f;--soft:#1f2b23;
+ --accent:#5cc98a;--accent-soft:#1d3426;--on-accent:#0d1a12;--snack:#ff9a5a;--snack-soft:#3a2518;
+ --warn:#ff9a6a;--warn-soft:#3a2518;--low:#f0c35a;--low-soft:#332a12;--info:#8fb4f0;--info-soft:#1f2b38;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#app{display:grid;gap:12px;min-width:0}.card>*{min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-weight:400;font-size:1.9rem;margin:0;display:flex;align-items:center;gap:8px}
+.top h1 img{width:40px;height:40px;border-radius:10px}
+.top .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:500;text-decoration:none;color:inherit;display:inline-flex;align-items:center;gap:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.snack{background:var(--snack);border-color:var(--snack);color:#fff}
+.btn.small{padding:5px 10px;font-size:.88rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.icon{border:none;background:none;cursor:pointer;padding:4px 6px;color:var(--muted);font-size:1rem}
+.linkbtn{border:none;background:none;text-decoration:underline;cursor:pointer;color:var(--muted);padding:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:9px 14px;cursor:pointer;font-family:var(--display);font-size:1.12rem;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs button[data-tab=snack][aria-pressed=true]{background:var(--snack);border-color:var(--snack)}
+.tabs .n{font-family:var(--body);font-size:.78rem;opacity:.8;margin-left:3px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.card h2{font-family:var(--display);font-weight:400;font-size:1.3rem;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.sub button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:.9rem}
+.sub button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.addrow{display:flex;gap:6px;flex-wrap:wrap}
+.addrow input[type=text]{flex:1 1 180px;min-width:0}
+input[type=text],input[type=date],select{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.92rem;color:var(--muted)}
+.opts label{display:inline-flex;gap:4px;align-items:center}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--snack)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid var(--line);border-radius:14px;flex-wrap:wrap}
+.item .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.item .t b{font-weight:700}
+.item.done{opacity:.6}
+.item.done .t b{text-decoration:line-through}
+.meta{color:var(--muted);font-size:.85rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.low{background:var(--low-soft);color:var(--low)}
+.pill.snack{background:var(--snack-soft);color:var(--snack)}.pill.place{background:var(--soft);color:var(--muted)}.pill.info{background:var(--info-soft);color:var(--info)}
+.empty{color:var(--muted);padding:12px;text-align:center;list-style:none}
+.sep{font-size:.85rem;color:var(--muted);margin:6px 2px 0;list-style:none}
+.search{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}
+.pts{font-family:var(--display);font-size:1.05rem;color:var(--snack)}
+.note{font-size:.88rem;color:var(--muted);margin:0}
+.check{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:none;cursor:pointer;flex:none;color:var(--on-accent);font-weight:700}
+.check.on{background:var(--accent);border-color:var(--accent)}
+.layer{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:50;padding:16px}
+.layer form,.layer .box{background:var(--card);border-radius:18px;padding:18px;width:min(420px,100%);display:grid;gap:10px;max-height:90vh;overflow:auto}
+.layer h3{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0}
+.layer label{display:grid;gap:4px;font-size:.92rem;color:var(--muted)}
+.layer label.row{display:flex;gap:8px;align-items:center;color:var(--fg)}
+.layer label.row input{width:22px;height:22px;accent-color:var(--snack)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.who3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.who3 .btn{justify-content:center;flex-direction:column;padding:12px 6px;font-family:var(--display);font-size:1.15rem}
+.who3 .btn small{font-family:var(--body);font-size:.78rem;opacity:.85}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;max-width:90vw;text-align:center}
+.budget{border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;background:var(--snack-soft)}
+.bline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bline b{font-family:var(--display);font-weight:400;font-size:1.1rem}
+.bar{height:8px;border-radius:99px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;background:var(--snack)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.stats div{background:var(--card);border-radius:12px;padding:8px 4px;display:grid}
+.stats b{font-family:var(--display);font-weight:400;font-size:1.5rem;color:var(--snack)}.stats span{font-size:.75rem;color:var(--muted)}
+.note.warn{color:var(--warn);font-weight:700}
+input[type=month]{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px}
+#gate{min-height:70vh;display:grid;place-items:center;text-align:center}
+#gate .box{display:grid;gap:12px;justify-items:center}
+#gate img{width:96px;height:96px;border-radius:22px}
+#gateErr{white-space:pre-wrap;color:var(--warn);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <h1><img src="icon-192.png?v=1" alt="">우리집 푸드</h1>
+  <div class="r"><span id="ptLine"></span><span id="who"></span></div>
+ </div>
+
+ <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
+
+ <div id="app" hidden>
+  <input class="search" id="q" type="search" placeholder="어디 있지? 이름으로 찾기" aria-label="이름으로 찾기">
+  <nav class="tabs" id="tabs"></nav>
+  <section class="card"><div id="head" style="display:grid;gap:8px"></div><div id="addBox"></div><ul class="list" id="list"></ul><p class="note" id="foot"></p></section>
+ </div>
+</div>
+<div id="layer"></div>
+
+<script type="module">
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const diffDays=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const kstNow=()=>{const d=new Date();return new Date(d.getTime()+(d.getTimezoneOffset()+540)*60000)};
+const today=()=>ymd(kstNow());
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+const PLACES=[["fridge","냉장"],["freezer","냉동"],["storage","창고"]];
+const PLACE_NAME=Object.fromEntries(PLACES);
+const CATS=["반찬","신선"]; // 냉장 안 작은 분류(없으면 기타)
+const TABS=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["storage","창고"],["shop","🛒 장보기"]];
+const PEOPLE=["시훈","엄마","아빠"];
+
+const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[]};let FS={}; // FS = settings/food {budget,seeded}
+let tab="snack",fridgeCat="all",q="",F=null,fs=null,user=null;
+try{const t=sessionStorage.getItem("fdTab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
+
+// 옛 기록(place:"snack")은 창고 + 간식 표시로 읽음
+const norm=x=>x.place==="snack"?{...x,place:"storage",snack:true}:{...x,place:PLACE_NAME[x.place]?x.place:"fridge"};
+const items=()=>S.pantry.map(norm);
+
+/* ---------- 시훈 과제 포인트 (우리집 기지·시훈이 대시보드와 같은 계산) ---------- */
+function dayBonus(tasks){const by={};for(const x of tasks){if(!x.date)continue;(by[x.date]||(by[x.date]=[])).push(x)}
+ const b={};for(const[d,l]of Object.entries(by))if(l.length&&l.every(x=>x.done&&x.doneDate===d))b[d]=l.reduce((a,x)=>a+(Number(x.points)||0),0);return b}
+const bonusSum=tasks=>Object.values(dayBonus(tasks)).reduce((a,v)=>a+v,0);
+const sum=l=>l.reduce((a,x)=>a+(Number(x.points)||0),0);
+const taskBal=()=>sum(S.tasks.filter(x=>x.done))+bonusSum(S.tasks)-sum(S.rewards.filter(x=>x.kind!=="help"));
+const snackToday=()=>S.rewards.filter(x=>x.use==="snack"&&x.date===today()).length;
+/* ---------- 이번 달 간식 예산 (sy 12/1: 간식은 매달 1일에만 삼, 한 달 15만원, 편의점 안 감, 말일까지) ---------- */
+const month=()=>today().slice(0,7);
+const budget=()=>Number(FS.budget)||150000;
+const won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
+const qtyNum=x=>{const m=String(x.qty||"").match(/^(\d+)/);return m?Number(m[1]):0};
+function snackStat(){const sn=items().filter(x=>x.snack);const t=today(),[y,mo]=t.split("-").map(Number);
+ const last=new Date(y,mo,0).getDate(),daysLeft=last-Number(t.slice(8))+1;
+ const spent=sum(sn.filter(x=>x.buyMonth===month()).map(x=>({points:x.price})));
+ const left=sn.filter(x=>!x.empty).reduce((a,x)=>a+qtyNum(x),0);
+ const ateToday=S.foodLog.filter(x=>x.date===t&&x.snack).length;
+ return{spent,left,daysLeft,perDay:Math.floor(left/daysLeft*10)/10,ateToday,noPrice:sn.filter(x=>x.buyMonth===month()&&!Number(x.price)).length}}
+
+/* ---------- 그리기 ---------- */
+function expPill(x){if(!x.expiry)return"";const dd=diffDays(x.expiry,today());
+ return dd<0?`<span class="pill warn">${-dd}일 지남</span>`:dd<=2?`<span class="pill low">${dd?"D-"+dd:"오늘까지"}</span>`:`<span class="meta">~${parse(x.expiry).getMonth()+1}/${parse(x.expiry).getDate()}</span>`}
+const sortItems=l=>l.sort((a,b)=>(a.empty?1:0)-(b.empty?1:0)||(a.expiry||"9999").localeCompare(b.expiry||"9999")||String(a.name).localeCompare(String(b.name),"ko"));
+const inShop=name=>S.shopping.some(s=>!s.done&&s.name===name);
+
+function itemRow(x,showPlace){
+ const tags=(showPlace?`<span class="pill place">${PLACE_NAME[x.place]}</span>`:"")+(x.snack&&tab!=="snack"?`<span class="pill snack">간식</span>`:"")+(x.place==="fridge"&&x.cat&&tab!=="fridge"?`<span class="pill place">${esc(x.cat)}</span>`:"");
+ const name=`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!x.empty?` <span class="meta">${esc(x.qty)}</span>`:""}${x.empty?` <span class="meta">다 먹음</span>`:""}</span>`;
+ const edit=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`;
+ if(x.empty)return`<li class="item done">${name}${tags}${inShop(x.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-toshop="${x.id}">장보기에</button>`}<button class="btn small" data-refill="${x.id}">채움</button>${edit}</li>`;
+ const eat=x.snack?`<button class="btn small snack" data-eat="${x.id}">먹기</button>`:`<button class="btn small" data-eat="${x.id}">하나 씀</button>`;
+ return`<li class="item">${name}${tags}${expPill(x)}${eat}${edit}</li>`}
+
+function renderTabs(){const all=items().filter(x=>!x.empty);
+ const n={snack:all.filter(x=>x.snack).length,fridge:all.filter(x=>x.place==="fridge").length,freezer:all.filter(x=>x.place==="freezer").length,storage:all.filter(x=>x.place==="storage").length,shop:S.shopping.filter(x=>!x.done).length};
+ $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
+
+function addForm(){
+ if(tab==="shop")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="살 것 적기" aria-label="살 것" autocomplete="off"><button class="btn primary">추가</button></form>`;
+ const where=tab==="snack"?`<label>어디에 <select id="addPlace">${PLACES.map(([k,l])=>`<option value="${k}"${k==="storage"?" selected":""}>${l}</option>`).join("")}</select></label>`:"";
+ const cat=tab==="fridge"?`<label>분류 <select id="addCat"><option value="">기타</option>${CATS.map(c=>`<option${fridgeCat===c?" selected":""}>${c}</option>`).join("")}</select></label>`:"";
+ const sn=tab==="snack"?"":`<label><input type="checkbox" id="addSnack"> 간식</label>`;
+ return`<form id="addForm" style="display:grid;gap:8px"><div class="addrow"><input type="text" id="addName" placeholder="넣은 것 적기 (예: 우유 2개)" aria-label="넣은 것" autocomplete="off"><button class="btn primary">추가</button></div><div class="opts">${where}${cat}${sn}<label>유통기한 <input type="date" id="addExp"></label></div></form>`}
+
+function renderMain(){
+ const H=$("head"),L=$("list");$("addBox").hidden=!!q;$("foot").textContent="";
+ if(q){const l=sortItems(items().filter(x=>String(x.name).includes(q)));
+  const s=S.shopping.filter(x=>!x.done&&String(x.name).includes(q));
+  H.innerHTML=`<h2>「${esc(q)}」 찾기</h2>`;L.innerHTML=`${l.map(x=>itemRow(x,true)).join("")}${s.map(x=>`<li class="item"><span class="t"><b>${esc(x.name)}</b></span><span class="pill info">장보기 목록</span></li>`).join("")||(l.length?"":`<li class="empty">없어요. 장보기에 넣을까요? <button class="btn small" data-qshop="1">「${esc(q)}」 장보기에</button></li>`)}`;return}
+ if(tab==="shop"){const l=S.shopping.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.createdAt||0)-(b.createdAt||0));
+  H.innerHTML=`<h2>🛒 장보기 ${S.shopping.some(x=>x.done)?'<button class="btn small" id="clearBought">산 것 지우기</button>':""}</h2>`;L.innerHTML=`${l.length?l.map(x=>`<li class="item ${x.done?"done":""}"><button class="check ${x.done?"on":""}" data-buy="${x.id}" aria-label="${x.done?"안 샀어요":"샀어요"}">${x.done?"✓":""}</button><span class="t"><b>${esc(x.name)}</b></span>${x.from?`<span class="pill place">${esc(x.from)}</span>`:""}<button class="icon" data-delshop="${x.id}" aria-label="삭제">✕</button></li>`).join(""):`<li class="empty">살 것이 없어요.</li>`}`;$("foot").textContent="우리집 기지 장보기와 같은 목록이에요.";return}
+ let l=items();let head="",note="";
+ if(tab==="snack"){l=l.filter(x=>x.snack);
+  const bal=taskBal();head=`<h2>🍬 간식 <span class="pts">시훈 과제 포인트 ⭐${bal}</span></h2>`;
+  const st=snackStat(),over=st.spent>budget();
+  head+=`<div class="budget"><div class="bline"><b>${Number(month().slice(5))}월 간식 예산</b> <span>${won(st.spent)} / ${won(budget())}</span>${over?'<span class="pill warn">넘었어요</span>':`<span class="meta">남은 돈 ${won(budget()-st.spent)}</span>`}<button class="icon" id="budgetEdit" aria-label="예산 고치기">✎</button></div>
+   <div class="bar"><i style="width:${Math.min(100,st.spent/budget()*100)}%"></i></div>
+   <div class="stats"><div><b>${st.left}</b><span>남은 간식</span></div><div><b>${st.daysLeft}</b><span>말일까지 날</span></div><div><b>${st.perDay}</b><span>하루에 쓸 수 있는 개수</span></div><div><b>${st.ateToday}</b><span>오늘 먹은 개수</span></div></div>
+   ${st.ateToday>st.perDay&&st.perDay>0?`<p class="note warn">오늘은 하루 몫(${st.perDay}개)을 넘었어요.</p>`:""}
+   <p class="note">간식은 매달 1일에만 사요. 편의점은 안 가요. 이걸로 말일까지.${st.noPrice?` 값이 안 적힌 간식 ${st.noPrice}개 (✎에서 적기).`:""}</p></div>`;
+  if(!FS.seeded202612&&month()==="2026-12")head+=`<button class="btn" id="seedBtn">12월 쿠팡 간식 10가지 넣기</button>`;
+  note=`<p class="note">냉장·냉동·창고 어디에 있든 간식만 모았어요. 시훈이가 먹으면 과제 포인트 1점. 오늘 시훈 간식 ${snackToday()}개.</p>`}
+ else{l=l.filter(x=>x.place===tab);head=`<h2>${PLACE_NAME[tab]}</h2>`;
+  if(tab==="fridge"){const cnt=c=>l.filter(x=>!x.empty&&(c==="all"||(c==="기타"?!CATS.includes(x.cat):x.cat===c))).length;
+   head+=`<div class="sub">${["all",...CATS,"기타"].map(c=>`<button type="button" data-fcat="${c}" aria-pressed="${fridgeCat===c}">${c==="all"?"전체":c} ${cnt(c)}</button>`).join("")}</div>`;
+   if(fridgeCat!=="all")l=l.filter(x=>fridgeCat==="기타"?!CATS.includes(x.cat):x.cat===fridgeCat)}}
+ sortItems(l);const live=l.filter(x=>!x.empty),gone=l.filter(x=>x.empty);
+ H.innerHTML=head+note;L.innerHTML=`${live.map(x=>itemRow(x,tab==="snack")).join("")||`<li class="empty">적어 둔 게 없어요.</li>`}${gone.length?`<li class="sep">다 먹은 것</li>`+gone.map(x=>itemRow(x,tab==="snack")).join(""):""}`}
+
+function renderPts(){$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`}
+function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
+function renderAll(){renderTabs();renderMain();renderPts()}
+
+/* ---------- 쓰기 ---------- */
+const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
+async function run(p,msg){try{await p;if(msg)toast(msg)}catch(e){toast("저장하지 못했어요: "+(e.code||e.message||""))}}
+function parseName(v){const m=v.match(/^(.*?)\s*(\d+\s*[^\d\s]*)$/);return m&&m[1]?{name:m[1].trim(),qty:m[2].replace(/\s+/g,"")}:{name:v,qty:""}}
+function bindAdd(){const f=$("addForm");if(!f)return;f.onsubmit=e=>{e.preventDefault();const v=$("addName").value.trim();if(!v||!fs)return;
+ if(tab==="shop"){$("addName").value="";return run(F.addDoc(col("shopping"),{name:v,done:false,createdAt:Date.now()}),"장보기에 넣었어요")}
+ const{name,qty}=parseName(v);const place=tab==="snack"?$("addPlace").value:tab;
+ const data={name,qty,place,snack:tab==="snack"||!!($("addSnack")&&$("addSnack").checked),cat:place==="fridge"?($("addCat")?$("addCat").value:""):"",expiry:$("addExp").value||null,empty:false,createdAt:Date.now()};if(data.snack)data.buyMonth=month();
+ $("addName").value="";run(F.addDoc(col("pantry"),data),`${PLACE_NAME[place]}에 넣었어요`)};}
+
+function lessOne(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);
+ if(m&&Number(m[1])>1){const qn=(Number(m[1])-1)+m[2];return{qty:qn,msg:`${x.name} ${qn} 남았어요`}}
+ return{qty:m?"0"+m[2]:x.qty||"",empty:true,msg:`${x.name} 다 먹었어요`}}
+
+function eat(x){
+ if(!x.snack){const r=lessOne(x);return run(F.updateDoc(docRef("pantry",x.id),{qty:r.qty,...(r.empty?{empty:true}:{})}),r.msg)}
+ const bal=taskBal();
+ layer(`<div class="box"><h3>${esc(x.name)} 누가 먹어요?</h3><div class="who3">${PEOPLE.map(p=>`<button type="button" class="btn${p==="시훈"?" snack":""}" data-who="${p}"${p==="시훈"&&bal<1?" disabled":""}>${p}${p==="시훈"?`<small>⭐1 (남은 ${bal})</small>`:""}</button>`).join("")}</div>${bal<1?`<p class="note">시훈이는 과제 포인트가 1점 있어야 먹을 수 있어요.</p>`:""}<div class="row end"><button type="button" class="btn" data-close>취소</button></div></div>`,box=>{
+  box.querySelectorAll("[data-who]").forEach(b=>b.onclick=async()=>{const who=b.dataset.who;closeLayer();const r=lessOne(x);
+   const upd={qty:r.qty,...(r.empty?{empty:true}:{})};
+   const log={food:x.id,name:x.name,who,snack:true,date:today(),at:Date.now()};
+   if(who!=="시훈"){const b1=F.writeBatch(fs);b1.update(docRef("pantry",x.id),upd);b1.set(F.doc(col("foodLog")),log);return run(b1.commit(),r.msg)}
+   if(taskBal()<1)return toast("과제 포인트가 1점 있어야 해요");
+   const b2=F.writeBatch(fs);b2.update(docRef("pantry",x.id),upd);b2.set(F.doc(col("foodLog")),log);
+   b2.set(F.doc(col("rewards")),{title:`간식 1개 (${x.name})`,points:1,who:"시훈",use:"snack",food:x.id,date:today(),createdAt:Date.now(),by:"시훈"});
+   run(b2.commit(),`맛있게 먹어! 🍬 ⭐-1${r.empty?" · 다 먹었어요":""}`)})})}
+
+function editItem(x){
+ layer(`<form id="ef"><h3>고치기</h3><label>이름<input type="text" name="name" value="${esc(x.name)}" required></label><label>양 (예: 2개, 반 통)<input type="text" name="qty" value="${esc(x.qty||"")}"></label>
+  <label>어디<select name="place">${PLACES.map(([k,l])=>`<option value="${k}"${x.place===k?" selected":""}>${l}</option>`).join("")}</select></label>
+  <label>분류 (냉장)<select name="cat"><option value="">기타</option>${CATS.map(c=>`<option${x.cat===c?" selected":""}>${c}</option>`).join("")}</select></label>
+  <label class="row"><input type="checkbox" name="snack"${x.snack?" checked":""}> 간식 (시훈이가 먹으면 ⭐1)</label>
+  <label>유통기한<input type="date" name="expiry" value="${esc(x.expiry||"")}"></label>
+  <label>산 값 (원, 한 묶음 전체)<input type="text" inputmode="numeric" name="price" value="${esc(x.price||"")}"></label>
+  <label>산 달<input type="month" name="buyMonth" value="${esc(x.buyMonth||"")}"></label>
+  ${x.empty?`<label class="row"><input type="checkbox" name="refill" checked> 채움 (다시 있음)</label>`:""}
+  <div class="row" style="justify-content:space-between"><button type="button" class="btn small" id="efDel">삭제</button><span class="row"><button type="button" class="btn" data-close>취소</button><button class="btn primary">저장</button></span></div></form>`,box=>{
+  const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
+   const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null};
+   if(!x.empty||d.get("refill")==="on")data.empty=false;closeLayer();run(F.updateDoc(docRef("pantry",x.id),data),"저장했어요")};
+  $("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요")}}})}
+
+/* 12월 첫 간식 (sy 12/1 쿠팡 사진 10장). 값은 사진에 보인 참크래커만, 나머지는 sy가 ✎로 적기 */
+const SEED_DEC=[["뿌셔뿌셔 바베큐맛","24개","storage",null],["참크래커","10상자","storage",24900],["롯데제로 초콜릿칩 쿠키","24봉","storage",null],["홈런볼 초코","24개","storage",null],["쫀득초코칩","48개","storage",null],["블랙 트러플 하몽 크래커","40개","storage",null],["러플스 오리지널","32개","storage",null],["후루티 제로 젤리","60봉","storage",null],["엔요 플레인","24개","fridge",null],["쿨피스 복숭아","24캔","storage",null]];
+async function seedDec(){if(FS.seeded202612)return;const b=F.writeBatch(fs);const now=Date.now();
+ SEED_DEC.forEach(([name,qty,place,price],i)=>b.set(F.doc(col("pantry")),{name,qty,place,snack:true,cat:"",expiry:null,empty:false,price,buyMonth:"2026-12",createdAt:now+i}));
+ b.set(docRef("settings","food"),{seeded202612:true,budget:budget()},{merge:true});FS.seeded202612=true;run(b.commit(),"12월 간식 10가지를 넣었어요")}
+function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>`;const box=$("layer").firstElementChild;
+ box.onclick=e=>{if(e.target===box||e.target.closest("[data-close]"))closeLayer()};bind&&bind(box);const i=box.querySelector("input[type=text]");if(i)i.focus()}
+function closeLayer(){$("layer").innerHTML=""}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;q="";$("q").value="";try{sessionStorage.setItem("fdTab",tab)}catch(_){}renderAdd();renderAll();return}
+ if(d.fcat){fridgeCat=d.fcat;renderAdd();renderMain();return}
+ if(!fs)return;
+ const find=id=>items().find(y=>y.id===id);
+ if(d.eat){const x=find(d.eat);if(x)eat(x);return}
+ if(d.edit){const x=find(d.edit);if(x)editItem(x);return}
+ if(d.refill){const x=find(d.refill);if(x)editItem({...x,qty:""});return}
+ if(d.toshop){const x=find(d.toshop);if(x)run(F.addDoc(col("shopping"),{name:x.name,done:false,from:PLACE_NAME[x.place],createdAt:Date.now()}),"장보기에 넣었어요");return}
+ if(d.qshop){run(F.addDoc(col("shopping"),{name:q,done:false,createdAt:Date.now()}),"장보기에 넣었어요");return}
+ if(d.buy){const x=S.shopping.find(y=>y.id===d.buy);if(x)run(F.updateDoc(docRef("shopping",x.id),{done:!x.done}));return}
+ if(d.delshop){run(F.deleteDoc(docRef("shopping",d.delshop)));return}
+ if(b.id==="budgetEdit"){const v=prompt("한 달 간식 예산 (원)",String(budget()));const n=Number(String(v||"").replace(/[^\d]/g,""));if(n)run(F.setDoc(docRef("settings","food"),{budget:n},{merge:true}),"예산을 바꿨어요");return}
+ if(b.id==="seedBtn"){seedDec();return}
+ if(b.id==="clearBought"){const bt=F.writeBatch(fs);S.shopping.filter(x=>x.done).forEach(x=>bt.delete(docRef("shopping",x.id)));run(bt.commit(),"산 것을 지웠어요");return}
+});
+renderAdd();
+$("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
+
+/* ---------- 새 버전 자동 새로고침 ---------- */
+const VERSION=1;
+async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
+ if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
+  if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
+checkVersion();document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVersion();renderAll()}});setInterval(checkVersion,10*60*1000);
+setInterval(()=>{if(fs)renderAll()},5*60*1000);
+
+/* ---------- 미리보기(#demo): 로그인 없이 예시 데이터 ---------- */
+if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
+ S.pantry=[{id:"1",name:"요구르트",qty:"4개",place:"fridge",snack:true,cat:"",expiry:add(2)},{id:"2",name:"멸치볶음",qty:"",place:"fridge",cat:"반찬",expiry:add(-1)},{id:"3",name:"계란",qty:"10개",place:"fridge",cat:"신선",expiry:add(9)},
+  {id:"4",name:"아이스크림",qty:"3개",place:"freezer",snack:true},{id:"5",name:"만두",qty:"1봉",place:"freezer"},{id:"6",name:"감자칩",qty:"2봉",place:"snack"},{id:"7",name:"라면",qty:"5개",place:"storage"},{id:"8",name:"젤리",qty:"0개",place:"storage",snack:true,empty:true},{id:"9",name:"시금치",qty:"1단",place:"fridge",cat:"신선",expiry:add(1)}];
+ S.pantry.forEach(x=>{if(x.snack||x.place==="snack"){x.buyMonth=today().slice(0,7);x.price=x.id==="1"?4800:null}});S.foodLog=[{date:today(),snack:true},{date:today(),snack:true}];S.shopping=[{id:"s1",name:"우유",from:"냉장"},{id:"s2",name:"휴지",done:true}];S.tasks=[{points:5,done:true,date:t,doneDate:t}];S.rewards=[{points:2,use:"snack",date:t}];
+ const fake=()=>Promise.resolve();F={collection:()=>0,doc:()=>0,addDoc:fake,setDoc:fake,updateDoc:fake,deleteDoc:fake,writeBatch:()=>({update(){},set(){},delete(){},commit:fake})};fs={};
+ $("app").hidden=false;$("who").textContent="미리보기";renderAll()}
+else{
+/* ---------- Firebase ---------- */
+const unsubs=[];
+const gate=(msg,showLogin,showOut)=>{$("gate").hidden=false;$("app").hidden=true;$("gateMsg").textContent=msg;$("loginBtn").hidden=!showLogin;$("gateOut").hidden=!showOut};
+const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+gate("불러오는 중…",false,false);
+(async()=>{
+ const V="10.14.1";
+ const [{initializeApp},A,FF,{firebaseConfig}]=await Promise.all([
+  import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+  import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),import("../config.js")]);
+ F=FF;const app=initializeApp(firebaseConfig);const auth=A.getAuth(app);
+ let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.initializeFirestore(app,{})}
+ $("loginBtn").onclick=async()=>{$("gateErr").hidden=true;const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  try{await A.signInWithPopup(auth,p)}catch(e){$("gateErr").hidden=false;$("gateErr").textContent=(e.code==="auth/popup-blocked"?"로그인 창이 막혔어요. 주소창 오른쪽 팝업 차단 표시에서 '항상 허용'을 눌러 주세요.":"로그인하지 못했어요.")+"\n[오류 코드: "+(e.code||"unknown")+"]"}};
+ $("gateOut").onclick=()=>A.signOut(auth);
+ A.onAuthStateChanged(auth,u=>{
+  unsubs.splice(0).forEach(f=>f());fs=null;for(const c in S)S[c]=[];user=u;
+  if(!u){$("who").innerHTML="";gate(inApp?"이 앱 안에서는 구글 로그인이 막혀요. 「다른 브라우저로 열기」(Chrome)를 눌러 주세요.":"가족 구글 계정으로 들어와요.",!inApp,false);return}
+  $("gate").hidden=true;$("app").hidden=false;
+  $("who").innerHTML=`<button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
+  fs=db;let denied=false;
+  const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
+  for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},onErr));
+  renderAll()});
+})().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
+}
+</script>
+</body>
+</html>
