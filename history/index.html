@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,7 +77,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 <body>
 <div id="nav"></div>
 <div id="app"></div>
-<script src="data.js?v=1"></script>
+<script src="data.enc.js?v=2"></script>
 <script>
 /* 🌍 세계사 생각 지도 — 책 한 권 = 시대 하나 = 지도 하나 (엄마 12/1)
    흐름: ① 지도(7칸, 깊게 3칸) → ② 확인 문제(깊은 칸마다 보기 3개, 두 번 틀리면 정답+이유)
@@ -85,7 +85,19 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
       → 고리가 모자라거나 막히면 계단 질문 한 칸씩 → 다시 처음부터 혼자 → ④ 끝(예측 비교, 내 고리)
    잴 것 = 묻기 전에 혼자 이어 말한 문장 수(프로젝트 최종 목표). 엄마 리포트는 관리자 비밀번호. */
 const $=s=>document.querySelector(s),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const LENS=window.LENS,VOLS=window.VOLS,LK=Object.fromEntries(LENS.map(l=>[l.k,l]));
+let LENS=[],VOLS=[],LK={};
+/* 🔒 지도 글은 공개 저장소에 잠긴 채로만 있어요(엄마 12/1 "가족만 보게"). 열쇠는 가족 DB(historyKey/main, 가족 계정만 읽기)에 있고,
+   엄마가 미리보기에서 열쇠 코드를 한 번 넣으면 저장돼요. 열쇠는 이 기기에도 기억해요. */
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64e=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const HKK='historyMap:key';
+async function keyFromCode(code){const E=window.HM_ENC;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64d(E.salt),iterations:E.it},base,256))}
+async function openWith(raw){try{const E=window.HM_ENC,key=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['decrypt']);
+  const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct))));
+  LENS=j.LENS;VOLS=j.VOLS;LK=Object.fromEntries(LENS.map(l=>[l.k,l]));try{localStorage.setItem(HKK,raw)}catch(e){}return true}catch(e){return false}}
+async function unlock(){let k=null;try{k=localStorage.getItem(HKK)}catch(e){}if(k&&await openWith(k))return true;
+  try{const r=window.keyGet&&await window.keyGet();if(r&&await openWith(r))return true}catch(e){}return false}
 const REVIEW=[{n:35,t:'세상을 바꾼 세계의 중요 사건들'},{n:36,t:'놀라운 세계사의 비밀'}];
 let UID=null,WHO='',D={vols:{},rev:{}},V=null,STEP=0,S={};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -123,8 +135,14 @@ function nav(btns){$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav
   $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{micStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
 
 /* 🏠 첫 화면 */
+const PV=()=>MOM&&PREVIEW; let PREVIEW=false;
+const pvBar=()=>PV()?'<div class="why" style="margin-bottom:8px">👩 엄마 미리보기 · 기록이 남지 않아요 <button class="link" id="pvx">미리보기 끄기</button></div>':'';
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='pvx'){PREVIEW=false;home()}});
+function locked(){nav([]);$('#app').innerHTML=`<div class="box center" style="margin-top:50px"><div style="font-size:44px">🔒</div><h2>지도가 아직 잠겨 있어요</h2><div class="sub">엄마가 「엄마 미리보기」에서 한 번 열어 주면 그다음부터 자동으로 열려요.</div><button class="btn ghost" id="mu">👩 엄마 미리보기로 열기</button></div>`;
+  $('#mu').onclick=async()=>{if(!await momOk())return;const c=prompt('지도 열쇠 코드 (엄마만)');if(c==null)return;const k=await keyFromCode(c);
+    if(!await openWith(k)){alert('열쇠 코드가 달라요.');return}try{window.keySet&&await window.keySet(k)}catch(e){alert('열쇠를 가족 DB에 저장하지 못했어요. 인터넷을 확인해 주세요.')}PREVIEW=true;home()}}
 function home(){micStop();V=null;nav([]);const nx=nextVol(),nv=VOLS.find(v=>v.n===nx);
-  $('#app').innerHTML=`<h1>🌍 세계사 생각 지도</h1><div class="sub">책 한 권 = 시대 하나. 지리는 매번, 그 시대에 가장 중요한 것 두 가지는 깊게.</div>
+  $('#app').innerHTML=pvBar()+`<h1>🌍 세계사 생각 지도</h1><div class="sub">책 한 권 = 시대 하나. 지리는 매번, 그 시대에 가장 중요한 것 두 가지는 깊게.</div>
   ${nv?`<div class="box"><div class="sub">오늘 할 지도</div><h2>${nv.n}권 · ${esc(nv.era)}</h2><div class="sub">「${esc(nv.t)}」</div><button class="btn" id="go">지도 펼치기 ▶</button></div>`:`<div class="box center"><h2>34권 지도를 다 펼쳤어요!</h2><div class="sub">아래 「모아 보기」로 렌즈마다 이어 말해 봐요.</div></div>`}
   <div class="box"><h2>📚 권별 지도</h2>${VOLS.map(v=>`<button class="vrow ${isDone(v.n)?'done':''}" data-v="${v.n}"><span class="n">${v.n}</span><b>${esc(v.era)}</b><span class="m">${isDone(v.n)?'✓ '+lastSolo(v.n)+'문장':''}</span></button>`).join('')}
   ${REVIEW.map(r=>`<button class="vrow ${D.rev[r.n]&&D.rev[r.n].length?'done':''}" data-r="${r.n}"><span class="n">${r.n}</span><b>모아 보기 · ${esc(r.t)}</b><span class="m">${D.rev[r.n]&&D.rev[r.n].length?'✓':''}</span></button>`).join('')}</div>
@@ -140,7 +158,7 @@ const STEPS=['지도','확인 문제','잇는 질문','끝'];
 function openVol(n){V=VOLS.find(v=>v.n===n);S={d:today(),quiz:{},pred:null,a1:null,why:null,stairs:[],a2:null,saved:false};STEP=0;show()}
 function show(){micStop();const i=VOLS.indexOf(V);
   nav([['⏮ 처음으로',home],['◀ 이전',()=>{if(STEP>0){STEP--;show()}else if(i>0)openVol(VOLS[i-1].n)},STEP===0&&i===0],['다음 ▶',()=>{if(STEP<3){STEP++;show()}else if(i<VOLS.length-1)openVol(VOLS[i+1].n)},STEP===3&&i===VOLS.length-1]]);
-  const head=`<div class="sub">${V.n}권 「${esc(V.t)}」 · ${STEP+1}/4 ${STEPS[STEP]}</div>`;
+  const head=pvBar()+`<div class="sub">${V.n}권 「${esc(V.t)}」 · ${STEP+1}/4 ${STEPS[STEP]}</div>`;
   if(STEP===0)stepMap(head);else if(STEP===1)stepQuiz(head);else if(STEP===2)stepTalk(head);else stepEnd(head)}
 
 function mapHTML(v){const deep=v.deep.map(k=>`<div class="lens"><div class="h">${LK[k].ic} ${LK[k].n}${k==='geo'?' (매번)':''}</div>${esc(v.L[k])}</div>`).join('');
@@ -188,7 +206,7 @@ function stairs(head){const k=S.stairs.length;
 /* ④ 끝: 예측 비교 + 내 고리 + 기록 */
 function stepEnd(head){
   if(!S.a1){$('#app').innerHTML=head+`<div class="box center"><div class="sub">아직 잇는 질문을 안 했어요.</div><button class="btn" id="bk">◀ 잇는 질문으로</button></div>`;$('#bk').onclick=()=>{STEP=2;show()};return}
-  if(!S.saved){S.saved=true;const r=vrec(V.n);r.tries.push(JSON.parse(JSON.stringify({d:S.d,quiz:S.quiz,pred:S.pred,a1:S.a1,why:S.why,stairs:S.stairs,a2:S.a2})));save()}
+  if(!S.saved&&!PV()){S.saved=true;const r=vrec(V.n);r.tries.push(JSON.parse(JSON.stringify({d:S.d,quiz:S.quiz,pred:S.pred,a1:S.a1,why:S.why,stairs:S.stairs,a2:S.a2})));save()}
   const solo=S.a1.s+(S.why&&!S.a1.stuck?S.why.s:0),hit=[...new Set([...S.a1.l,...(S.why?S.why.l:[]),...(S.a2?S.a2.l:[])])];
   const p=S.pred,pm=p===5?(solo>=5):(p===solo),diff=p===5?'':(solo>p?'예측보다 많이 말했어요.':'예측보다 적게 말했어요.');
   $('#app').innerHTML=head+`<div class="box center"><div class="sub">묻기 전에 혼자 이어 말한 문장</div><div class="big">${solo}문장</div>
@@ -209,19 +227,20 @@ function review(n){micStop();const r=REVIEW.find(x=>x.n===n);let lk='phi';
     <div class="q" style="margin-top:14px">${LK[lk].ic} ${LK[lk].n}은 시대마다 어떻게 바뀌었을까? 가장 크게 바뀐 때는 언제고, 왜 그랬을까?</div>
     <div class="sub" style="margin-top:6px">위 글을 덮고 말하고 싶으면 맨 위로 올리지 말고 바로 말해도 돼요.</div>${talkBox('tr')}<button class="btn" id="dn">다 말했어요</button><div id="rs"></div>`;
     document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lk=b.dataset.l;draw()});
-    $('#dn').onclick=()=>{micStop();const t=$('#tr').value.trim();if(!t)return;const x={d:today(),lens:lk,txt:t,s:sentN(t),c:connN(t)};(D.rev[n]=D.rev[n]||[]).push(x);save();
+    $('#dn').onclick=()=>{micStop();const t=$('#tr').value.trim();if(!t)return;const x={d:today(),lens:lk,txt:t,s:sentN(t),c:connN(t)};if(!PV()){(D.rev[n]=D.rev[n]||[]).push(x);save()}
       $('#rs').innerHTML=`<div class="box center"><div class="sub">혼자 이어 말한 문장</div><div class="big">${x.s}문장</div><div class="sub">이어 주는 말 ${x.c}번</div></div>`}}
   draw()}
 
 /* 👩 엄마 리포트(관리자 비밀번호, 다른 공부 앱과 같은 번호) */
 async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
 let MOM=false;try{MOM=sessionStorage.getItem('hm:mom')==='1'}catch(e){}
-async function momGate(){if(MOM){momReport();return}const v=prompt('엄마 비밀번호');if(v==null)return;if(await momPw(v)){MOM=true;try{sessionStorage.setItem('hm:mom','1')}catch(e){}momReport()}else alert('비밀번호가 달라요.')}
+async function momOk(){if(MOM)return true;const v=prompt('엄마 비밀번호');if(v==null)return false;if(await momPw(v)){MOM=true;try{sessionStorage.setItem('hm:mom','1')}catch(e){}return true}alert('비밀번호가 달라요.');return false}
+async function momGate(){if(await momOk())momReport()}
 function momReport(){micStop();nav([['⏮ 처음으로',home]]);
   const all=[];VOLS.forEach(v=>((D.vols[v.n]||{}).tries||[]).forEach(t=>all.push({v,t})));all.sort((a,b)=>a.t.d<b.t.d?1:-1);
   const solo=x=>x.a1.s+(x.why&&!x.a1.stuck?x.why.s:0);
   const last=all.slice(0,10).reverse();
-  $('#app').innerHTML=`<h1>👩 세계사 지도 리포트</h1><div class="sub">재는 것: 묻기 전에 혼자 이어 말한 문장 수. 계단 질문을 쓴 날은 표시돼요.</div>
+  $('#app').innerHTML=`<h1>👩 세계사 지도 리포트</h1><button class="btn ghost" id="pvon">👀 엄마 미리보기 (기록 안 남기고 둘러보기)</button><div class="sub">재는 것: 묻기 전에 혼자 이어 말한 문장 수. 계단 질문을 쓴 날은 표시돼요.</div>
   <div class="box"><h2>최근 혼자 말한 문장</h2>${last.length?`<div class="chain">${last.map(x=>`<span class="k ${x.t.a1.stuck||x.t.a2?'off':''}">${x.v.n}권 ${solo(x.t)}</span>`).join(' ')}</div><div class="sub">회색 = 그날 계단 질문을 썼어요.</div>`:'<div class="sub">아직 기록이 없어요.</div>'}</div>
   ${all.map(({v,t})=>`<div class="box"><h2>${v.n}권 ${esc(v.era)} <span class="sub">${t.d}</span></h2>
     <table><tr><th>예측</th><td>${t.pred===5?'5+':t.pred}문장 → 혼자 ${solo(t)}문장 (이어 주는 말 ${t.a1.c+(t.why?t.why.c||0:0)}번)</td></tr>
@@ -231,9 +250,13 @@ function momReport(){micStop();nav([['⏮ 처음으로',home]]);
     ${t.why&&t.why.txt?`<tr><th>왜?</th><td><div class="quote">${esc(t.why.txt)}</div></td></tr>`:''}
     ${t.stairs&&t.stairs.length?`<tr><th>계단</th><td>${t.stairs.map((s,i)=>`<div class="quote">${i+1}. ${esc(v.st[i])}<br>→ ${esc(s)||'—'}</div>`).join('')}</td></tr>`:''}
     ${t.a2?`<tr><th>다시 혼자</th><td>${t.a2.s}문장<div class="quote">${esc(t.a2.txt)}</div></td></tr>`:''}</table></div>`).join('')}
-  ${Object.entries(D.rev||{}).map(([n,arr])=>arr.map(x=>`<div class="box"><h2>${n}권 모아 보기 · ${LK[x.lens].ic} ${LK[x.lens].n} <span class="sub">${x.d}</span></h2><div>혼자 ${x.s}문장 · 이어 주는 말 ${x.c}번</div><div class="quote">${esc(x.txt)}</div></div>`).join('')).join('')}`}
+  ${Object.entries(D.rev||{}).map(([n,arr])=>arr.map(x=>`<div class="box"><h2>${n}권 모아 보기 · ${LK[x.lens].ic} ${LK[x.lens].n} <span class="sub">${x.d}</span></h2><div>혼자 ${x.s}문장 · 이어 주는 말 ${x.c}번</div><div class="quote">${esc(x.txt)}</div></div>`).join('')).join('')}`;
+  $('#pvon').onclick=()=>{PREVIEW=true;home()}}
 
-window.startApp=(id,label,d)=>{UID=id;WHO=label;D=Object.assign({vols:{},rev:{}},d||{});home()};
+window.startApp=async(id,label,d)=>{UID=id;WHO=label;D=Object.assign({vols:{},rev:{}},d||{});
+  if(!await unlock()){locked();return}
+  if(location.hash==='#mom'){history.replaceState(null,'',location.pathname);home();momGate();return} // 학습랩 📊 리포트 단추
+  home()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#app').innerHTML='<div class="box center" style="margin-top:60px"><div class="sub">여는 중…</div></div>';
 setTimeout(()=>{if(!UID&&$('#app').textContent.includes('여는 중'))$('#app').innerHTML='<div class="box center" style="margin-top:60px"><div class="sub">인터넷 연결을 확인하고 앱을 다시 열어 주세요.</div></div>'},12000);
@@ -263,6 +286,9 @@ onAuthStateChanged(auth,async u=>{
   catch(e){if(String(e.code).includes('permission')){box('<h2>이 계정은 아직 허용 안 됐어요</h2><div class="sub">'+u.email+'</div><button class="btn" id="go">다른 계정으로 로그인</button>');document.getElementById('go').onclick=window.cloudLogout;return}}
   const d=(local&&(!remote||(local._t||0)>(remote._t||0)))?local:(remote||{});
   window.cloudSave=D=>setDoc(ref,D).catch(()=>{});
+  const kref=doc(db,'historyKey','main');
+  window.keyGet=async()=>{const r=await getDoc(kref);return r.exists()?r.data().k:null};
+  window.keySet=k=>setDoc(kref,{k,at:new Date().toISOString().slice(0,10)});
   if(d===local&&local)window.cloudSave(local);
   window.startApp(id,label,d)});
 </script>
