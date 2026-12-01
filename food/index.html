@@ -42,9 +42,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:disabled{opacity:.45;cursor:default}
 .icon{border:none;background:none;cursor:pointer;padding:4px 6px;color:var(--muted);font-size:1rem}
 .linkbtn{border:none;background:none;text-decoration:underline;cursor:pointer;color:var(--muted);padding:0}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:9px 14px;cursor:pointer;font-family:var(--display);font-size:1.12rem;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.tabs button{min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 2px;cursor:pointer;font-family:var(--display);font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .tabs button[data-tab=snack][aria-pressed=true]{background:var(--snack);border-color:var(--snack)}
 .tabs .n{font-family:var(--body);font-size:.78rem;opacity:.8;margin-left:3px}
@@ -138,10 +137,12 @@ function toast(msg){const t=document.createElement("div");t.className="toast";t.
 const PLACES=[["fridge","냉장"],["freezer","냉동"],["storage","창고"]];
 const PLACE_NAME=Object.fromEntries(PLACES);
 const CATS=["반찬","신선"]; // 냉장 안 작은 분류(없으면 기타)
-const TABS=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["storage","창고"],["meal","🍽 식단"],["recipe","📖 레시피"],["shop","🛒 장보기"]];
+const TABS0=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["storage","창고"],["meal","🍽 식단"],["recipe","📖 레시피"],["shop","🛒 장보기"]];
+const TABS=TABS0.slice();const tabsNow=()=>isAdmin()?[...TABS0,["admin","⚙ 관리"]]:TABS0;
 const PEOPLE=["시훈","엄마","아빠"];
 
 const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[],recipes:[],mealPlan:[]};let planId=null;let FS={}; // FS = settings/food {budget,seeded}
+let momAcct=false,pinOpen=false,famPin=null;const isAdmin=()=>momAcct||pinOpen;
 let tab="snack",fridgeCat="all",snackKind="all",q="",F=null,fs=null,user=null;
 try{const t=sessionStorage.getItem("fdTab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
 
@@ -185,7 +186,7 @@ function itemRow(x,showPlace){
 
 function renderTabs(){const all=items().filter(x=>!x.empty);
  const n={snack:all.filter(x=>x.snack).length,fridge:all.filter(x=>x.place==="fridge").length,freezer:all.filter(x=>x.place==="freezer").length,storage:all.filter(x=>x.place==="storage").length,recipe:S.recipes.length,shop:S.shopping.filter(x=>!x.done).length};
- $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
+ if(tab==="admin"&&!isAdmin())tab="snack";$("tabs").innerHTML=tabsNow().map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
 
 function addForm(){
  if(tab==="meal")return`<form id="addForm" style="display:grid;gap:8px"><div class="opts"><label>시작 <input type="date" id="mealStart" value="${today()}"></label><label>며칠 <select id="mealDays">${[1,3,5,7].map(n=>`<option${n===3?" selected":""}>${n}</option>`).join("")}</select></label></div><div class="addrow"><input type="text" id="addName" placeholder="요청 (예: 매운 건 빼 줘, 평일 점심은 급식)" aria-label="요청" autocomplete="off"><button class="btn primary">AI 식단 짜기</button></div><p class="note">냉장·냉동·창고 재료(간식 빼고)와 📖 레시피를 보고, 이번 달 제철 재료를 넣어 시훈이 성장기 영양을 생각해서 짜요.</p></form>`;
@@ -205,13 +206,14 @@ function renderMain(){
   H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b><br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button></li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
   $("foot").textContent="AI 식단을 짤 때 여기 레시피를 먼저 써요.";return}
  if(tab==="meal"){renderMeal(H,L);return}
+ if(tab==="admin"){renderAdmin(H,L);return}
  if(tab==="shop"){const l=S.shopping.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.createdAt||0)-(b.createdAt||0));
   H.innerHTML=`<h2>🛒 장보기 ${S.shopping.some(x=>x.done)?'<button class="btn small" id="clearBought">산 것 지우기</button>':""}</h2>`;L.innerHTML=`${l.length?l.map(x=>`<li class="item ${x.done?"done":""}"><button class="check ${x.done?"on":""}" data-buy="${x.id}" aria-label="${x.done?"안 샀어요":"샀어요"}">${x.done?"✓":""}</button><span class="t"><b>${esc(x.name)}</b></span>${x.from?`<span class="pill place">${esc(x.from)}</span>`:""}<button class="icon" data-delshop="${x.id}" aria-label="삭제">✕</button></li>`).join(""):`<li class="empty">살 것이 없어요.</li>`}`;$("foot").textContent="우리집 기지 장보기와 같은 목록이에요.";return}
  let l=items();let head="",note="";
  if(tab==="snack"){l=l.filter(x=>x.snack);
   const bal=taskBal();head=`<h2>🍬 간식 <span class="pts">시훈 과제 포인트 ⭐${bal}</span></h2>`;
   const st=snackStat(),over=st.spent>budget();
-  head+=`<div class="budget"><div class="bline"><b>${Number(month().slice(5))}월 간식 예산</b> <span>${won(st.spent)} / ${won(budget())}</span>${over?`<span class="pill warn">${won(st.spent-budget())} 넘었어요</span>`:`<span class="meta">남은 돈 ${won(budget()-st.spent)}</span>`}<button class="icon" id="budgetEdit" aria-label="예산 고치기">✎</button></div>
+  head+=`<div class="budget"><div class="bline"><b>${Number(month().slice(5))}월 간식 예산</b> <span>${won(st.spent)} / ${won(budget())}</span>${over?`<span class="pill warn">${won(st.spent-budget())} 넘었어요</span>`:`<span class="meta">남은 돈 ${won(budget()-st.spent)}</span>`}${isAdmin()?'<button class="icon" id="budgetEdit" aria-label="예산 고치기">✎</button>':""}</div>
    <div class="bar"><i style="width:${Math.min(100,st.spent/budget()*100)}%"></i></div>
    <div class="stats"><div><b>${st.left}</b><span>남은 간식</span></div><div><b>${st.daysLeft}</b><span>말일까지 날</span></div><div><b>${st.ateToday}</b><span>오늘 먹은 개수</span></div></div>
    ${healthWarn().length?`<div class="hwarn">🚨 건강 경고등: 시훈이 오늘 ${healthWarn().map(([k,n])=>`${esc(k)} ${n}개`).join(", ")}</div>`:""}
@@ -229,7 +231,7 @@ function renderMain(){
  sortItems(l);const live=l.filter(x=>!x.empty),gone=l.filter(x=>x.empty);
  H.innerHTML=head+note;L.innerHTML=`${live.map(x=>itemRow(x,tab==="snack")).join("")||`<li class="empty">적어 둔 게 없어요.</li>`}${gone.length?`<li class="sep">다 먹은 것</li>`+gone.map(x=>itemRow(x,tab==="snack")).join(""):""}`}
 
-function renderPts(){$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:""}
+function renderPts(){{const a=$("admBtn");if(a)a.textContent=momAcct?"관리자(엄마)":pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
 function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3()}catch(e){}}
 
@@ -266,8 +268,9 @@ function eatAs(x,who,ask){
    const log={food:x.id,name:x.name,who,snack:true,kind:x.kind||null,date:today(),at:Date.now()};
    if(who!=="시훈"){const b1=F.writeBatch(fs);b1.update(docRef("pantry",x.id),upd);b1.set(F.doc(col("foodLog")),log);return run(b1.commit(),r.msg)}
    if(taskBal()<1)return toast("과제 포인트가 1점 있어야 해요");
+   const rref=F.doc(col("rewards"));log.rewardId=rref.id;
    const b2=F.writeBatch(fs);b2.update(docRef("pantry",x.id),upd);b2.set(F.doc(col("foodLog")),log);
-   b2.set(F.doc(col("rewards")),{title:`간식 1개 (${x.name})`,points:1,who:"시훈",use:"snack",food:x.id,date:today(),createdAt:Date.now(),by:"시훈"});
+   b2.set(rref,{title:`간식 1개 (${x.name})`,points:1,who:"시훈",use:"snack",food:x.id,date:today(),createdAt:Date.now(),by:"시훈"});
    const warn=x.kind&&sihunKindToday(x.kind)>=1;run(b2.commit(),warn?`🚨 건강 경고등! 오늘 ${x.kind} ${sihunKindToday(x.kind)+1}개째예요`:`맛있게 먹어! 🍬 ⭐-1${r.empty?" · 다 먹었어요":""}`)}}
 
 function editItem(x){
@@ -282,7 +285,7 @@ function editItem(x){
   <label>산 달<input type="month" name="buyMonth" value="${esc(x.buyMonth||"")}"></label>
   <label>결제 카드<input type="text" name="card" list="cardList" value="${esc(x.card||"")}"><datalist id="cardList">${[...new Set(items().map(y=>y.card).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
   ${x.empty?`<label class="row"><input type="checkbox" name="refill" checked> 채움 (다시 있음)</label>`:""}
-  <div class="row" style="justify-content:space-between"><button type="button" class="btn small" id="efDel">삭제</button><span class="row"><button type="button" class="btn" data-close>취소</button><button class="btn primary">저장</button></span></div></form>`,box=>{
+  <div class="row" style="justify-content:space-between">${isAdmin()?'<button type="button" class="btn small" id="efDel">삭제</button>':"<span></span>"}<span class="row"><button type="button" class="btn" data-close>취소</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let newPic;const f=box.querySelector("form");
   $("efFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{newPic=await shrink(file);$("efPic").src=newPic;$("efPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
   if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
@@ -290,7 +293,7 @@ function editItem(x){
    const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,card:String(d.get("card")||"").trim()||null,kind:String(d.get("kind")||"").trim()||null};
    if(newPic!==undefined)data.img=newPic;
    if(!x.empty||d.get("refill")==="on")data.empty=false;closeLayer();run(F.updateDoc(docRef("pantry",x.id),data),"저장했어요")};
-  $("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요")}}})}
+  if($("efDel"))$("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요")}}})}
 
 /* 12월 첫 간식 (sy 12/1 쿠팡 주문내역 10가지, 합계 151,450원) */
 const SEED_DEC=[["뿌셔뿌셔 바베큐맛","24개","storage",14360,"과자"],["참크래커","150개","storage",24900,"과자"],["롯데제로 초콜릿칩 쿠키","24봉","storage",6970,"초코"],["홈런볼 초코","24개","storage",24000,"초코"],["쫀득초코칩","48개","storage",10780,"초코"],["블랙 트러플 하몽 크래커","40개","storage",9580,"과자"],["러플스 오리지널","32개","storage",23800,"과자"],["후루티 제로 젤리","60봉","storage",12980,"젤리"],["엔요 플레인","24개","fridge",9800,"음료"],["쿨피스 복숭아","24캔","storage",14280,"음료"]].map((r,i)=>[...r,`img/s${i+1}.jpg`]);
@@ -346,12 +349,28 @@ function editRecipe(r){const isNew=!r.id;
   <label>만드는 법<textarea name="steps" rows="7">${esc(r.steps||"")}</textarea></label>
   <label>메모 (누가 좋아함, 팁 등)<input type="text" name="memo" value="${esc(r.memo||"")}"></label>
   <div class="row"><img id="rfPic" class="pic big" src="${esc(r.img||"")}" alt=""${r.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="rfFile" hidden></label></div>
-  <div class="row" style="justify-content:space-between">${isNew?"<span></span>":'<button type="button" class="btn small" id="rfDel">삭제</button>'}<span class="row"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></span></div></form>`,box=>{
+  <div class="row" style="justify-content:space-between">${isNew||!isAdmin()?"<span></span>":'<button type="button" class="btn small" id="rfDel">삭제</button>'}<span class="row"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let pic;$("rfFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pic=await shrink(f);$("rfPic").src=pic;$("rfPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
   if($("rfDel"))$("rfDel").onclick=()=>{if(confirm(`「${r.name}」 레시피를 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("recipes",r.id)),"지웠어요")}};
   const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
    const data={name,ings:String(d.get("ings")||"").trim(),steps:String(d.get("steps")||"").trim(),memo:String(d.get("memo")||"").trim()};if(pic!==undefined)data.img=pic;closeLayer();
    run(isNew?F.addDoc(col("recipes"),{...data,createdAt:Date.now()}):F.updateDoc(docRef("recipes",r.id),data),"저장했어요")}})}
+/* ---------- ⚙ 관리자(엄마 계정 또는 우리집 기지 관리자 비밀번호) ---------- */
+function renderAdmin(H,L){$("addBox").hidden=true;
+ const users=Object.entries(FS.who||{});
+ H.innerHTML=`<h2>⚙ 관리 <button class="btn small" id="budgetEdit">예산 ${won(budget())} 고치기</button></h2>
+  <p class="note">계정별 먹는 사람: ${users.length?users.map(([u,n])=>`${esc(n)}${user&&u===user.uid?"(이 계정)":""} <button class="linkbtn" data-unwho="${esc(u)}">지우기</button>`).join(" · "):"아직 없어요"}</p>`;
+ const logs=S.foodLog.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
+ L.innerHTML=`<li class="sep">먹은 기록 (최근 40개, ↺ 취소하면 개수·포인트 되돌림)</li>`+(logs.length?logs.map(l=>{const d=new Date(l.at||0);return`<li class="item"><span class="meta">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</span><span class="t"><b>${esc(l.who||"")}</b> ${esc(l.name||"")}${l.kind?` <span class="meta">${esc(l.kind)}</span>`:""}</span><button class="icon" data-undo="${l.id}" aria-label="취소">↺</button></li>`}).join(""):`<li class="empty">아직 없어요.</li>`)}
+function undoLog(l){if(!confirm(`${l.who} ${l.name} 먹은 기록을 취소할까요? 개수를 1 되돌리고${l.who==="시훈"?" 과제 포인트 1점도 돌려줘요":""}.`))return;
+ const b=F.writeBatch(fs);b.delete(docRef("foodLog",l.id));
+ const x=S.pantry.find(y=>y.id===l.food);if(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);b.update(docRef("pantry",x.id),{qty:m?(Number(m[1])+1)+m[2]:x.qty||"",empty:false})}
+ if(l.who==="시훈"){const rid=l.rewardId||(S.rewards.find(r=>r.use==="snack"&&r.food===l.food&&Math.abs((r.createdAt||0)-(l.at||0))<10000)||{}).id;if(rid)b.delete(docRef("rewards",rid))}
+ run(b.commit(),"취소했어요")}
+function adminLogin(){if(isAdmin()){if(momAcct)return toast("엄마 계정이라 늘 관리자예요");pinOpen=false;tab="snack";return renderAll()}
+ if(!famPin)return toast("우리집 기지에서 관리자 비밀번호를 먼저 정해 주세요");
+ layer(`<form id="pf"><h3>관리자 비밀번호</h3><label>우리집 기지와 같은 비밀번호<input type="password" id="pinIn" inputmode="numeric" autocomplete="off"></label><div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary">열기</button></div></form>`,box=>{$("pinIn").focus();
+  box.querySelector("form").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){closeLayer();pinOpen=true;tab="admin";renderAdd();renderAll()}else toast("비밀번호가 달라요")}})}
 function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>`;const box=$("layer").firstElementChild;
  box.onclick=e=>{if(e.target===box||e.target.closest("[data-close]"))closeLayer()};bind&&bind(box);const i=box.querySelector("input[type=text]");if(i)i.focus()}
 function closeLayer(){$("layer").innerHTML=""}
@@ -373,6 +392,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.tomeals){const[id,date]=d.tomeals.split("|");const p=S.mealPlan.find(y=>y.id===id);if(p)toMeals(p,[date]);return}
  if(d.allmeals){const p=S.mealPlan.find(y=>y.id===d.allmeals);if(p)toMeals(p);return}
  if(d.buyname){run(F.addDoc(col("shopping"),{name:d.buyname,done:false,from:"AI 식단",createdAt:Date.now()}),"장보기에 넣었어요");return}
+ if(b.id==="admBtn"){adminLogin();return}
+ if(d.undo){const l=S.foodLog.find(y=>y.id===d.undo);if(l&&isAdmin())undoLog(l);return}
+ if(d.unwho){if(isAdmin()&&confirm("이 계정의 먹는 사람 설정을 지울까요? 다음에 먹을 때 다시 골라요."))run(F.setDoc(docRef("settings","food"),{who:{[d.unwho]:F.deleteField()}},{merge:true}),"지웠어요");return}
  if(b.id==="whoReset"){if(confirm(`이 계정은 지금 「${myWho()}」로 기록해요. 다시 고를까요?`))run(F.setDoc(docRef("settings","food"),{who:{[user.uid]:F.deleteField()}},{merge:true}),"다음에 먹을 때 다시 골라요");return}
  if(b.id==="budgetEdit"){const v=prompt("한 달 간식 예산 (원)",String(budget()));const n=Number(String(v||"").replace(/[^\d]/g,""));if(n)run(F.setDoc(docRef("settings","food"),{budget:n},{merge:true}),"예산을 바꿨어요");return}
  if(b.id==="seedBtn"){seedDec();return}
@@ -383,7 +405,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=7;
+const VERSION=8;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -417,9 +439,12 @@ gate("불러오는 중…",false,false);
   unsubs.splice(0).forEach(f=>f());fs=null;for(const c in S)S[c]=[];user=u;
   if(!u){$("who").innerHTML="";gate(inApp?"이 앱 안에서는 구글 로그인이 막혀요. 「다른 브라우저로 열기」(Chrome)를 눌러 주세요.":"가족 구글 계정으로 들어와요.",!inApp,false);return}
   $("gate").hidden=true;$("app").hidden=false;
-  $("who").innerHTML=`<span id="whoName"></span> <button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
+  $("who").innerHTML=`<span id="whoName"></span> <button class="btn small" id="admBtn">관리자</button> <button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
   fs=db;let denied=false;
   const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
+  momAcct=false;pinOpen=false;
+  unsubs.push(F.onSnapshot(F.doc(db,"sihunBoard","mom"),()=>{momAcct=true;renderAll()},()=>{momAcct=false;renderAll()}));
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
   for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},onErr));
   renderAll()});
