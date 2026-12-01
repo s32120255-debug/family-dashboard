@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#f2f5f8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* 우리집 물건 (sy 12/1): 소모품 / 비품, 보관장소 = 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑.
+/* 우리집 물건 (sy 12/1): 소모품 / 비품, 보관장소 = 안방 · 안방 화장실 · 부엌(베란다 포함) · 거실 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑.
    데이터 items{name,kind:"소모품"|"비품",place,spot(자세한 자리),qty(개수+단위 글, 예 "3개"),status:ok|low|out(소모품),note,img,createdAt}
    장보기는 우리집 기지·우리집 푸드와 같은 shopping 컬렉션. 관리자 = 우리집 기지 관리자 비밀번호(settings/main.pin) */
 :root{
@@ -106,8 +106,9 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const $=id=>document.getElementById(id);
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
-// 보관장소 (sy 12/1 그대로): 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑
-const PLACES=[["anbang","안방","안방"],["anbath","안방화장실","안방 화장실"],["kitchen","부엌","부엌·베란다"],["kbath","부엌화장실","부엌 화장실"],["pantry","팬트리","현관 팬트리"],["entry","입구방","입구방"],["shoe","신발장","현관 신발장"],["roof","옥탑","옥탑"],["stair","계단 밑","옥탑 계단 밑"]];
+// 보관장소 (sy 12/1 그대로): 안방 · 안방 화장실 · 부엌(베란다 포함) · 거실 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑
+const PLACES=[["anbang","안방","안방"],["anbath","안방화장실","안방 화장실"],["kitchen","부엌","부엌·베란다"],["kbath","거실화장실","거실 화장실"],["pantry","팬트리","현관 팬트리"],["entry","입구방","입구방"],["shoe","신발장","현관 신발장"],["roof","옥탑","옥탑"],["stair","계단 밑","옥탑 계단 밑"]];
+// kbath = 거실 화장실(sy 12/1 이름 정정, 처음엔 부엌 화장실)
 const PNAME=Object.fromEntries(PLACES.map(p=>[p[0],p[2]]));
 const KINDS=["소모품","비품"];
 const ST={ok:["넉넉","ok"],low:["조금 남음","low"],out:["다 떨어짐","out"]};
@@ -206,7 +207,7 @@ function editItem(x){
    if(newPic!==undefined)data.img=newPic;closeLayer();run(F.updateDoc(docRef("items",x.id),data),"고쳤어요")}})}
 
 // 우리집 기지 「물건 위치」(locations{name,place 글}) · 「소모품」(supplies{name,status,note})을 한 번 옮겨 옴. 기지 쪽 기록은 그대로 둠
-function guessPlace(s){s=String(s||"");const m=[["anbath",/안방\s*(화장실|욕실)/],["kbath",/(부엌|주방)\s*(화장실|욕실)/],["stair",/계단/],["anbang",/안방/],["kitchen",/부엌|주방|베란다|싱크/],["pantry",/팬트리/],["shoe",/신발장/],["entry",/입구방/],["roof",/옥탑|옥상/]].find(([,r])=>r.test(s));return m?m[0]:""}
+function guessPlace(s){s=String(s||"");const m=[["anbath",/안방\s*(화장실|욕실)/],["kbath",/거실\s*(화장실|욕실)/],["stair",/계단/],["anbang",/안방/],["kitchen",/부엌|주방|베란다|싱크/],["pantry",/팬트리/],["shoe",/신발장/],["entry",/입구방/],["roof",/옥탑|옥상/]].find(([,r])=>r.test(s));return m?m[0]:""}
 function importOld(){const n=S.locations.length+S.supplies.length;if(!confirm(`우리집 기지에 적어 둔 ${n}개를 가져올까요?\n물건 위치는 비품, 소모품은 소모품으로 넣어요. 장소를 알 수 없는 건 「자리 안 정함」으로 들어가니 ✎로 골라 주세요.`))return;
  const b=F.writeBatch(fs),have=new Set(S.items.map(x=>x.name+"|"+x.kind)),now=Date.now();let k=0;
  for(const x of S.locations){if(!x.name||have.has(x.name+"|비품"))continue;b.set(F.doc(col("items")),{name:x.name,kind:"비품",place:guessPlace(x.place),spot:x.place||"",qty:"",note:"",createdAt:now+k++,from:"locations"})}
@@ -240,7 +241,7 @@ renderAdd();
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=2;
+const VERSION=3;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="itReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
