@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +87,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 <body>
 <div id="nav"></div>
 <div id="app"></div>
-<script src="data.enc.js?v=1"></script>
+<script src="data.enc.js?v=2"></script>
 <script>
 /* 👑 조선 왕 지도 — 엄마 12/1 "태정태세문단세부터, 중간에 연계된 아버지·아들·형까지"
    27명을 5토막으로. 하루 한 토막. 흐름: (워밍업: 앞 토막 왕 자리 길 혼자 말하기) → ① 지도(가족 나무 + 왕 자리 길)
@@ -99,14 +99,25 @@ let CH=[];
 /* 🔒 지도 글은 공개 저장소에 잠긴 채로만 있어요(가족만 보기). 열쇠는 가족 DB(joseonKey/main)에, 엄마가 미리보기에서 열쇠 코드를 한 번 넣으면 저장돼요. */
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64e=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const HKK='joseonMap:key';
-async function keyFromCode(code){const E=window.JK_ENC;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-');
+/* 엄마가 채팅의 링크(…/joseon/#key=코드)를 누르면 코드를 따로 칠 필요 없음(엄마 비밀번호만). 주소에서는 바로 지움 */
+let HKEY=null;{const m=location.hash.match(/key=([A-Za-z0-9-]+)/);if(m){HKEY=m[1];history.replaceState(null,'',location.pathname)}}
+/* 한글 자판으로 친 글자(ㅇ→d 등)도 영어로 돌려서 받아요 */
+const KO2EN={'ㅂ':'q','ㅈ':'w','ㄷ':'e','ㄱ':'r','ㅅ':'t','ㅛ':'y','ㅕ':'u','ㅑ':'i','ㅐ':'o','ㅔ':'p','ㅁ':'a','ㄴ':'s','ㅇ':'d','ㄹ':'f','ㅎ':'g','ㅗ':'h','ㅓ':'j','ㅏ':'k','ㅣ':'l','ㅋ':'z','ㅌ':'x','ㅊ':'c','ㅍ':'v','ㅠ':'b','ㅜ':'n','ㅡ':'m','ㅃ':'Q','ㅉ':'W','ㄸ':'E','ㄲ':'R','ㅆ':'T','ㅒ':'O','ㅖ':'P'};
+function koToEn(t){const CH='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JU=['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅗㅏ','ㅗㅐ','ㅗㅣ','ㅛ','ㅜ','ㅜㅓ','ㅜㅔ','ㅜㅣ','ㅠ','ㅡ','ㅡㅣ','ㅣ'],JO=['','ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  return [...String(t)].map(c=>{const x=c.charCodeAt(0)-0xAC00;if(x>=0&&x<11172){const j=CH[Math.floor(x/588)]+JU[Math.floor(x%588/28)]+JO[x%28];return [...j].map(y=>KO2EN[y]||y).join('')}return KO2EN[c]||c}).join('')}
+async function keyFromCode(code){const E=window.JK_ENC;code=koToEn(String(code||'')).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-');
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
   return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64d(E.salt),iterations:E.it},base,256))}
 async function openWith(raw){try{const E=window.JK_ENC,key=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['decrypt']);
   const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct))));
   CH=j.CHUNKS;try{localStorage.setItem(HKK,raw)}catch(e){}return true}catch(e){return false}}
-async function unlock(){let k=null;try{k=localStorage.getItem(HKK)}catch(e){}if(k&&await openWith(k))return true;
-  try{const r=window.keyGet&&await window.keyGet();if(r&&await openWith(r))return true}catch(e){}return false}
+/* 조선 왕 지도 글은 세계사 지도와 같은 소금(salt)·코드로 잠겨 있어서, 세계사 지도 열쇠(historyKey/main)로도 열려요 → 엄마가 따로 할 일 없음.
+   (세계사 글을 새 소금으로 다시 잠그면, 조선 글도 lock.py 4번째 칸에 history/data.enc.js를 주고 다시 잠가야 해요) */
+async function unlock(){const tryK=async k=>{if(k&&await openWith(k)){try{window.keyGet&&!(await window.keyGet())&&window.keySet&&window.keySet(k)}catch(e){}return true}return false};
+  let k=null;try{k=localStorage.getItem(HKK)}catch(e){}if(k&&await openWith(k))return true;
+  try{const r=window.keyGet&&await window.keyGet();if(r&&await openWith(r))return true}catch(e){}
+  try{if(await tryK(localStorage.getItem('historyMap:key')))return true}catch(e){}
+  try{if(await tryK(window.histKeyGet&&await window.histKeyGet()))return true}catch(e){}return false}
 
 /* 🎵 태정태세 노래 — 가사는 왕 이름 첫 글자 27개. 가락은 이 앱이 직접 만든 아주 단순한 가락(녹음 아님) */
 const KINGS=['태조','정종','태종','세종','문종','단종','세조','예종','성종','연산군','중종','인종','명종','선조','광해군','인조','효종','현종','숙종','경종','영조','정조','순조','헌종','철종','고종','순종'];
@@ -152,8 +163,9 @@ let PREVIEW=false;const PV=()=>MOM&&PREVIEW;
 const pvBar=()=>PV()?'<div class="why" style="margin-bottom:8px">👩 엄마 미리보기 · 기록이 남지 않아요 <button class="link" id="pvx">미리보기 끄기</button></div>':'';
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='pvx'){PREVIEW=false;home()}});
 function locked(){nav([]);$('#app').innerHTML=`<div class="box center" style="margin-top:50px"><div style="font-size:44px">🔒</div><h2>지도가 아직 잠겨 있어요</h2><div class="sub">엄마가 「엄마 미리보기」에서 한 번 열어 주면 그다음부터 자동으로 열려요.</div><button class="btn ghost" id="mu">👩 엄마 미리보기로 열기</button></div>`;
-  $('#mu').onclick=async()=>{if(!await momOk())return;const c=prompt('지도 열쇠 코드 (엄마만, 세계사 지도와 같은 코드)');if(c==null)return;const k=await keyFromCode(c);
-    if(!await openWith(k)){alert('열쇠 코드가 달라요.');return}try{window.keySet&&await window.keySet(k)}catch(e){alert('열쇠를 가족 DB에 저장하지 못했어요. 인터넷을 확인해 주세요.')}PREVIEW=true;home()}}
+  $('#mu').onclick=async()=>{if(!await momOk())return;const c=HKEY||prompt('지도 열쇠 코드 (엄마만, 세계사 지도와 같은 코드, 자판을 영어로 바꾸고 넣어 주세요)');if(c==null)return;const k=await keyFromCode(c);
+    if(!await openWith(k)){alert('열쇠 코드가 달라요. (받은 코드: '+koToEn(String(c)).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-')+')');return}try{window.keySet&&await window.keySet(k)}catch(e){alert('열쇠를 가족 DB에 저장하지 못했어요. 인터넷을 확인해 주세요.')}PREVIEW=true;home()};
+  if(HKEY)$('#mu').textContent='👩 엄마 비밀번호 넣고 열기'}
 function home(){micStop();songStop();C=null;nav([]);const nx=nextCh(),nc=CH.find(c=>c.n===nx);
   $('#app').innerHTML=pvBar()+`<h1>👑 조선 왕 지도</h1><div class="sub">태조부터 순종까지 27명. 왕 자리가 누구에게서 누구에게(아들, 동생, 조카, 삼촌…) 갔는지 이어 봐요.</div>
   <button class="btn ghost" id="sg">🎵 태정태세 노래</button>
@@ -285,7 +297,7 @@ function song(){micStop();nav([['⏮ 처음으로',home]]);
 /* 👩 엄마 리포트(관리자 비밀번호, 다른 공부 앱과 같은 번호) */
 async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
 let MOM=false;try{MOM=sessionStorage.getItem('jk:mom')==='1'}catch(e){}
-async function momOk(){if(MOM)return true;const v=prompt('엄마 비밀번호');if(v==null)return false;if(await momPw(v)){MOM=true;try{sessionStorage.setItem('jk:mom','1')}catch(e){}return true}alert('비밀번호가 달라요.');return false}
+async function momOk(){if(MOM)return true;const v=prompt('엄마 비밀번호');if(v==null)return false;if(await momPw(v)){MOM=true;try{sessionStorage.setItem('jk:mom','1')}catch(e){}return true}alert('엄마 비밀번호(숫자)가 달라요. 열쇠 코드는 다음 칸에 넣어요.');return false}
 async function momGate(){if(await momOk())momReport()}
 function momReport(){micStop();songStop();nav([['⏮ 처음으로',home]]);
   const all=[];CH.forEach(c=>((D.ch[c.n]||{}).tries||[]).forEach(t=>all.push({c,t})));all.sort((a,b)=>a.t.d<b.t.d?1:-1);
@@ -339,6 +351,7 @@ onAuthStateChanged(auth,async u=>{
   const kref=doc(db,'joseonKey','main');
   window.keyGet=async()=>{const r=await getDoc(kref);return r.exists()?r.data().k:null};
   window.keySet=k=>setDoc(kref,{k,at:new Date().toISOString().slice(0,10)});
+  window.histKeyGet=async()=>{const r=await getDoc(doc(db,'historyKey','main'));return r.exists()?r.data().k:null};
   if(d===local&&local)window.cloudSave(local);
   window.startApp(id,label,d)});
 </script>
