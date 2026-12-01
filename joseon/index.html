@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,7 +156,7 @@ const crec=n=>D.ch[n]||(D.ch[n]={tries:[]});
 const isDone=n=>(D.ch[n]&&D.ch[n].tries&&D.ch[n].tries.length>0);
 function nextCh(){const c=CH.find(c=>!isDone(c.n));return c?c.n:null}
 function nav(btns){$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
-  $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{micStop();songStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
+  $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=async()=>{micStop();songStop();await recStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
 
 /* 🏠 첫 화면 */
 let PREVIEW=false;const PV=()=>MOM&&PREVIEW;
@@ -293,12 +293,45 @@ function song(){micStop();nav([['⏮ 처음으로',home]]);
     <div id="kn" class="story" style="min-height:58px"><span class="sub">글자를 눌러 보세요.</span></div>
     <button class="btn" id="pl">▶ 연습 가락 듣기</button>
     <div class="chips"><button class="chip ${SLOW?'on':''}" id="sl">천천히</button><button class="chip ${SLOW?'':'on'}" id="nm">보통</button></div>
-    <button class="btn ghost" id="hd">${HIDE?'👀 글자 다시 보기':'🙈 가리고 부르기'}</button>`;
+    <button class="btn ghost" id="hd">${HIDE?'👀 글자 다시 보기':'🙈 가리고 부르기'}</button>
+    <button class="btn" id="rc" style="margin-top:18px">🎥 노래하고 춤추며 녹화하기</button>`;
+    $('#rc').onclick=()=>{songStop();recScreen()};
     document.querySelectorAll('.syl').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(HIDE){b.textContent=syl(k);b.classList.remove('hid')}
       const c=CH.find(c=>c.nodes.some(n=>n[5]===k+1)),n=c&&c.nodes.find(n=>n[5]===k+1);
       $('#kn').innerHTML=`<b class="dh" style="font-size:24px;color:var(--b)">${circ(k+1)} ${esc(KINGS[k])}</b>${n?`<div>${esc(n[2])} <span class="sub">(${c.n}토막)</span></div>`:''}`});
     $('#pl').onclick=play;$('#sl').onclick=()=>{SLOW=true;songStop();draw()};$('#nm').onclick=()=>{SLOW=false;songStop();draw()};$('#hd').onclick=()=>{HIDE=!HIDE;songStop();draw()}}
   draw()}
+
+/* 🎥 노래 녹화(엄마 12/1): 태블릿 앞 카메라 + 마이크. 스피커에서 나오는 노래도 마이크로 같이 담겨요(소리 걸러 내기 끔).
+   저장은 가족 계정만 열리는 가족 DB(joseonVideo)에 작게 나눠서(공개 주소·공개 저장소에는 절대 안 올림). 최대 4분, 화질은 작게(용량 아끼기). */
+const VCH=900000,VMAX=240;let REC=null;
+function recMime(){const M=window.MediaRecorder;if(!M)return '';for(const t of ['video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(M.isTypeSupported&&M.isTypeSupported(t))return t;return ''}
+async function recStart(){if(REC)return;if(!navigator.mediaDevices||!window.MediaRecorder){alert('이 기기에서는 녹화가 안 돼요. Chrome에서 열어 주세요.');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){alert('카메라나 마이크를 쓸 수 없어요. 화면 위에 뜨는 「허용」을 눌러 주세요.');return}
+  const mime=recMime(),mr=new MediaRecorder(st,Object.assign({videoBitsPerSecond:500000,audioBitsPerSecond:64000},mime?{mimeType:mime}:{})),parts=[];
+  REC={st,mr,parts,t0:Date.now(),mime:mr.mimeType||mime||'video/webm'};mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};mr.start(1000);
+  REC.timer=setTimeout(()=>recStop(),VMAX*1000);
+  const v=$('#cam');if(v){v.srcObject=st;v.play().catch(()=>{})}
+  $('#rb').textContent='⏹ 녹화 끝';$('#rs').innerHTML='<span style="color:var(--no)">● 녹화 중</span> · 다 했으면 「녹화 끝」을 눌러요 (4분이 되면 저절로 끝나요)'}
+async function recStop(){const R=REC;if(!R)return;REC=null;clearTimeout(R.timer);
+  await new Promise(res=>{R.mr.onstop=res;try{R.mr.stop()}catch(e){res()}});R.st.getTracks().forEach(t=>t.stop());if($('#rb'))$('#rb').textContent='🎥 녹화 시작';if($('#cam'))$('#cam').srcObject=null;
+  const blob=new Blob(R.parts,{type:R.mime}),dur=Math.round((Date.now()-R.t0)/1000);if(!blob.size||dur<2)return;
+  const rs=$('#rs');if(rs)rs.textContent='저장하는 중… 화면을 닫지 말아 주세요.';
+  try{await window.videoSave(blob,{d:today(),dur,mime:R.mime,who:PV()?'엄마 미리보기':WHO});if($('#rs'))$('#rs').textContent='저장했어요! 아래에서 다시 볼 수 있어요.'}
+  catch(e){if($('#rs'))$('#rs').textContent='저장이 안 됐어요. 인터넷을 확인해 주세요.'}
+  if($('#vl'))vlist()}
+async function vlist(){const el=$('#vl');if(!el)return;let L=[];try{L=await window.videoList()}catch(e){}
+  el.innerHTML=L.length?L.map(x=>`<button class="vrow" data-vid="${esc(x.id)}"><span class="n">▶</span><b>${esc(x.d)} · ${Math.floor(x.dur/60)}분 ${x.dur%60}초</b><span class="m">${esc(x.who||'')}</span></button>`).join(''):'<div class="sub">아직 저장한 영상이 없어요.</div>';
+  el.querySelectorAll('[data-vid]').forEach(b=>b.onclick=async()=>{const pv=$('#vp');pv.innerHTML='<div class="sub">불러오는 중…</div>';
+    try{const u=URL.createObjectURL(await window.videoLoad(b.dataset.vid));pv.innerHTML=`<video src="${u}" controls playsinline style="width:100%;border-radius:12px;margin-top:8px;background:#000"></video>`}catch(e){pv.innerHTML='<div class="sub">못 불러왔어요.</div>'}})}
+function recScreen(){micStop();nav([['⏮ 처음으로',home],['◀ 노래로',song]]);
+  $('#app').innerHTML=pvBar()+`<h1>🎥 노래하고 춤추며 녹화</h1><div class="sub">① 「녹화 시작」 → ② 노래 ▶ 누르기 → ③ 노래하고 춤추기 → ④ 「녹화 끝」. 영상은 가족만 볼 수 있어요.</div>
+    <div class="box"><div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#e9edf4"><iframe src="https://www.youtube-nocookie.com/embed/Xe4LtAT64oA?rel=0" title="조선 왕 이름 노래" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="encrypted-media" allowfullscreen></iframe></div>
+    <video id="cam" muted playsinline style="width:100%;max-height:260px;object-fit:cover;transform:scaleX(-1);border-radius:12px;margin-top:10px;background:#e9edf4"></video>
+    <div class="sub" id="rs">카메라는 녹화 시작을 누르면 켜져요.</div><button class="btn" id="rb">🎥 녹화 시작</button></div>
+    <div class="box"><h2>📼 저장한 영상</h2><div id="vp"></div><div id="vl"><div class="sub">불러오는 중…</div></div></div>`;
+  $('#rb').onclick=()=>REC?recStop():recStart();vlist()}
 
 /* 👩 엄마 리포트(관리자 비밀번호, 다른 공부 앱과 같은 번호) */
 async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
@@ -334,7 +367,7 @@ setTimeout(()=>{if(!UID&&$('#app').textContent.includes('여는 중'))$('#app').
 /* 구글 로그인 + 기록 서버 저장 (가족 대시보드 Firebase). 가족 계정만 Firestore 규칙에서 허용돼요. */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,orderBy,limit,Bytes,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "../config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const box=h=>{document.getElementById('nav').innerHTML='';document.getElementById('app').innerHTML='<div class="box center" style="margin-top:50px">'+h+'</div>'};
@@ -357,6 +390,12 @@ onAuthStateChanged(auth,async u=>{
   const kref=doc(db,'joseonKey','main');
   window.keyGet=async()=>{const r=await getDoc(kref);return r.exists()?r.data().k:null};
   window.keySet=k=>setDoc(kref,{k,at:new Date().toISOString().slice(0,10)});
+  /* 🎥 노래 영상: joseonVideo/{id} 정보 + joseonVideo/{id}/c/{번호} 조각(900KB씩). 가족 계정만 읽고 써요(Firestore 규칙) */
+  window.videoSave=async(blob,meta)=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),buf=new Uint8Array(await blob.arrayBuffer()),n=Math.ceil(buf.length/900000);
+    for(let i=0;i<n;i++)await setDoc(doc(db,'joseonVideo',id,'c',String(i)),{b:Bytes.fromUint8Array(buf.subarray(i*900000,(i+1)*900000))});
+    await setDoc(doc(db,'joseonVideo',id),Object.assign({n,size:buf.length,at:Date.now()},meta));return id};
+  window.videoList=async()=>(await getDocs(query(collection(db,'joseonVideo'),orderBy('at','desc'),limit(30)))).docs.map(x=>Object.assign({id:x.id},x.data()));
+  window.videoLoad=async id=>{const m=(await getDoc(doc(db,'joseonVideo',id))).data(),ps=[];for(let i=0;i<m.n;i++)ps.push((await getDoc(doc(db,'joseonVideo',id,'c',String(i)))).data().b.toUint8Array());return new Blob(ps,{type:m.mime||'video/webm'})};
   window.histKeyGet=async()=>{const r=await getDoc(doc(db,'historyKey','main'));return r.exists()?r.data().k:null};
   if(d===local&&local)window.cloudSave(local);
   window.startApp(id,label,d)});
