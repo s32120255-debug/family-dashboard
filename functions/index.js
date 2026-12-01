@@ -1451,6 +1451,7 @@ const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구
 - 영양: 끼니마다 탄수화물·단백질·채소가 고루 들어가게. 시훈이 성장기라 단백질과 칼슘(우유·멸치·두부 등), 철분을 챙겨. 튀김·가공식품이 연달아 나오지 않게. 같은 메뉴를 이틀 연속 쓰지 마.
 - 점심은 시훈이가 학교 급식을 먹는 평일이면 "급식"으로 두고 엄마·아빠 몫은 간단히 적어도 돼(요청에 따로 말이 있으면 그걸 따라).
 - 간식은 짜지 마(간식은 따로 관리해).
+- 제철: 짤 날이 있는 달의 한국 제철 재료(채소·과일·생선·해산물)를 season에 4~8개 골라 왜 좋은지 한 줄씩 적어. 식단에 제철 재료를 1~3가지 꼭 넣고, 집에 없으면 buy에 넣어(why에 「제철」이라고 밝혀). 확실한 것만.
 - 없는 재료가 꼭 필요하면 buy에 적어. 꼭 필요한 것만, 적게.
 - 요청(note)이 있으면 그걸 가장 먼저 따라.
 - 존댓말(해요체), 짧게. 이모지 쓰지 마. 확실하지 않은 영양 수치는 지어내지 말고 무엇이 들어 있는지 말로만 적어.
@@ -1458,10 +1459,11 @@ const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구
 - say: 이번 식단 한두 문장 요약
 - days: [{date(YYYY-MM-DD), breakfast, lunch, dinner, uses(그날 쓰는 집 재료 이름들), recipe(그날 쓴 우리집 레시피 이름들), nutri(그날 영양 한 줄)}]
 - buy: [{name, why}]
-- tips: 손질·보관·남은 재료 활용 팁 0~3개`;
+- tips: 손질·보관·남은 재료 활용 팁 0~3개
+- season: [{name, why}] 이번 달 제철 재료`;
 const MEAL_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["say", "days", "buy", "tips"],
+  required: ["say", "days", "buy", "tips", "season"],
   properties: {
     say: { type: "string" },
     days: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "breakfast", "lunch", "dinner", "uses", "recipe", "nutri"], properties: {
@@ -1469,6 +1471,7 @@ const MEAL_SCHEMA = {
       uses: { type: "array", items: { type: "string" } }, recipe: { type: "array", items: { type: "string" } }, nutri: { type: "string" } } } },
     buy: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "why"], properties: { name: { type: "string" }, why: { type: "string" } } } },
     tips: { type: "array", items: { type: "string" } },
+    season: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "why"], properties: { name: { type: "string" }, why: { type: "string" } } } },
   },
 };
 exports.aiMeal = onDocumentCreated(
