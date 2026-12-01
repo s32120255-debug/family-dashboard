@@ -143,7 +143,7 @@ const TABS=TABS0.slice();const tabsNow=()=>isAdmin()?[...TABS0,["admin","⚙ 관
 const PEOPLE=["시훈","엄마","아빠"];
 
 const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[],recipes:[],mealPlan:[],meals:[],wishfood:[]};let mealSub="week";let planId=null;let FS={}; // FS = settings/food {budget,seeded}
-let momAcct=location.hash==="#demo",pinOpen=false,famPin=null;const isAdmin=()=>momAcct||pinOpen;
+let pinOpen=location.hash==="#demo",famPin=null;const isAdmin=()=>pinOpen; // 관리자 = 우리집 기지 관리자 비밀번호를 눌러야 열림(엄마 계정 자동 열림 없음, sy 12/1)
 let tab="snack",fridgeCat="all",snackKind="all",q="",F=null,fs=null,user=null;
 try{const t=sessionStorage.getItem("fdTab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
 if(location.hash==="#meal"||location.hash==="#wish"){tab="meal";if(location.hash==="#wish")mealSub="wish"}
@@ -236,7 +236,7 @@ function renderMain(){
  sortItems(l);const live=l.filter(x=>!x.empty),gone=l.filter(x=>x.empty);
  H.innerHTML=head+note;L.innerHTML=`${live.map(x=>itemRow(x,tab==="snack")).join("")||`<li class="empty">적어 둔 게 없어요.</li>`}${gone.length?`<li class="sep">다 먹은 것</li>`+gone.map(x=>itemRow(x,tab==="snack")).join(""):""}`}
 
-function renderPts(){{const a=$("admBtn");if(a)a.textContent=momAcct?"관리자(엄마)":pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
+function renderPts(){{const a=$("admBtn");if(a)a.textContent=pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
 function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3()}catch(e){}}
 
@@ -380,7 +380,7 @@ function editRecipe(r){const isNew=!r.id;
   const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
    const data={name,ings:String(d.get("ings")||"").trim(),steps:String(d.get("steps")||"").trim(),memo:String(d.get("memo")||"").trim()};if(pic!==undefined)data.img=pic;closeLayer();
    run(isNew?F.addDoc(col("recipes"),{...data,createdAt:Date.now()}):F.updateDoc(docRef("recipes",r.id),data),"저장했어요")}})}
-/* ---------- ⚙ 관리자(엄마 계정 또는 우리집 기지 관리자 비밀번호) ---------- */
+/* ---------- ⚙ 관리자(우리집 기지 관리자 비밀번호) ---------- */
 function renderAdmin(H,L){$("addBox").hidden=true;
  const users=Object.entries(FS.who||{});
  H.innerHTML=`<h2>⚙ 관리 <button class="btn small" id="budgetEdit">예산 ${won(budget())} 고치기</button></h2>
@@ -392,7 +392,7 @@ function undoLog(l){if(!confirm(`${l.who} ${l.name} 먹은 기록을 취소할�
  const x=S.pantry.find(y=>y.id===l.food);if(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);b.update(docRef("pantry",x.id),{qty:m?(Number(m[1])+1)+m[2]:x.qty||"",empty:false})}
  if(l.who==="시훈"){const rid=l.rewardId||(S.rewards.find(r=>r.use==="snack"&&r.food===l.food&&Math.abs((r.createdAt||0)-(l.at||0))<10000)||{}).id;if(rid)b.delete(docRef("rewards",rid))}
  run(b.commit(),"취소했어요")}
-function adminLogin(){if(momAcct||(pinOpen&&tab!=="admin")){tab="admin";renderAdd();renderAll();window.scrollTo({top:0});return}if(pinOpen){pinOpen=false;tab="snack";renderAdd();return renderAll()}
+function adminLogin(){if(pinOpen&&tab!=="admin"){tab="admin";renderAdd();renderAll();window.scrollTo({top:0});return}if(pinOpen){pinOpen=false;tab="snack";renderAdd();return renderAll()}
  if(!famPin)return toast("우리집 기지에서 관리자 비밀번호를 먼저 정해 주세요");
  layer(`<form id="pf"><h3>관리자 비밀번호</h3><label>우리집 기지와 같은 비밀번호<input type="password" id="pinIn" inputmode="numeric" autocomplete="off"></label><div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary">열기</button></div></form>`,box=>{$("pinIn").focus();
   box.querySelector("form").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){closeLayer();pinOpen=true;tab="admin";renderAdd();renderAll()}else toast("비밀번호가 달라요")}})}
@@ -439,7 +439,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=11;
+const VERSION=12;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -476,8 +476,7 @@ gate("불러오는 중…",false,false);
   $("who").innerHTML=`<span id="whoName"></span> <button class="btn small" id="admBtn">관리자</button> <button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
   fs=db;let denied=false;
   const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
-  momAcct=false;pinOpen=false;
-  unsubs.push(F.onSnapshot(F.doc(db,"sihunBoard","mom"),()=>{momAcct=true;renderAll()},()=>{momAcct=false;renderAll()}));
+  pinOpen=false;
   unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
   for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},onErr));
