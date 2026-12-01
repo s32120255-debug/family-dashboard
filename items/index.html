@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#f2f5f8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* 우리집 물건 (sy 12/1): 소모품 / 비품, 보관장소 = 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑.
-   데이터 items{name,kind:"소모품"|"비품",place,spot(자세한 자리),qty,status:ok|low|out(소모품),note,img,createdAt}
+/* 우리집 물건 (sy 12/1): 소모품 / 비품, 보관장소 = 안방 · 안방 화장실 · 부엌(베란다 포함) · 거실 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑.
+   데이터 items{name,kind:"소모품"|"비품",place,spot(자세한 자리),qty(개수+단위 글, 예 "3개"),status:ok|low|out(소모품),note,img,createdAt}
    장보기는 우리집 기지·우리집 푸드와 같은 shopping 컬렉션. 관리자 = 우리집 기지 관리자 비밀번호(settings/main.pin) */
 :root{
  --bg:#f2f5f8;--card:#fff;--fg:#1e2731;--muted:#66727f;--line:#dbe2ea;--soft:#eaeff4;
@@ -50,7 +50,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sub button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
 .addrow{display:flex;gap:6px;flex-wrap:wrap}
 .addrow input[type=text]{flex:1 1 180px;min-width:0}
-input[type=text],input[type=password],select,textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px}
+input[type=text],input[type=number],input[type=password],select,textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px}
 .opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.92rem;color:var(--muted)}
 .opts label{display:inline-flex;gap:4px;align-items:center}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
@@ -66,6 +66,7 @@ input[type=text],input[type=password],select,textarea{border:1.5px solid var(--l
 button.pill{cursor:pointer}
 .pill.ok{background:var(--sup-soft);color:var(--sup)}.pill.low{background:var(--low-soft);color:var(--low)}.pill.out{background:var(--warn-soft);color:var(--warn)}
 .pill.place{background:var(--soft);color:var(--muted)}.pill.kind{background:var(--accent-soft);color:var(--accent)}
+.cnt{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.cnt button{border:none;background:var(--soft);width:32px;height:30px;cursor:pointer;font-size:1.05rem}.cnt b{min-width:3em;text-align:center;font-size:.9rem;padding:0 4px}
 .empty{color:var(--muted);padding:12px;text-align:center;list-style:none}
 .sep{font-size:.85rem;color:var(--muted);margin:6px 2px 0;list-style:none;font-weight:700}
 .search{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
@@ -105,8 +106,9 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const $=id=>document.getElementById(id);
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
-// 보관장소 (sy 12/1 그대로): 안방 · 안방 화장실 · 부엌(베란다 포함) · 부엌 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑
-const PLACES=[["anbang","안방","안방"],["anbath","안방화장실","안방 화장실"],["kitchen","부엌","부엌·베란다"],["kbath","부엌화장실","부엌 화장실"],["pantry","팬트리","현관 팬트리"],["entry","입구방","입구방"],["shoe","신발장","현관 신발장"],["roof","옥탑","옥탑"],["stair","계단 밑","옥탑 계단 밑"]];
+// 보관장소 (sy 12/1 그대로): 안방 · 안방 화장실 · 부엌(베란다 포함) · 거실 화장실 · 현관 팬트리 · 입구방 · 현관 신발장 · 옥탑 · 옥탑 계단 밑
+const PLACES=[["anbang","안방","안방"],["anbath","안방화장실","안방 화장실"],["kitchen","부엌","부엌·베란다"],["kbath","거실화장실","거실 화장실"],["pantry","팬트리","현관 팬트리"],["entry","입구방","입구방"],["shoe","신발장","현관 신발장"],["roof","옥탑","옥탑"],["stair","계단 밑","옥탑 계단 밑"]];
+// kbath = 거실 화장실(sy 12/1 이름 정정, 처음엔 부엌 화장실)
 const PNAME=Object.fromEntries(PLACES.map(p=>[p[0],p[2]]));
 const KINDS=["소모품","비품"];
 const ST={ok:["넉넉","ok"],low:["조금 남음","low"],out:["다 떨어짐","out"]};
@@ -117,6 +119,7 @@ let pinOpen=location.hash==="#demo",famPin=null;const isAdmin=()=>pinOpen;
 let tab="all",kindF="all",q="",F=null,fs=null,user=null;
 try{const t=sessionStorage.getItem("itTab");if(TABS.some(x=>x[0]===t))tab=t;const k=sessionStorage.getItem("itKind");if(k)kindF=k}catch(e){}
 
+const cntOf=x=>{const m=String(x.qty||"").match(/^(\d+)\s*(.*)$/);return m?{n:Number(m[1]),u:m[2]||"개"}:null}; // 개수 = qty 앞 숫자, 단위 = 뒤 글(없으면 개)
 const placeLabel=p=>PNAME[p]||"자리 안 정함";
 const isNeed=x=>x.kind==="소모품"&&(x.status==="low"||x.status==="out");
 const inShop=name=>S.shopping.some(s=>!s.done&&s.name===name);
@@ -127,12 +130,13 @@ const sortL=l=>l.sort((a,b)=>(a.kind===b.kind?0:a.kind==="소모품"?-1:1)||byNa
 function row(x,showPlace){
  const pic=x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:"";
  const where=[showPlace?placeLabel(x.place):"",x.spot||""].filter(Boolean).join(" · ");
- const t=`<span class="t"><b>${esc(x.name)}</b>${x.qty?` <span class="meta">${esc(x.qty)}</span>`:""}${where?`<br><span class="meta">${esc(where)}</span>`:""}${x.note?`<br><span class="meta">${esc(x.note)}</span>`:""}</span>`;
+ const t=`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!cntOf(x)?` <span class="meta">${esc(x.qty)}</span>`:""}${where?`<br><span class="meta">${esc(where)}</span>`:""}${x.note?`<br><span class="meta">${esc(x.note)}</span>`:""}</span>`;
  const kind=kindF==="all"||showPlace?`<span class="pill kind">${esc(x.kind||"비품")}</span>`:"";
  let st="";if(x.kind==="소모품"){const s=ST[x.status]||ST.ok;st=`<button class="pill ${s[1]}" data-st="${x.id}" aria-label="상태 바꾸기: 지금 ${s[0]}">${s[0]}</button>`;
   if(isNeed(x))st+=inShop(x.name)?`<span class="meta">장보기에 있음</span>`:`<button class="btn small" data-toshop="${x.id}">장보기에</button>`}
+ const c=cntOf(x);const cnt=x.qty&&!c?"":`<span class="cnt"><button type="button" data-cnt="${x.id}|-1" aria-label="하나 빼기"${c?"":" disabled"}>−</button><b${c?"":' class="meta"'}>${c?c.n+esc(c.u):"개수"}</b><button type="button" data-cnt="${x.id}|1" aria-label="하나 더하기">＋</button></span>`;
  const tools=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`+(isAdmin()?`<button class="icon del" data-del="${x.id}" aria-label="삭제">🗑</button>`:"");
- return`<li class="item">${pic}${t}${kind}${st}${tools}</li>`}
+ return`<li class="item">${pic}${t}${kind}${cnt}${st}${tools}</li>`}
 
 function renderTabs(){const n={all:S.items.length,need:S.items.filter(isNeed).length};PLACES.forEach(([k])=>n[k]=S.items.filter(x=>x.place===k).length);
  $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}" title="${esc(PNAME[k]||l)}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
@@ -142,7 +146,7 @@ function addForm(){
  const place=tab==="all"?`<label>어디 <select id="addPlace">${PLACES.map(([k,,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>`:"";
  const k0=kindF==="비품"?"비품":"소모품";
  return`<form id="addForm" style="display:grid;gap:8px"><div class="addrow"><input type="text" id="addName" placeholder="물건 이름 (예: 휴지 2묶음)" aria-label="물건 이름" autocomplete="off"><button class="btn primary">추가</button></div>
-  <div class="opts"><span class="seg" id="addKind">${KINDS.map(k=>`<button type="button" data-ak="${k}" aria-pressed="${k===k0}">${k}</button>`).join("")}</span>${place}<label>자리 <input type="text" id="addSpot" size="10" placeholder="예: 서랍 2칸" autocomplete="off"></label></div></form>`}
+  <div class="opts"><span class="seg" id="addKind">${KINDS.map(k=>`<button type="button" data-ak="${k}" aria-pressed="${k===k0}">${k}</button>`).join("")}</span>${place}<label>개수 <input type="number" id="addCnt" min="0" inputmode="numeric" style="width:4.5em" placeholder="0"></label><label>자리 <input type="text" id="addSpot" size="10" placeholder="예: 서랍 2칸" autocomplete="off"></label></div></form>`}
 
 function renderMain(){
  const H=$("head"),L=$("list");$("addBox").hidden=!!q;$("foot").textContent="";
@@ -178,9 +182,9 @@ function parseName(v){const m=v.match(/^(.*?)\s*(\d+\s*[^\d\s]*)$/);return m&&m[
 function bindAdd(){const f=$("addForm");if(!f)return;
  f.querySelectorAll("[data-ak]").forEach(b=>b.onclick=()=>f.querySelectorAll("[data-ak]").forEach(c=>c.setAttribute("aria-pressed",c===b)));
  f.onsubmit=e=>{e.preventDefault();const v=$("addName").value.trim();if(!v||!fs)return;
-  const{name,qty}=parseName(v);const kind=f.querySelector('[data-ak][aria-pressed="true"]').dataset.ak;const place=tab==="all"?$("addPlace").value:tab;
+  let{name,qty}=parseName(v);const cv=$("addCnt").value.trim();if(cv!=="")qty=Math.max(0,Number(cv)||0)+(cntOf({qty})?.u||"개");const kind=f.querySelector('[data-ak][aria-pressed="true"]').dataset.ak;const place=tab==="all"?$("addPlace").value:tab;
   const data={name,qty,kind,place,spot:$("addSpot").value.trim(),note:"",createdAt:Date.now()};if(kind==="소모품")data.status="ok";
-  $("addName").value="";$("addSpot").value="";run(F.addDoc(col("items"),data),`${PNAME[place]}에 ${kind}으로 적었어요`)}}
+  $("addName").value="";$("addSpot").value="";$("addCnt").value="";run(F.addDoc(col("items"),data),`${PNAME[place]}에 ${kind}으로 적었어요`)}}
 
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))};im.src=r.result};r.readAsDataURL(file)})}
 
@@ -189,7 +193,7 @@ function editItem(x){
   <label>구분<select name="kind">${KINDS.map(k=>`<option${(x.kind||"비품")===k?" selected":""}>${k}</option>`).join("")}</select></label>
   <label>보관장소<select name="place">${PNAME[x.place]?"":'<option value="" selected>자리 안 정함</option>'}${PLACES.map(([k,,l])=>`<option value="${k}"${x.place===k?" selected":""}>${l}</option>`).join("")}</select></label>
   <label>자리 (예: 붙박이장 위 칸, 베란다 선반)<input type="text" name="spot" value="${esc(x.spot||"")}"></label>
-  <label>양 (예: 3개, 1박스)<input type="text" name="qty" value="${esc(x.qty||"")}"></label>
+  ${(()=>{const c=cntOf(x);return`<div class="row"><label style="flex:1">개수<input type="number" name="cnt" min="0" inputmode="numeric" value="${c?c.n:""}"></label><label style="flex:1">단위 (개, 묶음, 박스)<input type="text" name="unit" value="${esc(c?c.u:"개")}"></label></div>${x.qty&&!c?`<p class="note">예전에 적은 양: ${esc(x.qty)}</p>`:""}`})()}
   <label>상태 (소모품)<select name="status">${Object.entries(ST).map(([k,[l]])=>`<option value="${k}"${(x.status||"ok")===k?" selected":""}>${l}</option>`).join("")}</select></label>
   <label>메모 (예: 사는 곳, 산 날)<input type="text" name="note" value="${esc(x.note||"")}"></label>
   <div class="row"><img id="efPic" class="pic big" src="${esc(x.img||"")}" alt=""${x.img?"":" hidden"}><label class="btn small">사진<input type="file" accept="image/*" id="efFile" hidden></label>${x.img?'<button type="button" class="btn small" id="efNoPic">사진 빼기</button>':""}</div>
@@ -199,11 +203,11 @@ function editItem(x){
   if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
   if($("efDel"))$("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("items",x.id)),"지웠어요")}};
   f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
-   const kind=d.get("kind");const data={name,kind,place:d.get("place")||"",spot:String(d.get("spot")||"").trim(),qty:String(d.get("qty")||"").trim(),note:String(d.get("note")||"").trim(),status:kind==="소모품"?d.get("status")||"ok":null};
+   const kind=d.get("kind");const data={name,kind,place:d.get("place")||"",spot:String(d.get("spot")||"").trim(),qty:String(d.get("cnt")||"").trim()===""?(cntOf(x)?"":x.qty||""):Math.max(0,Number(d.get("cnt"))||0)+(String(d.get("unit")||"").trim()||"개"),note:String(d.get("note")||"").trim(),status:kind==="소모품"?d.get("status")||"ok":null};
    if(newPic!==undefined)data.img=newPic;closeLayer();run(F.updateDoc(docRef("items",x.id),data),"고쳤어요")}})}
 
 // 우리집 기지 「물건 위치」(locations{name,place 글}) · 「소모품」(supplies{name,status,note})을 한 번 옮겨 옴. 기지 쪽 기록은 그대로 둠
-function guessPlace(s){s=String(s||"");const m=[["anbath",/안방\s*(화장실|욕실)/],["kbath",/(부엌|주방)\s*(화장실|욕실)/],["stair",/계단/],["anbang",/안방/],["kitchen",/부엌|주방|베란다|싱크/],["pantry",/팬트리/],["shoe",/신발장/],["entry",/입구방/],["roof",/옥탑|옥상/]].find(([,r])=>r.test(s));return m?m[0]:""}
+function guessPlace(s){s=String(s||"");const m=[["anbath",/안방\s*(화장실|욕실)/],["kbath",/거실\s*(화장실|욕실)/],["stair",/계단/],["anbang",/안방/],["kitchen",/부엌|주방|베란다|싱크/],["pantry",/팬트리/],["shoe",/신발장/],["entry",/입구방/],["roof",/옥탑|옥상/]].find(([,r])=>r.test(s));return m?m[0]:""}
 function importOld(){const n=S.locations.length+S.supplies.length;if(!confirm(`우리집 기지에 적어 둔 ${n}개를 가져올까요?\n물건 위치는 비품, 소모품은 소모품으로 넣어요. 장소를 알 수 없는 건 「자리 안 정함」으로 들어가니 ✎로 골라 주세요.`))return;
  const b=F.writeBatch(fs),have=new Set(S.items.map(x=>x.name+"|"+x.kind)),now=Date.now();let k=0;
  for(const x of S.locations){if(!x.name||have.has(x.name+"|비품"))continue;b.set(F.doc(col("items")),{name:x.name,kind:"비품",place:guessPlace(x.place),spot:x.place||"",qty:"",note:"",createdAt:now+k++,from:"locations"})}
@@ -224,6 +228,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(!fs)return;
  const find=id=>S.items.find(y=>y.id===id);
  if(d.st){const x=find(d.st);if(!x)return;const nx={ok:"low",low:"out",out:"ok"}[x.status||"ok"];run(F.updateDoc(docRef("items",x.id),{status:nx}),`${x.name}: ${ST[nx][0]}`);return}
+ if(d.cnt){const[id,dl]=d.cnt.split("|");const x=find(id);if(!x)return;const c=cntOf(x)||(x.qty?null:{n:0,u:"개"});if(!c)return;const n=Math.max(0,c.n+Number(dl));if(n===c.n)return;const up={qty:n+c.u};
+  if(x.kind==="소모품"&&cntOf(x)){if(n===0)up.status="out";else if(c.n===0&&x.status==="out")up.status="ok"}run(F.updateDoc(docRef("items",x.id),up),n===0&&x.kind==="소모품"?`${x.name} 다 떨어졌어요`:null);return}
  if(d.toshop){const x=find(d.toshop);if(x)run(F.addDoc(col("shopping"),{name:x.name,done:false,from:"물건",createdAt:Date.now()}),"장보기에 넣었어요");return}
  if(d.edit){const x=find(d.edit);if(x)editItem(x);return}
  if(d.del&&isAdmin()){const x=find(d.del);if(x&&confirm(`「${x.name}」 지울까요?`))run(F.deleteDoc(docRef("items",x.id)),"지웠어요");return}
@@ -235,7 +241,7 @@ renderAdd();
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=1;
+const VERSION=3;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="itReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
