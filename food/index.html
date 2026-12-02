@@ -126,6 +126,7 @@ input[type=month]{border:1.5px solid var(--line);background:var(--bg);border-rad
 <div id="layer"></div>
 
 <script type="module">
+import {GROUPS,FROZEN,groupOf,catFor,spotName} from "../fridge/groups.js";
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
@@ -143,7 +144,7 @@ const TABS0=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["
 const TABS=TABS0.slice();const tabsNow=()=>isAdmin()?[...TABS0,["admin","⚙ 관리"]]:TABS0;
 const PEOPLE=["시훈","엄마","아빠"];
 
-const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[],recipes:[],mealPlan:[],meals:[],wishfood:[]};let mealSub="week";let planId=null;let FS={}; // FS = settings/food {budget,seeded}
+const S={pantry:[],shopping:[],tasks:[],rewards:[],foodLog:[],recipes:[],mealPlan:[],meals:[],wishfood:[]};let mealSub="week";let FR={};let planId=null;let FS={}; // FS = settings/food {budget,seeded}
 let pinOpen=location.hash==="#demo",famPin=null;const isAdmin=()=>pinOpen; // 관리자 = 우리집 기지 관리자 비밀번호를 눌러야 열림(엄마 계정 자동 열림 없음, sy 12/1)
 let tab="snack",fridgeCat="all",snackKind="all",q="",F=null,fs=null,user=null;
 try{const t=sessionStorage.getItem("fdTab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
@@ -179,7 +180,7 @@ const sortItems=l=>l.sort((a,b)=>(a.empty?1:0)-(b.empty?1:0)||(a.expiry||"9999")
 const inShop=name=>S.shopping.some(s=>!s.done&&s.name===name);
 
 function itemRow(x,showPlace){
- const tags=(showPlace?`<span class="pill place">${PLACE_NAME[x.place]}</span>`:"")+(x.snack&&tab!=="snack"?`<span class="pill snack">간식</span>`:"")+(x.snack&&x.kind?`<span class="pill place">${esc(x.kind)}</span>`:"")+(x.place==="fridge"&&x.cat&&tab!=="fridge"?`<span class="pill place">${esc(x.cat)}</span>`:"");
+ const tags=(showPlace?`<span class="pill place">${PLACE_NAME[x.place]}</span>`:"")+(x.snack&&tab!=="snack"?`<span class="pill snack">간식</span>`:"")+(x.snack&&x.kind?`<span class="pill place">${esc(x.kind)}</span>`:"")+((x.place==="fridge"||x.place==="freezer")&&!x.snack?`<span class="pill place">${esc(groupOf(x).replace(/^❄️ /,""))}</span>`:"")+(x.spot&&spotName(x.spot,FR.layout)?`<span class="pill place">📍 ${esc(spotName(x.spot,FR.layout))}</span>`:"");
  const pic=x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:"";
  const name=pic+`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!x.empty?` <span class="meta">${esc(x.qty)}</span>`:""}${x.empty?` <span class="meta">다 먹음</span>`:""}${x.aiNote?` <span class="meta" title="${esc(x.aiNote)}">💬</span>`:""}</span>`;
  const edit=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`+(isAdmin()?`<button class="icon del" data-delitem="${x.id}" aria-label="삭제">🗑</button>`:"");
@@ -199,7 +200,7 @@ function addForm(){
  if(tab==="recipe")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="새 레시피 이름 (예: 시훈이 계란말이)" aria-label="레시피 이름" autocomplete="off"><button class="btn primary">추가</button></form>`;
  if(tab==="shop")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="살 것 적기" aria-label="살 것" autocomplete="off"><button class="btn primary">추가</button></form>`;
  const where=tab==="snack"?`<label>어디에 <select id="addPlace">${PLACES.map(([k,l])=>`<option value="${k}"${k==="storage"?" selected":""}>${l}</option>`).join("")}</select></label>`:"";
- const cat=tab==="fridge"?`<label>분류 <select id="addCat"><option value="">기타</option>${CATS.map(c=>`<option${fridgeCat===c?" selected":""}>${c}</option>`).join("")}</select></label>`:"";
+ const gl=tab==="freezer"?FROZEN:GROUPS.filter(g=>!FROZEN.includes(g));const cat=tab==="fridge"||tab==="freezer"?`<label>종류 <select id="addGrp"><option value="">자동</option>${gl.map(([c])=>`<option${fridgeCat===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>`:"";
  const sn=tab==="snack"?`<label>종류 <input type="text" id="addKind" list="addKinds" size="6" value="${snackKind==="all"||snackKind==="기타"?"":esc(snackKind)}"><datalist id="addKinds">${kinds().map(k=>`<option value="${esc(k)}">`).join("")}</datalist></label>`:`<label><input type="checkbox" id="addSnack"> 간식</label>`;
  return`<form id="addForm" style="display:grid;gap:8px"><div class="addrow"><input type="text" id="addName" placeholder="넣은 것 적기 (예: 우유 2개)" aria-label="넣은 것" autocomplete="off"><button class="btn primary">추가</button></div><div class="opts">${where}${cat}${sn}<label>유통기한 <input type="date" id="addExp"></label></div></form>`}
 
@@ -232,9 +233,11 @@ function renderMain(){
    if(snackKind!=="all")l=l.filter(x=>snackKind==="기타"?!x.kind:x.kind===snackKind)}
   note=`<p class="note">냉장·냉동·창고 어디에 있든 간식만 모았어요. 시훈이가 먹으면 과제 포인트 1점. 오늘 시훈 간식 ${snackToday()}개.</p>`}
  else{l=l.filter(x=>x.place===tab);head=`<h2>${PLACE_NAME[tab]}</h2>`;
-  if(tab==="fridge"){const cnt=c=>l.filter(x=>!x.empty&&(c==="all"||(c==="기타"?!CATS.includes(x.cat):x.cat===c))).length;
-   head+=`<div class="sub">${["all",...CATS,"기타"].map(c=>`<button type="button" data-fcat="${c}" aria-pressed="${fridgeCat===c}">${c==="all"?"전체":c} ${cnt(c)}</button>`).join("")}</div>`;
-   if(fridgeCat!=="all")l=l.filter(x=>fridgeCat==="기타"?!CATS.includes(x.cat):x.cat===fridgeCat)}}
+  // 대분류는 우리집 냉장고와 같음(sy 12/2 「푸드앱이랑 대분류는 연동」 「푸드에 냉장고가 고대로」): ../fridge/groups.js
+  if(tab==="fridge"||tab==="freezer"){const gs=GROUPS.filter(([n])=>l.some(x=>!x.empty&&groupOf(x)===n));if(fridgeCat!=="all"&&!gs.some(([n])=>n===fridgeCat))fridgeCat="all";
+   const cnt=c=>l.filter(x=>!x.empty&&(c==="all"||groupOf(x)===c)).length;
+   head+=`<div class="sub">${[["all",""],...gs].map(([c,ic])=>`<button type="button" data-fcat="${esc(c)}" aria-pressed="${fridgeCat===c}">${c==="all"?"전체":ic+" "+esc(c.replace(/^❄️ /,""))} ${cnt(c)}</button>`).join("")}</div>`;
+   if(fridgeCat!=="all")l=l.filter(x=>groupOf(x)===fridgeCat)}}
  sortItems(l);const live=l.filter(x=>!x.empty),gone=l.filter(x=>x.empty);
  H.innerHTML=head+note;L.innerHTML=`${live.map(x=>itemRow(x,tab==="snack")).join("")||`<li class="empty">적어 둔 게 없어요.</li>`}${gone.length?`<li class="sep">다 먹은 것</li>`+gone.map(x=>itemRow(x,tab==="snack")).join(""):""}`}
 
@@ -254,7 +257,7 @@ function bindAdd(){const f=$("addForm");if(!f)return;f.onsubmit=e=>{e.preventDef
  if(tab==="recipe"){$("addName").value="";return editRecipe({name:v})}
  if(tab==="shop"){$("addName").value="";return run(F.addDoc(col("shopping"),{name:v,done:false,createdAt:Date.now()}),"장보기에 넣었어요")}
  const{name,qty}=parseName(v);const place=tab==="snack"?$("addPlace").value:tab;
- const data={name,qty,place,snack:tab==="snack"||!!($("addSnack")&&$("addSnack").checked),cat:place==="fridge"?($("addCat")?$("addCat").value:""):"",expiry:$("addExp").value||null,empty:false,createdAt:Date.now()};if(data.snack){data.buyMonth=month();const k=$("addKind")&&$("addKind").value.trim();if(k)data.kind=k}
+ const data={name,qty,place,snack:tab==="snack"||!!($("addSnack")&&$("addSnack").checked),cat:"",expiry:$("addExp").value||null,empty:false,createdAt:Date.now()};{const gv=$("addGrp")?$("addGrp").value:"";if(gv)data.group=gv;if(place==="fridge")data.cat=catFor(gv||groupOf(data))}if(data.snack){data.buyMonth=month();const k=$("addKind")&&$("addKind").value.trim();if(k)data.kind=k}
  $("addName").value="";run(F.addDoc(col("pantry"),data),`${PLACE_NAME[place]}에 넣었어요`)};}
 
 function lessOne(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);
@@ -288,7 +291,7 @@ function eatAs(x,who,ask){
 function editItem(x){
  layer(`<form id="ef"><h3>고치기</h3><label>이름<input type="text" name="name" value="${esc(x.name)}" required></label><label>양 (예: 2개, 반 통)<input type="text" name="qty" value="${esc(x.qty||"")}"></label>
   <label>어디<select name="place">${PLACES.map(([k,l])=>`<option value="${k}"${x.place===k?" selected":""}>${l}</option>`).join("")}</select></label>
-  <label>분류 (냉장)<select name="cat"><option value="">기타</option>${CATS.map(c=>`<option${x.cat===c?" selected":""}>${c}</option>`).join("")}</select></label>
+  <label>종류 (냉장고 앱과 같음)<select name="group"><option value="">자동 (지금 ${esc(groupOf(x))})</option>${GROUPS.map(([c])=>`<option${x.group===c?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
   <label class="row"><input type="checkbox" name="snack"${x.snack?" checked":""}> 간식 (시훈이가 먹으면 ⭐1)</label>
   <label>간식 종류 (새 종류는 직접 적기)<input type="text" name="kind" list="kindList" value="${esc(x.kind||"")}"><datalist id="kindList">${kinds().map(k=>`<option value="${esc(k)}">`).join("")}</datalist></label>
   <div class="row"><img id="efPic" class="pic big" src="${esc(x.img||"")}" alt=""${x.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="efFile" hidden></label>${x.img?'<button type="button" class="btn small" id="efNoPic">사진 빼기</button>':""}</div>
@@ -304,7 +307,7 @@ function editItem(x){
   if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
   if($("efChat"))$("efChat").onclick=()=>openChat("item",x.id);
   f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
-   const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,card:String(d.get("card")||"").trim()||null,kind:String(d.get("kind")||"").trim()||null};
+   const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,group:d.get("group")||null,cat:place==="fridge"?catFor(d.get("group")||groupOf({...x,name,place,group:null})):"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,card:String(d.get("card")||"").trim()||null,kind:String(d.get("kind")||"").trim()||null};
    if(newPic!==undefined)data.img=newPic;
    if(!x.empty||d.get("refill")==="on")data.empty=false;closeLayer();run(F.updateDoc(docRef("pantry",x.id),data),"저장했어요")};
   if($("efDel"))$("efDel").onclick=()=>{if(confirm(`「${x.name}」 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("pantry",x.id)),"지웠어요")}}})}
@@ -515,7 +518,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=28;
+const VERSION=29;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -560,6 +563,7 @@ gate("불러오는 중…",false,false);
   $("gate").hidden=false;$("app").hidden=true;$("gateMsg").textContent="불러오는 중…";
   unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null;lock()},()=>{pinOpen=true;lock()}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","fridge"),s=>{FR=s.exists()?s.data():{};renderAll()},()=>{}));
   for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},onErr));
   renderAll()});
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
