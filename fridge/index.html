@@ -86,6 +86,7 @@ h1 img{width:40px;height:40px;border-radius:10px}
 .appl .title{font-family:var(--display);font-size:1.1rem;text-align:center;margin:0;color:#1d2730}
 .door{position:relative;border:2px solid #c6d0d8;border-radius:12px;padding:8px 8px 10px;background:linear-gradient(135deg,#fdfeff 0%,#eef3f7 60%,#f8fafc 100%);min-height:90px}
 .door.fz{background:linear-gradient(135deg,#f2f8ff 0%,#dfeefb 70%,#eef6ff 100%)}
+.door.fr{background:linear-gradient(135deg,#f4fbf2 0%,#e2f2dc 70%,#f1faee 100%)}.door.pk{background:repeating-linear-gradient(180deg,#f8fafc 0 38px,#dfe6ec 38px 41px)}
 .door.km{background:linear-gradient(135deg,#fffaf3 0%,#f6e8d6 70%,#fff7ee 100%)}
 .door>h2{font-family:var(--display);font-weight:400;font-size:1rem;margin:0 0 6px;color:#1d2730;display:flex;justify-content:space-between}
 .door>h2 small{font-family:var(--body);font-size:.75rem;color:#5f6f7c}
@@ -120,6 +121,13 @@ h1 img{width:40px;height:40px;border-radius:10px}
 .door .dd,.wdoor .dd,.basket .dd{font-size:.62rem;padding:0 6px}
 .door .tile img,.wdoor .tile img{height:44px}
 .door>h2,.wdoor>h2,.basket>h2{font-size:.85rem}.door{min-height:70px}
+/* 칸이 많아져서 더 작게(sy 12/2 「글씨 저리 크게 말고」): 칸 안 물건은 한 줄 작은 칩 */
+.door .row,.basket .row,.wdoor>.row{display:flex;flex-wrap:wrap;gap:4px}
+.door .tile,.basket .tile,.wdoor>.row .tile{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;flex-wrap:wrap}
+.door .tile b,.basket .tile b,.wdoor .tile b{font-size:.7rem}.door .tile .q,.basket .tile .q,.wdoor .tile .q{font-size:.6rem}
+.door .dd,.basket .dd,.wdoor .dd{font-size:.55rem;padding:0 5px}.door .tile img,.basket .tile img{display:none}
+.door>h2,.wdoor>h2,.basket>h2{font-size:.72rem;margin-bottom:4px}.door{min-height:0;padding:6px 6px 7px}.door.r{padding-left:14px}.door.l{padding-right:14px}
+.door .empty,.basket .empty,.wdoor .empty{font-size:.65rem;padding:0 2px}.appl{gap:5px}
 </style>
 </head>
 <body>
@@ -182,9 +190,11 @@ const block=(l,emptyMsg)=>l.length?`<div class="row">${sortL(l).map(tile).join("
 // + 간식장(키큰장 위 문 = 부식 / 첫째 서랍 = 간식, 칸막이 / 둘째 서랍) + 식기세척기 옆 양념 바구니 2단
 // sy 12/2 「내가 칸 추가하고 뺄 수 있게」: 칸 목록은 settings/fridge.layout(탭마다 [{id,name,kind,half}]), 없으면 아래 기본값.
 // kind: fridge 냉장 · freezer 냉동 · kimchi 김치 · storage 상온 · snack 간식 서랍(칸막이) · sauce 양념. half = 옆 칸과 나란히(문 두 짝)
-const KINDS={fridge:["냉장","fridge"],freezer:["냉동","freezer"],kimchi:["김치","fridge"],storage:["상온","storage"],snack:["간식","storage"],sauce:["양념","sauce"]};
+const KINDS={fridge:["냉장","fridge"],fresh:["신선칸","fridge"],door:["문짝","fridge"],fdoor:["냉동 문짝","freezer"],freezer:["냉동","freezer"],kimchi:["김치","fridge"],storage:["상온","storage"],snack:["간식","storage"],sauce:["양념","sauce"]};
 const TABINFO={cab:["🍪 간식장 (키큰장)","wood","wdoor"],fridge:["🧊 큰 냉장고","appl","door"],kim:["🥬 김치냉장고","appl","door"],sauce:["🧂 양념칸 (식기세척기 옆)","sink","basket"]};
-const DEF_LAYOUT={fridge:[{id:"m-tl",name:"위 왼쪽",kind:"fridge",half:true},{id:"m-tr",name:"위 오른쪽",kind:"fridge",half:true},{id:"m-bl",name:"아래 왼쪽",kind:"freezer",half:true},{id:"m-br",name:"아래 오른쪽",kind:"freezer",half:true}],
+// 냉동실도 왼쪽·오른쪽 3칸씩 + 문짝(sy 12/2 「냉동실도 3칸씩 문짝도」)
+// 큰 냉장고 냉장실(sy 12/2 「문짝 있고 3칸 있고 신선칸 따로」): 선반 3칸 + 신선칸 + 문짝 두 짝. 옛 m-tl=선반 1칸, m-tr=문짝 오른쪽
+const DEF_LAYOUT={fridge:[{id:"m-tl",name:"선반 1칸",kind:"fridge"},{id:"m-s2",name:"선반 2칸",kind:"fridge"},{id:"m-s3",name:"선반 3칸",kind:"fridge"},{id:"m-fresh",name:"신선칸",kind:"fresh"},{id:"m-dl",name:"문짝 왼쪽",kind:"door",half:true},{id:"m-tr",name:"문짝 오른쪽",kind:"door",half:true},{id:"m-bl",name:"냉동 왼쪽 1칸",kind:"freezer",half:true},{id:"m-br",name:"냉동 오른쪽 1칸",kind:"freezer",half:true},{id:"m-bl2",name:"냉동 왼쪽 2칸",kind:"freezer",half:true},{id:"m-br2",name:"냉동 오른쪽 2칸",kind:"freezer",half:true},{id:"m-bl3",name:"냉동 왼쪽 3칸",kind:"freezer",half:true},{id:"m-br3",name:"냉동 오른쪽 3칸",kind:"freezer",half:true},{id:"m-fdl",name:"냉동 문짝 왼쪽",kind:"fdoor",half:true},{id:"m-fdr",name:"냉동 문짝 오른쪽",kind:"fdoor",half:true}],
  kim:[{id:"k-tl",name:"위 왼쪽",kind:"freezer",half:true},{id:"k-tr",name:"위 오른쪽",kind:"fridge",half:true},{id:"k-mid",name:"가운데 김치칸",kind:"kimchi"},{id:"k-bot",name:"아래 냉장",kind:"fridge"}],
  cab:[{id:"cab-top",name:"위 문 · 부식",kind:"storage"},{id:"store",name:"첫째 서랍 · 간식",kind:"snack"},{id:"cab-d2",name:"둘째 서랍",kind:"storage"}],
  sauce:[{id:"rack-1",name:"위 바구니",kind:"sauce"},{id:"rack-2",name:"아래 바구니",kind:"sauce"}]};
@@ -193,9 +203,9 @@ let FR={};const layout=()=>{const L=FR.layout||{};const o={};for(const t in DEF_
 let SPOTS={};function buildSpots(){SPOTS={};const L=layout();for(const t of TABS)for(const c of L[t])SPOTS[c.id]=[c.name,(KINDS[c.kind]||KINDS.storage)[1],TABINFO[t][0].replace(/^\S+ /,""),t,c.kind]}
 const firstOf=pred=>{const e=Object.entries(SPOTS).find(([,v])=>pred(v));return e?e[0]:Object.keys(SPOTS)[0]};
 const spotOf=x=>{if(SPOTS[x.spot])return x.spot;if(x.spot==="rack"&&SPOTS["rack-1"])return"rack-1";
- const want=x.place==="freezer"?"freezer":x.place==="fridge"?"fridge":x.place==="sauce"?"sauce":(x.snack||x.place==="snack")?"snack":"storage";
+ const want=x.place==="freezer"?"freezer":x.place==="fridge"?(x.cat==="신선"&&firstOf(v=>v[4]==="fresh")?"fresh":"fridge"):x.place==="sauce"?"sauce":(x.snack||x.place==="snack")?"snack":"storage";
  return firstOf(v=>v[4]===want)||firstOf(v=>v[1]===KINDS[want][1])};
-const icon=k=>k==="freezer"?"❄️ ":"";
+const icon=k=>k==="freezer"||k==="fdoor"?"❄️ ":"";
 const SK=["과자","초코","젤리","음료"];
 function drawer(l){const g={};for(const x of l){const k=SK.includes(x.kind)?x.kind:"기타";(g[k]||(g[k]=[])).push(x)}
  const ks=[...SK,"기타"].filter(k=>g[k]);if(!ks.length)return`<p class="empty">비어 있어요</p>`;
@@ -204,7 +214,7 @@ function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)b
  const ban=L.filter(x=>x.cat==="반찬"),over=L.filter(x=>x.expiry&&dday(x.expiry)<0).length;
  $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 눌러서 먹은 것 없애기`;
  const t=TABS.includes(tab)?tab:"fridge",[title,box,sec]=TABINFO[t],cs=layout()[t];
- const one=(c,side)=>{const l=by[c.id]||[];const cls=[sec,side||"",sec==="door"&&!side?"dr":"",sec==="wdoor"&&!side?(cs.indexOf(c)>0?"dr":"two"):"",c.kind==="freezer"&&sec==="door"?"fz":"",c.kind==="kimchi"?"km":""].filter(Boolean).join(" ");
+ const one=(c,side)=>{const l=by[c.id]||[];const cls=[sec,side||"",sec==="door"&&!side?"dr":"",sec==="wdoor"&&!side?(cs.indexOf(c)>0?"dr":"two"):"",(c.kind==="freezer"||c.kind==="fdoor")&&sec==="door"?"fz":"",c.kind==="kimchi"?"km":c.kind==="fresh"?"fr":c.kind==="door"||c.kind==="fdoor"?"pk":""].filter(Boolean).join(" ");
   return`<section class="${cls}"><h2>${icon(c.kind)}${esc(c.name)} <small>${l.length}</small></h2>${c.kind==="snack"?drawer(l):block(l,"비어 있어요")}</section>`};
  let h="";for(let i=0;i<cs.length;i++){const c=cs[i];if(c.half&&cs[i+1]&&cs[i+1].half){h+=`<div class="grid2">${one(c,"l")}${one(cs[i+1],"r")}</div>`;i++}else h+=one(c)}
  $("fridge").innerHTML=`<div class="${box}"><p class="title">${title}</p>${h||`<p class="empty">칸이 없어요</p>`}</div><button class="linkbtn" id="editBtn" style="margin-top:8px">🔧 칸 고치기 (엄마)</button>`}
@@ -287,7 +297,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=10;
+const VERSION=11;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
