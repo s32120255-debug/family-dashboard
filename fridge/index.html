@@ -19,7 +19,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#10161b;--fg:#e6eef4;--muted:#9db0bf;--body-c:#18222b;--edge:#33444f;--shelf:#2a3944;--freeze:#16283a;--fridge:#1a2630;--door:#1d2a33;
  --tile:#22303b;--accent:#5cc98a;--warn:#ff9a6a;--warn-soft:#3a2518;--low:#f0c35a;--low-soft:#332a12;--ok-soft:#1d3426;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{font-size:24px}html,body{overflow-x:clip}
+html{font-size:18px}html,body{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:1rem}
 .wrap{max-width:720px;margin:0 auto;padding:12px 12px 40px}
 h1{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:0;display:flex;align-items:center;gap:8px}
@@ -109,6 +109,17 @@ h1 img{width:40px;height:40px;border-radius:10px}
 .spotg{font-size:.75rem;color:var(--muted);margin:6px 0 0;font-weight:700}
 .spots{display:grid;grid-template-columns:1fr 1fr;gap:6px}.spots .btn{font-size:.85rem;padding:10px 6px}
 .layer .box{max-height:85vh;overflow:auto}
+.ed{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1.5px solid var(--edge);border-radius:12px;padding:8px}
+.ed input:not([type]),.ed select{font:inherit;font-size:.85rem;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);min-width:0;background:var(--tile);color:var(--fg)}
+.ed label{font-size:.8rem;display:flex;gap:4px;align-items:center}.ed span{display:flex;gap:4px;justify-content:flex-end}.ed span .btn{padding:4px 10px}
+/* 냉장고 안 글씨 작게(sy 12/2 「글씨가 너무 크자나」) */
+.door .row,.wdoor .row,.basket .row,.cols .row{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px}
+.door .tile,.wdoor .tile,.basket .tile{padding:4px 7px;border-radius:9px;gap:0}
+.door .tile b,.wdoor .tile b,.basket .tile b{font-size:.78rem;font-weight:500}
+.door .tile .q,.wdoor .tile .q,.basket .tile .q{font-size:.65rem}
+.door .dd,.wdoor .dd,.basket .dd{font-size:.62rem;padding:0 6px}
+.door .tile img,.wdoor .tile img{height:44px}
+.door>h2,.wdoor>h2,.basket>h2{font-size:.85rem}.door{min-height:70px}
 </style>
 </head>
 <body>
@@ -132,7 +143,7 @@ const today=()=>ymd(kst());
 const dday=s=>Math.round((parse(s)-parse(today()))/864e5);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $=id=>document.getElementById(id);
-let pantry=[];const S={meals:[],tasks:[],rewards:[],foodLog:[]};let FS={},user=null;let tab="fridge";try{const t=sessionStorage.getItem("frTab");if(t)tab=t}catch(e){}
+const TABS=["cab","fridge","kim","sauce"];let pantry=[];const S={meals:[],tasks:[],rewards:[],foodLog:[]};let FS={},user=null;let tab="fridge";try{const t=sessionStorage.getItem("frTab");if(TABS.includes(t))tab=t}catch(e){}
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)};
 /* 시훈 과제 포인트(푸드앱·두 기지와 같은 계산) */
 function dayBonus(tasks){const by={};for(const x of tasks){if(!x.date)continue;(by[x.date]||(by[x.date]=[])).push(x)}const b={};for(const[d,l]of Object.entries(by))if(l.length&&l.every(x=>x.done&&x.doneDate===d))b[d]=l.reduce((a,x)=>a+(Number(x.points)||0),0);return b}
@@ -147,7 +158,6 @@ function renderSnack(){const l=live().filter(x=>x.snack).sort((a,b)=>String(a.ki
  const sh=S.foodLog.filter(x=>x.who==="시훈"&&x.date===today()&&x.snack);const by={};sh.forEach(x=>{if(x.kind)by[x.kind]=(by[x.kind]||0)+1});const w=Object.entries(by).filter(([,n])=>n>=2);
  $("pSnack").innerHTML=`<b style="font-family:var(--display);font-size:1.1rem">🍬 간식 먹기 <span class="pts">시훈 ⭐${taskBal()}</span></b><p class="sum" style="margin:0">오늘 시훈 간식 ${sh.length}개. 시훈이가 먹으면 과제 포인트 1점.</p>${w.length?`<div class="hwarn">🚨 건강 경고등: 시훈이 오늘 ${w.map(([k,n])=>`${esc(k)} ${n}개`).join(", ")}</div>`:""}
   ${l.map(x=>`<div class="snk">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div class="t"><b>${esc(x.name)}</b><small>${esc(x.qty||"")}${x.kind?" · "+esc(x.kind):""}</small></div><button class="eat" data-eat="${esc(x.id)}">먹기</button></div>`).join("")||`<p class="empty">간식이 없어요.</p>`}`}
-const TABS=["cab","fridge","kim","sauce"];if(!TABS.includes(tab))tab="fridge";
 function showTab(t){tab=t;try{sessionStorage.setItem("frTab",t)}catch(e){}document.querySelectorAll("#tabs [data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===t)));$("pSnack").hidden=t!=="cab";renderAll()}
 function renderAll(){renderMeal();render();if(tab==="cab")renderSnack()}
 /* 간식 먹기: 누가 → 한 번 더 확인 → 저장되면 ✅ */
@@ -167,42 +177,62 @@ function tile(x){let cls="",dd="";if(x.expiry){const n=dday(x.expiry);cls=n<0?"o
  return`<div class="tile ${cls}" data-id="${esc(x.id||"")}">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<b>${esc(x.name)}</b>${x.qty?`<span class="q">${esc(x.qty)}</span>`:""}${dd}</div>`}
 const block=(l,emptyMsg)=>l.length?`<div class="row">${sortL(l).map(tile).join("")}</div>`:`<p class="empty">${emptyMsg}</p>`;
 // 칸(spot, sy 12/2 사진): 큰 냉장고 4도어(위 2 냉장 · 아래 2 냉동) + 김치냉장고(위 왼쪽 냉동 · 위 오른쪽 냉장 · 가운데 김치 · 아래 냉장)
-// + 키큰장(위 문 = 부식 / 아래 서랍 = 간식, 칸막이) + 식기세척기 옆 양념 바구니 2단
-const SPOTS={"m-tl":["큰 냉장고 위 왼쪽","fridge","큰 냉장고"],"m-tr":["큰 냉장고 위 오른쪽","fridge","큰 냉장고"],"m-bl":["큰 냉장고 아래 왼쪽 (냉동)","freezer","큰 냉장고"],"m-br":["큰 냉장고 아래 오른쪽 (냉동)","freezer","큰 냉장고"],
- "k-tl":["김냉 위 왼쪽 (냉동)","freezer","김치냉장고"],"k-tr":["김냉 위 오른쪽 (냉장)","fridge","김치냉장고"],"k-mid":["김냉 가운데 (김치)","fridge","김치냉장고"],"k-bot":["김냉 아래 (냉장)","fridge","김치냉장고"],
- "cab-top":["간식장 위 문 (부식)","storage","간식장"],"store":["간식장 첫째 서랍 (간식)","storage","간식장"],"cab-d2":["간식장 둘째 서랍","storage","간식장"],
- "rack-1":["양념 바구니 위칸","sauce","양념칸 (식기세척기 옆)"],"rack-2":["양념 바구니 아래칸","sauce","양념칸 (식기세척기 옆)"]};
-const spotOf=x=>SPOTS[x.spot]?x.spot:x.spot==="rack"?"rack-1":x.place==="freezer"?"m-bl":x.place==="fridge"?"m-tl":x.place==="sauce"?"rack-1":(x.snack||x.place==="snack")?"store":"cab-top";
-const door=(cls,title,l)=>`<section class="door ${cls}"><h2>${title} <small>${l.length}</small></h2>${block(l,"비어 있어요")}</section>`;
+// + 간식장(키큰장 위 문 = 부식 / 첫째 서랍 = 간식, 칸막이 / 둘째 서랍) + 식기세척기 옆 양념 바구니 2단
+// sy 12/2 「내가 칸 추가하고 뺄 수 있게」: 칸 목록은 settings/fridge.layout(탭마다 [{id,name,kind,half}]), 없으면 아래 기본값.
+// kind: fridge 냉장 · freezer 냉동 · kimchi 김치 · storage 상온 · snack 간식 서랍(칸막이) · sauce 양념. half = 옆 칸과 나란히(문 두 짝)
+const KINDS={fridge:["냉장","fridge"],freezer:["냉동","freezer"],kimchi:["김치","fridge"],storage:["상온","storage"],snack:["간식","storage"],sauce:["양념","sauce"]};
+const TABINFO={cab:["🍪 간식장 (키큰장)","wood","wdoor"],fridge:["🧊 큰 냉장고","appl","door"],kim:["🥬 김치냉장고","appl","door"],sauce:["🧂 양념칸 (식기세척기 옆)","sink","basket"]};
+const DEF_LAYOUT={fridge:[{id:"m-tl",name:"위 왼쪽",kind:"fridge",half:true},{id:"m-tr",name:"위 오른쪽",kind:"fridge",half:true},{id:"m-bl",name:"아래 왼쪽",kind:"freezer",half:true},{id:"m-br",name:"아래 오른쪽",kind:"freezer",half:true}],
+ kim:[{id:"k-tl",name:"위 왼쪽",kind:"freezer",half:true},{id:"k-tr",name:"위 오른쪽",kind:"fridge",half:true},{id:"k-mid",name:"가운데 김치칸",kind:"kimchi"},{id:"k-bot",name:"아래 냉장",kind:"fridge"}],
+ cab:[{id:"cab-top",name:"위 문 · 부식",kind:"storage"},{id:"store",name:"첫째 서랍 · 간식",kind:"snack"},{id:"cab-d2",name:"둘째 서랍",kind:"storage"}],
+ sauce:[{id:"rack-1",name:"위 바구니",kind:"sauce"},{id:"rack-2",name:"아래 바구니",kind:"sauce"}]};
+let FR={};const layout=()=>{const L=FR.layout||{};const o={};for(const t in DEF_LAYOUT)o[t]=Array.isArray(L[t])?L[t]:DEF_LAYOUT[t];return o};
+// SPOTS[id] = [이름, place, 묶음 이름, 탭, kind]
+let SPOTS={};function buildSpots(){SPOTS={};const L=layout();for(const t of TABS)for(const c of L[t])SPOTS[c.id]=[c.name,(KINDS[c.kind]||KINDS.storage)[1],TABINFO[t][0].replace(/^\S+ /,""),t,c.kind]}
+const firstOf=pred=>{const e=Object.entries(SPOTS).find(([,v])=>pred(v));return e?e[0]:Object.keys(SPOTS)[0]};
+const spotOf=x=>{if(SPOTS[x.spot])return x.spot;if(x.spot==="rack"&&SPOTS["rack-1"])return"rack-1";
+ const want=x.place==="freezer"?"freezer":x.place==="fridge"?"fridge":x.place==="sauce"?"sauce":(x.snack||x.place==="snack")?"snack":"storage";
+ return firstOf(v=>v[4]===want)||firstOf(v=>v[1]===KINDS[want][1])};
+const icon=k=>k==="freezer"?"❄️ ":"";
 const SK=["과자","초코","젤리","음료"];
 function drawer(l){const g={};for(const x of l){const k=SK.includes(x.kind)?x.kind:"기타";(g[k]||(g[k]=[])).push(x)}
  const ks=[...SK,"기타"].filter(k=>g[k]);if(!ks.length)return`<p class="empty">비어 있어요</p>`;
  return`<div class="cols">${ks.map(k=>`<div><h4>${k} ${g[k].length}</h4><div class="row">${sortL(g[k]).map(tile).join("")}</div></div>`).join("")}</div>`}
-function render(){const L=live();const by={};for(const k in SPOTS)by[k]=[];for(const x of L){const k=spotOf(x);if(k)by[k].push(x)}
+function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)by[k]=[];for(const x of L){const k=spotOf(x);if(k&&by[k])by[k].push(x)}
  const ban=L.filter(x=>x.cat==="반찬"),over=L.filter(x=>x.expiry&&dday(x.expiry)<0).length;
  $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 누르면 옮길 수 있어요`;
- const H={fridge:`<div class="appl"><p class="title">🧊 큰 냉장고</p><div class="grid2">${door("l","위 왼쪽",by["m-tl"])}${door("r","위 오른쪽",by["m-tr"])}</div>
-   <div class="grid2">${door("l fz","❄️ 아래 왼쪽",by["m-bl"])}${door("r fz","❄️ 아래 오른쪽",by["m-br"])}</div></div>`,
-  kim:`<div class="appl"><p class="title">🥬 김치냉장고</p><div class="grid2">${door("l fz","❄️ 위 왼쪽 냉동",by["k-tl"])}${door("r","위 오른쪽 냉장",by["k-tr"])}</div>
-   ${door("dr km","가운데 김치칸",by["k-mid"])}${door("dr","아래 냉장",by["k-bot"])}</div>`,
-  cab:`<div class="wood"><p class="title">🍪 간식장 (키큰장)</p><section class="wdoor two"><h2>위 문 · 부식 <small>${by["cab-top"].length}</small></h2>${block(by["cab-top"],"비어 있어요")}</section>
-   <section class="wdoor dr"><h2>첫째 서랍 · 간식 <small>${by.store.length}</small></h2>${drawer(by.store)}</section>
-   <section class="wdoor dr"><h2>둘째 서랍 <small>${by["cab-d2"].length}</small></h2>${block(by["cab-d2"],"비어 있어요")}</section></div>`,
-  sauce:`<div class="sink"><p class="title">🧂 양념칸 <small style="font-family:var(--body);font-size:.75rem">식기세척기 옆</small></p>
-   <section class="basket"><h2>위 바구니 <small>${by["rack-1"].length}</small></h2>${block(by["rack-1"],"비어 있어요")}</section>
-   <section class="basket"><h2>아래 바구니 <small>${by["rack-2"].length}</small></h2>${block(by["rack-2"],"비어 있어요")}</section></div>`};
- $("fridge").innerHTML=H[tab]||H.fridge}
+ const t=TABS.includes(tab)?tab:"fridge",[title,box,sec]=TABINFO[t],cs=layout()[t];
+ const one=(c,side)=>{const l=by[c.id]||[];const cls=[sec,side||"",sec==="door"&&!side?"dr":"",sec==="wdoor"&&!side?(cs.indexOf(c)>0?"dr":"two"):"",c.kind==="freezer"&&sec==="door"?"fz":"",c.kind==="kimchi"?"km":""].filter(Boolean).join(" ");
+  return`<section class="${cls}"><h2>${icon(c.kind)}${esc(c.name)} <small>${l.length}</small></h2>${c.kind==="snack"?drawer(l):block(l,"비어 있어요")}</section>`};
+ let h="";for(let i=0;i<cs.length;i++){const c=cs[i];if(c.half&&cs[i+1]&&cs[i+1].half){h+=`<div class="grid2">${one(c,"l")}${one(cs[i+1],"r")}</div>`;i++}else h+=one(c)}
+ $("fridge").innerHTML=`<div class="${box}"><p class="title">${title}</p>${h||`<p class="empty">칸이 없어요</p>`}</div><button class="linkbtn" id="editBtn" style="margin-top:8px">🔧 칸 고치기 (엄마)</button>`}
 // 타일 누르면 칸 옮기기(spot·place만 바꿈)
-// 옮길 때 place: 양념은 어디 있든 양념(sauce), 간식 창고는 간식·부식이면 그대로
+// 옮길 때 place: 간식(snack)·양념은 그대로, 상온 칸은 간식·부식이면 그대로
 const placeFor=(x,k)=>x.place==="snack"?"snack":x.place==="sauce"?"sauce":SPOTS[k][1]==="storage"?(["side","storage"].includes(x.place)?x.place:"storage"):SPOTS[k][1];
+// 칸 고치기: 엄마 비밀번호(settings/main.pin) → 이 탭 칸 이름·종류·나란히·순서·추가·빼기 → settings/fridge.layout
+let famPin=null,pinOk=false,saveLayout=async L=>{FR={...FR,layout:L};renderAll()};
+function editLayout(){if(!pinOk&&famPin){ask(`<h3>엄마 비밀번호</h3><input type="password" id="pinIn" inputmode="numeric" style="font:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--edge)"><button class="btn primary" id="pinGo">열기</button><button class="btn" data-x="1">취소</button>`,ly=>{$("pinIn").focus();$("pinGo").onclick=e=>{e.stopPropagation();if($("pinIn").value===famPin){pinOk=true;ly.remove();editLayout()}else toast("비밀번호가 달라요")}});return}
+ const t=TABS.includes(tab)?tab:"fridge";let cs=layout()[t].map(c=>({...c}));
+ const draw=()=>{const ly=$("ly");if(ly)ly.remove();ask(`<h3>${TABINFO[t][0]} 칸 고치기</h3><p class="sum" style="margin:0">「나란히」를 켠 칸끼리 옆으로 붙어요(문 두 짝). 칸을 빼면 안에 있던 건 같은 종류 첫 칸으로 가요.</p>
+  ${cs.map((c,i)=>`<div class="ed" data-i="${i}"><input value="${esc(c.name)}" data-f="name"><select data-f="kind">${Object.entries(KINDS).map(([k,[l]])=>`<option value="${k}"${k===c.kind?" selected":""}>${l}</option>`).join("")}</select><label><input type="checkbox" data-f="half"${c.half?" checked":""}>나란히</label><span><button class="btn" data-mv="-1">↑</button><button class="btn" data-mv="1">↓</button><button class="btn" data-del="1">빼기</button></span></div>`).join("")}
+  <button class="btn" id="edAdd">＋ 칸 추가</button><button class="btn primary" id="edSave">저장</button><button class="btn" id="edReset">처음 모양으로</button><button class="btn" data-x="1">취소</button>`,ly=>{
+  const sync=()=>ly.querySelectorAll(".ed").forEach(r=>{const c=cs[r.dataset.i];c.name=r.querySelector('[data-f=name]').value.trim()||"칸";c.kind=r.querySelector('[data-f=kind]').value;c.half=r.querySelector('[data-f=half]').checked});
+  ly.querySelectorAll(".ed").forEach(r=>{const i=Number(r.dataset.i);
+   r.querySelectorAll("[data-mv]").forEach(b=>b.onclick=e=>{e.stopPropagation();sync();const j=i+Number(b.dataset.mv);if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];draw()});
+   r.querySelector("[data-del]").onclick=e=>{e.stopPropagation();sync();const n=live().filter(x=>spotOf(x)===cs[i].id).length;if(n&&!confirm(`「${cs[i].name}」에 ${n}개가 있어요. 빼면 같은 종류 첫 칸으로 보여요. 뺄까요?`))return;cs.splice(i,1);draw()}});
+  $("edAdd").onclick=e=>{e.stopPropagation();sync();cs.push({id:t+"-"+Date.now().toString(36),name:"새 칸",kind:t==="sauce"?"sauce":t==="cab"?"storage":"fridge"});draw()};
+  $("edReset").onclick=e=>{e.stopPropagation();if(!confirm("처음 모양으로 돌릴까요?"))return;cs=DEF_LAYOUT[t].map(c=>({...c}));draw()};
+  $("edSave").onclick=async e=>{e.stopPropagation();sync();const L={...(FR.layout||{}),[t]:cs};try{await saveLayout(L);ly.remove();toast("칸을 저장했어요")}catch(er){toast("저장하지 못했어요: "+(er.code||er.message||""))}}})};
+ draw()}
 let saveSpot=(x,k)=>{x.spot=k;x.place=placeFor(x,k);render()};
 document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if(tb){showTab(tb.dataset.tab);return}
+ if(e.target.closest("#editBtn")){editLayout();return}
  const ea=e.target.closest("[data-eat]");if(ea){const x=pantry.find(y=>y.id===ea.dataset.eat);if(x)eat(x);return}
  const ly=$("ly");
  const sp=e.target.closest("[data-spot]");if(sp&&ly){const x=pantry.find(y=>y.id===ly.dataset.id);ly.remove();if(x)saveSpot(x,sp.dataset.spot);return}
  if(ly&&(e.target===ly||e.target.closest("[data-x]"))){ly.remove();return}
  const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;const cur=spotOf(x);
-  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${g}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${l.replace(/^(큰 냉장고|김냉|간식장|양념 바구니) /,"")}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
+  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${esc(g)}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${esc(l)}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
 // 미리보기(#demo)
 if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
  pantry=[{name:"김치",place:"fridge",cat:"반찬",spot:"k-mid",qty:"2통"},{name:"총각김치",place:"fridge",cat:"반찬",spot:"k-mid"},{name:"떡국떡",place:"freezer",spot:"k-tl"},{name:"사과",place:"fridge",spot:"k-bot",qty:"5개"},{name:"멸치볶음",place:"fridge",cat:"반찬",expiry:add(-1)},{name:"진미채",place:"fridge",cat:"반찬",qty:"반 통",expiry:add(2)},{name:"시금치나물",place:"fridge",cat:"반찬",expiry:add(1)},{name:"깍두기",place:"fridge",cat:"반찬",qty:"1통"},{name:"돼지불고기 (반조리)",place:"fridge",cat:"반찬",qty:"1팩",expiry:add(4)},
@@ -234,13 +264,16 @@ gate("불러오는 중…",false,false);
    b.set(F.doc(F.collection(db,"foodLog")),log);await b.commit()};
   for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},()=>{}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","fridge"),s=>{FR=s.exists()?s.data():{};renderAll()},()=>{}));
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
+  saveLayout=L=>F.setDoc(F.doc(db,"settings","fridge"),{layout:L,at:Date.now()},{merge:true});
   saveSpot=(x,k)=>{F.updateDoc(F.doc(db,"pantry",x.id),{spot:k,place:placeFor(x,k)}).catch(()=>alert("옮기지 못했어요"))};
   unsub=F.onSnapshot(F.collection(db,"pantry"),s=>{pantry=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},err=>{if(err&&err.code==="permission-denied")gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)})});
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=4;
+const VERSION=6;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
