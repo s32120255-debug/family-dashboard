@@ -1546,6 +1546,33 @@ async function aiFixDay(snap, req, done) {
   await src.ref.update({ "res.days": nd });
   return done({ state: "ok", say: r.out.say, model: r.model, usage: r.usage });
 }
+// 레시피와 대화(sy 12/2 「레시피에는 대화 칸」): mealPlan {kind:"recipe", recipe:id, say, taste, items} → recipes/{id} 고치고 chat에 남김
+const RECIPE_SYSTEM = `너는 우리 집 요리 선생님이야. 식구는 엄마, 아빠, 시훈(초등학교 3학년, 성장기). 엄마가 레시피 하나를 보고 말을 걸어.
+- 말이 레시피를 바꾸라는 뜻이면(재료가 없다, 덜 맵게, 더 쉽게 등) 레시피를 고쳐서 ings(재료와 3인분 분량, 줄바꿈)와 steps(「1. ...」 줄바꿈 3~7단계)를 전부 다시 적고 changed=true.
+- 질문이면(이거 미리 해 둬도 돼? 등) answer에 답하고 changed=false, ings·steps는 빈 문자열.
+- 집에 있는 재료(양념·부식 포함)를 먼저 쓰고, 우리 가족 입맛을 따라. answer는 해요체로 한두 문장, 이모지 쓰지 마.`;
+const RECIPE_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "changed", "ings", "steps"], properties: { answer: { type: "string" }, changed: { type: "boolean" }, ings: { type: "string" }, steps: { type: "string" } } };
+async function aiRecipeChat(snap, req, done) {
+  const ref = getFirestore().collection("recipes").doc(String(req.recipe || "x"));
+  const rs = await ref.get();
+  if (!rs.exists) return done({ state: "error", say: "레시피를 찾지 못했어요." });
+  const r0 = rs.data();
+  const cut = (s, k) => String(s || "").slice(0, k);
+  const PLC = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식" };
+  const lines = [`레시피: ${cut(r0.name, 60)}`, "재료:", cut(r0.ings, 1500), "만드는 법:", cut(r0.steps, 2500)];
+  if (req.taste) lines.push("", "우리 가족 입맛: " + cut(req.taste, 1500));
+  lines.push("", "집에 있는 재료:");
+  (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
+  (r0.chat || []).slice(-6).forEach((c) => lines.push("", "엄마(전에): " + cut(c.q, 300), "답(전에): " + cut(c.a, 300)));
+  lines.push("", "엄마의 말: " + cut(req.say, 600));
+  const r = await callJson(RECIPE_SYSTEM, [{ type: "text", text: lines.join("\n") }], RECIPE_SCHEMA, { tag: "aiRecipe", max: 8000, effort: "medium" });
+  if (r.refusal || !r.out) return done({ state: "error", say: "답하지 못했어요." });
+  const o = r.out;
+  const upd = { chat: (r0.chat || []).slice(-19).concat([{ q: cut(req.say, 600), a: cut(o.answer, 800), at: Date.now(), changed: !!o.changed }]) };
+  if (o.changed && o.steps) { upd.ings = o.ings; upd.steps = o.steps; upd.prev = { ings: r0.ings || "", steps: r0.steps || "" }; }
+  await ref.update(upd);
+  return done({ state: "ok", say: o.answer, model: r.model, usage: r.usage });
+}
 exports.aiMeal = onDocumentCreated(
   { document: "mealPlan/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, maxInstances: 2 },
   async (event) => {
@@ -1556,6 +1583,9 @@ exports.aiMeal = onDocumentCreated(
     const at = /^\d{4}-\d{2}-\d{2}$/.test(String(req.at || "")) ? req.at : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     const n = (await getFirestore().collection("mealPlan").where("at", "==", at).get()).size;
     if (n > MEAL_LIMIT) return done({ state: "limit", say: "오늘은 식단을 너무 많이 짰어요. 내일 다시 해 주세요." });
+    if (req.kind === "recipe") {
+      try { return await aiRecipeChat(snap, req, done); } catch (e) { console.error("aiRecipe", e && e.status, e && e.message); return done({ state: "error", say: "AI가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요." }); }
+    }
     if (req.kind === "fix") {
       try { return await aiFixDay(snap, req, done); } catch (e) { console.error("aiFix", e && e.status, e && e.message); return done({ state: "error", say: "AI가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요." }); }
     }

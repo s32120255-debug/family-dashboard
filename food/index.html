@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>try{var f=localStorage.getItem("fdFont");if(f)document.documentElement.dataset.fs=f}catch(e){}</script>
 <meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script><script>/*화면이 멈추면(옛 버전 스크립트 오류) 새 버전으로 한 번 다시 받기*/addEventListener("load",function(){setTimeout(function(){if(window.__appOK)return;try{var k="stuckReload",n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",Date.now());location.replace(u.toString())},4000)});</script>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,8 +27,8 @@
  --accent:#5cc98a;--accent-soft:#1d3426;--on-accent:#0d1a12;--snack:#ff9a5a;--snack-soft:#3a2518;
  --warn:#ff9a6a;--warn-soft:#3a2518;--low:#f0c35a;--low-soft:#332a12;--info:#8fb4f0;--info-soft:#1f2b38;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{font-size:19px}html,body{overflow-x:clip}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:19px}
+html{font-size:21px}html[data-fs="2"]{font-size:24px}html[data-fs="3"]{font-size:27px}html[data-fs="2"] .tabs,html[data-fs="3"] .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:1rem}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #app{display:grid;gap:12px;min-width:0}.card>*{min-width:0}
@@ -111,7 +112,7 @@ input[type=month]{border:1.5px solid var(--line);background:var(--bg);border-rad
 <div class="wrap">
  <div class="top">
   <h1><img src="icon-192.png?v=1" alt="">우리집 푸드</h1>
-  <div class="r"><span id="ptLine"></span><span id="who"></span></div>
+  <div class="r"><button type="button" class="btn small" id="fsBtn" aria-label="글씨 크기">가+</button><span id="ptLine"></span><span id="who"></span></div>
  </div>
 
  <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
@@ -208,7 +209,7 @@ function renderMain(){
   const s=S.shopping.filter(x=>!x.done&&String(x.name).includes(q));
   H.innerHTML=`<h2>「${esc(q)}」 찾기</h2>`;L.innerHTML=`${l.map(x=>itemRow(x,true)).join("")}${s.map(x=>`<li class="item"><span class="t"><b>${esc(x.name)}</b></span><span class="pill info">장보기 목록</span></li>`).join("")||(l.length?"":`<li class="empty">없어요. 장보기에 넣을까요? <button class="btn small" data-qshop="1">「${esc(q)}」 장보기에</button></li>`)}`;return}
  if(tab==="recipe"){const l=S.recipes.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ko"));
-  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b><br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button>${isAdmin()?`<button class="icon del" data-delrecipe="${r.id}" aria-label="삭제">🗑</button>`:""}</li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
+  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b>${recipeBusy(r.id)?' <span class="pill info">💬 AI 답 쓰는 중</span>':""}<br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button>${isAdmin()?`<button class="icon del" data-delrecipe="${r.id}" aria-label="삭제">🗑</button>`:""}</li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
   $("foot").textContent="AI 식단을 짤 때 여기 레시피를 먼저 써요.";return}
  if(tab==="meal"){if(mealSub==="ai")renderMeal(H,L);else if(mealSub==="wish")renderWish(H,L);else renderWeek(H,L);
   const h2=H.querySelector("h2");const sub=`<div class="sub">${[["week","📅 식단표"],["ai","🤖 AI 식단"],["wish","😋 먹고 싶은 것"]].map(([k,l])=>`<button type="button" data-msub="${k}" aria-pressed="${mealSub===k}">${l}</button>`).join("")}</div>`;if(h2)h2.insertAdjacentHTML("afterend",sub);else H.insertAdjacentHTML("afterbegin",sub);return}
@@ -358,16 +359,18 @@ function renderMeal(H,L){const plans=S.mealPlan.filter(x=>!x.kind).slice().sort(
  if((r.tips||[]).length)h+=`<li class="sep">팁</li>`+r.tips.map(t=>`<li class="note" style="list-style:none">· ${esc(t)}</li>`).join("");
  L.innerHTML=h;$("foot").textContent="「식단표에 넣기」를 누르면 📅 식단표에 들어가요."}
 // 📅 식단표(meals/{날짜} 아침·점심·저녁): 우리집 기지 냠냠에서 옮겨 옴(sy 12/1). 오늘부터 7일, 관리자는 날짜를 눌러 적기
+// 식단표 칸(sy 12/2): 평일은 저녁만, 방학 체크한 날부터 평일 점심·저녁, 주말은 아침·점심·저녁 그대로
+const slots=s=>{const w=parse(s).getDay();if(w===0||w===6)return[["breakfast","아침"],["lunch","점심"],["dinner","저녁"]];return FS.vacation&&s>=FS.vacation?[["lunch","점심"],["dinner","저녁"]]:[["dinner","저녁"]]};
 function renderWeek(H,L){const t=today(),by=Object.fromEntries(S.meals.map(x=>[x.id,x]));
  H.innerHTML=`<h2>🍽 식단</h2>`;let h="";
  for(let i=0;i<7;i++){const s=ymd(new Date(parse(t).getTime()+i*864e5)),r=by[s]||{};
   h+=`<li class="day"${s===t?' style="border-color:var(--snack)"':""}><div class="dh"><b>${i===0?"오늘 ":i===1?"내일 ":""}${dlabel(s)}</b>${isAdmin()?`<button class="btn small" data-wk="${s}">✎ 적기</button>`:""}</div>
-   <div class="m3"><div><span>아침</span>${esc(r.breakfast||"")}</div><div><span>점심</span>${esc(r.lunch||"")}</div><div><span>저녁</span>${esc(r.dinner||"")}</div></div></li>`}
+   <div class="m3">${slots(s).map(([k,l])=>`<div><span>${l}</span>${esc(r[k]||"")}</div>`).join("")}</div></li>`}
  L.innerHTML=h;$("foot").textContent=isAdmin()?"날짜 옆 ✎로 적어요. 🤖 AI 식단에서 「식단표에 넣기」로도 채워져요.":"식단표는 관리자가 적어요. 🤖 AI 식단에서 짜서 넣을 수도 있어요."}
 function editWeek(s){const r=S.meals.find(x=>x.id===s)||{};
- layer(`<form><h3>${dlabel(s)} 식단</h3><label>아침<input type="text" name="breakfast" value="${esc(r.breakfast||"")}"></label><label>점심<input type="text" name="lunch" value="${esc(r.lunch||"")}"></label><label>저녁<input type="text" name="dinner" value="${esc(r.dinner||"")}"></label>
+ layer(`<form><h3>${dlabel(s)} 식단</h3>${slots(s).map(([k,l])=>`<label>${l}<input type="text" name="${k}" value="${esc(r[k]||"")}"></label>`).join("")}
   <div class="row end"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></div></form>`,box=>{const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f),v=k=>String(d.get(k)||"").trim()||null;closeLayer();
-  run(F.setDoc(docRef("meals",s),{breakfast:v("breakfast"),lunch:v("lunch"),dinner:v("dinner")},{merge:true}),"저장했어요")}})}
+  run(F.setDoc(docRef("meals",s),Object.fromEntries(slots(s).map(([k])=>[k,v(k)])),{merge:true}),"저장했어요")}})}
 // 😋 먹고 싶은 것(wishfood{name,by,also,ate}): 우리집 기지에서 옮겨 옴. 나도 누르기, 먹었으면 ✓
 function renderWish(H,L){const w=myWho()||me();
  const l=S.wishfood.filter(x=>!x.ate).sort((a,b)=>((b.also||[]).length-(a.also||[]).length)||(b.createdAt||0)-(a.createdAt||0));
@@ -408,14 +411,19 @@ function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>Str
 function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.days||[]){if(dates&&!dates.includes(d.date))continue;if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;{const m={};for(const k of ["breakfast","lunch","dinner"])if(d[k])m[k]=d[k];b.set(docRef("meals",d.date),m,{merge:true})}n++}
  if(n)run(b.commit(),`식단표에 ${n}일 넣었어요`)}
 /* ---------- 📖 레시피: recipes{name,ings,steps,memo,img,createdAt} ---------- */
+const recipeBusy=id=>S.mealPlan.some(x=>x.kind==="recipe"&&x.recipe===id&&!x.res);
 function editRecipe(r){const isNew=!r.id;
- layer(`<form id="rf"><h3>${isNew?"새 레시피":esc(r.name)}</h3><label>이름<input type="text" name="name" value="${esc(r.name||"")}" required></label>
+ const chat=isNew?"":`<div class="budget" style="padding:10px;display:grid;gap:6px"><b>💬 AI에게 말하기</b>${(r.chat||[]).slice(-5).map(c=>`<p class="note" style="margin:0"><b>나:</b> ${esc(c.q)}<br><b>AI:</b> ${esc(c.a)}${c.changed?" (레시피 고침)":""}</p>`).join("")}${recipeBusy(r.id)?`<p class="note" style="margin:0">AI가 답을 쓰고 있어요… (30초쯤)</p>`:""}<textarea id="rfSay" rows="2" placeholder="예: 멸치·다시마 없어, 덜 맵게, 더 쉽게"></textarea><div class="row end">${r.prev?'<button type="button" class="btn small" id="rfUndo">↺ 고치기 전으로</button>':""}<button type="button" class="btn small primary" id="rfAsk">보내기</button></div></div>`;
+ layer(`<form id="rf"><h3>${isNew?"새 레시피":esc(r.name)}</h3>${chat}<label>이름<input type="text" name="name" value="${esc(r.name||"")}" required></label>
   <label>재료 (한 줄에 하나)<textarea name="ings" rows="5">${esc(r.ings||"")}</textarea></label>
   <label>만드는 법<textarea name="steps" rows="7">${esc(r.steps||"")}</textarea></label>
   <label>메모 (누가 좋아함, 팁 등)<input type="text" name="memo" value="${esc(r.memo||"")}"></label>
   <div class="row"><img id="rfPic" class="pic big" src="${esc(r.img||"")}" alt=""${r.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="rfFile" hidden></label></div>
   <div class="row" style="justify-content:space-between">${isNew||!isAdmin()?"<span></span>":'<button type="button" class="btn small" id="rfDel">삭제</button>'}<span class="row"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let pic;$("rfFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pic=await shrink(f);$("rfPic").src=pic;$("rfPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
+  if($("rfAsk"))$("rfAsk").onclick=()=>{if(!isAdmin())return toast("AI에게 말하기는 관리자만 해요");const say=$("rfSay").value.trim();if(!say)return toast("할 말을 적어 주세요");closeLayer();
+   run(F.addDoc(col("mealPlan"),{kind:"recipe",recipe:r.id,say,taste:String(FS.taste||"").slice(0,1500),items:items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,expiry:x.expiry||""})).slice(0,150),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 답을 쓰고 있어요. 30초쯤 뒤 레시피를 다시 열어 보세요")};
+  if($("rfUndo"))$("rfUndo").onclick=()=>{if(!confirm("AI가 고치기 전 레시피로 돌릴까요?"))return;closeLayer();run(F.updateDoc(docRef("recipes",r.id),{ings:r.prev.ings,steps:r.prev.steps,prev:F.deleteField()}),"되돌렸어요")};
   if($("rfDel"))$("rfDel").onclick=()=>{if(confirm(`「${r.name}」 레시피를 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("recipes",r.id)),"지웠어요")}};
   const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
    const data={name,ings:String(d.get("ings")||"").trim(),steps:String(d.get("steps")||"").trim(),memo:String(d.get("memo")||"").trim()};if(pic!==undefined)data.img=pic;closeLayer();
@@ -441,6 +449,7 @@ function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>
 function closeLayer(){$("layer").innerHTML=""}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="fsBtn"){const n=((+document.documentElement.dataset.fs||1)%3)+1;document.documentElement.dataset.fs=n;try{localStorage.setItem("fdFont",n)}catch(_){}toast(["","글씨 보통","글씨 크게","글씨 아주 크게"][n]);return}
  if(d.tab){tab=d.tab;q="";$("q").value="";try{sessionStorage.setItem("fdTab",tab)}catch(_){}renderAdd();renderAll();return}
  if(d.fcat){fridgeCat=d.fcat;renderAdd();renderMain();return}
  if(d.skind){snackKind=d.skind;renderAdd();renderMain();return}
@@ -488,7 +497,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=22;
+const VERSION=25;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
