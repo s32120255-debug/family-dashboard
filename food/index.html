@@ -114,7 +114,8 @@ input[type=month]{border:1.5px solid var(--line);background:var(--bg);border-rad
   <div class="r"><span id="ptLine"></span><span id="who"></span></div>
  </div>
 
- <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
+ <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p>
+  <form id="lockF" hidden style="display:grid;gap:8px;justify-items:center"><input type="password" id="lockIn" inputmode="numeric" autocomplete="off" placeholder="관리자 비밀번호" style="font:inherit;padding:8px 12px;border-radius:12px;border:1.5px solid #ccc;width:10em;text-align:center"><button class="btn primary">열기</button><a class="btn" href="../fridge/">🧊 우리집 냉장고로 가기</a></form></div></div>
 
  <div id="app" hidden>
   <input class="search" id="q" type="search" placeholder="어디 있지? 이름으로 찾기" aria-label="이름으로 찾기">
@@ -237,7 +238,7 @@ function renderMain(){
  sortItems(l);const live=l.filter(x=>!x.empty),gone=l.filter(x=>x.empty);
  H.innerHTML=head+note;L.innerHTML=`${live.map(x=>itemRow(x,tab==="snack")).join("")||`<li class="empty">적어 둔 게 없어요.</li>`}${gone.length?`<li class="sep">다 먹은 것</li>`+gone.map(x=>itemRow(x,tab==="snack")).join(""):""}`}
 
-function renderPts(){{const a=$("admBtn");if(a)a.textContent=pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
+function renderPts(){{const a=$("admBtn");if(a)a.textContent=tab==="admin"?"관리 닫기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
 function renderAll(){renderTabs();renderMain();renderPts();renderChat();try{fixSeed();fixSeed3();fixSeed4()}catch(e){}}
 
@@ -440,7 +441,7 @@ function undoLog(l){if(!confirm(`${l.who} ${l.name} 먹은 기록을 취소할�
  const x=S.pantry.find(y=>y.id===l.food);if(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);b.update(docRef("pantry",x.id),{qty:m?(Number(m[1])+1)+m[2]:x.qty||"",empty:false})}
  if(l.who==="시훈"){const rid=l.rewardId||(S.rewards.find(r=>r.use==="snack"&&r.food===l.food&&Math.abs((r.createdAt||0)-(l.at||0))<10000)||{}).id;if(rid)b.delete(docRef("rewards",rid))}
  run(b.commit(),"취소했어요")}
-function adminLogin(stay){if(pinOpen&&stay){renderAdd();return renderAll()}if(pinOpen&&tab!=="admin"){tab="admin";renderAdd();renderAll();window.scrollTo({top:0});return}if(pinOpen){pinOpen=false;tab="snack";renderAdd();return renderAll()}
+function adminLogin(stay){if(pinOpen&&stay){renderAdd();return renderAll()}if(pinOpen&&tab!=="admin"){tab="admin";renderAdd();renderAll();window.scrollTo({top:0});return}if(pinOpen){tab="snack";renderAdd();return renderAll()}
  if(!famPin)return toast("우리집 기지에서 관리자 비밀번호를 먼저 정해 주세요");
  layer(`<form id="pf"><h3>관리자 비밀번호</h3><label>우리집 기지와 같은 비밀번호<input type="password" id="pinIn" inputmode="numeric" autocomplete="off"></label><div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary">열기</button></div></form>`,box=>{$("pinIn").focus();
   box.querySelector("form").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){closeLayer();pinOpen=true;if(!stay)tab="admin";renderAdd();renderAll()}else toast("비밀번호가 달라요")}})}
@@ -514,7 +515,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=27;
+const VERSION=28;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -546,13 +547,18 @@ gate("불러오는 중…",false,false);
  $("gateOut").onclick=()=>A.signOut(auth);
  A.onAuthStateChanged(auth,u=>{
   unsubs.splice(0).forEach(f=>f());fs=null;for(const c in S)S[c]=[];user=u;
-  if(!u){$("who").innerHTML="";gate(inApp?"이 앱 안에서는 구글 로그인이 막혀요. 「다른 브라우저로 열기」(Chrome)를 눌러 주세요.":"가족 구글 계정으로 들어와요.",!inApp,false);return}
+  $("lockF").hidden=true;if(!u){$("who").innerHTML="";gate(inApp?"이 앱 안에서는 구글 로그인이 막혀요. 「다른 브라우저로 열기」(Chrome)를 눌러 주세요.":"가족 구글 계정으로 들어와요.",!inApp,false);return}
   $("gate").hidden=true;$("app").hidden=false;
   $("who").innerHTML=`<span id="whoName"></span> <button class="btn small" id="admBtn">관리자</button> <button class="linkbtn" id="outBtn">로그아웃</button>`;$("outBtn").onclick=()=>A.signOut(auth);
   fs=db;let denied=false;
   const onErr=err=>{if(err&&err.code==="permission-denied"&&!denied){denied=true;unsubs.splice(0).forEach(f=>f());fs=null;gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)}};
   pinOpen=false;
-  unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
+  // 푸드는 sy 혼자 쓰는 앱(12/2): 들어올 때 관리자 비밀번호. 이 기기에서 한 번 맞히면 다음부터 바로 열림. 가족은 우리집 냉장고(../fridge/)
+  const lock=()=>{if(pinOpen)return;let saved=null;try{saved=localStorage.getItem("fdPin")}catch(e){}
+   if(!famPin||saved===famPin){pinOpen=true;$("gate").hidden=true;$("app").hidden=false;$("lockF").hidden=true;renderAdd();renderAll();return}
+   gate("엄마만 쓰는 앱이에요. 비밀번호를 눌러 주세요.",false,true);$("lockF").hidden=false;$("lockF").onsubmit=e=>{e.preventDefault();if($("lockIn").value===famPin){try{localStorage.setItem("fdPin",famPin)}catch(e){}$("lockIn").value="";lock()}else toast("비밀번호가 달라요")}};
+  $("gate").hidden=false;$("app").hidden=true;$("gateMsg").textContent="불러오는 중…";
+  unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null;lock()},()=>{pinOpen=true;lock()}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","food"),s=>{FS=s.exists()?s.data():{};renderAll()},()=>{}));
   for(const c of Object.keys(S))unsubs.push(F.onSnapshot(F.collection(db,c),s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks")S.tasks=S.tasks.filter(x=>!x.deleted);renderAll()},onErr));
   renderAll()});

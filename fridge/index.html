@@ -79,11 +79,39 @@ h1 img{width:40px;height:40px;border-radius:10px}
 #gate .box{display:grid;gap:12px;justify-items:center}#gate img{width:96px;height:96px;border-radius:22px}
 #gateErr{white-space:pre-wrap;color:var(--warn);font-size:.8rem}
 .linkbtn{background:none;border:none;color:var(--muted);text-decoration:underline;font:inherit;font-size:.75rem;cursor:pointer}
+/* 진짜 가구 모양(sy 사진 12/2) */
+.appl{background:linear-gradient(180deg,#f7f9fb,#e9eef2);border:3px solid #b9c3cc;border-radius:22px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 0 #b9c3cc}
+.appl .title{font-family:var(--display);font-size:1.1rem;text-align:center;margin:0;color:#1d2730}
+.door{position:relative;border:2px solid #c6d0d8;border-radius:12px;padding:8px 8px 10px;background:linear-gradient(135deg,#fdfeff 0%,#eef3f7 60%,#f8fafc 100%);min-height:90px}
+.door.fz{background:linear-gradient(135deg,#f2f8ff 0%,#dfeefb 70%,#eef6ff 100%)}
+.door.km{background:linear-gradient(135deg,#fffaf3 0%,#f6e8d6 70%,#fff7ee 100%)}
+.door>h2{font-family:var(--display);font-weight:400;font-size:1rem;margin:0 0 6px;color:#1d2730;display:flex;justify-content:space-between}
+.door>h2 small{font-family:var(--body);font-size:.75rem;color:#5f6f7c}
+.door.l::after,.door.r::after{content:"";position:absolute;top:14px;width:6px;height:56px;border-radius:3px;background:#9aa7b2}
+.door.l::after{right:4px}.door.r::after{left:4px}.door.r{padding-left:16px}.door.l{padding-right:16px}
+.door.dr::after{content:"";position:absolute;left:30%;right:30%;top:4px;height:6px;border-radius:3px;background:#9aa7b2}.door.dr{padding-top:14px}
+.door .tile{background:#fff;color:#1d2730}.door .empty{color:#6b7a86}
+.wood{background:#e9d7bd;border:3px solid #a7845e;border-radius:14px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 0 #a7845e}
+.wood .title{color:#3b2814;font-family:var(--display);font-size:1.1rem;text-align:center;margin:0}
+.wdoor{background:#f6ecdd;border:2px solid #c4a782;border-radius:10px;padding:8px;position:relative}
+.wdoor>h2,.basket>h2{font-family:var(--display);font-weight:400;font-size:1rem;margin:0 0 6px;color:#3b2814;display:flex;justify-content:space-between}
+.wdoor>h2 small,.basket>h2 small{font-family:var(--body);font-size:.75rem;color:#7a5f43}
+.wdoor.two{background:linear-gradient(90deg,#f6ecdd calc(50% - 1px),#c4a782 calc(50% - 1px) calc(50% + 1px),#f6ecdd calc(50% + 1px))}.wdoor.dr{padding-top:16px}.wdoor.dr::before{content:"";position:absolute;left:35%;right:35%;top:5px;height:5px;border-radius:3px;background:#8a8f94}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;border:2px solid #c4a782;border-radius:8px;overflow:hidden}
+.cols>div{padding:6px;border-right:2px solid #c4a782;background:#fffaf2;min-width:0}.cols>div:last-child{border-right:none}
+.cols h4{margin:0 0 4px;font-size:.75rem;color:#7a5f43}.cols .row{grid-template-columns:1fr}
+.sink{background:#f1f3f4;border:3px solid #a9b1b8;border-radius:14px;padding:8px;display:grid;gap:8px;box-shadow:0 6px 0 #a9b1b8}
+.sink .title{font-family:var(--display);font-size:1.1rem;text-align:center;margin:0;color:#1d2730}
+.basket{border:3px solid #6f7780;border-radius:8px;padding:8px;background:repeating-linear-gradient(90deg,#fff 0 14px,#e7eaed 14px 16px)}
+.basket>h2{color:#1d2730}.basket>h2 small{color:#5f6f7c}.basket .tile{background:#fff;color:#1d2730}.wood .tile,.wdoor .tile{background:#fff;color:#1d2730}
+.spotg{font-size:.75rem;color:var(--muted);margin:6px 0 0;font-weight:700}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:6px}.spots .btn{font-size:.85rem;padding:10px 6px}
+.layer .box{max-height:85vh;overflow:auto}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top"><h1><img src="icon-192.png?v=1" alt="">우리집 냉장고</h1><a class="btn primary" href="../food/">넣고 빼기 (푸드)</a></div>
+ <div class="top"><h1><img src="icon-192.png?v=1" alt="">우리집 냉장고</h1><a class="btn" href="../food/">🔒 넣고 빼기 (엄마)</a></div>
  <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
  <div id="app" hidden>
   <nav class="tabs" id="tabs"><button data-tab="fridge" aria-pressed="true">🧊 냉장고</button><button data-tab="meal" aria-pressed="false">🍽 식단</button><button data-tab="snack" aria-pressed="false">🍬 간식</button></nav>
@@ -138,26 +166,35 @@ const sortL=l=>l.sort((a,b)=>(a.expiry||"9999").localeCompare(b.expiry||"9999")|
 function tile(x){let cls="",dd="";if(x.expiry){const n=dday(x.expiry);cls=n<0?"over":n<=3?"soon":"ok";dd=`<span class="dd">${n<0?`${-n}일 지남`:n===0?"오늘까지":`D-${n}`}</span>`}
  return`<div class="tile ${cls}" data-id="${esc(x.id||"")}">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<b>${esc(x.name)}</b>${x.qty?`<span class="q">${esc(x.qty)}</span>`:""}${dd}</div>`}
 const block=(l,emptyMsg)=>l.length?`<div class="row">${sortL(l).map(tile).join("")}</div>`:`<p class="empty">${emptyMsg}</p>`;
-// 칸(spot, sy 12/2): 큰 냉장고 4도어(위 2 냉장 · 아래 2 냉동) + 김치냉장고(위 왼쪽 냉동 · 위 오른쪽 냉장 · 가운데 김치 · 아래 냉장)
-const SPOTS={"m-tl":["큰 냉장고 위 왼쪽","fridge"],"m-tr":["큰 냉장고 위 오른쪽","fridge"],"m-bl":["큰 냉장고 아래 왼쪽 (냉동)","freezer"],"m-br":["큰 냉장고 아래 오른쪽 (냉동)","freezer"],
- "k-tl":["김냉 위 왼쪽 (냉동)","freezer"],"k-tr":["김냉 위 오른쪽 (냉장)","fridge"],"k-mid":["김냉 가운데 (김치)","fridge"],"k-bot":["김냉 아래 (냉장)","fridge"],
- "store":["간식·부식 창고","storage"],"rack":["양념칸 (냉장고 밖)","sauce"]};
-const spotOf=x=>SPOTS[x.spot]?x.spot:x.place==="freezer"?"m-bl":x.place==="fridge"?"m-tl":x.place==="sauce"?"rack":"store";
-const comp=(cls,title,l,emp)=>`<section class="comp ${cls}"><h2>${title} <small>${l.length}</small></h2>${block(l,emp)}</section>`;
+// 칸(spot, sy 12/2 사진): 큰 냉장고 4도어(위 2 냉장 · 아래 2 냉동) + 김치냉장고(위 왼쪽 냉동 · 위 오른쪽 냉장 · 가운데 김치 · 아래 냉장)
+// + 키큰장(위 문 = 부식 / 아래 서랍 = 간식, 칸막이) + 식기세척기 옆 양념 바구니 2단
+const SPOTS={"m-tl":["큰 냉장고 위 왼쪽","fridge","큰 냉장고"],"m-tr":["큰 냉장고 위 오른쪽","fridge","큰 냉장고"],"m-bl":["큰 냉장고 아래 왼쪽 (냉동)","freezer","큰 냉장고"],"m-br":["큰 냉장고 아래 오른쪽 (냉동)","freezer","큰 냉장고"],
+ "k-tl":["김냉 위 왼쪽 (냉동)","freezer","김치냉장고"],"k-tr":["김냉 위 오른쪽 (냉장)","fridge","김치냉장고"],"k-mid":["김냉 가운데 (김치)","fridge","김치냉장고"],"k-bot":["김냉 아래 (냉장)","fridge","김치냉장고"],
+ "cab-top":["키큰장 위 문 (부식)","storage","키큰장"],"store":["키큰장 첫째 서랍 (간식)","storage","키큰장"],"cab-d2":["키큰장 둘째 서랍","storage","키큰장"],
+ "rack-1":["양념 바구니 위칸","sauce","양념칸 (식기세척기 옆)"],"rack-2":["양념 바구니 아래칸","sauce","양념칸 (식기세척기 옆)"]};
+const spotOf=x=>SPOTS[x.spot]?x.spot:x.spot==="rack"?"rack-1":x.place==="freezer"?"m-bl":x.place==="fridge"?"m-tl":x.place==="sauce"?"rack-1":(x.snack||x.place==="snack")?"store":"cab-top";
+const door=(cls,title,l)=>`<section class="door ${cls}"><h2>${title} <small>${l.length}</small></h2>${block(l,"비어 있어요")}</section>`;
+const SK=["과자","초코","젤리","음료"];
+function drawer(l){const g={};for(const x of l){const k=SK.includes(x.kind)?x.kind:"기타";(g[k]||(g[k]=[])).push(x)}
+ const ks=[...SK,"기타"].filter(k=>g[k]);if(!ks.length)return`<p class="empty">비어 있어요</p>`;
+ return`<div class="cols">${ks.map(k=>`<div><h4>${k} ${g[k].length}</h4><div class="row">${sortL(g[k]).map(tile).join("")}</div></div>`).join("")}</div>`}
 function render(){const L=live();const by={};for(const k in SPOTS)by[k]=[];for(const x of L){const k=spotOf(x);if(k)by[k].push(x)}
  const ban=L.filter(x=>x.cat==="반찬"),over=L.filter(x=>x.expiry&&dday(x.expiry)<0).length;
  $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 누르면 옮길 수 있어요`;
- const shelves=(l,n)=>{const o=sortL(l.slice());const per=Math.max(1,Math.ceil(o.length/n));let h="";for(let i=0;i<n;i++){const part=o.slice(i*per,(i+1)*per);h+=`<div class="plank">${part.length?`<div class="row">${part.map(tile).join("")}</div>`:`<p class="empty">&nbsp;</p>`}</div>`}return h};
  $("fridge").innerHTML=`<div class="fridges">
-  <div class="fridge"><p class="title">🧊 큰 냉장고</p><span class="handle"></span><div class="grid2">${comp("cold","위 왼쪽",by["m-tl"],"비어 있어요")}${comp("cold","위 오른쪽",by["m-tr"],"비어 있어요")}</div>
-   <div class="grid2">${comp("freeze","❄️ 아래 왼쪽",by["m-bl"],"비어 있어요")}${comp("freeze","❄️ 아래 오른쪽",by["m-br"],"비어 있어요")}</div></div>
-  <div class="fridge"><p class="title">🥬 김치냉장고</p><div class="grid2">${comp("freeze","❄️ 위 왼쪽 냉동",by["k-tl"],"비어 있어요")}${comp("cold","위 오른쪽 냉장",by["k-tr"],"비어 있어요")}</div>
-   ${comp("kimchi","가운데 김치칸",by["k-mid"],"비어 있어요")}${comp("cold","아래 냉장",by["k-bot"],"비어 있어요")}</div>
-  <div class="cab"><p class="title">🍪 간식·부식 창고 <small>${by.store.length}</small></p>${shelves(by.store,3)}</div>
-  <div class="cab rack"><p class="title">🧂 양념칸 <small>${by.rack.length}</small></p>${shelves(by.rack,2)}</div></div>`}
+  <div class="appl"><p class="title">🧊 큰 냉장고</p><div class="grid2">${door("l","위 왼쪽",by["m-tl"])}${door("r","위 오른쪽",by["m-tr"])}</div>
+   <div class="grid2">${door("l fz","❄️ 아래 왼쪽",by["m-bl"])}${door("r fz","❄️ 아래 오른쪽",by["m-br"])}</div></div>
+  <div class="appl"><p class="title">🥬 김치냉장고</p><div class="grid2">${door("l fz","❄️ 위 왼쪽 냉동",by["k-tl"])}${door("r","위 오른쪽 냉장",by["k-tr"])}</div>
+   ${door("dr km","가운데 김치칸",by["k-mid"])}${door("dr","아래 냉장",by["k-bot"])}</div>
+  <div class="wood"><p class="title">🚪 키큰장</p><section class="wdoor two"><h2>위 문 · 부식 <small>${by["cab-top"].length}</small></h2>${block(by["cab-top"],"비어 있어요")}</section>
+   <section class="wdoor dr"><h2>첫째 서랍 · 간식 <small>${by.store.length}</small></h2>${drawer(by.store)}</section>
+   <section class="wdoor dr"><h2>둘째 서랍 <small>${by["cab-d2"].length}</small></h2>${block(by["cab-d2"],"비어 있어요")}</section></div>
+  <div class="sink"><p class="title">🧂 양념칸 <small style="font-family:var(--body);font-size:.75rem">식기세척기 옆</small></p>
+   <section class="basket"><h2>위 바구니 <small>${by["rack-1"].length}</small></h2>${block(by["rack-1"],"비어 있어요")}</section>
+   <section class="basket"><h2>아래 바구니 <small>${by["rack-2"].length}</small></h2>${block(by["rack-2"],"비어 있어요")}</section></div></div>`}
 // 타일 누르면 칸 옮기기(spot·place만 바꿈)
 // 옮길 때 place: 양념은 어디 있든 양념(sauce), 간식 창고는 간식·부식이면 그대로
-const placeFor=(x,k)=>x.place==="sauce"?"sauce":k==="store"?(x.place==="side"?"side":"storage"):k==="rack"?"sauce":SPOTS[k][1];
+const placeFor=(x,k)=>x.place==="snack"?"snack":x.place==="sauce"?"sauce":SPOTS[k][1]==="storage"?(["side","storage"].includes(x.place)?x.place:"storage"):SPOTS[k][1];
 let saveSpot=(x,k)=>{x.spot=k;x.place=placeFor(x,k);render()};
 document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if(tb){showTab(tb.dataset.tab);return}
  const ea=e.target.closest("[data-eat]");if(ea){const x=pantry.find(y=>y.id===ea.dataset.eat);if(x)eat(x);return}
@@ -165,7 +202,7 @@ document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if
  const sp=e.target.closest("[data-spot]");if(sp&&ly){const x=pantry.find(y=>y.id===ly.dataset.id);ly.remove();if(x)saveSpot(x,sp.dataset.spot);return}
  if(ly&&(e.target===ly||e.target.closest("[data-x]"))){ly.remove();return}
  const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;const cur=spotOf(x);
-  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${Object.entries(SPOTS).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${l}</button>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
+  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${g}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${l.replace(/^(큰 냉장고|김냉|키큰장|양념 바구니) /,"")}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
 // 미리보기(#demo)
 if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
  pantry=[{name:"김치",place:"fridge",cat:"반찬",spot:"k-mid",qty:"2통"},{name:"총각김치",place:"fridge",cat:"반찬",spot:"k-mid"},{name:"떡국떡",place:"freezer",spot:"k-tl"},{name:"사과",place:"fridge",spot:"k-bot",qty:"5개"},{name:"멸치볶음",place:"fridge",cat:"반찬",expiry:add(-1)},{name:"진미채",place:"fridge",cat:"반찬",qty:"반 통",expiry:add(2)},{name:"시금치나물",place:"fridge",cat:"반찬",expiry:add(1)},{name:"깍두기",place:"fridge",cat:"반찬",qty:"1통"},{name:"돼지불고기 (반조리)",place:"fridge",cat:"반찬",qty:"1팩",expiry:add(4)},
@@ -203,7 +240,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=1;
+const VERSION=2;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
