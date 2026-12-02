@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="5";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,6 +65,8 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radiu
 .chain span.k{border:2px solid var(--b);border-radius:10px;padding:4px 10px;background:#fff;color:var(--b)}
 .chain span.k.off{border-color:#c4ccda;color:#9aa4b6;background:#f2f4f8}
 .big{font:400 52px 'Do Hyeon',sans-serif;color:var(--b);text-align:center;line-height:1.2}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 8px}
+.trow{padding:8px 10px;border-radius:10px;margin-top:6px}.trow.on{background:#e8f0fb;border:2px solid var(--b)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tabs button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:16px}
 .tabs button.on{border-color:var(--b);background:var(--b);color:#fff}
@@ -85,13 +87,16 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
       → 고리가 모자라거나 막히면 계단 질문 한 칸씩 → 다시 처음부터 혼자 → ④ 끝(예측 비교, 내 고리)
    잴 것 = 묻기 전에 혼자 이어 말한 문장 수(프로젝트 최종 목표). 엄마 리포트는 관리자 비밀번호. */
 const $=s=>document.querySelector(s),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-let LENS=[],VOLS=[],LK={};
+let LENS=[],VOLS=[],LK={},MYTH={};
+/* 🧭 주제 지도(엄마 12/2): 7렌즈 + 🐉 신화. 34시대의 그 주제 칸만 시간 순서로 이어 봐요. */
+const TOPICS=()=>LENS.concat([{k:'myth',ic:'🐉',n:'신화'}]),TK=k=>TOPICS().find(t=>t.k===k)||TOPICS()[0];
+const TT=(v,k)=>k==='myth'?(MYTH[v.n]||''):(v.L[k]||'');
 /* 🔒 지도 글은 공개 저장소에 잠긴 채로만 있어요(엄마 12/1 "가족만 보게"). 열쇠는 가족 DB(historyKey/main, 가족 계정만 읽기)에 있고,
    엄마가 미리보기에서 열쇠 코드를 한 번 넣으면 저장돼요. 열쇠는 이 기기에도 기억해요. */
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64e=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const HKK='historyMap:key';
 /* 엄마가 채팅의 링크(…/history/#key=코드)를 누르면 코드를 따로 칠 필요 없음(엄마 비밀번호만). 주소에서는 바로 지움 */
-let GOVOL=+((location.hash.match(/vol=(\d+)/)||[])[1]||0); // 랜선 투어에서 「🌍 시민 혁명」처럼 누르면 그 권으로 바로
+let GOVOL=+((location.hash.match(/vol=(\d+)/)||[])[1]||0),GOLENS=(location.hash.match(/lens=([a-z]+)/)||[])[1]||''; // 랜선 투어에서 「🌍 시민 혁명」처럼 누르면 그 권으로 바로
 let HKEY=null;{const m=location.hash.match(/key=([A-Za-z0-9-]+)/);if(m){HKEY=m[1];history.replaceState(null,'',location.pathname)}}
 /* 한글 자판으로 친 글자(ㅇ→d 등)도 영어로 돌려서 받아요 */
 const KO2EN={'ㅂ':'q','ㅈ':'w','ㄷ':'e','ㄱ':'r','ㅅ':'t','ㅛ':'y','ㅕ':'u','ㅑ':'i','ㅐ':'o','ㅔ':'p','ㅁ':'a','ㄴ':'s','ㅇ':'d','ㄹ':'f','ㅎ':'g','ㅗ':'h','ㅓ':'j','ㅏ':'k','ㅣ':'l','ㅋ':'z','ㅌ':'x','ㅊ':'c','ㅍ':'v','ㅠ':'b','ㅜ':'n','ㅡ':'m','ㅃ':'Q','ㅉ':'W','ㄸ':'E','ㄲ':'R','ㅆ':'T','ㅒ':'O','ㅖ':'P'};
@@ -102,7 +107,7 @@ async function keyFromCode(code){const E=window.HM_ENC;code=koToEn(String(code||
   return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64d(E.salt),iterations:E.it},base,256))}
 async function openWith(raw){try{const E=window.HM_ENC,key=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['decrypt']);
   const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct))));
-  LENS=j.LENS;VOLS=j.VOLS;LK=Object.fromEntries(LENS.map(l=>[l.k,l]));try{localStorage.setItem(HKK,raw)}catch(e){}return true}catch(e){return false}}
+  LENS=j.LENS;VOLS=j.VOLS;MYTH=j.MYTH||{};LK=Object.fromEntries(LENS.map(l=>[l.k,l]));try{localStorage.setItem(HKK,raw)}catch(e){}return true}catch(e){return false}}
 async function unlock(){let k=null;try{k=localStorage.getItem(HKK)}catch(e){}if(k&&await openWith(k))return true;
   try{const r=window.keyGet&&await window.keyGet();if(r&&await openWith(r))return true}catch(e){}return false}
 const REVIEW=[{n:35,t:'세상을 바꾼 세계의 중요 사건들'},{n:36,t:'놀라운 세계사의 비밀'}];
@@ -152,12 +157,14 @@ function locked(){nav([]);$('#app').innerHTML=`<div class="box center" style="ma
 function home(){micStop();V=null;nav([]);const nx=nextVol(),nv=VOLS.find(v=>v.n===nx);
   $('#app').innerHTML=pvBar()+`<h1>🌍 세계사 생각 지도</h1><div class="sub">책 한 권 = 시대 하나. 지리는 매번, 그 시대에 가장 중요한 것 두 가지는 깊게.</div>
   ${nv?`<div class="box"><div class="sub">오늘 할 지도</div><h2>${nv.n}권 · ${esc(nv.era)}</h2><div class="sub">「${esc(nv.t)}」</div><button class="btn" id="go">지도 펼치기 ▶</button></div>`:`<div class="box center"><h2>34권 지도를 다 펼쳤어요!</h2><div class="sub">아래 「모아 보기」로 렌즈마다 이어 말해 봐요.</div></div>`}
+  <div class="box"><h2>🧭 주제 지도</h2><div class="sub">한 주제만 골라 원시 사회부터 지금까지 이어 봐요.</div><div class="tgrid">${TOPICS().map(t=>`<button class="vrow" data-t="${t.k}"><b>${t.ic} ${esc(t.n)} 지도</b></button>`).join('')}</div></div>
   <div class="box"><h2>📚 권별 지도</h2>${VOLS.map(v=>`<button class="vrow ${isDone(v.n)?'done':''}" data-v="${v.n}"><span class="n">${v.n}</span><b>${esc(v.era)}</b><span class="m">${isDone(v.n)?'✓ '+lastSolo(v.n)+'문장':''}</span></button>`).join('')}
   ${REVIEW.map(r=>`<button class="vrow ${D.rev[r.n]&&D.rev[r.n].length?'done':''}" data-r="${r.n}"><span class="n">${r.n}</span><b>모아 보기 · ${esc(r.t)}</b><span class="m">${D.rev[r.n]&&D.rev[r.n].length?'✓':''}</span></button>`).join('')}</div>
   <div class="sub center" style="margin-top:14px">${esc(WHO)} · <button class="link" id="mom">👩 엄마 리포트</button> · <button class="link" id="out">로그아웃</button></div>`;
   if(nv)$('#go').onclick=()=>openVol(nv.n);
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>openVol(+b.dataset.v));
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>review(+b.dataset.r));
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>topicMap(b.dataset.t));
   $('#mom').onclick=momGate;$('#out').onclick=()=>window.cloudLogout&&window.cloudLogout()}
 function lastSolo(n){const t=D.vols[n].tries;const x=t[t.length-1];return x&&x.a1?x.a1.s:0}
 
@@ -225,6 +232,21 @@ function stepEnd(head){
     <button class="btn" id="hm">⏮ 처음으로</button>`;
   $('#hm').onclick=home}
 
+/* 🧭 주제 지도: 한 주제의 34시대 흐름. 랜선 투어에서 오면 그 시대 칸을 밝혀서 보여 줘요(#lens=pol&vol=21). */
+function topicMap(k,focus){micStop();let tk=TK(k).k;
+  nav([['⏮ 처음으로',home]]);
+  function draw(){const t=TK(tk),rows=VOLS.filter(v=>TT(v,tk));
+    $('#app').innerHTML=pvBar()+`<h1>${t.ic} ${esc(t.n)} 지도</h1><div class="sub">위에서 아래로, 시대마다 어떻게 바뀌었는지 따라가 봐요.</div>
+    <div class="tabs">${TOPICS().map(x=>`<button class="${x.k===tk?'on':''}" data-tl="${x.k}">${x.ic} ${esc(x.n)}</button>`).join('')}</div>
+    <div class="box">${rows.map(v=>`<div class="trow ${v.n===focus?'on':''}" id="tr${v.n}"><b class="dh" style="color:var(--b)">${esc(v.era)}</b> <span class="sub">${esc(v.when)}</span>${v.n===focus?' <b style="color:#b3261e">📍 여기</b>':''}<div>${esc(TT(v,tk))}</div><button class="link" data-ov="${v.n}">이 시대 지도 펼치기 ▶</button></div>`).join('')}</div>
+    <div class="q" style="margin-top:14px">${t.ic} ${esc(t.n)}, 시대마다 어떻게 바뀌었을까? 가장 크게 바뀐 때는 언제고, 왜 그랬을까?</div>${talkBox('tm')}<button class="btn" id="dn">다 말했어요</button><div id="rs"></div>`;
+    document.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{tk=b.dataset.tl;focus=0;draw();window.scrollTo(0,0)});
+    document.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>openVol(+b.dataset.ov));
+    $('#dn').onclick=()=>{micStop();const tx=$('#tm').value.trim();if(!tx)return;const x={d:today(),lens:tk,txt:tx,s:sentN(tx),c:connN(tx)};if(!PV()){(D.tmap=D.tmap||[]).push(x);save()}
+      $('#rs').innerHTML=`<div class="box center"><div class="sub">혼자 이어 말한 문장</div><div class="big">${x.s}문장</div><div class="sub">이어 주는 말 ${x.c}번</div></div>`};
+    const f=focus&&document.getElementById('tr'+focus);if(f)setTimeout(()=>f.scrollIntoView({block:'center'}),50)}
+  draw()}
+
 /* 35·36권: 렌즈별 모아 보기 → 한 렌즈를 처음부터 끝까지 이어 말하기 */
 function review(n){micStop();const r=REVIEW.find(x=>x.n===n);let lk='phi';
   nav([['⏮ 처음으로',home],['◀ 이전',()=>openVol(34)],['다음 ▶',()=>n===35?review(36):home()]]);
@@ -258,12 +280,14 @@ function momReport(){micStop();nav([['⏮ 처음으로',home]]);
     ${t.why&&t.why.txt?`<tr><th>왜?</th><td><div class="quote">${esc(t.why.txt)}</div></td></tr>`:''}
     ${t.stairs&&t.stairs.length?`<tr><th>계단</th><td>${t.stairs.map((s,i)=>`<div class="quote">${i+1}. ${esc(v.st[i])}<br>→ ${esc(s)||'—'}</div>`).join('')}</td></tr>`:''}
     ${t.a2?`<tr><th>다시 혼자</th><td>${t.a2.s}문장<div class="quote">${esc(t.a2.txt)}</div></td></tr>`:''}</table></div>`).join('')}
+  ${(D.tmap||[]).map(x=>`<div class="box"><h2>🧭 ${TK(x.lens).ic} ${esc(TK(x.lens).n)} 지도 <span class="sub">${x.d}</span></h2><div>혼자 ${x.s}문장 · 이어 주는 말 ${x.c}번</div><div class="quote">${esc(x.txt)}</div></div>`).join('')}
   ${Object.entries(D.rev||{}).map(([n,arr])=>arr.map(x=>`<div class="box"><h2>${n}권 모아 보기 · ${LK[x.lens].ic} ${LK[x.lens].n} <span class="sub">${x.d}</span></h2><div>혼자 ${x.s}문장 · 이어 주는 말 ${x.c}번</div><div class="quote">${esc(x.txt)}</div></div>`).join('')).join('')}`;
   $('#pvon').onclick=()=>{PREVIEW=true;home()}}
 
-window.startApp=async(id,label,d)=>{UID=id;WHO=label;D=Object.assign({vols:{},rev:{}},d||{});
+window.startApp=async(id,label,d)=>{UID=id;WHO=label;D=Object.assign({vols:{},rev:{},tmap:[]},d||{});
   if(!await unlock()){locked();return}
   if(location.hash==='#mom'){history.replaceState(null,'',location.pathname);home();momGate();return} // 학습랩 📊 리포트 단추
+  if(GOLENS){history.replaceState(null,'',location.pathname);const k=GOLENS,n=GOVOL;GOLENS='';GOVOL=0;topicMap(k,n);return}
   if(GOVOL&&VOLS.some(v=>v.n===GOVOL)){history.replaceState(null,'',location.pathname);const n=GOVOL;GOVOL=0;openVol(n);return}
   home()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
