@@ -202,7 +202,7 @@ function drawer(l){const g={};for(const x of l){const k=SK.includes(x.kind)?x.ki
  return`<div class="cols">${ks.map(k=>`<div><h4>${k} ${g[k].length}</h4><div class="row">${sortL(g[k]).map(tile).join("")}</div></div>`).join("")}</div>`}
 function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)by[k]=[];for(const x of L){const k=spotOf(x);if(k&&by[k])by[k].push(x)}
  const ban=L.filter(x=>x.cat==="반찬"),over=L.filter(x=>x.expiry&&dday(x.expiry)<0).length;
- $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 엄마는 눌러서 옮길 수 있어요`;
+ $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 눌러서 먹은 것 없애기`;
  const t=TABS.includes(tab)?tab:"fridge",[title,box,sec]=TABINFO[t],cs=layout()[t];
  const one=(c,side)=>{const l=by[c.id]||[];const cls=[sec,side||"",sec==="door"&&!side?"dr":"",sec==="wdoor"&&!side?(cs.indexOf(c)>0?"dr":"two"):"",c.kind==="freezer"&&sec==="door"?"fz":"",c.kind==="kimchi"?"km":""].filter(Boolean).join(" ");
   return`<section class="${cls}"><h2>${icon(c.kind)}${esc(c.name)} <small>${l.length}</small></h2>${c.kind==="snack"?drawer(l):block(l,"비어 있어요")}</section>`};
@@ -236,8 +236,16 @@ document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if
  const ly=$("ly");
  const sp=e.target.closest("[data-spot]");if(sp&&ly){const x=pantry.find(y=>y.id===ly.dataset.id);ly.remove();if(x)saveSpot(x,sp.dataset.spot);return}
  if(ly&&(e.target===ly||e.target.closest("[data-x]"))){ly.remove();return}
- const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;if(!pinOk)return withPin(()=>t.click());const cur=spotOf(x);
-  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${esc(g)}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${esc(l)}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
+ if(e.target.closest("[data-used]")&&ly){const x=pantry.find(y=>y.id===ly.dataset.id);const k=e.target.closest("[data-used]").dataset.used;ly.remove();if(!x)return;
+  if(k==="all"){if(!confirm(`${x.name} 다 먹었어요? 냉장고에서 없어져요.`))return;saveUsed(x,{empty:true},`${x.name} 없앴어요`)}else{const r=lessOne(x);saveUsed(x,r.empty?{qty:r.qty,empty:true}:{qty:r.qty},`${x.name} ${r.msg}`)}return}
+ if(e.target.closest("[data-move]")&&ly){const id=ly.dataset.id;ly.remove();withPin(()=>{const x=pantry.find(y=>y.id===id);if(x)openMove(x)});return}
+ const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;
+  // 누구나: 먹었어요(−1)·다 먹었어요(없애기). 칸 옮기기만 엄마 비밀번호(sy 12/2)
+  const m=String(x.qty||"").match(/^(\d+)/);
+  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)}${x.qty?` <small style="font-family:var(--body);font-size:.8rem;color:var(--muted)">${esc(x.qty)}</small>`:""}</h3>${m&&Number(m[1])>1?`<button class="btn" data-used="one">1개 먹었어요 (−1)</button>`:""}<button class="btn primary" data-used="all">다 먹었어요 (없애기)</button><button class="btn" data-move="1">🔒 칸 옮기기 (엄마)</button><button class="btn" data-x="1">닫기</button></div></div>`);return}});
+let saveUsed=(x,u,msg)=>{Object.assign(x,u);renderAll();toast(msg)};
+function openMove(x){const cur=spotOf(x);
+  document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${esc(g)}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${esc(l)}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}
 // 미리보기(#demo)
 if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
  pantry=[{name:"김치",place:"fridge",cat:"반찬",spot:"k-mid",qty:"2통"},{name:"총각김치",place:"fridge",cat:"반찬",spot:"k-mid"},{name:"떡국떡",place:"freezer",spot:"k-tl"},{name:"사과",place:"fridge",spot:"k-bot",qty:"5개"},{name:"멸치볶음",place:"fridge",cat:"반찬",expiry:add(-1)},{name:"진미채",place:"fridge",cat:"반찬",qty:"반 통",expiry:add(2)},{name:"시금치나물",place:"fridge",cat:"반찬",expiry:add(1)},{name:"깍두기",place:"fridge",cat:"반찬",qty:"1통"},{name:"돼지불고기 (반조리)",place:"fridge",cat:"반찬",qty:"1팩",expiry:add(4)},
@@ -272,13 +280,14 @@ gate("불러오는 중…",false,false);
   unsubs.push(F.onSnapshot(F.doc(db,"settings","fridge"),s=>{FR=s.exists()?s.data():{};renderAll()},()=>{}));
   unsubs.push(F.onSnapshot(F.doc(db,"settings","main"),s=>{famPin=(s.exists()&&s.data().pin)||null},()=>{}));
   saveLayout=L=>F.setDoc(F.doc(db,"settings","fridge"),{layout:L,at:Date.now()},{merge:true});
+  saveUsed=(x,u,msg)=>{F.updateDoc(F.doc(db,"pantry",x.id),u).then(()=>toast(msg)).catch(er=>alert("저장하지 못했어요: "+(er.code||"")))};
   saveSpot=(x,k)=>{F.updateDoc(F.doc(db,"pantry",x.id),{spot:k,place:placeFor(x,k)}).catch(()=>alert("옮기지 못했어요"))};
   unsub=F.onSnapshot(F.collection(db,"pantry"),s=>{pantry=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},err=>{if(err&&err.code==="permission-denied")gate(`${u.email} 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.`,false,true)})});
 })().catch(()=>gate("불러오지 못했어요. 인터넷을 확인해 주세요.",false,false));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=9;
+const VERSION=10;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
