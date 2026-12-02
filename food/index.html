@@ -209,7 +209,7 @@ function renderMain(){
   const s=S.shopping.filter(x=>!x.done&&String(x.name).includes(q));
   H.innerHTML=`<h2>「${esc(q)}」 찾기</h2>`;L.innerHTML=`${l.map(x=>itemRow(x,true)).join("")}${s.map(x=>`<li class="item"><span class="t"><b>${esc(x.name)}</b></span><span class="pill info">장보기 목록</span></li>`).join("")||(l.length?"":`<li class="empty">없어요. 장보기에 넣을까요? <button class="btn small" data-qshop="1">「${esc(q)}」 장보기에</button></li>`)}`;return}
  if(tab==="recipe"){const l=S.recipes.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ko"));
-  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b><br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button>${isAdmin()?`<button class="icon del" data-delrecipe="${r.id}" aria-label="삭제">🗑</button>`:""}</li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
+  H.innerHTML=`<h2>📖 우리집 레시피</h2>`;L.innerHTML=l.length?l.map(r=>`<li class="item">${r.img?`<img class="pic" src="${esc(r.img)}" alt="">`:""}<span class="t"><b>${esc(r.name)}</b>${recipeBusy(r.id)?' <span class="pill info">💬 AI 답 쓰는 중</span>':""}<br><span class="meta">${esc(String(r.ings||"").split("\n").filter(Boolean).slice(0,6).join(", "))}</span></span><button class="btn small" data-recipe="${r.id}">보기</button>${isAdmin()?`<button class="icon del" data-delrecipe="${r.id}" aria-label="삭제">🗑</button>`:""}</li>`).join(""):`<li class="empty">아직 레시피가 없어요. 위에 이름을 적어 추가해요.</li>`;
   $("foot").textContent="AI 식단을 짤 때 여기 레시피를 먼저 써요.";return}
  if(tab==="meal"){if(mealSub==="ai")renderMeal(H,L);else if(mealSub==="wish")renderWish(H,L);else renderWeek(H,L);
   const h2=H.querySelector("h2");const sub=`<div class="sub">${[["week","📅 식단표"],["ai","🤖 AI 식단"],["wish","😋 먹고 싶은 것"]].map(([k,l])=>`<button type="button" data-msub="${k}" aria-pressed="${mealSub===k}">${l}</button>`).join("")}</div>`;if(h2)h2.insertAdjacentHTML("afterend",sub);else H.insertAdjacentHTML("afterbegin",sub);return}
@@ -411,14 +411,19 @@ function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>Str
 function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.days||[]){if(dates&&!dates.includes(d.date))continue;if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;{const m={};for(const k of ["breakfast","lunch","dinner"])if(d[k])m[k]=d[k];b.set(docRef("meals",d.date),m,{merge:true})}n++}
  if(n)run(b.commit(),`식단표에 ${n}일 넣었어요`)}
 /* ---------- 📖 레시피: recipes{name,ings,steps,memo,img,createdAt} ---------- */
+const recipeBusy=id=>S.mealPlan.some(x=>x.kind==="recipe"&&x.recipe===id&&!x.res);
 function editRecipe(r){const isNew=!r.id;
- layer(`<form id="rf"><h3>${isNew?"새 레시피":esc(r.name)}</h3><label>이름<input type="text" name="name" value="${esc(r.name||"")}" required></label>
+ const chat=isNew?"":`<div class="budget" style="padding:10px;display:grid;gap:6px"><b>💬 AI에게 말하기</b>${(r.chat||[]).slice(-5).map(c=>`<p class="note" style="margin:0"><b>나:</b> ${esc(c.q)}<br><b>AI:</b> ${esc(c.a)}${c.changed?" (레시피 고침)":""}</p>`).join("")}${recipeBusy(r.id)?`<p class="note" style="margin:0">AI가 답을 쓰고 있어요… (30초쯤)</p>`:""}<textarea id="rfSay" rows="2" placeholder="예: 멸치·다시마 없어, 덜 맵게, 더 쉽게"></textarea><div class="row end">${r.prev?'<button type="button" class="btn small" id="rfUndo">↺ 고치기 전으로</button>':""}<button type="button" class="btn small primary" id="rfAsk">보내기</button></div></div>`;
+ layer(`<form id="rf"><h3>${isNew?"새 레시피":esc(r.name)}</h3>${chat}<label>이름<input type="text" name="name" value="${esc(r.name||"")}" required></label>
   <label>재료 (한 줄에 하나)<textarea name="ings" rows="5">${esc(r.ings||"")}</textarea></label>
   <label>만드는 법<textarea name="steps" rows="7">${esc(r.steps||"")}</textarea></label>
   <label>메모 (누가 좋아함, 팁 등)<input type="text" name="memo" value="${esc(r.memo||"")}"></label>
   <div class="row"><img id="rfPic" class="pic big" src="${esc(r.img||"")}" alt=""${r.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="rfFile" hidden></label></div>
   <div class="row" style="justify-content:space-between">${isNew||!isAdmin()?"<span></span>":'<button type="button" class="btn small" id="rfDel">삭제</button>'}<span class="row"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let pic;$("rfFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pic=await shrink(f);$("rfPic").src=pic;$("rfPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
+  if($("rfAsk"))$("rfAsk").onclick=()=>{if(!isAdmin())return toast("AI에게 말하기는 관리자만 해요");const say=$("rfSay").value.trim();if(!say)return toast("할 말을 적어 주세요");closeLayer();
+   run(F.addDoc(col("mealPlan"),{kind:"recipe",recipe:r.id,say,taste:String(FS.taste||"").slice(0,1500),items:items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,expiry:x.expiry||""})).slice(0,150),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 답을 쓰고 있어요. 30초쯤 뒤 레시피를 다시 열어 보세요")};
+  if($("rfUndo"))$("rfUndo").onclick=()=>{if(!confirm("AI가 고치기 전 레시피로 돌릴까요?"))return;closeLayer();run(F.updateDoc(docRef("recipes",r.id),{ings:r.prev.ings,steps:r.prev.steps,prev:F.deleteField()}),"되돌렸어요")};
   if($("rfDel"))$("rfDel").onclick=()=>{if(confirm(`「${r.name}」 레시피를 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("recipes",r.id)),"지웠어요")}};
   const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
    const data={name,ings:String(d.get("ings")||"").trim(),steps:String(d.get("steps")||"").trim(),memo:String(d.get("memo")||"").trim()};if(pic!==undefined)data.img=pic;closeLayer();
@@ -492,7 +497,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=24;
+const VERSION=25;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
