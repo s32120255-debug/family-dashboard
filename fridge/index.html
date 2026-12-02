@@ -128,9 +128,9 @@ h1 img{width:40px;height:40px;border-radius:10px}
  <div id="app" hidden>
   <div id="pMeal" class="card today-meal"></div>
   <nav class="tabs" id="tabs"><button data-tab="cab" aria-pressed="false">🍪 간식장</button><button data-tab="fridge" aria-pressed="true">🧊 냉장고</button><button data-tab="kim" aria-pressed="false">🥬 김냉</button><button data-tab="sauce" aria-pressed="false">🧂 양념</button></nav>
+  <div id="pSnack" class="card" hidden style="margin-bottom:12px"></div>
   <p class="sum" id="sum"></p>
   <div id="fridge"></div>
-  <div id="pSnack" class="card" hidden style="margin-top:12px"></div>
   <p class="sum" style="margin-top:12px">빨강 = 기한 지남 · 노랑 = 3일 안 · 기한 가까운 것부터 보여요. <button class="linkbtn" id="outBtn" hidden>로그아웃</button></p>
  </div>
 </div>
@@ -143,6 +143,8 @@ const today=()=>ymd(kst());
 const dday=s=>Math.round((parse(s)-parse(today()))/864e5);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $=id=>document.getElementById(id);
+// 푸드앱 사진 주소 「img/s1.jpg」는 food/ 기준이라 여기서는 ../food/ 붙여야 보여요(sy 12/2 「과자 사진이 하나도 안 뜬다」)
+const pic=u=>/^img\//.test(u||"")?"../food/"+u:u;
 const TABS=["cab","fridge","kim","sauce"];let pantry=[];const S={meals:[],tasks:[],rewards:[],foodLog:[]};let FS={},user=null;let tab="fridge";try{const t=sessionStorage.getItem("frTab");if(TABS.includes(t))tab=t}catch(e){}
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)};
 /* 시훈 과제 포인트(푸드앱·두 기지와 같은 계산) */
@@ -157,7 +159,7 @@ function renderMeal(){const t=today(),r=S.meals.find(x=>x.id===t)||{};
 function renderSnack(){const l=live().filter(x=>x.snack).sort((a,b)=>String(a.kind||"").localeCompare(String(b.kind||""),"ko")||String(a.name).localeCompare(String(b.name),"ko"));
  const sh=S.foodLog.filter(x=>x.who==="시훈"&&x.date===today()&&x.snack);const by={};sh.forEach(x=>{if(x.kind)by[x.kind]=(by[x.kind]||0)+1});const w=Object.entries(by).filter(([,n])=>n>=2);
  $("pSnack").innerHTML=`<b style="font-family:var(--display);font-size:1.1rem">🍬 간식 먹기 <span class="pts">시훈 ⭐${taskBal()}</span></b><p class="sum" style="margin:0">오늘 시훈 간식 ${sh.length}개. 시훈이가 먹으면 과제 포인트 1점.</p>${w.length?`<div class="hwarn">🚨 건강 경고등: 시훈이 오늘 ${w.map(([k,n])=>`${esc(k)} ${n}개`).join(", ")}</div>`:""}
-  ${l.map(x=>`<div class="snk">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div class="t"><b>${esc(x.name)}</b><small>${esc(x.qty||"")}${x.kind?" · "+esc(x.kind):""}</small></div><button class="eat" data-eat="${esc(x.id)}">먹기</button></div>`).join("")||`<p class="empty">간식이 없어요.</p>`}`}
+  ${l.map(x=>`<div class="snk">${x.img?`<img src="${esc(pic(x.img))}" alt="">`:""}<div class="t"><b>${esc(x.name)}</b><small>${esc(x.qty||"")}${x.kind?" · "+esc(x.kind):""}</small></div><button class="eat" data-eat="${esc(x.id)}">먹기</button></div>`).join("")||`<p class="empty">간식이 없어요.</p>`}`}
 function showTab(t){tab=t;try{sessionStorage.setItem("frTab",t)}catch(e){}document.querySelectorAll("#tabs [data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===t)));$("pSnack").hidden=t!=="cab";renderAll()}
 function renderAll(){renderMeal();render();if(tab==="cab")renderSnack()}
 /* 간식 먹기: 누가 → 한 번 더 확인 → 저장되면 ✅ */
@@ -174,7 +176,7 @@ async function doEat(x,who){const r=lessOne(x);if(who==="시훈"&&taskBal()<1)re
 const live=()=>pantry.filter(x=>!x.empty).map(x=>x.place==="snack"?{...x,place:"storage",snack:true}:x);
 const sortL=l=>l.sort((a,b)=>(a.expiry||"9999").localeCompare(b.expiry||"9999")||String(a.name).localeCompare(String(b.name),"ko"));
 function tile(x){let cls="",dd="";if(x.expiry){const n=dday(x.expiry);cls=n<0?"over":n<=3?"soon":"ok";dd=`<span class="dd">${n<0?`${-n}일 지남`:n===0?"오늘까지":`D-${n}`}</span>`}
- return`<div class="tile ${cls}" data-id="${esc(x.id||"")}">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<b>${esc(x.name)}</b>${x.qty?`<span class="q">${esc(x.qty)}</span>`:""}${dd}</div>`}
+ return`<div class="tile ${cls}" data-id="${esc(x.id||"")}">${x.img?`<img src="${esc(pic(x.img))}" alt="">`:""}<b>${esc(x.name)}</b>${x.qty?`<span class="q">${esc(x.qty)}</span>`:""}${dd}</div>`}
 const block=(l,emptyMsg)=>l.length?`<div class="row">${sortL(l).map(tile).join("")}</div>`:`<p class="empty">${emptyMsg}</p>`;
 // 칸(spot, sy 12/2 사진): 큰 냉장고 4도어(위 2 냉장 · 아래 2 냉동) + 김치냉장고(위 왼쪽 냉동 · 위 오른쪽 냉장 · 가운데 김치 · 아래 냉장)
 // + 간식장(키큰장 위 문 = 부식 / 첫째 서랍 = 간식, 칸막이 / 둘째 서랍) + 식기세척기 옆 양념 바구니 2단
@@ -238,7 +240,7 @@ if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime
  pantry=[{name:"김치",place:"fridge",cat:"반찬",spot:"k-mid",qty:"2통"},{name:"총각김치",place:"fridge",cat:"반찬",spot:"k-mid"},{name:"떡국떡",place:"freezer",spot:"k-tl"},{name:"사과",place:"fridge",spot:"k-bot",qty:"5개"},{name:"멸치볶음",place:"fridge",cat:"반찬",expiry:add(-1)},{name:"진미채",place:"fridge",cat:"반찬",qty:"반 통",expiry:add(2)},{name:"시금치나물",place:"fridge",cat:"반찬",expiry:add(1)},{name:"깍두기",place:"fridge",cat:"반찬",qty:"1통"},{name:"돼지불고기 (반조리)",place:"fridge",cat:"반찬",qty:"1팩",expiry:add(4)},
   {name:"계란",place:"fridge",cat:"신선",qty:"10개",expiry:add(9)},{name:"두부",place:"fridge",cat:"신선",qty:"1모",expiry:add(3)},{name:"우유",place:"fridge",qty:"1L",expiry:add(5)},
   {name:"만두",place:"freezer",qty:"1봉"},{name:"돼지고기 앞다리",place:"freezer",qty:"600g"},{name:"뽕따",place:"freezer",qty:"7개",snack:true},{name:"고추장",place:"sauce",spot:"m-tr"},{name:"참기름",place:"sauce"},{name:"소금",place:"sauce"},{name:"라면",place:"side",qty:"5개"},{name:"참치캔",place:"side",qty:"3개"},{name:"간장",place:"sauce",qty:"1병"}];
- pantry.forEach((x,i)=>x.id="d"+i);pantry[9].spot="m-tr";pantry[13].spot="m-br";S.meals=[{id:t,dinner:"불고기, 시금치무침, 된장국"}];S.tasks=[{points:5,done:true,date:t,doneDate:t}];pantry.push({id:"s1",name:"엔요 플레인",qty:"24개",kind:"음료",snack:true,place:"storage",img:"../food/img/s9.jpg"},{id:"s2",name:"쫀득초코칩",qty:"42개",kind:"초코",snack:true,place:"storage",img:"../food/img/s4.jpg"});
+ pantry.forEach((x,i)=>x.id="d"+i);pantry[9].spot="m-tr";pantry[13].spot="m-br";S.meals=[{id:t,dinner:"불고기, 시금치무침, 된장국"}];S.tasks=[{points:5,done:true,date:t,doneDate:t}];pantry.push({id:"s1",name:"엔요 플레인",qty:"24개",kind:"음료",snack:true,place:"storage",img:"img/s9.jpg"},{id:"s2",name:"쫀득초코칩",qty:"42개",kind:"초코",snack:true,place:"storage",img:"img/s4.jpg"});
  eatSave=async(x,who,r)=>{x.qty=r.qty;if(r.empty)x.empty=true;S.foodLog.push({who,date:today(),snack:true,kind:x.kind});if(who==="시훈")S.rewards.push({points:1});renderAll()};
  $("app").hidden=false;showTab(tab)}
 else{
@@ -273,7 +275,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=6;
+const VERSION=8;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
