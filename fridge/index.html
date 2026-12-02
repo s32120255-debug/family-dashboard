@@ -236,18 +236,18 @@ function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)b
 // 종류별로 묶기(sy 12/2 「반찬이랑 식재료 과일 양념으로 나눠야 할 듯… 접고 펴게, 위치 어딨는지 보이게」)
 // pantry.group 이 있으면 그걸, 없으면 이름·cat으로 자동 분류. 엄마가 물건 눌러 「종류 바꾸기」로 고침
 const FROZEN=[["❄️ 냉동 고기·생선","🥩"],["❄️ 만두·간편식","🥟"],["❄️ 냉동 채소·과일","🥦"],["❄️ 떡·빵·밥","🍞"],["❄️ 아이스크림·얼음","🍦"],["❄️ 냉동 기타","🧊"]];
-const GROUPS=[["반찬","🍱"],["남은 음식","⏰"],["고기·생선","🥩"],["채소","🥬"],["과일","🍎"],["유제품·계란","🥚"],["양념·소스","🧂"],["음료","🧃"],["간식","🍬"],["기타","📦"],...FROZEN];
+const GROUPS=[["반찬","🍱"],["남은 음식","⏰"],["고기·생선","🥩"],["채소","🥬"],["과일","🍎"],["계란·두부·유제품","🥚"],["양념·소스","🧂"],["음료","🧃"],["간식","🍬"],["기타","📦"],...FROZEN];
 const GKW=[["남은 음식",/남은|먹던|어제|배달|포장해/],["양념·소스",/간장|된장|고추장|쌈장|소스|케찹|케첩|마요|참기름|들기름|식초|물엿|올리고당|드레싱|잼|꿀|액젓|굴소스|맛술|미림|와사비|머스타드|고춧가루|다시다|양념/],
- ["반찬",/김치|깍두기|볶음|무침|나물|조림|장아찌|젓갈|피클|절임|전$|부침|진미채|멸치볶|콩자반|단무지/],["유제품·계란",/우유|계란|달걀|메추리알|치즈|요거트|요구르트|버터|생크림|크림치즈/],
+ ["반찬",/김치|깍두기|볶음|무침|나물|조림|장아찌|젓갈|피클|절임|전$|부침|진미채|멸치볶|콩자반|단무지/],["계란·두부·유제품",/우유|계란|달걀|메추리알|치즈|요거트|요구르트|버터|생크림|크림치즈|두부|유부/],
  ["음료",/음료|주스|콜라|사이다|탄산|맥주|두유|커피|아이스티|생수|식혜|에이드/],["과일",/사과|배$|귤|딸기|바나나|포도|키위|오렌지|감$|곶감|블루베리|토마토|수박|참외|복숭아|망고|자몽|레몬|체리|파인애플|샤인머스캣/],
  ["고기·생선",/고기|돼지|소고기|한우|닭|삼겹|목살|앞다리|등심|안심|갈비|불고기|다짐육|생선|고등어|연어|새우|오징어|낙지|문어|조개|굴$|홍합|명태|동태|대구|갈치|조기|햄|소시지|베이컨|어묵|맛살/],
- ["채소",/양파|파$|대파|쪽파|마늘|생강|감자|고구마|당근|배추|양배추|무$|시금치|상추|깻잎|버섯|애호박|호박|오이|고추|피망|파프리카|브로콜리|콩나물|숙주|두부|미나리|부추|가지|비트|샐러드|양상추|청경채/]];
+ ["채소",/양파|파$|대파|쪽파|마늘|생강|감자|고구마|당근|배추|양배추|무$|시금치|상추|깻잎|버섯|애호박|호박|오이|고추|피망|파프리카|브로콜리|콩나물|숙주|미나리|부추|가지|비트|샐러드|양상추|청경채/]];
 // 냉동식품도 섹션별로(sy 12/2): 냉동 칸(place freezer)에 있는 건 냉동 섹션으로
 function frozenOf(x){const n=String(x.name||"");if(x.snack||/아이스|얼음|빙수|뽕따|하드|콘$|바$|셔벗|젤라또/.test(n))return"❄️ 아이스크림·얼음";
  if(/떡|빵|베이글|식빵|밥$|햇반|누룽지|가래떡|떡국/.test(n))return"❄️ 떡·빵·밥";
  if(/만두|피자|볶음밥|돈까스|돈가스|너겟|핫도그|치킨|간편|동그랑땡|함박|튀김|감자튀김|떡볶이|탕수육|교자/.test(n))return"❄️ 만두·간편식";
  for(const[g,re]of GKW){if(g==="고기·생선"&&re.test(n))return"❄️ 냉동 고기·생선";if((g==="채소"||g==="과일")&&re.test(n))return"❄️ 냉동 채소·과일"}return"❄️ 냉동 기타"}
-function groupOf(x){if(x.group&&GROUPS.some(g=>g[0]===x.group))return x.group;const n=String(x.name||"");if(x.place==="freezer"||(SPOTS[spotOf(x)]||[])[1]==="freezer")return frozenOf(x);
+function groupOf(x){if(x.group==="유제품·계란")return"계란·두부·유제품";if(x.group&&GROUPS.some(g=>g[0]===x.group))return x.group;const n=String(x.name||"");if(x.place==="freezer"||(SPOTS[spotOf(x)]||[])[1]==="freezer")return frozenOf(x);
  if(/남은|먹던/.test(n))return"남은 음식";if(x.place==="sauce")return"양념·소스";if(x.cat==="반찬")return"반찬";if(x.snack)return x.kind==="음료"?"음료":"간식";
  for(const[g,re]of GKW)if(re.test(n))return g;return"기타"}
 let OPEN={};try{OPEN=JSON.parse(localStorage.getItem("frOpen")||"{}")}catch(e){}
@@ -338,7 +338,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=13;
+const VERSION=14;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
