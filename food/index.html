@@ -244,6 +244,10 @@ function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed
 /* ---------- 쓰기 ---------- */
 const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
 async function run(p,msg){try{await p;if(msg)toast(msg)}catch(e){toast("저장하지 못했어요: "+(e.code||e.message||""))}}
+// 먹기·하나 씀: 저장되면 가운데 확인 창(sy 12/2 「눌러진 지 아닌지 몰겠음」), 3초 뒤 저절로 닫힘
+async function runDone(p,msg){try{await p}catch(e){return toast("저장하지 못했어요: "+(e.code||e.message||""))}
+ layer(`<div class="box" style="text-align:center"><h3 style="white-space:pre-line">${esc(msg)}</h3><div class="row end" style="justify-content:center"><button type="button" class="btn primary" data-close>확인</button></div></div>`);
+ const h=$("layer").innerHTML;setTimeout(()=>{if($("layer").innerHTML===h)closeLayer()},3000)}
 function parseName(v){const m=v.match(/^(.*?)\s*(\d+\s*[^\d\s]*)$/);return m&&m[1]?{name:m[1].trim(),qty:m[2].replace(/\s+/g,"")}:{name:v,qty:""}}
 function bindAdd(){const f=$("addForm");if(!f)return;f.onsubmit=e=>{e.preventDefault();const v=$("addName").value.trim();if(tab==="meal"&&mealSub==="wish"){if(!v||!fs)return;$("addName").value="";return run(F.addDoc(col("wishfood"),{name:v,by:myWho()||me()||"",createdAt:Date.now()}),"적었어요")}if(tab==="meal")return askMeal(v);if(!v||!fs)return;
  if(tab==="recipe"){$("addName").value="";return editRecipe({name:v})}
@@ -257,7 +261,7 @@ function lessOne(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);
  return{qty:m?"0"+m[2]:x.qty||"",empty:true,msg:`${x.name} 다 먹었어요`}}
 
 function eat(x){
- if(!x.snack){const r=lessOne(x);return run(F.updateDoc(docRef("pantry",x.id),{qty:r.qty,...(r.empty?{empty:true}:{})}),r.msg)}
+ if(!x.snack){const r=lessOne(x);return layer(`<div class="box"><h3>${esc(x.name)} 하나 쓸까요?</h3><p class="note">${x.qty?`지금 ${esc(x.qty)} → ${esc(r.qty)}${r.empty?" (다 씀)":""}`:"양이 안 적혀 있어서 다 쓴 걸로 표시해요."}</p><div class="row end"><button type="button" class="btn" data-close>취소</button><button type="button" class="btn primary" id="eatOk">하나 씀</button></div></div>`,()=>{$("eatOk").onclick=()=>{closeLayer();runDone(F.updateDoc(docRef("pantry",x.id),{qty:r.qty,...(r.empty?{empty:true}:{})}),"✅ "+r.msg)}})}
  const mine=myWho();if(mine)return eatAs(x,mine,true);
  const bal=taskBal();
  layer(`<div class="box"><h3>${esc(x.name)} 누가 먹어요?</h3><div class="who3">${PEOPLE.map(p=>`<button type="button" class="btn${p==="시훈"?" snack":""}" data-who="${p}"${p==="시훈"&&bal<1?" disabled":""}>${p}${p==="시훈"?`<small>⭐1 (남은 ${bal})</small>`:""}</button>`).join("")}</div>${bal<1?`<p class="note">시훈이는 과제 포인트가 1점 있어야 먹을 수 있어요.</p>`:""}${x.kind&&sihunKindToday(x.kind)>=1?`<p class="note warn">시훈이는 오늘 ${esc(x.kind)}를 벌써 ${sihunKindToday(x.kind)}개 먹었어요. 또 먹으면 건강 경고등이 켜져요.</p>`:""}${user?`<label class="opts"><input type="checkbox" id="keepWho" checked> 이 계정은 앞으로 늘 이 사람으로 (다시 안 물어요)</label>`:""}<div class="row end"><button type="button" class="btn" data-close>취소</button></div></div>`,box=>{
@@ -266,18 +270,19 @@ function eat(x){
 // 로그인한 계정 = 먹은 사람(sy 12/1 「아이디로 로그인 사용자」). settings/food.who = {uid: 엄마|아빠|시훈}. 처음 한 번만 고름
 const myWho=()=>user&&FS.who&&FS.who[user.uid]||null;
 function eatAs(x,who,ask){
+ if(ask&&who!=="시훈")return layer(`<div class="box"><h3>${esc(who)}: ${esc(x.name)} 먹을까요?</h3><p class="note">지금 ${esc(x.qty||"양 안 적음")}에서 1개 빼요.</p><div class="row end"><button type="button" class="btn" data-close>안 먹을래</button><button type="button" class="btn snack" id="eatOk">먹을래</button></div></div>`,()=>{$("eatOk").onclick=()=>{closeLayer();eatAs(x,who)}});
  if(ask&&who==="시훈"){const bal=taskBal();if(bal<1)return toast("과제 포인트가 1점 있어야 먹을 수 있어요");
   const w=x.kind&&sihunKindToday(x.kind)>=1;
   return layer(`<div class="box"><h3>${esc(x.name)} 먹을까요?</h3><p class="note">과제 포인트 ⭐1을 써요. (남은 ⭐${bal})</p>${w?`<p class="note warn">오늘 ${esc(x.kind)}를 벌써 ${sihunKindToday(x.kind)}개 먹었어요. 또 먹으면 건강 경고등이 켜져요.</p>`:""}<div class="row end"><button type="button" class="btn" data-close>안 먹을래</button><button type="button" class="btn snack" id="eatOk">먹을래 ⭐1</button></div></div>`,box=>{$("eatOk").onclick=()=>{closeLayer();eatAs(x,who)}})}
  {const r=lessOne(x);
    const upd={qty:r.qty,...(r.empty?{empty:true}:{})};
    const log={food:x.id,name:x.name,who,snack:true,kind:x.kind||null,date:today(),at:Date.now()};
-   if(who!=="시훈"){const b1=F.writeBatch(fs);b1.update(docRef("pantry",x.id),upd);b1.set(F.doc(col("foodLog")),log);return run(b1.commit(),r.msg)}
+   if(who!=="시훈"){const b1=F.writeBatch(fs);b1.update(docRef("pantry",x.id),upd);b1.set(F.doc(col("foodLog")),log);return runDone(b1.commit(),`✅ ${who} ${x.name} 먹었어요 · ${r.msg}`)}
    if(taskBal()<1)return toast("과제 포인트가 1점 있어야 해요");
    const rref=F.doc(col("rewards"));log.rewardId=rref.id;
    const b2=F.writeBatch(fs);b2.update(docRef("pantry",x.id),upd);b2.set(F.doc(col("foodLog")),log);
    b2.set(rref,{title:`간식 1개 (${x.name})`,points:1,who:"시훈",use:"snack",food:x.id,date:today(),createdAt:Date.now(),by:"시훈"});
-   const warn=x.kind&&sihunKindToday(x.kind)>=1;run(b2.commit(),warn?`🚨 건강 경고등! 오늘 ${x.kind} ${sihunKindToday(x.kind)+1}개째예요`:`맛있게 먹어! 🍬 ⭐-1${r.empty?" · 다 먹었어요":""}`)}}
+   const warn=x.kind&&sihunKindToday(x.kind)>=1;runDone(b2.commit(),`✅ 시훈 ${x.name} 먹었어요 ⭐-1 · ${r.msg}`+(warn?`\n🚨 건강 경고등! 오늘 ${x.kind} ${sihunKindToday(x.kind)+1}개째예요`:""))}}
 
 function editItem(x){
  layer(`<form id="ef"><h3>고치기</h3><label>이름<input type="text" name="name" value="${esc(x.name)}" required></label><label>양 (예: 2개, 반 통)<input type="text" name="qty" value="${esc(x.qty||"")}"></label>
@@ -441,7 +446,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=13;
+const VERSION=14;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
