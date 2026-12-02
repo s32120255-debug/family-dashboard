@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="9";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="10";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,12 +77,17 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 .quote{background:#f4f6fa;border-radius:8px;padding:6px 8px;font-size:15px;margin-top:4px}
 .link{color:var(--b);text-decoration:underline;font-size:15px}
 @media (max-width:760px){.wrap,.grid2{grid-template-columns:1fr}.pick{grid-template-columns:repeat(2,1fr)}}
+details.ctry{border-bottom:1px solid var(--line);padding:4px 0}
+details.ctry>summary{cursor:pointer;list-style:none;padding:12px 6px;font-size:22px;color:#1f3f6e}
+details.ctry>summary::-webkit-details-marker{display:none}
+details.ctry>summary::before{content:'▸ ';color:#2f5fa3}
+details.ctry[open]>summary::before{content:'▾ '}
 </style>
 </head>
 <body>
 <div id="nav"></div>
 <div id="app"></div>
-<script src="data.enc.js?v=9"></script>
+<script src="data.enc.js?v=10"></script>
 <script>
 /* 🌏 세계 랜선 투어 — 나라별 유적지·박물관을 작품 하나하나의 사연으로 걷기 (엄마 12/1)
    한 곳 = 입구(이야기·코스·걷는 음악) → 정거장마다(사진 → 가이드 이야기 → 신화·역사 연결 → 🎹 피아노 영상 → 🎤 혼자 설명하기 → 왜?)
@@ -149,15 +154,21 @@ const pvBar=()=>PV()?'<div class="why" style="margin-bottom:8px">👩 엄마 미
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='pvx'){PREVIEW=false;home()}});
 const timesDone=id=>D.tours.filter(t=>t.id===id&&t.end).length;
 function locked(){nav([]);$('#app').innerHTML=`<div class="box center" style="margin-top:50px"><div style="font-size:44px">🔒</div><h2>아직 잠겨 있어요</h2><div class="sub">이 투어는 「세계사 생각 지도」와 같은 열쇠를 써요.<br>엄마가 이 기기에서 세계사 생각 지도를 한 번 열어 주면 여기도 열려요.</div><a class="btn ghost" style="text-decoration:none" href="../history/">🌍 세계사 생각 지도 열기</a></div>`}
+/* 나라별 접고 펴기: 처음엔 모두 접혀 있고, 편 나라는 이 기기에서 기억해요. */
+const OPENC=new Set((()=>{try{return JSON.parse(localStorage.getItem('heritageOpen')||'[]')}catch(e){return []}})());
+const saveOpen=()=>{try{localStorage.setItem('heritageOpen',JSON.stringify([...OPENC]))}catch(e){}};
 function home(){micStop();P=null;nav([]);
   const list=PLACES.filter(p=>p.c===CK),byC={};list.forEach(p=>(byC[p.country]=byC[p.country]||[]).push(p));
   $('#app').innerHTML=pvBar()+`<h1>🌏 세계 랜선 투어</h1><div class="sub">나라마다 유적지와 박물관을 걸으며, 작품 하나하나에 얽힌 사연을 들어요.</div>
   <div class="tabs">${CONT.map(c=>`<button class="${c.k===CK?'on':''}" data-c="${c.k}">${c.ic} ${esc(c.n)}</button>`).join('')}</div>
-  <div class="box">${Object.keys(byC).length?Object.entries(byC).map(([cn,ps])=>`<h2 style="margin-top:4px">${esc(cn)}</h2>${ps.map(p=>`<button class="prow ${timesDone(p.id)?'done':''}" data-p="${p.id}"><img src="${esc(p.stops[0].img.u)}" alt=""><b>${esc(p.name)}</b><span class="sub">${esc(p.kind)} · 정거장 ${p.stops.length}곳${timesDone(p.id)?' · ✓ '+timesDone(p.id)+'번':''}</span></button>`).join('')}`).join('')
+  <div class="box">${Object.keys(byC).length?`<div class="sub" style="margin-bottom:6px">나라 이름을 누르면 펴지고 접혀요. <button class="link" id="fopen">모두 펴기</button> · <button class="link" id="fclose">모두 접기</button></div>`+Object.entries(byC).map(([cn,ps])=>{const dn=ps.filter(p=>timesDone(p.id)).length;
+    return `<details class="ctry" data-cn="${esc(cn)}" ${OPENC.has(cn)?'open':''}><summary><b>${esc(cn)}</b><span class="sub"> ${ps.length}곳${dn?' · ✓ '+dn+'곳 다녀옴':''}</span></summary>${ps.map(p=>`<button class="prow ${timesDone(p.id)?'done':''}" data-p="${p.id}"><img src="${esc(p.stops[0].img.u)}" alt="" loading="lazy"><b>${esc(p.name)}</b><span class="sub">${esc(p.kind)} · 정거장 ${p.stops.length}곳${timesDone(p.id)?' · ✓ '+timesDone(p.id)+'번':''}</span></button>`).join('')}</details>`}).join('')
     :`<div class="sub center" style="padding:20px 0">이 대륙의 나라들은 차례로 채우는 중이에요.</div>`}</div>
   <div class="sub center" style="margin-top:14px">${esc(WHO)} · <button class="link" id="mom">👩 엄마 리포트</button> · <button class="link" id="out">로그아웃</button></div>`;
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CK=b.dataset.c;home()});
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPlace(b.dataset.p));
+  document.querySelectorAll('details.ctry').forEach(d=>d.ontoggle=()=>{d.open?OPENC.add(d.dataset.cn):OPENC.delete(d.dataset.cn);saveOpen()});
+  const fo=$('#fopen'),fc=$('#fclose');if(fo){fo.onclick=()=>{list.forEach(p=>OPENC.add(p.country));saveOpen();home()};fc.onclick=()=>{list.forEach(p=>OPENC.delete(p.country));saveOpen();home()}}
   $('#mom').onclick=momGate;$('#out').onclick=()=>window.cloudLogout&&window.cloudLogout()}
 
 /* 한 곳: STEP 0 = 입구, 1..n = 정거장, n+1 = 활동지, n+2 = 끝 */
