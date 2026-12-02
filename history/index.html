@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,6 +91,7 @@ let LENS=[],VOLS=[],LK={};
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64e=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const HKK='historyMap:key';
 /* 엄마가 채팅의 링크(…/history/#key=코드)를 누르면 코드를 따로 칠 필요 없음(엄마 비밀번호만). 주소에서는 바로 지움 */
+let GOVOL=+((location.hash.match(/vol=(\d+)/)||[])[1]||0); // 랜선 투어에서 「🌍 시민 혁명」처럼 누르면 그 권으로 바로
 let HKEY=null;{const m=location.hash.match(/key=([A-Za-z0-9-]+)/);if(m){HKEY=m[1];history.replaceState(null,'',location.pathname)}}
 /* 한글 자판으로 친 글자(ㅇ→d 등)도 영어로 돌려서 받아요 */
 const KO2EN={'ㅂ':'q','ㅈ':'w','ㄷ':'e','ㄱ':'r','ㅅ':'t','ㅛ':'y','ㅕ':'u','ㅑ':'i','ㅐ':'o','ㅔ':'p','ㅁ':'a','ㄴ':'s','ㅇ':'d','ㄹ':'f','ㅎ':'g','ㅗ':'h','ㅓ':'j','ㅏ':'k','ㅣ':'l','ㅋ':'z','ㅌ':'x','ㅊ':'c','ㅍ':'v','ㅠ':'b','ㅜ':'n','ㅡ':'m','ㅃ':'Q','ㅉ':'W','ㄸ':'E','ㄲ':'R','ㅆ':'T','ㅒ':'O','ㅖ':'P'};
@@ -263,6 +264,7 @@ function momReport(){micStop();nav([['⏮ 처음으로',home]]);
 window.startApp=async(id,label,d)=>{UID=id;WHO=label;D=Object.assign({vols:{},rev:{}},d||{});
   if(!await unlock()){locked();return}
   if(location.hash==='#mom'){history.replaceState(null,'',location.pathname);home();momGate();return} // 학습랩 📊 리포트 단추
+  if(GOVOL&&VOLS.some(v=>v.n===GOVOL)){history.replaceState(null,'',location.pathname);const n=GOVOL;GOVOL=0;openVol(n);return}
   home()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#app').innerHTML='<div class="box center" style="margin-top:60px"><div class="sub">여는 중…</div></div>';
