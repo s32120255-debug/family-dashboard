@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,6 +58,7 @@ h2{font-size:24px}
 .card .h{font:400 21px 'Do Hyeon',sans-serif;color:var(--b)}
 .vid{position:relative;width:100%;padding-top:56.25%;margin-top:8px;border-radius:10px;overflow:hidden;background:#000}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid.map{padding-top:75%;background:#e8eef7}
 .q{background:var(--y);border:2px solid var(--yl);border-radius:12px;padding:12px 14px;font:400 23px/1.45 'Do Hyeon',sans-serif}
 textarea{width:100%;min-height:130px;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:18px/1.6 'Gowun Dodum',sans-serif;resize:vertical;background:#fff;color:var(--ink);margin-top:8px}
 .mic{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:14px;padding:14px;margin-top:10px;font:400 22px 'Do Hyeon',sans-serif;background:#fff;color:var(--b);border:2px solid var(--b)}
@@ -81,7 +82,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 <body>
 <div id="nav"></div>
 <div id="app"></div>
-<script src="data.enc.js?v=2"></script>
+<script src="data.enc.js?v=3"></script>
 <script>
 /* 🌏 세계 랜선 투어 — 나라별 유적지·박물관을 작품 하나하나의 사연으로 걷기 (엄마 12/1)
    한 곳 = 입구(이야기·코스·걷는 음악) → 정거장마다(사진 → 가이드 이야기 → 신화·역사 연결 → 🎹 피아노 영상 → 🎤 혼자 설명하기 → 왜?)
@@ -130,6 +131,15 @@ function musicCard(m,label){if(!m)return `<div class="card"><div class="h">🎹 
 document.addEventListener('click',e=>{const w=e.target.closest('[data-yt]');if(!w||w.querySelector('iframe'))return;
   const end=w.dataset.end?'&end='+w.dataset.end:'';w.innerHTML=`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(w.dataset.yt)}?autoplay=1&rel=0${end}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="음악 영상"></iframe></div>`});
 
+/* 🗺 구글 지도: 누를 때만 불러요. 키 없이 쓰는 무료 지도(돈 안 듦) */
+function mapCard(p){if(!p.geo)return '';const[la,ln]=p.geo;
+  const m=`https://www.google.com/maps?q=${la},${ln}&z=17&output=embed&hl=ko`;
+  const v=p.sv?`https://www.google.com/maps?layer=c&cbll=${p.sv[0]},${p.sv[1]}&cbp=12,${p.sv[2]||0},,0,0&output=svembed&hl=ko`:'';
+  return `<div class="card"><div class="h">🗺 구글 지도로 가 보기</div><div class="sub">진짜 그 자리를 지도로 봐요. 손가락으로 끌면 둘러볼 수 있어요.</div>
+  <div class="grid2" style="margin-top:8px"><button class="btn ghost" style="font-size:19px;padding:10px" data-map="${esc(m)}">🗺 지도</button>${v?`<button class="btn ghost" style="font-size:19px;padding:10px" data-map="${esc(v)}">🚶 거리에서 보기</button>`:''}</div><div class="mapw"></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;const w=b.closest('.card').querySelector('.mapw');
+  w.innerHTML=`<div class="vid map"><iframe src="${b.dataset.map}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="구글 지도"></iframe></div>`});
+
 function nav(btns){$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
   $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{micStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
 
@@ -160,7 +170,7 @@ const volBtn=(v,note)=>`<a class="btn ghost" style="text-decoration:none;font-si
 
 function entrance(){const p=P;
   $('#app').innerHTML=pvBar()+`<h1>${p.kind==='박물관'?'🏛':'🗺'} ${esc(p.name)} 랜선 투어</h1><span class="tag">${esc(p.country)} · ${esc(p.city)}</span><span class="tag">${esc(p.kind)}</span>
-  <div class="wrap" style="margin-top:12px"><div class="box story" style="margin-top:0"><h2 style="color:var(--b);margin-bottom:8px">가이드 이야기: ${esc(p.introH)}</h2>${p.intro.map(t=>`<p>${esc(t)}</p>`).join('')}${volBtn(p.vol)}</div>
+  <div class="wrap" style="margin-top:12px"><div><div class="box story" style="margin-top:0"><h2 style="color:var(--b);margin-bottom:8px">가이드 이야기: ${esc(p.introH)}</h2>${p.intro.map(t=>`<p>${esc(t)}</p>`).join('')}${volBtn(p.vol)}</div>${mapCard(p)}</div>
   <div><h2>오늘의 코스 · ${p.stops.length}곳</h2><div class="grid2" style="margin-top:8px">${p.stops.map((s,i)=>`<button class="stopc ${S.stops[i]?'done':''}" data-go="${i}"><img src="${esc(s.img.u)}" alt=""><div><div class="dh">${i+1}. ${esc(s.n)}</div><div class="sub">${esc(s.from)}</div></div></button>`).join('')}</div>
   ${p.walk?musicCard(p.walk,'걷는 음악'):''}</div></div>
   <button class="btn" id="go">투어 시작 ▶</button>`;
