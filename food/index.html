@@ -239,7 +239,7 @@ function renderMain(){
 
 function renderPts(){{const a=$("admBtn");if(a)a.textContent=pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
-function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3()}catch(e){}}
+function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3();fixSeed4()}catch(e){}}
 
 /* ---------- 쓰기 ---------- */
 const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
@@ -315,6 +315,9 @@ function fixSeed(){if(fixing||!fs||!FS.seeded202612||FS.priceFix2||!S.pantry.len
  b.set(docRef("settings","food"),{priceFix2:true},{merge:true});b.commit().catch(()=>{fixing=false})}
 // 12/1 sy: 과자 묶음은 국민쿠팡카드 결제, 돼지불고기(반조리)는 냉장에 바로(가계부 참조) — 한 번만
 let fixing3=false;
+// sy 12/2 「레시피 짤 때 멸치·다시마 없음 참고」: 가족 입맛 칸에 한 번만 덧붙임(고치기로 지울 수 있음)
+let fixing4=false;function fixSeed4(){if(fixing4||!fs||location.hash==="#demo"||FS.fix4||!S.pantry.length)return;fixing4=true;const add="멸치·다시마 없음 (육수는 멸치·다시마 말고 다른 걸로)";const t=String(FS.taste||"");
+ F.setDoc(docRef("settings","food"),{taste:t.includes("멸치")?t:(t?t+"\n":"")+add,fix4:true},{merge:true}).catch(()=>{fixing4=false})}
 function fixSeed3(){if(fixing3||!fs||FS.fix3||!S.pantry.length)return;fixing3=true;const b=F.writeBatch(fs);
  for(const x of S.pantry)if(x.buyMonth==="2026-12"&&SEED_DEC.some(y=>y[0]===x.name)&&!x.card)b.update(docRef("pantry",x.id),{card:"국민쿠팡카드"});
  if(!S.pantry.some(x=>String(x.name).includes("불고기")))b.set(F.doc(col("pantry")),{name:"돼지불고기 (반조리)",qty:"",place:"fridge",cat:"반찬",snack:false,expiry:null,empty:false,createdAt:Date.now()});
@@ -396,7 +399,7 @@ function pickCook(p){const r=p.res||{};const done=new Set([...(r.cook||[]).map(c
  layer(`<form><h3>레시피 받을 메뉴 고르기</h3><div style="display:grid;gap:6px">${menus.map(m=>`<label class="opts"><input type="checkbox" name="m" value="${esc(m)}"> ${esc(m)}${done.has(m)?' <span class="pill place">있음</span>':""}</label>`).join("")}</div>
   <div class="row end"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">레시피 받기</button></div></form>`,box=>{const f=box.querySelector("form");
   f.onsubmit=e=>{e.preventDefault();const ms=new FormData(f).getAll("m").map(String);if(!ms.length)return toast("메뉴를 골라 주세요");if(ms.length>12)return toast("한 번에 12개까지 골라요");closeLayer();
-   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 뒤 📖 레시피 탭에 바로 들어가요`)}})}
+   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,items:items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,expiry:x.expiry||""})).slice(0,150),taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 뒤 📖 레시피 탭에 바로 들어가요`)}})}
 // AI 식단 레시피 → 📖 레시피(recipes)에 저장. 이름이 같은 레시피가 있으면 건너뜀
 function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>String(x.name).trim()===String(c.name).trim()));if(!l.length)return toast("이미 레시피에 있어요");
  const b=F.writeBatch(fs);l.forEach(c=>b.set(F.doc(col("recipes")),{name:String(c.name).trim(),ings:String(c.ings||"").trim(),steps:String(c.steps||"").trim(),memo:c.tip?("AI 식단 · "+c.tip):"AI 식단",createdAt:Date.now()}));
@@ -485,7 +488,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=20;
+const VERSION=22;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
