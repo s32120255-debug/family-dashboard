@@ -6070,11 +6070,11 @@ let KH='daily';
 const location={get hash(){return '#'+KH},set hash(v){KH=String(v).replace(/^#/,'')||'daily';go(KH)}};
 window.__KO={tab:v=>{T=null;location.hash=v},testHome:()=>{discardPend();T=null;go(KH||'test')},structHome:()=>{discardPend();S=null;viewStruct()}};
 // 오늘 기록·예상 시간 (홈 화면·9시 리포트용)
-const KS={today:[],sec:{daily:[],test:[]}};
+const KS={today:[],all:[],sec:{daily:[],test:[]},ready:null};
 function koNote(r){if(!r||!r.type)return;r=Object.assign({},r);if(!r.at)r.at=new Date().toISOString();KS.today=KS.today.filter(x=>x!==r);
-  if(HUB.dkey(r.at)===HUB.today())KS.today.push(r);if(r.sec>30&&KS.sec[r.type])KS.sec[r.type].push(r.sec)}
-async function koScan(){if(!DB)return;try{const s=await DB.collection('results').orderBy('at','desc').limit(300).get();
-  const rows=(s.docs||[]).map(d=>d.data?d.data():d);KS.today=[];KS.sec={daily:[],test:[]};rows.reverse().forEach(koNote)}catch(e){}}
+  if(HUB.dkey(r.at)===HUB.today())KS.today.push(r);KS.all.push(r);if(r.sec>30&&KS.sec[r.type])KS.sec[r.type].push(r.sec)}
+async function koScan(){if(!DB)return;let ok;KS.ready=new Promise(r=>ok=r);try{const s=await DB.collection('results').orderBy('at','desc').limit(300).get();
+  const rows=(s.docs||[]).map(d=>d.data?d.data():d);KS.today=[];KS.all=[];KS.sec={daily:[],test:[]};rows.reverse().forEach(koNote);KS.scanned=true}catch(e){}ok()}
 const med=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
 /* ================= 문제은행 =================
    w: 주차, area: 영역, q: 발문, box: 보기, opts: 선지, a: 정답(0부터), exp: 선생님 핵심
@@ -9351,14 +9351,23 @@ function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const
 KO_PLAN.steps=dayBase(HUB.today());
 KO_PLAN.base=KO_PLAN.steps.slice();let KX=[];
 const KXK=d=>'sihun_ko_extra_'+d;
-async function loadExtras(d){d=d||HUB.today();let L=null;try{if(!DB)DB=await HUB.db;if(DB){const x=await DB.doc('koextra/'+d).get();if(x.exists)L=(x.data()||{}).steps||[]}}catch(e){}
-  if(L===null)L=store(KXK(d))||[];if(d===HUB.today()){KX=L;KO_PLAN.base=dayBase(d);KO_PLAN.steps=KO_PLAN.base.concat(L.map(x=>Object.assign({},x,{label:'➕ '+x.label,sub:'엄마 추가 · '+(x.sub||'')})))}return L}
+/* ⏪ 밀린 것 같이 띄우기 (엄마 12/2 "어제 꺼 안 했거든"): 이번 주 지난 날(월~어제) 중 안 끝낸 단계를 오늘 맨 앞에, 오래된 날부터.
+   그날 이후 언제든 끝냈으면 안 띄움. 계통도(매일 같은 것)는 빼요. 오늘 처음 기록을 읽은 뒤 목록을 그날 고정(번호가 안 밀리게) */
+const CRK=()=>'sihun_ko_carry_'+HUB.today();
+function carrySteps(){const t=HUB.today();const fz=store(CRK());if(fz)return fz;if(!KS.scanned)return [];
+  const wd=weekDates().filter(d=>d<t);const L=[];
+  wd.forEach(d=>{const nm='일월화수목금토'[new Date(d+'T12:00:00').getDay()];const yd=d===dkey(new Date(Date.now()-864e5));
+    dayBase(d).filter(x=>x.k!=='kg').forEach(x=>{const c=Object.assign({},x,{from:d,label:`⏪ ${yd?'어제':nm+'요일'} 밀린 것 · ${x.label}`});if(!stepHit(c,KS.all.filter(r=>HUB.dkey(r.at)>=d)))L.push(c)})});
+  store(CRK(),L);return L}
+async function loadExtras(d){d=d||HUB.today();if(KS.ready)await KS.ready;let L=null;try{if(!DB)DB=await HUB.db;if(DB){const x=await DB.doc('koextra/'+d).get();if(x.exists)L=(x.data()||{}).steps||[]}}catch(e){}
+  if(L===null)L=store(KXK(d))||[];if(d===HUB.today()){KX=L;KO_PLAN.base=(new Date(d+'T12:00:00').getDay()===0?[]:carrySteps()).concat(dayBase(d));KO_PLAN.steps=KO_PLAN.base.concat(L.map(x=>Object.assign({},x,{label:'➕ '+x.label,sub:'엄마 추가 · '+(x.sub||'')})));if(PLAN)planBar()}return L}
 async function saveExtras(d,L){store(KXK(d),L);try{if(!DB)DB=await HUB.db;if(DB)await DB.doc('koextra/'+d).set({steps:L,at:new Date().toISOString()})}catch(e){return false}if(d===HUB.today())await loadExtras(d);return true}
 HUB.db.then(()=>loadExtras()).catch(()=>{});
 let PLAN=true,PS=0;
 const PDK=()=>'sihun_ko_plan_'+HUB.today();
-function stepDone(i){const s=KO_PLAN.steps[i];const loc=store(PDK())||[];if(loc.includes(i))return true;
-  return KS.today.some(r=>s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
+function stepDone(i){const s=KO_PLAN.steps[i];const loc=store(PDK())||[];if(loc.includes(i))return true;return stepHit(s,s.from?KS.all.filter(r=>HUB.dkey(r.at)>=s.from):KS.today)}
+function stepHit(s,rows){if(!s)return false;
+  return rows.some(r=>s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
 function markStep(i){const loc=store(PDK())||[];if(!loc.includes(i)){loc.push(i);store(PDK(),loc)}}
 function restView(){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:40px 18px"><div style="font-size:56px">🛌</div><h2 style="font-size:24px">오늘은 국어 쉬는 날!</h2><div class="muted">일요일은 날개 수업 듣는 날이에요. 내일 다시 만나요.</div></div>`}
 function firstOpen(){const i=KO_PLAN.steps.findIndex((_,k)=>!stepDone(k));return i<0?KO_PLAN.steps.length-1:i}
