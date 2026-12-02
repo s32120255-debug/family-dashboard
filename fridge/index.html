@@ -165,7 +165,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const $=id=>document.getElementById(id);
 // 푸드앱 사진 주소 「img/s1.jpg」는 food/ 기준이라 여기서는 ../food/ 붙여야 보여요(sy 12/2 「과자 사진이 하나도 안 뜬다」)
 const pic=u=>/^img\//.test(u||"")?"../food/"+u:u;
-const TABS=["cab","fridge","kim","sauce"];let pantry=[];const S={meals:[],tasks:[],rewards:[],foodLog:[]};let FS={},user=null;let tab="fridge";try{const t=sessionStorage.getItem("frTab");if(TABS.includes(t))tab=t}catch(e){}if(tab==="kim")tab="fridge";
+const TABS=["cab","fridge","kim","sauce"];let pantry=[];const S={meals:[],tasks:[],rewards:[],foodLog:[]};let FS={},user=null;let tab="cab"; // 들어오면 늘 간식장(간식 먹기)부터(sy 12/2 「들어가면 바로 간식이 뜨게」)
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)};
 /* 시훈 과제 포인트(푸드앱·두 기지와 같은 계산) */
 function dayBonus(tasks){const by={};for(const x of tasks){if(!x.date)continue;(by[x.date]||(by[x.date]=[])).push(x)}const b={};for(const[d,l]of Object.entries(by))if(l.length&&l.every(x=>x.done&&x.doneDate===d))b[d]=l.reduce((a,x)=>a+(Number(x.points)||0),0);return b}
@@ -330,7 +330,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=15;
+const VERSION=16;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
