@@ -135,10 +135,10 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const $=id=>document.getElementById(id);
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
-const PLACES=[["fridge","냉장"],["freezer","냉동"],["storage","창고"]];
+const PLACES=[["fridge","냉장"],["freezer","냉동"],["storage","창고"],["sauce","양념"],["side","부식"]]; // 양념·부식 코너(sy 12/2)
 const PLACE_NAME=Object.fromEntries(PLACES);
 const CATS=["반찬","신선"]; // 냉장 안 작은 분류(없으면 기타)
-const TABS0=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["storage","창고"],["meal","🍽 식단"],["recipe","📖 레시피"],["shop","🛒 장보기"]];
+const TABS0=[["snack","🍬 간식"],["fridge","냉장"],["freezer","냉동"],["storage","창고"],["sauce","🧂 양념"],["side","🥫 부식"],["meal","🍽 식단"],["recipe","📖 레시피"],["shop","🛒 장보기"]];
 const TABS=TABS0.slice();const tabsNow=()=>isAdmin()?[...TABS0,["admin","⚙ 관리"]]:TABS0;
 const PEOPLE=["시훈","엄마","아빠"];
 
@@ -187,14 +187,14 @@ function itemRow(x,showPlace){
  return`<li class="item">${name}${tags}${expPill(x)}${eat}${edit}</li>`}
 
 function renderTabs(){const all=items().filter(x=>!x.empty);
- const n={snack:all.filter(x=>x.snack).length,fridge:all.filter(x=>x.place==="fridge").length,freezer:all.filter(x=>x.place==="freezer").length,storage:all.filter(x=>x.place==="storage").length,recipe:S.recipes.length,shop:S.shopping.filter(x=>!x.done).length};
+ const n={snack:all.filter(x=>x.snack).length,fridge:all.filter(x=>x.place==="fridge").length,freezer:all.filter(x=>x.place==="freezer").length,storage:all.filter(x=>x.place==="storage").length,sauce:all.filter(x=>x.place==="sauce").length,side:all.filter(x=>x.place==="side").length,recipe:S.recipes.length,shop:S.shopping.filter(x=>!x.done).length};
  if(tab==="admin"&&!isAdmin())tab="snack";$("tabs").innerHTML=tabsNow().map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${!q&&k===tab}">${l}<span class="n">${n[k]||""}</span></button>`).join("")}
 
 function addForm(){
  if(tab==="meal"&&mealSub==="week")return"";
  if(tab==="meal"&&mealSub==="wish")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="먹고 싶은 것" aria-label="먹고 싶은 음식" autocomplete="off"><button class="btn primary">추가</button></form>`;
  if(tab==="meal"&&!isAdmin())return`<div class="addrow" style="align-items:center"><span class="note" style="flex:1">AI 식단 짜기는 관리자만 해요.</span><button type="button" class="btn" data-mealpin="1">🔒 관리자 비밀번호</button></div>`;
- if(tab==="meal")return`<form id="addForm" style="display:grid;gap:8px"><div class="opts"><label>시작 <input type="date" id="mealStart" value="${today()}"></label><label>며칠 <select id="mealDays">${[1,3,5,7].map(n=>`<option${n===3?" selected":""}>${n}</option>`).join("")}</select></label></div><div class="addrow"><input type="text" id="addName" placeholder="요청 (예: 매운 건 빼 줘, 평일 점심은 급식)" aria-label="요청" autocomplete="off"><button class="btn primary">AI 식단 짜기</button></div><div class="budget" style="padding:10px"><div class="bline"><b>👪 우리 가족 입맛</b><button type="button" class="btn small" id="tasteEdit">✎ 고치기</button></div><p class="note" style="white-space:pre-line;margin:4px 0 0">${FS.taste?esc(FS.taste):"아직 없어요. 생각날 때 적어 두면 AI가 식단 짤 때 늘 참고해요."}</p></div><p class="note">냉장·냉동·창고 재료(간식 빼고)와 📖 레시피를 보고, 이번 달 제철 재료를 넣어 시훈이 성장기 영양을 생각해서 짜요.</p></form>`;
+ if(tab==="meal")return`<form id="addForm" style="display:grid;gap:8px"><div class="opts"><label>시작 <input type="date" id="mealStart" value="${today()}"></label><label>며칠 <select id="mealDays">${[1,3,5,7].map(n=>`<option${n===3?" selected":""}>${n}</option>`).join("")}</select></label></div><div class="addrow"><input type="text" id="addName" placeholder="요청 (예: 매운 건 빼 줘, 평일 점심은 급식)" aria-label="요청" autocomplete="off"><button class="btn primary">AI 식단 짜기</button></div><label class="opts"><input type="checkbox" id="vacChk"${FS.vacation?" checked":""}> 🏖 방학 ${FS.vacation?`(${dlabel(FS.vacation)}부터 평일도 점심·저녁)`:"(평일은 저녁만, 주말은 점심·저녁)"}</label><div class="budget" style="padding:10px"><div class="bline"><b>👪 우리 가족 입맛</b><button type="button" class="btn small" id="tasteEdit">✎ 고치기</button></div><p class="note" style="white-space:pre-line;margin:4px 0 0">${FS.taste?esc(FS.taste):"아직 없어요. 생각날 때 적어 두면 AI가 식단 짤 때 늘 참고해요."}</p></div><p class="note">냉장·냉동·창고 재료(간식 빼고)와 📖 레시피를 보고, 이번 달 제철 재료를 넣어 시훈이 성장기 영양을 생각해서 짜요.</p></form>`;
  if(tab==="recipe")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="새 레시피 이름 (예: 시훈이 계란말이)" aria-label="레시피 이름" autocomplete="off"><button class="btn primary">추가</button></form>`;
  if(tab==="shop")return`<form class="addrow" id="addForm"><input type="text" id="addName" placeholder="살 것 적기" aria-label="살 것" autocomplete="off"><button class="btn primary">추가</button></form>`;
  const where=tab==="snack"?`<label>어디에 <select id="addPlace">${PLACES.map(([k,l])=>`<option value="${k}"${k==="storage"?" selected":""}>${l}</option>`).join("")}</select></label>`:"";
@@ -335,7 +335,7 @@ function askMeal(note){if(!fs)return;if(!isAdmin())return toast("AI 식단 짜�
  const items=items_().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||""}));
  const recipes=S.recipes.map(r=>({name:r.name,ings:String(r.ings||"").slice(0,300)}));
  const ref=F.doc(col("mealPlan"));planId=ref.id;$("addName").value="";
- run(F.setDoc(ref,{at:today(),by:me()||"",start,days,note:note||"",items,recipes,dislike:(FS.dislike||[]).slice(0,60),taste:String(FS.taste||"").slice(0,1500),createdAt:Date.now()}),"AI가 식단을 짜고 있어요. 1분쯤 걸려요")}
+ run(F.setDoc(ref,{at:today(),by:me()||"",start,days,note:note||"",items,recipes,vacation:FS.vacation||null,dislike:(FS.dislike||[]).slice(0,60),taste:String(FS.taste||"").slice(0,1500),createdAt:Date.now()}),"AI가 식단을 짜고 있어요. 1분쯤 걸려요")}
 const items_=()=>items();const me=()=>{try{return localStorage.getItem("me")}catch(e){return null}};
 function renderMeal(H,L){const plans=S.mealPlan.filter(x=>!x.kind).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));const p=plans.find(x=>x.id===planId)||plans[0];
  H.innerHTML=`<h2>🍽 AI 식단${plans.length>1?`<select id="planPick" aria-label="지난 식단">${plans.slice(0,10).map(x=>`<option value="${x.id}"${p&&x.id===p.id?" selected":""}>${dlabel(x.start||x.at)}부터 ${x.days}일${x.note?" · "+esc(String(x.note).slice(0,10)):""}</option>`).join("")}</select>`:""}</h2>`;
@@ -344,7 +344,7 @@ function renderMeal(H,L){const plans=S.mealPlan.filter(x=>!x.kind).slice().sort(
  if(r.state!=="ok"){L.innerHTML=`<li class="empty">${esc(r.say||"식단을 짜지 못했어요.")}</li>`;return}
  let h=`<li class="sep" style="font-size:.95rem;color:var(--fg)">${esc(r.say||"")}</li>`;
  h+=(r.days||[]).map(d=>`<li class="day"><div class="dh"><b>${/^\d{4}-\d{2}-\d{2}$/.test(d.date)?dlabel(d.date):esc(d.date)}</b><span class="row" style="gap:6px">${isAdmin()?`<button class="btn small" data-fixday="${p.id}|${esc(d.date)}">✎ 바꾸기</button>`:""}<button class="btn small" data-tomeals="${p.id}|${esc(d.date)}">식단표에 넣기</button></span></div>${(()=>{const j=S.mealPlan.filter(x=>x.kind==="fix"&&x.src===p.id&&x.date===d.date).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];return!j?"":!j.res?`<p class="note">AI가 이날을 고치고 있어요… (1분쯤)</p>`:Date.now()-(j.res.atRes||0)<10*60*1000?`<p class="note${j.res.state==="ok"?"":" warn"}">${esc(j.res.say||"")}</p>`:""})()}
-  <div class="m3"><div><span>아침</span>${esc(d.breakfast)}</div><div><span>점심</span>${esc(d.lunch)}</div><div><span>저녁</span>${esc(d.dinner)}</div></div>
+  <div class="m3">${[["아침",d.breakfast],["점심",d.lunch],["저녁",d.dinner]].filter(([,v])=>v).map(([k,v])=>`<div><span>${k}</span>${esc(v)}</div>`).join("")}</div>
   ${d.nutri?`<p class="note">${esc(d.nutri)}</p>`:""}<div class="sub">${(d.recipe||[]).map(x=>`<span class="pill snack">📖 ${esc(x)}</span>`).join("")}${(d.uses||[]).map(x=>`<span class="pill place">${esc(x)}</span>`).join("")}</div></li>`).join("");
  if((r.days||[]).length>1)h+=`<li><button class="btn" data-allmeals="${p.id}">${r.days.length}일 모두 식단표에 넣기</button></li>`;
  if((r.buy||[]).length)h+=`<li class="sep">사야 할 것</li>`+r.buy.map(b=>`<li class="item"><span class="t"><b>${esc(b.name)}</b> <span class="meta">${esc(b.why)}</span></span>${inShop(b.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-buyname="${esc(b.name)}">장보기에</button>`}</li>`).join("");
@@ -388,7 +388,7 @@ function fixDay(p,date){const days=(p.res&&p.res.days)||[];const i=days.findInde
    if(location.hash==="#demo")p.res.days=nd;run(F.updateDoc(docRef("mealPlan",p.id),{"res.days":nd}),"고쳤어요").then(()=>renderMain())};
   f.onsubmit=e=>{e.preventDefault();const say=String(fd().get("say")||"").trim();const nd=saveDis();const added=nd.filter(x=>!dis.includes(x));
    if(!say&&!added.length)return toast("어떻게 바꿀지 적거나 싫어하는 메뉴를 눌러 주세요");closeLayer();
-   run(F.addDoc(col("mealPlan"),{kind:"fix",src:p.id,date,say,dislike:nd.slice(0,60),taste:String(FS.taste||"").slice(0,1500),have:S.recipes.map(x=>x.name).slice(0,80),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 이날을 고치고 있어요. 1분쯤 걸려요")}})}
+   run(F.addDoc(col("mealPlan"),{kind:"fix",src:p.id,date,say,vacation:FS.vacation||null,dislike:nd.slice(0,60),taste:String(FS.taste||"").slice(0,1500),have:S.recipes.map(x=>x.name).slice(0,80),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 이날을 고치고 있어요. 1분쯤 걸려요")}})}
 // 메뉴 골라 레시피 받기: 고른 것만 AI가 씀(kind:"cook", dishes)
 function pickCook(p){const r=p.res||{};const done=new Set([...(r.cook||[]).map(c=>c.name),...S.recipes.map(x=>String(x.name).trim())]);
  const menus=[...new Set((r.days||[]).flatMap(d=>[d.breakfast,d.lunch,d.dinner].join(",").split(/[,·\/]/)).map(x=>x.trim()).filter(x=>x&&!/^(급식|밥|흰밥|잡곡밥|김치|우유)$/.test(x)))];
@@ -396,13 +396,13 @@ function pickCook(p){const r=p.res||{};const done=new Set([...(r.cook||[]).map(c
  layer(`<form><h3>레시피 받을 메뉴 고르기</h3><div style="display:grid;gap:6px">${menus.map(m=>`<label class="opts"><input type="checkbox" name="m" value="${esc(m)}"> ${esc(m)}${done.has(m)?' <span class="pill place">있음</span>':""}</label>`).join("")}</div>
   <div class="row end"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">레시피 받기</button></div></form>`,box=>{const f=box.querySelector("form");
   f.onsubmit=e=>{e.preventDefault();const ms=new FormData(f).getAll("m").map(String);if(!ms.length)return toast("메뉴를 골라 주세요");if(ms.length>12)return toast("한 번에 12개까지 골라요");closeLayer();
-   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 걸려요`)}})}
+   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 뒤 📖 레시피 탭에 바로 들어가요`)}})}
 // AI 식단 레시피 → 📖 레시피(recipes)에 저장. 이름이 같은 레시피가 있으면 건너뜀
 function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>String(x.name).trim()===String(c.name).trim()));if(!l.length)return toast("이미 레시피에 있어요");
  const b=F.writeBatch(fs);l.forEach(c=>b.set(F.doc(col("recipes")),{name:String(c.name).trim(),ings:String(c.ings||"").trim(),steps:String(c.steps||"").trim(),memo:c.tip?("AI 식단 · "+c.tip):"AI 식단",createdAt:Date.now()}));
  if(location.hash==="#demo")l.forEach((c,i)=>S.recipes.push({id:"ai"+Date.now()+i,name:c.name,ings:c.ings,steps:c.steps}));
  run(b.commit(),`레시피에 ${l.length}개 저장했어요`).then(()=>renderMain())}
-function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.days||[]){if(dates&&!dates.includes(d.date))continue;if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;b.set(docRef("meals",d.date),{breakfast:d.breakfast||null,lunch:d.lunch||null,dinner:d.dinner||null},{merge:true});n++}
+function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.days||[]){if(dates&&!dates.includes(d.date))continue;if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;{const m={};for(const k of ["breakfast","lunch","dinner"])if(d[k])m[k]=d[k];b.set(docRef("meals",d.date),m,{merge:true})}n++}
  if(n)run(b.commit(),`식단표에 ${n}일 넣었어요`)}
 /* ---------- 📖 레시피: recipes{name,ings,steps,memo,img,createdAt} ---------- */
 function editRecipe(r){const isNew=!r.id;
@@ -481,11 +481,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.id==="clearBought"){const bt=F.writeBatch(fs);S.shopping.filter(x=>x.done).forEach(x=>bt.delete(docRef("shopping",x.id)));run(bt.commit(),"산 것을 지웠어요");return}
 });
 renderAdd();
-document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.target.value;renderMain()}});
+document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin()){e.target.checked=!e.target.checked;return toast("관리자만 해요")}const v=e.target.checked?today():null;if(location.hash==="#demo")FS.vacation=v;run(F.setDoc(docRef("settings","food"),{vacation:v},{merge:true}),v?"방학: 오늘부터 평일도 점심·저녁을 짜요":"방학 끝: 평일은 저녁만 짜요").then(()=>renderAdd());return}if(e.target.id==="planPick"){planId=e.target.value;renderMain()}});
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=19;
+const VERSION=20;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}

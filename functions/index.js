@@ -1442,6 +1442,7 @@ exports.codePlay = onRequest({ region: "asia-northeast3", maxInstances: 3, memor
 // 우리집 푸드 「🍽 AI 식단」(sy 12/1): 집에 있는 재료(냉장·냉동·창고)와 우리집 레시피로 영양 고려한 식단.
 // 앱이 mealPlan/{id} 에 {at, by, start, days, note, items:[{name,qty,place,cat,expiry}], recipes:[{name,ings}]} 를 쓰면 같은 문서에 res를 채워요.
 // ===================================================================================
+const mealsFor = (s, vac) => { const w = new Date(s + "T00:00:00Z").getUTCDay(); return w === 0 || w === 6 || (vac && s >= vac) ? "점심·저녁" : "저녁만"; };
 const MEAL_LIMIT = 20; // 하루 상한
 const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구는 엄마, 아빠, 시훈(초등학교 3학년 남자아이, 성장기) 셋이야.
 집에 지금 있는 재료 목록과 우리 집 레시피 목록을 받아서, 정해진 날 수만큼 아침·점심·저녁 식단을 짜 줘. 한국 가정식 위주.
@@ -1449,7 +1450,8 @@ const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구
 - 집에 있는 재료를 먼저 써. 유통기한이 가까운 재료(D-day가 작은 것)를 앞날에 배치해.
 - 우리 집 레시피에 있는 요리를 적극 활용하고, 쓴 요리는 recipe에 그 레시피 이름을 그대로 적어(아니면 빈 문자열).
 - 영양: 끼니마다 탄수화물·단백질·채소가 고루 들어가게. 시훈이 성장기라 단백질과 칼슘(우유·멸치·두부 등), 철분을 챙겨. 튀김·가공식품이 연달아 나오지 않게. 같은 메뉴를 이틀 연속 쓰지 마.
-- 점심은 시훈이가 학교 급식을 먹는 평일이면 "급식"으로 두고 엄마·아빠 몫은 간단히 적어도 돼(요청에 따로 말이 있으면 그걸 따라).
+- 끼니: 「짤 날」에 날마다 짤 끼니가 적혀 있어. 거기 없는 끼니는 빈 문자열 ""로 둬(아무것도 적지 마).
+- 유통기한: 냉장·냉동·창고·양념·부식 재고의 유통기한을 보고, 지났거나 가까운 재료를 가장 먼저 써. 양념은 있는 걸로 맛을 내고 없는 양념은 꼭 필요할 때만 buy에.
 - 간식은 짜지 마(간식은 따로 관리해).
 - 제철: 짤 날이 있는 달의 한국 제철 재료(채소·과일·생선·해산물)를 season에 4~8개 골라 왜 좋은지 한 줄씩 적어. 식단에 제철 재료를 1~3가지 꼭 넣고, 집에 없으면 buy에 넣어(why에 「제철」이라고 밝혀). 확실한 것만.
 - 없는 재료가 꼭 필요하면 buy에 적어. 꼭 필요한 것만, 적게.
@@ -1493,6 +1495,17 @@ async function aiCookFor(snap, req, done) {
   if (r.refusal || !r.out) return done({ state: "error", say: "레시피를 만들지 못했어요." });
   const old = (sr.cook || []).filter((c) => !(r.out.cook || []).some((n) => n.name === c.name));
   await src.ref.update({ "res.cook": old.concat(r.out.cook || []) });
+  // 받은 레시피는 바로 📖 레시피(recipes)에(sy 12/2 「레시피 쓴 건 레시피 칸으로 바로」), 이름 같은 건 건너뜀
+  const db = getFirestore();
+  const have = new Set((await db.collection("recipes").get()).docs.map((d) => String(d.data().name || "").trim()));
+  const batch = db.batch();
+  for (const c of r.out.cook || []) {
+    const name = String(c.name || "").trim();
+    if (!name || have.has(name)) continue;
+    have.add(name);
+    batch.set(db.collection("recipes").doc(), { name, ings: String(c.ings || "").trim(), steps: String(c.steps || "").trim(), memo: c.tip ? "AI 식단 · " + c.tip : "AI 식단", createdAt: Date.now() });
+  }
+  await batch.commit();
   return done({ state: "ok", say: "레시피를 붙였어요.", model: r.model, usage: r.usage });
 }
 // 식단 하루 고치기(sy 12/2 「싫어하는 메뉴는 수정되게, 내가 말할 수 있게」): mealPlan {kind:"fix", src, date, say, dislike} → 원래 식단 그날 바꿈
@@ -1513,11 +1526,11 @@ async function aiFixDay(snap, req, done) {
   const cut = (s, k) => String(s || "").slice(0, k);
   const lines = ["전체 식단:"];
   days.forEach((d) => lines.push(`- ${d.date}: 아침 ${d.breakfast} / 점심 ${d.lunch} / 저녁 ${d.dinner}`));
-  lines.push("", `고칠 날: ${req.date}`, "엄마의 말: " + (cut(req.say, 500) || "(없음, 싫어하는 메뉴만 빼고 다른 걸로)"));
+  lines.push("", `고칠 날: ${req.date} (짤 끼니: ${mealsFor(req.date, /^\d{4}-\d{2}-\d{2}$/.test(String(req.vacation || "")) ? req.vacation : null)}, 없는 끼니는 "")`, "엄마의 말: " + (cut(req.say, 500) || "(없음, 싫어하는 메뉴만 빼고 다른 걸로)"));
   if (req.taste) lines.push("우리 가족 입맛·특징: " + cut(req.taste, 1500));
   lines.push("싫어하는 메뉴: " + ((req.dislike || []).slice(0, 60).map((x) => cut(x, 30)).join(", ") || "(없음)"));
   lines.push("", "집에 있는 재료:");
-  ((src.data().items) || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""}`));
+  ((src.data().items) || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""}${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
   lines.push("", "우리 집 레시피 이름: " + ((req.have || []).slice(0, 80).map((x) => cut(x, 40)).join(", ") || "(없음)"));
   const r = await callJson(FIX_SYSTEM, [{ type: "text", text: lines.join("\n") }], FIX_SCHEMA, { tag: "aiFix", max: 12000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "식단을 고치지 못했어요." });
@@ -1546,9 +1559,11 @@ exports.aiMeal = onDocumentCreated(
     const days = Math.max(1, Math.min(7, Number(req.days) || 3));
     const start = /^\d{4}-\d{2}-\d{2}$/.test(String(req.start || "")) ? req.start : at;
     const dow = (d) => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
-    const dates = Array.from({ length: days }, (_, i) => { const d = new Date(start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + i); const s = d.toISOString().slice(0, 10); return `${s}(${dow(s)})`; });
-    const PL = { fridge: "냉장", freezer: "냉동", storage: "창고" };
-    const lines = [`오늘: ${at}`, `짤 날: ${dates.join(", ")}`, "", "집에 있는 재료:"];
+    // 끼니 규칙(sy 12/2): 평일은 저녁만, 주말은 점심·저녁, 방학(settings/food.vacation 날짜부터)엔 평일도 점심·저녁
+    const vac = /^\d{4}-\d{2}-\d{2}$/.test(String(req.vacation || "")) ? req.vacation : null;
+    const dates = Array.from({ length: days }, (_, i) => { const d = new Date(start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + i); const s = d.toISOString().slice(0, 10); return `${s}(${dow(s)}): ${mealsFor(s, vac)}`; });
+    const PL = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식" };
+    const lines = [`오늘: ${at}`, "짤 날(끼니):", ...dates.map((d) => "- " + d), "", "집에 있는 재료:"];
     (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PL[x.place] || "?"}${x.cat ? "·" + cut(x.cat, 10) : ""}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
     if (!(req.items || []).length) lines.push("(적어 둔 재료 없음)");
     lines.push("", "우리 집 레시피:");
