@@ -870,7 +870,7 @@ function openTaskForm(tp){
 }
 // 그날 과제를 그날 다 끝내면 그날 과제 포인트 2배 (보너스 = 그날 과제 포인트 합). 우리집 기지·시훈이 대시보드 같은 계산
 function dayBonus(tasks){const by={};for(const x of tasks){if(!x.date)continue;(by[x.date]||(by[x.date]=[])).push(x)}
- const b={};for(const[d,l]of Object.entries(by))if(l.length&&l.every(x=>x.done&&x.doneDate===d))b[d]=l.reduce((a,x)=>a+(Number(x.points)||0),0);return b}
+ const b={};for(const[d,l]of Object.entries(by))if(l.length&&!(S.taskBlock&&S.taskBlock.has(d))&&l.every(x=>x.done&&x.doneDate===d))b[d]=l.reduce((a,x)=>a+(Number(x.points)||0),0);return b}
 function bonusSum(tasks,from){return Object.entries(dayBonus(tasks)).reduce((a,[d,v])=>a+(!from||d>=from?v:0),0)}
 function lastOfDay(x){return x.date===today()&&!x.done&&S.tasks.filter(y=>y.date===x.date&&y.id!==x.id).every(y=>y.done&&y.doneDate===x.date)}
 function bonusLine(t){const l=S.tasks.filter(x=>x.date===t);if(!l.length)return"";const b=dayBonus(S.tasks)[t];
@@ -896,7 +896,7 @@ function renderTasks(){
  $("taskList").innerHTML=html||`<li class="empty">${isT?"오늘":"이 날"} 과제가 없어요.${admin?"":" 관리자 모드에서 넣을 수 있어요."}</li>`;
  const lw=late.filter(x=>x.date>=ws),lo=late.filter(x=>x.date<ws);
  $("lateBox").style.display=isT?"":"none";
- $("lateBox").innerHTML=(lw.length?`<p class="sub2">이번 주 밀린 과제</p><ul class="list">${lw.map(x=>row(x,true)).join("")}</ul>`:"")+(lo.length?`<p class="sub2">지난주 전에 밀린 과제</p><ul class="list">${lo.map(x=>row(x,true)).join("")}</ul>`:"");
+ $("lateBox").innerHTML=(late.length&&admin?`<div class="row" style="justify-content:flex-end;margin:6px 0"><button class="btn small" data-latedel="1">🧹 밀린 과제 지우기 (${late.length}개)</button></div>`:"")+(lw.length?`<p class="sub2">이번 주 밀린 과제</p><ul class="list">${lw.map(x=>row(x,true)).join("")}</ul>`:"")+(lo.length?`<p class="sub2">지난주 전에 밀린 과제</p><ul class="list">${lo.map(x=>row(x,true)).join("")}</ul>`:"");
  const rw=S.rewards.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,3);
  const tplRow=tp=>`<li class="item"><span class="t">${tp.cat?`<b>${esc(tp.cat)}</b> · `:""}${esc(tp.title)} <span class="meta">${tplKind(tp)!=="weekly"?"":(tp.days||[]).map(d=>DAYNAME[d]).join("")+" · "}⭐${tp.points||1}</span></span>${admBtns("taskTpls",tp.id,tp.title)}</li>`;
  const dl=S.taskTpls.filter(tp=>tplKind(tp)==="daily"),wl=S.taskTpls.filter(tp=>tplKind(tp)==="weekly"),pl=S.taskTpls.filter(tp=>tplKind(tp)==="pick");
@@ -1223,6 +1223,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,td");if(!
   if(!on&&x.doneDate&&S.helpLog.some(g=>g.id===`must_${x.id}_${x.doneDate}`))run(db.collection("helpLog").doc(`must_${x.id}_${x.doneDate}`).delete());return}
  if(d.add){const preset=d.add==="events"?{date:selDate}:d.add==="musts"?{date:today(),who:"시훈"}:d.add==="supplies"?{status:"ok"}:{};openForm(d.add,null,preset);return}
  if(d.edit){const doc=S[d.edit].find(x=>x.id===d.id);if(doc)openForm(d.edit,{...doc,repeat:doc.repeat!=null?String(doc.repeat):undefined});return}
+ if(d.latedel){if(!admin)return;const t=today(),l=S.tasks.filter(x=>!x.done&&x.date<t);if(!l.length)return;
+  if(!confirm(`밀린 과제 ${l.length}개를 지울까요? (안 한 것만, 포인트는 그대로)`))return;
+  const b=writeBatch(fs);l.forEach(x=>b.update(doc(fs,"tasks",x.id),{deleted:true,lateDel:true}));b.commit().then(()=>toast("밀린 과제를 지웠어요")).catch(e=>toast("지우지 못했어요: "+(e.code||e.message||"")));return}
  if(d.del==="tasks"||d.del==="taskTpls"){delTask(d.del,d.id,d.name);return}
  if(d.del){confirmDel(d.del,d.id,d.name);return}
  if(d.chore){doneChore(d.chore);return}
@@ -1381,7 +1384,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=120;
+const VERSION=121;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1466,7 +1469,7 @@ function startData(user){
  const timer=setTimeout(()=>{$("status").textContent="연결이 늦어요. 인터넷을 확인해 주세요."},10000);
  let loaded=0,denied=false;
  for(const c of COLS){let first=true;
-  unsubs.push(db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks"){S.taskGone=new Set(S.tasks.filter(x=>x.deleted).map(x=>x.id));S.tasks=S.tasks.filter(x=>!x.deleted)}
+  unsubs.push(db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks"){S.taskGone=new Set(S.tasks.filter(x=>x.deleted).map(x=>x.id));S.taskBlock=new Set(S.tasks.filter(x=>x.deleted&&x.lateDel).map(x=>x.date));S.tasks=S.tasks.filter(x=>!x.deleted)}
    if(first){first=false;loadedCols.add(c);if(c==="tasks"||c==="taskTpls")ensureTasks();if(c==="schedule"||c==="schedOverrides")resetSchedOnce();if(++loaded===COLS.length){clearTimeout(timer);$("status").textContent="우리 가족만 보는 화면"}}
    renderAll()},err=>{clearTimeout(timer);
    if(err&&err.code==="permission-denied"){if(!denied){denied=true;stopData();gate(`${user.email} 계정은 아직 허용되지 않았어요. 가족 계정으로 다시 로그인해 주세요.`,false,true)}return}
