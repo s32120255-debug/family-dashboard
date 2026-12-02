@@ -178,6 +178,7 @@ details .list{margin-top:6px}
 .lmerge{margin:4px 0 8px}.mlist li{padding:6px 0;border-bottom:1px solid var(--line)}.mlist label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}.mlist small{display:block;color:var(--muted);font-size:.78rem}
 .photom{overflow-x:hidden;box-sizing:border-box}.photom label,.photom .lrow{min-width:0;max-width:100%}.photom select,.photom input:not([type=checkbox]){width:100%!important;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}.pitem{display:grid;grid-template-columns:minmax(0,1fr) 7em auto;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.pitem input,.pitem select{min-width:0;width:100%;box-sizing:border-box}.pitem .pc{grid-column:1/2}.pitem .pf{display:flex;align-items:center;gap:4px;font-size:.85rem;white-space:nowrap}.pitem .pf input{width:auto}.pitem .pp{grid-column:1/-1}.pitem .pp:disabled{display:none}
 .askbox{display:flex;gap:10px;align-items:center;justify-content:space-between;border-left:4px solid var(--accent)}.askbox small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}.askit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}.askit span{color:var(--muted);font-size:.85rem}.askit .ra{grid-row:1/3;grid-column:2;align-self:center}.askbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.lfood{display:flex;gap:8px;align-items:center}.lfood .pf{display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:.9rem}.lfood .pf input{width:auto}.lfood select{flex:1;min-width:0}
 .v .dl{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-align:right}.v .dl.up{color:var(--warn)}.v .dl.dn{color:var(--in)}
 .lbar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock{z-index:45}
@@ -266,7 +267,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 30</p>
+ <p style="font-size:.75rem">버전 31</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -585,6 +586,8 @@ function newCat(cb){modal(`<form class="modal" id="ncf"><h3>새 분류</h3><labe
   if(c==="입금")return toast("「입금」은 분류로 쓸 수 없어요");
   if(!ledCats().includes(c)){const t=ledTree().map(([b,s])=>[b,[...s]]);const g=t.find(([b])=>b==="기타")||t[t.length-1];g[1].push(c);run(db.ledCfg({tree:t.map(([b,s])=>({b,s}))}),`「${c}」 분류를 기타 안에 만들었어요`)}cb(c)}}
 function learn(n,c){n=String(n||"").trim();if(!n||!c)return;if(guessCat(n)===c)return;run(db.ledCfg({learn:{[n]:c}}))}
+document.addEventListener("input",e=>{const t=e.target;if(!t.form||t.form.id!=="ledForm"||t.name!=="n")return;const f=t.form;if(!f.food||f.food.dataset.manual)return;const g=guessPlace(t.value);if(g)f.place.value=g});
+document.addEventListener("change",e=>{const t=e.target;if(t.form&&t.form.id==="ledForm"&&(t.name==="food"||t.name==="place"))t.form.food.dataset.manual="1"});
 document.addEventListener("submit",e=>{const f=e.target;if(f.id!=="ledForm")return;e.preventDefault();if(!db)return;
  const amt=toNum(f.amt.value),n=f.n.value.trim(),kind=ledDraft.kind;
  if(!amt)return toast("금액을 적어 주세요");
@@ -592,7 +595,9 @@ document.addEventListener("submit",e=>{const f=e.target;if(f.id!=="ledForm")retu
  const cat=kind==="in"?"입금":(ledDraft.cat||guessCat(n)||"기타");
  if(kind==="out"&&ledDraft.catManual)learn(n,cat);
  const d=f.d.value||today();
+ const toFood=kind==="out"&&f.food&&f.food.checked&&n;
  run(db.ledAdd({fixed:kind!=="in"&&fixNames().has(n),d,n:n||"입금",amt,cat,kind,acct:ledDraft.acct||CASH,createdAt:Date.now()}),`${kind==="in"?"입금":cat} ${won(amt)} 적었어요`);
+ if(toFood){const pl=f.place.value;run(db.pantryAdd({name:n,qty:"",place:pl,snack:/간식/.test(cat),cat:"",expiry:null,empty:false,price:amt,buyMonth:d.slice(0,7),card:ledDraft.acct||"",createdAt:Date.now()}),`푸드앱 ${(FOOD_PL.find(([k])=>k===pl)||[,""])[1]}에도 넣었어요`)}
  ledOpen.add(d);Object.assign(ledDraft,{amt:"",n:"",cat:"",catManual:false});saveDraft();
  if(d.slice(0,7)!==month){month=d.slice(0,7);anc=d}
  render();setTimeout(()=>{const a=document.querySelector("#ledForm [name=amt]");if(a)a.focus()},0)});
@@ -673,6 +678,10 @@ function mergeDay(day){const L=ledger.filter(x=>x.d===day&&x.kind!=="in").sort((
 // 사진으로 넣기: 영수증·결제 화면 사진 → AI가 품목·분류·카드 끝 4자리 읽기 → 고쳐서 저장(+먹을 건 푸드앱으로)
 function shrinkImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let w=im.naturalWidth,h=im.naturalHeight;const M=1600,k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);let q=.82,d=c.toDataURL("image/jpeg",q);while(d.length>420000&&q>.4){q-=.12;d=c.toDataURL("image/jpeg",q)}ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("사진을 열지 못했어요"))};im.src=u})}
 let photoTo="";
+const FOOD_PL=[["fridge","냉장"],["freezer","냉동"],["storage","창고"],["sauce","양념"],["side","부식"]];
+const SAUCE_RE=/간장|된장|고추장|쌈장|춘장|소금|설탕|식초|식용유|올리브유|참기름|들기름|카놀라|포도씨|기름|소스|케첩|케찹|마요|드레싱|액젓|까나리|맛술|미림|청주|후추|고춧가루|다시다|미원|연두|물엿|올리고당|조청|꿀|머스타드|와사비|굴소스|치킨스톡|카레가루|짜장분말|맛소금|깨소금|통깨|참깨|생강가루|마늘가루/;
+const SIDE_RE=/통조림|참치캔|스팸|리챔|조미김|김밥김|김자반|라면|국수|소면|당면|파스타|스파게티|우동|쌀|현미|잡곡|찹쌀|미역|다시마|멸치|건새우|건어물|북어|황태|밀가루|부침가루|튀김가루|빵가루|전분|누룽지|오트밀|시리얼|즉석밥|햇반|컵밥|레토르트|사골곰탕|육수|티백/;
+const guessPlace=(n,cat)=>{n=String(n||"");if(SAUCE_RE.test(n))return"sauce";if(SIDE_RE.test(n))return"side";if(/냉동|아이스/.test(n))return"freezer";if(/간식/.test(cat||""))return"storage";if(/식재료|반찬/.test(cat||""))return"fridge";return""};
 function photoStart(to){photoTo=to||"";const f=$("gbfile");f.value="";f.onchange=async()=>{const files=[...f.files].slice(0,3);if(!files.length)return;
  modal(`<div class="modal"><h3>사진 읽는 중…</h3><p class="hint">30초쯤 걸려요. 이 창을 닫지 말고 기다려 주세요.</p></div>`);
  try{const imgs=[];for(const x of files)imgs.push(await shrinkImg(x));if(imgs.join("").length>950000)throw new Error("사진이 너무 커요. 한 장씩 해 주세요");
@@ -689,16 +698,16 @@ function photoReview(r){const total0=Number(r.total||0)||(r.items||[]).reduce((a
  const cands=ledger.filter(x=>x.kind!=="in"&&(x===tgt||Number(x.amt)===total0&&x.d&&near(x.d,d0))).sort((a,b)=>(b===tgt)-(a===tgt)||((!!card&&cardKey(b)===card)-(!!card&&cardKey(a)===card))||(!!hasParts(a)-!!hasParts(b))||a.d.localeCompare(b.d));
  const cs=ledCats().filter(c=>c!=="입금");
  const catOpts=sel=>ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.filter(c=>c!=="입금").map(c=>`<option${sel===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")+(cs.includes(sel)||!sel?"":`<option selected>${esc(sel)}</option>`);
- const PL=[["fridge","냉장"],["freezer","냉동"],["storage","창고"]];
+ const PL=FOOD_PL;
  const row=q=>`<div class="pitem"><input class="pn" value="${esc(q.name||"")}" placeholder="품목" aria-label="품목"><input class="pa" inputmode="numeric" value="${q.amt?Number(q.amt).toLocaleString("ko-KR"):""}" placeholder="금액" aria-label="금액"><button type="button" class="btn small lx px" aria-label="빼기">×</button>
-  <select class="pc" aria-label="분류">${catOpts(cs.includes(q.cat)?q.cat:"기타")}</select><label class="pf"><input type="checkbox" class="pfood"${q.food?" checked":""}> 푸드앱</label><select class="pp" aria-label="보관"${q.food?"":" disabled"}>${PL.map(([k,n])=>`<option value="${k}"${(q.place||"storage")===k?" selected":""}>${n}</option>`).join("")}</select><input type="hidden" class="pq" value="${esc(q.qty||"")}"><input type="hidden" class="ps" value="${q.snack?1:""}"></div>`;
+  <select class="pc" aria-label="분류">${catOpts(cs.includes(q.cat)?q.cat:"기타")}</select><label class="pf"><input type="checkbox" class="pfood"${q.food?" checked":""}> 푸드앱</label><select class="pp" aria-label="보관"${q.food?"":" disabled"}>${PL.map(([k,n])=>`<option value="${k}"${(guessPlace(q.name)==="sauce"||guessPlace(q.name)==="side"?guessPlace(q.name):(q.place||guessPlace(q.name,q.cat)||"storage"))===k?" selected":""}>${n}</option>`).join("")}</select><input type="hidden" class="pq" value="${esc(q.qty||"")}"><input type="hidden" class="ps" value="${q.snack?1:""}"></div>`;
  modal(`<form class="modal photom" id="phf"><h3>사진에서 읽은 것</h3>${r.say?`<p class="hint">${esc(r.say)}</p>`:""}
  <label>가게<input name="n" value="${esc(r.store||"")}"></label>
  <div class="lrow"><label>날짜<input type="date" name="d" value="${d0}"></label><label>합계<input name="amt" inputmode="numeric" value="${total0?total0.toLocaleString("ko-KR"):""}"></label></div>
  <label>카드${no?` <small>(사진의 카드 끝 ${esc(no)})</small>`:""}<select name="card"><option value="">${no&&!card?"모르는 카드 — 골라 주세요":"카드 없음·현금"}</option>${keys.map(k=>`<option value="${esc(k)}"${card===k?" selected":""}>${esc(cardLabel(k))} · ${esc(cardInfo(k).co||cardCo(k)||"")}</option>`).join("")}</select></label>
  <label>어디에 넣을까요<select name="to"><option value="">새 결제로 적기</option>${cands.map((x,i)=>`<option value="${x.id}"${i===0?" selected":""}>이미 적힌 결제에 나눠 넣기: ${md(x.d)} ${esc(x.n)} ${won(x.amt)} · ${esc(cardLabel(cardKey(x)))}${hasParts(x)?" (이미 나눔)":""}</option>`).join("")}</select></label>
  <h4 style="margin:12px 0 4px">품목 <small class="hint" id="phs"></small></h4><div id="phl">${(r.items||[]).map(row).join("")}</div><button type="button" class="btn small" id="pha">＋ 품목</button>
- <p class="hint">「푸드앱」에 체크한 건 푸드앱 냉장·냉동·창고에도 들어가요.</p>
+ <p class="hint">「푸드앱」에 체크한 건 푸드앱 냉장·냉동·창고·양념·부식에도 들어가요.</p>
  <div class="row"><button type="button" class="btn" id="phc">취소</button><button class="btn primary">저장</button></div></form>`);
  const F0=$("phf");const sum=()=>[...F0.querySelectorAll(".pitem")].reduce((a,el)=>a+(toNum(el.querySelector(".pa").value)||0),0);
  const upd=()=>{const t=toNum(F0.amt.value)||0,s2=sum(),df=t-s2;$("phs").textContent=df===0?`합 ${won(s2)}`:`합 ${won(s2)} · 합계와 ${won(Math.abs(df))} ${df>0?"모자라요(첫 품목에 더해요)":"많아요"}`;$("phs").style.color=df<0?"var(--warn)":""};upd();
@@ -800,6 +809,7 @@ function expensePanel(){
   <input name="n" placeholder="무엇을 샀나요?" aria-label="무엇을 샀나요" value="${esc(D.n)}">
   <div class="lrow"><label class="lsel">분류 ▾<select name="cat" ${D.kind==="in"?"disabled":""}><option value="">${D.kind==="in"?"입금":"고르기"}</option>${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.map(c=>`<option${D.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}<option value="__new">＋ 새 분류</option></select></label>
   <label class="lsel">어느 카드?<select name="acct">${COS.map(n=>`<option${D.acct===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div>
+  <div class="lfood"><label class="pf"><input type="checkbox" name="food"> 푸드앱에도 넣기</label><select name="place" aria-label="푸드앱 어디에">${FOOD_PL.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></div>
   <button class="btn primary">적기</button></form></section>`;
  const ro=document.body.classList.contains("ro");if(ro&&gbTab==="edit")gbTab="day";
  const T=[["day","내역"],["item","항목별"],["card","카드별"],...(ro?[]:[["edit","입력"]])];if(!T.some(([k])=>k===gbTab))gbTab="day";
@@ -866,7 +876,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=30;
+const VERSION=31;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
