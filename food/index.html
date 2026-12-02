@@ -65,7 +65,7 @@ textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;
 .day{list-style:none;border:1.5px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:6px}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px}.dh b{font-family:var(--display);font-weight:400;font-size:1.1rem}
 .m3{display:grid;gap:4px}.m3 span{display:inline-block;min-width:2.6em;color:var(--muted);font-size:.9rem}
 .card h2 select{font-size:.9rem;font-family:var(--body);max-width:60%}
-.icon.del{color:var(--warn)}
+.icon.del{color:var(--warn)}.chatlog{display:grid;gap:6px;max-height:45vh;overflow:auto;padding:4px 0}.chatlog p{margin:0;padding:8px 10px;border-radius:12px;max-width:88%;white-space:pre-line}.chatlog .me{justify-self:end;background:var(--accent);color:var(--on-accent)}.chatlog .ai{justify-self:start;background:var(--line)}
 .item .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
 .item .t b{font-weight:700}
 .item.done{opacity:.6}
@@ -239,7 +239,7 @@ function renderMain(){
 
 function renderPts(){{const a=$("admBtn");if(a)a.textContent=pinOpen?"관리자 잠그기":"관리자"}$("ptLine").innerHTML=`<span class="pts">시훈 ⭐${taskBal()}</span>`;const w=$("whoName");if(w)w.innerHTML=myWho()?(isAdmin()?`<button class="linkbtn" id="whoReset">👤 ${esc(myWho())}</button>`:`👤 ${esc(myWho())}`):""}
 function renderAdd(){$("addBox").innerHTML=addForm();bindAdd()}
-function renderAll(){renderTabs();renderMain();renderPts();try{fixSeed();fixSeed3();fixSeed4()}catch(e){}}
+function renderAll(){renderTabs();renderMain();renderPts();renderChat();try{fixSeed();fixSeed3();fixSeed4()}catch(e){}}
 
 /* ---------- 쓰기 ---------- */
 const col=c=>F.collection(fs,c),docRef=(c,id)=>F.doc(fs,c,id);
@@ -335,7 +335,7 @@ function healthWarn(){return kinds().map(k=>[k,sihunKindToday(k)]).filter(([,n])
 /* ---------- 🍽 AI 식단 (functions aiMeal: mealPlan/{id} → res) ---------- */
 const DOW="일월화수목금토";const dlabel=d=>{const x=parse(d);return`${x.getMonth()+1}/${x.getDate()} (${DOW[x.getDay()]})`};
 function askMeal(note){if(!fs)return;if(!isAdmin())return toast("AI 식단 짜기는 관리자만 해요");const start=$("mealStart").value||today(),days=Number($("mealDays").value)||3;
- const items=items_().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||""}));
+ const items=invItems();
  const recipes=S.recipes.map(r=>({name:r.name,ings:String(r.ings||"").slice(0,300)}));
  const ref=F.doc(col("mealPlan"));planId=ref.id;$("addName").value="";
  run(F.setDoc(ref,{at:today(),by:me()||"",start,days,note:note||"",items,recipes,vacation:FS.vacation||null,dislike:(FS.dislike||[]).slice(0,60),taste:String(FS.taste||"").slice(0,1500),createdAt:Date.now()}),"AI가 식단을 짜고 있어요. 1분쯤 걸려요")}
@@ -401,7 +401,7 @@ function pickCook(p){const r=p.res||{};const done=new Set([...(r.cook||[]).map(c
  layer(`<form><h3>레시피 받을 메뉴 고르기</h3><div style="display:grid;gap:6px">${menus.map(m=>`<label class="opts"><input type="checkbox" name="m" value="${esc(m)}"> ${esc(m)}${done.has(m)?' <span class="pill place">있음</span>':""}</label>`).join("")}</div>
   <div class="row end"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">레시피 받기</button></div></form>`,box=>{const f=box.querySelector("form");
   f.onsubmit=e=>{e.preventDefault();const ms=new FormData(f).getAll("m").map(String);if(!ms.length)return toast("메뉴를 골라 주세요");if(ms.length>12)return toast("한 번에 12개까지 골라요");closeLayer();
-   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,items:items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,expiry:x.expiry||""})).slice(0,150),taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 뒤 📖 레시피 탭에 바로 들어가요`)}})}
+   run(F.addDoc(col("mealPlan"),{kind:"cook",src:p.id,dishes:ms,items:invItems(),taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),`AI가 ${ms.length}개 레시피를 쓰고 있어요. 1분쯤 뒤 📖 레시피 탭에 바로 들어가요`)}})}
 // AI 식단 레시피 → 📖 레시피(recipes)에 저장. 이름이 같은 레시피가 있으면 건너뜀
 function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>String(x.name).trim()===String(c.name).trim()));if(!l.length)return toast("이미 레시피에 있어요");
  const b=F.writeBatch(fs);l.forEach(c=>b.set(F.doc(col("recipes")),{name:String(c.name).trim(),ings:String(c.ings||"").trim(),steps:String(c.steps||"").trim(),memo:c.tip?("AI 식단 · "+c.tip):"AI 식단",createdAt:Date.now()}));
@@ -412,7 +412,7 @@ function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.
 /* ---------- 📖 레시피: recipes{name,ings,steps,memo,img,createdAt} ---------- */
 const recipeBusy=id=>S.mealPlan.some(x=>x.kind==="recipe"&&x.recipe===id&&!x.res);
 function editRecipe(r){const isNew=!r.id;
- const chat=isNew?"":`<div class="budget" style="padding:10px;display:grid;gap:6px"><b>💬 AI에게 말하기</b>${(r.chat||[]).slice(-5).map(c=>`<p class="note" style="margin:0"><b>나:</b> ${esc(c.q)}<br><b>AI:</b> ${esc(c.a)}${c.changed?" (레시피 고침)":""}</p>`).join("")}${recipeBusy(r.id)?`<p class="note" style="margin:0">AI가 답을 쓰고 있어요… (30초쯤)</p>`:""}<textarea id="rfSay" rows="2" placeholder="예: 멸치·다시마 없어, 덜 맵게, 더 쉽게"></textarea><div class="row end">${r.prev?'<button type="button" class="btn small" id="rfUndo">↺ 고치기 전으로</button>':""}<button type="button" class="btn small primary" id="rfAsk">보내기</button></div></div>`;
+ const chat=isNew?"":`<div class="row" style="gap:6px"><button type="button" class="btn small primary" id="rfChat">💬 AI랑 이야기${(r.chat||[]).length?` (${r.chat.length})`:""}</button>${r.prev?'<button type="button" class="btn small" id="rfUndo">↺ AI가 고치기 전으로</button>':""}</div>`;
  layer(`<form id="rf"><h3>${isNew?"새 레시피":esc(r.name)}</h3>${chat}<label>이름<input type="text" name="name" value="${esc(r.name||"")}" required></label>
   <label>재료 (한 줄에 하나)<textarea name="ings" rows="5">${esc(r.ings||"")}</textarea></label>
   <label>만드는 법<textarea name="steps" rows="7">${esc(r.steps||"")}</textarea></label>
@@ -420,8 +420,7 @@ function editRecipe(r){const isNew=!r.id;
   <div class="row"><img id="rfPic" class="pic big" src="${esc(r.img||"")}" alt=""${r.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="rfFile" hidden></label></div>
   <div class="row" style="justify-content:space-between">${isNew||!isAdmin()?"<span></span>":'<button type="button" class="btn small" id="rfDel">삭제</button>'}<span class="row"><button type="button" class="btn" data-close>닫기</button><button class="btn primary">저장</button></span></div></form>`,box=>{
   let pic;$("rfFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pic=await shrink(f);$("rfPic").src=pic;$("rfPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
-  if($("rfAsk"))$("rfAsk").onclick=()=>{if(!isAdmin())return toast("AI에게 말하기는 관리자만 해요");const say=$("rfSay").value.trim();if(!say)return toast("할 말을 적어 주세요");closeLayer();
-   run(F.addDoc(col("mealPlan"),{kind:"recipe",recipe:r.id,say,taste:String(FS.taste||"").slice(0,1500),items:items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,expiry:x.expiry||""})).slice(0,150),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 답을 쓰고 있어요. 30초쯤 뒤 레시피를 다시 열어 보세요")};
+  if($("rfChat"))$("rfChat").onclick=()=>openChat("recipe",r.id);
   if($("rfUndo"))$("rfUndo").onclick=()=>{if(!confirm("AI가 고치기 전 레시피로 돌릴까요?"))return;closeLayer();run(F.updateDoc(docRef("recipes",r.id),{ings:r.prev.ings,steps:r.prev.steps,prev:F.deleteField()}),"되돌렸어요")};
   if($("rfDel"))$("rfDel").onclick=()=>{if(confirm(`「${r.name}」 레시피를 지울까요?`)){closeLayer();run(F.deleteDoc(docRef("recipes",r.id)),"지웠어요")}};
   const f=box.querySelector("form");f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
@@ -445,7 +444,25 @@ function adminLogin(stay){if(pinOpen&&stay){renderAdd();return renderAll()}if(pi
   box.querySelector("form").onsubmit=e=>{e.preventDefault();if($("pinIn").value===famPin){closeLayer();pinOpen=true;if(!stay)tab="admin";renderAdd();renderAll()}else toast("비밀번호가 달라요")}})}
 function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>`;const box=$("layer").firstElementChild;
  box.onclick=e=>{if(e.target===box||e.target.closest("[data-close]"))closeLayer()};bind&&bind(box);const i=box.querySelector("input[type=text]");if(i)i.focus()}
-function closeLayer(){$("layer").innerHTML=""}
+function closeLayer(){$("layer").innerHTML="";chatOpen=null}
+/* ---------- 💬 레시피마다 AI랑 이어지는 대화(sy 12/2, 그 레시피에만 반영) ---------- */
+let chatOpen=null,chatSig="";const chatDraft={};
+const invItems=()=>items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||""})).slice(0,150);
+function chatDoc(){return chatOpen&&(chatOpen.kind==="item"?S.pantry:S.recipes).find(y=>y.id===chatOpen.id)}
+function chatJobs(){return S.mealPlan.filter(x=>x.kind===chatOpen.kind&&x[chatOpen.kind]===chatOpen.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
+function openChat(kind,id){chatOpen={kind,id};chatSig="";renderChat(true)}
+function renderChat(force){if(!chatOpen)return;const x=chatDoc();if(!x){closeLayer();return}const j=chatJobs()[0],busy=j&&!j.res;
+ const sig=(x.chat||[]).length+"|"+(busy?1:0)+"|"+(j&&j.id);if(!force&&sig===chatSig)return;chatSig=sig;const k=chatOpen.kind+chatOpen.id;
+ const err=j&&j.res&&j.res.state!=="ok"&&Date.now()-(j.res.atRes||0)<5*60*1000?`<p class="note warn">${esc(j.res.say||"")}</p>`:"";
+ const ph=chatOpen.kind==="item"?"예: 냉동실에 3달 넘은 돼지고기야, 뭐 해 먹을까?":"예: 멸치·다시마 없어, 덜 맵게 해 줘";
+ layer(`<div class="box"><h3>💬 ${esc(x.name)}</h3>
+  <div class="chatlog">${(x.chat||[]).slice(-20).map(c=>`<p class="me">${esc(c.q)}</p><p class="ai">${esc(c.a)}${c.changed?" (레시피 고침)":""}</p>`).join("")||`<p class="note">이 ${chatOpen.kind==="item"?"재료 상태":"레시피"}에 대해 편하게 말해 보세요. 여러 번 주고받을 수 있어요.</p>`}${busy?`<p class="ai">답을 쓰고 있어요…</p>`:""}</div>${err}
+  <textarea id="chatIn" rows="2" placeholder="${ph}">${esc(chatDraft[k]||"")}</textarea><div class="row end"><button type="button" class="btn" data-close>닫기</button><button type="button" class="btn primary" id="chatSend"${busy?" disabled":""}>보내기</button></div></div>`,box=>{
+  const log=box.querySelector(".chatlog");if(log)log.scrollTop=log.scrollHeight;const inp=$("chatIn");inp.oninput=()=>{chatDraft[k]=inp.value};
+  $("chatSend").onclick=()=>{if(!isAdmin())return toast("AI랑 이야기는 관리자만 해요");const say=inp.value.trim();if(!say)return toast("할 말을 적어 주세요");chatDraft[k]="";
+   const base={kind:chatOpen.kind,say,taste:String(FS.taste||"").slice(0,1500),at:today(),by:myWho()||me()||"",createdAt:Date.now()};base[chatOpen.kind]=chatOpen.id;if(chatOpen.kind==="recipe")base.items=invItems();
+   if(location.hash==="#demo"){x.chat=(x.chat||[]).concat([{q:say,a:"(미리보기) 실제로는 AI가 답해요.",at:Date.now()}]);return renderChat(true)}
+   run(F.addDoc(col("mealPlan"),base))}})}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.tab){tab=d.tab;q="";$("q").value="";try{sessionStorage.setItem("fdTab",tab)}catch(_){}renderAdd();renderAll();return}
@@ -495,7 +512,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=26;
+const VERSION=27;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}

@@ -1563,7 +1563,7 @@ async function aiRecipeChat(snap, req, done) {
   if (req.taste) lines.push("", "우리 가족 입맛: " + cut(req.taste, 1500));
   lines.push("", "집에 있는 재료:");
   (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
-  (r0.chat || []).slice(-6).forEach((c) => lines.push("", "엄마(전에): " + cut(c.q, 300), "답(전에): " + cut(c.a, 300)));
+  (r0.chat || []).slice(-10).forEach((c) => lines.push("", "엄마(전에): " + cut(c.q, 300), "답(전에): " + cut(c.a, 300)));
   lines.push("", "엄마의 말: " + cut(req.say, 600));
   const r = await callJson(RECIPE_SYSTEM, [{ type: "text", text: lines.join("\n") }], RECIPE_SCHEMA, { tag: "aiRecipe", max: 8000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "답하지 못했어요." });
