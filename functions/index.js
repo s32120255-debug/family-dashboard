@@ -1511,3 +1511,61 @@ exports.aiMeal = onDocumentCreated(
     }
   }
 );
+
+// ===================================================================================
+// 지출 가계부 「사진으로 넣기」: 영수증·결제 화면 사진을 gagyebu/main/scan/{id} 에 올리면
+// 가게·날짜·합계·카드 끝 4자리·품목(분류·먹을 것인지)을 읽어 같은 문서 res에 채워요. 사진은 읽고 나서 지워요.
+// ===================================================================================
+const GB_SCAN_LIMIT = 40; // 하루 상한
+const GB_SCAN_SYSTEM = `너는 한국 가정의 지출 가계부를 돕는 도우미야. 영수증이나 카드 결제 화면 사진을 읽어서 JSON으로만 답해.
+규칙:
+- store: 가게 이름. date: 결제 날짜 YYYY-MM-DD(안 보이면 ""). total: 실제로 낸 최종 금액(원, 정수).
+- cardNo: 사진에 보이는 결제 카드 번호의 마지막 4자리 숫자(예: ****-****-****-0653 → "0653"). 안 보이거나 가려져 있으면 "". cardName: 보이는 카드사·카드 이름(예: "국민카드"), 없으면 "".
+- items: 산 물건을 한 줄씩. name은 짧고 알아보기 쉽게(바코드·코드 빼기). amt는 그 물건에 실제로 낸 금액(원, 정수)으로, 할인·쿠폰·포인트 사용은 해당 물건에 빼서 나눠 넣고, 모든 amt의 합이 total과 같게 맞춰. 봉투값·배달비도 한 줄로.
+- cat: 아래 「분류 목록」 중 하나를 그대로 골라. 딱 맞는 게 없으면 가장 가까운 것, 정말 없으면 "기타".
+- food: 사람이 먹거나 마시는 것이면 true(식재료·과자·음료·반조리 등). place: food일 때 보관 장소 fridge(냉장)|freezer(냉동)|storage(실온 창고), 먹는 게 아니면 "". snack: 과자·초콜릿·젤리·음료처럼 간식이면 true. qty: 보이는 수량·용량(예: "2개", "1L"), 없으면 "".
+- 글씨가 안 보이는 부분은 지어내지 말고 보이는 것만 적어. say: 사람에게 할 한 줄(예: 흐려서 못 읽은 부분).`;
+const GB_SCAN_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["store", "date", "total", "cardNo", "cardName", "items", "say"],
+  properties: {
+    store: { type: "string" }, date: { type: "string" }, total: { type: "integer" },
+    cardNo: { type: "string" }, cardName: { type: "string" }, say: { type: "string" },
+    items: { type: "array", items: { type: "object", additionalProperties: false,
+      required: ["name", "amt", "cat", "food", "place", "snack", "qty"],
+      properties: { name: { type: "string" }, amt: { type: "integer" }, cat: { type: "string" }, food: { type: "boolean" },
+        place: { type: "string", enum: ["fridge", "freezer", "storage", ""] }, snack: { type: "boolean" }, qty: { type: "string" } } } },
+  },
+};
+exports.gbScan = onDocumentCreated(
+  { document: "gagyebu/main/scan/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 180, maxInstances: 2, memory: "512MiB" },
+  async (event) => {
+    const snap = event.data;
+    const req = snap && snap.data();
+    if (!req || req.res) return;
+    const done = (res) => snap.ref.update({ res: { ...res, atRes: Date.now() }, imgs: FieldValue.delete() });
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(String(req.at || "")) ? req.at : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const n = (await getFirestore().collection("gagyebu/main/scan").where("at", "==", at).get()).size;
+    if (n > GB_SCAN_LIMIT) return done({ state: "limit", say: "오늘은 사진을 너무 많이 읽었어요. 내일 다시 해 주세요." });
+    const imgs = (Array.isArray(req.imgs) ? req.imgs : []).slice(0, 4).map((s) => {
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(s || ""));
+      return m ? { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } } : null;
+    }).filter(Boolean);
+    if (!imgs.length) return done({ state: "error", err: "noimg", say: "사진을 못 받았어요. 다시 찍어 주세요." });
+    const cut = (s, k) => String(s || "").slice(0, k);
+    const cats = (req.cats || []).slice(0, 120).map((c) => cut(c, 30)).filter(Boolean);
+    const text = [`오늘: ${at}`, `분류 목록: ${cats.join(", ") || "기타"}`, "사진을 읽어 줘."].join("\n");
+    try {
+      const r = await callJson(GB_SCAN_SYSTEM, [...imgs, { type: "text", text }], GB_SCAN_SCHEMA, { tag: "gbScan", max: 8000, effort: "low" });
+      if (r.refusal) return done({ state: "error", err: "refusal", say: "사진을 읽지 못했어요.", model: r.model, usage: r.usage });
+      const u = r.usage || {};
+      await getFirestore().doc("sihun/data/aiuse/" + at.slice(0, 7)).set(
+        { days: { [at]: { gbscan: { n: FieldValue.increment(1), in: FieldValue.increment(+u.in || 0), out: FieldValue.increment(+u.out || 0) } } } }, { merge: true }
+      ).catch(() => {});
+      return done({ state: "ok", ...r.out, model: r.model, usage: r.usage });
+    } catch (e) {
+      console.error("gbScan", e && e.status, e && e.message);
+      return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error"), say: "AI가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요." });
+    }
+  }
+);
