@@ -1495,7 +1495,7 @@ async function aiCookFor(snap, req, done) {
   const PLC = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식" };
   const inv = (req.items || src.data().items || []).slice(0, 150);
   lines.push("", "집에 있는 재료(양념·부식 포함):");
-  inv.forEach((x) => lines.push(`- ${String(x.name || "").slice(0, 40)}${x.qty ? " " + String(x.qty).slice(0, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + String(x.expiry).slice(0, 10) : ""}`));
+  inv.forEach((x) => lines.push(`- ${String(x.name || "").slice(0, 40)}${x.qty ? " " + String(x.qty).slice(0, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + String(x.expiry).slice(0, 10) : ""}${x.note ? " (메모: " + String(x.note).slice(0, 150) + ")" : ""}`));
   if (!inv.length) lines.push("(적어 둔 재료 없음)");
   if (req.taste) lines.push("우리 가족 입맛·특징(간·맵기 등에 반영): " + String(req.taste).slice(0, 1500));
   const r = await callJson(COOK_SYSTEM, [{ type: "text", text: lines.join("\n") }], COOK_SCHEMA, { tag: "aiCook", max: 24000, effort: "medium" });
@@ -1537,7 +1537,7 @@ async function aiFixDay(snap, req, done) {
   if (req.taste) lines.push("우리 가족 입맛·특징: " + cut(req.taste, 1500));
   lines.push("싫어하는 메뉴: " + ((req.dislike || []).slice(0, 60).map((x) => cut(x, 30)).join(", ") || "(없음)"));
   lines.push("", "집에 있는 재료:");
-  ((src.data().items) || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""}${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
+  ((src.data().items) || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""}${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}${x.note ? " (메모: " + String(x.note).slice(0, 150) + ")" : ""}`));
   lines.push("", "우리 집 레시피 이름: " + ((req.have || []).slice(0, 80).map((x) => cut(x, 40)).join(", ") || "(없음)"));
   const r = await callJson(FIX_SYSTEM, [{ type: "text", text: lines.join("\n") }], FIX_SCHEMA, { tag: "aiFix", max: 12000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "식단을 고치지 못했어요." });
@@ -1562,8 +1562,8 @@ async function aiRecipeChat(snap, req, done) {
   const lines = [`레시피: ${cut(r0.name, 60)}`, "재료:", cut(r0.ings, 1500), "만드는 법:", cut(r0.steps, 2500)];
   if (req.taste) lines.push("", "우리 가족 입맛: " + cut(req.taste, 1500));
   lines.push("", "집에 있는 재료:");
-  (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
-  (r0.chat || []).slice(-6).forEach((c) => lines.push("", "엄마(전에): " + cut(c.q, 300), "답(전에): " + cut(c.a, 300)));
+  (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}${x.note ? " (메모: " + String(x.note).slice(0, 150) + ")" : ""}`));
+  (r0.chat || []).slice(-10).forEach((c) => lines.push("", "엄마(전에): " + cut(c.q, 300), "답(전에): " + cut(c.a, 300)));
   lines.push("", "엄마의 말: " + cut(req.say, 600));
   const r = await callJson(RECIPE_SYSTEM, [{ type: "text", text: lines.join("\n") }], RECIPE_SCHEMA, { tag: "aiRecipe", max: 8000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "답하지 못했어요." });
@@ -1572,6 +1572,27 @@ async function aiRecipeChat(snap, req, done) {
   if (o.changed && o.steps) { upd.ings = o.ings; upd.steps = o.steps; upd.prev = { ings: r0.ings || "", steps: r0.steps || "" }; }
   await ref.update(upd);
   return done({ state: "ok", say: o.answer, model: r.model, usage: r.usage });
+}
+// 재료와 대화(sy 12/2 「AI랑 음식 특성에 관해 대화」, 「둘 다」): mealPlan {kind:"item", item:pantry id, say} → pantry/{id}.chat에 이어 쓰고 aiNote(식단·레시피에 늘 반영) 갱신
+const ITEM_SYSTEM = `너는 우리 집 재료를 같이 살펴 주는 요리 선생님이야. 엄마가 재료 하나(예: 냉동실에 오래된 고기)의 상태를 이야기해.
+- answer: 엄마 말에 답해(먹어도 되는지, 손질·요리 방법, 무엇에 쓰면 좋은지). 해요체 두세 문장, 이모지 쓰지 마. 안전이 애매하면 냄새·색 확인 같은 확인 방법을 말해 줘.
+- note: 지금까지 대화 전체를 보고, 식단·레시피를 짤 때 이 재료에 대해 기억할 점을 한두 줄로(예: 냉동 3개월 넘음, 잡내 있어 찜·조림·카레용, 구이 X). 기억할 게 없으면 빈 문자열.`;
+const ITEM_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "note"], properties: { answer: { type: "string" }, note: { type: "string" } } };
+async function aiItemChat(snap, req, done) {
+  const ref = getFirestore().collection("pantry").doc(String(req.item || "x"));
+  const it = await ref.get();
+  if (!it.exists) return done({ state: "error", say: "재료를 찾지 못했어요." });
+  const x = it.data();
+  const cut = (s, k) => String(s || "").slice(0, k);
+  const PLC = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식", snack: "창고" };
+  const lines = [`재료: ${cut(x.name, 60)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}${x.buyMonth ? " 산 달 " + cut(x.buyMonth, 7) : ""}`, `오늘: ${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`];
+  if (x.aiNote) lines.push("지금 메모: " + cut(x.aiNote, 300));
+  (x.chat || []).slice(-10).forEach((c) => lines.push("", "엄마: " + cut(c.q, 400), "답: " + cut(c.a, 500)));
+  lines.push("", "엄마(지금): " + cut(req.say, 600));
+  const r = await callJson(ITEM_SYSTEM, [{ type: "text", text: lines.join("\n") }], ITEM_SCHEMA, { tag: "aiItem", max: 4000, effort: "low" });
+  if (r.refusal || !r.out) return done({ state: "error", say: "답하지 못했어요." });
+  await ref.update({ chat: (x.chat || []).slice(-29).concat([{ q: cut(req.say, 600), a: cut(r.out.answer, 900), at: Date.now() }]), aiNote: cut(r.out.note, 300) });
+  return done({ state: "ok", say: r.out.answer, model: r.model, usage: r.usage });
 }
 exports.aiMeal = onDocumentCreated(
   { document: "mealPlan/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, maxInstances: 2 },
@@ -1583,6 +1604,9 @@ exports.aiMeal = onDocumentCreated(
     const at = /^\d{4}-\d{2}-\d{2}$/.test(String(req.at || "")) ? req.at : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     const n = (await getFirestore().collection("mealPlan").where("at", "==", at).get()).size;
     if (n > MEAL_LIMIT) return done({ state: "limit", say: "오늘은 식단을 너무 많이 짰어요. 내일 다시 해 주세요." });
+    if (req.kind === "item") {
+      try { return await aiItemChat(snap, req, done); } catch (e) { console.error("aiItem", e && e.status, e && e.message); return done({ state: "error", say: "AI가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요." }); }
+    }
     if (req.kind === "recipe") {
       try { return await aiRecipeChat(snap, req, done); } catch (e) { console.error("aiRecipe", e && e.status, e && e.message); return done({ state: "error", say: "AI가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요." }); }
     }
@@ -1601,7 +1625,7 @@ exports.aiMeal = onDocumentCreated(
     const dates = Array.from({ length: days }, (_, i) => { const d = new Date(start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + i); const s = d.toISOString().slice(0, 10); return `${s}(${dow(s)}): ${mealsFor(s, vac)}`; });
     const PL = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식" };
     const lines = [`오늘: ${at}`, "짤 날(끼니):", ...dates.map((d) => "- " + d), "", "집에 있는 재료:"];
-    (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PL[x.place] || "?"}${x.cat ? "·" + cut(x.cat, 10) : ""}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}`));
+    (req.items || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""} [${PL[x.place] || "?"}${x.cat ? "·" + cut(x.cat, 10) : ""}]${x.expiry ? " 유통기한 " + cut(x.expiry, 10) : ""}${x.note ? " (메모: " + String(x.note).slice(0, 150) + ")" : ""}`));
     if (!(req.items || []).length) lines.push("(적어 둔 재료 없음)");
     lines.push("", "우리 집 레시피:");
     (req.recipes || []).slice(0, 60).forEach((r) => lines.push(`- ${cut(r.name, 40)}: ${cut(r.ings, 300).replace(/\n/g, ", ")}`));
