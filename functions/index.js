@@ -1635,7 +1635,7 @@ const GB_SCAN_SYSTEM = `너는 한국 가정의 지출 가계부를 돕는 도�
 - cardNo: 사진에 보이는 결제 카드 번호의 마지막 4자리 숫자(예: ****-****-****-0653 → "0653"). 안 보이거나 가려져 있으면 "". cardName: 보이는 카드사·카드 이름(예: "국민카드"), 없으면 "".
 - items: 산 물건을 한 줄씩. name은 짧고 알아보기 쉽게(바코드·코드 빼기). amt는 그 물건에 실제로 낸 금액(원, 정수)으로, 할인·쿠폰·포인트 사용은 해당 물건에 빼서 나눠 넣고, 모든 amt의 합이 total과 같게 맞춰. 봉투값·배달비도 한 줄로.
 - cat: 아래 「분류 목록」 중 하나를 그대로 골라. 딱 맞는 게 없으면 가장 가까운 것, 정말 없으면 "기타".
-- food: 사람이 먹거나 마시는 것이면 true(식재료·과자·음료·반조리 등). place: food일 때 보관 장소 fridge(냉장)|freezer(냉동)|storage(실온 창고), 먹는 게 아니면 "". snack: 과자·초콜릿·젤리·음료처럼 간식이면 true. qty: 보이는 수량·용량(예: "2개", "1L"), 없으면 "".
+- food: 사람이 먹거나 마시는 것이면 true(식재료·과자·음료·반조리 등). place: food일 때 보관 장소 sauce(양념: 간장·된장·기름·소스·설탕·소금·가루 양념 등)|side(부식: 라면·국수·쌀·통조림·김·멸치·미역 등 오래 두는 마른 식품)|fridge(냉장)|freezer(냉동)|storage(그 밖의 실온 창고), 먹는 게 아니면 "". snack: 과자·초콜릿·젤리·음료처럼 간식이면 true. qty: 보이는 수량·용량(예: "2개", "1L"), 없으면 "".
 - 글씨가 안 보이는 부분은 지어내지 말고 보이는 것만 적어. say: 사람에게 할 한 줄(예: 흐려서 못 읽은 부분).`;
 const GB_SCAN_SCHEMA = {
   type: "object", additionalProperties: false,
@@ -1646,7 +1646,7 @@ const GB_SCAN_SCHEMA = {
     items: { type: "array", items: { type: "object", additionalProperties: false,
       required: ["name", "amt", "cat", "food", "place", "snack", "qty"],
       properties: { name: { type: "string" }, amt: { type: "integer" }, cat: { type: "string" }, food: { type: "boolean" },
-        place: { type: "string", enum: ["fridge", "freezer", "storage", ""] }, snack: { type: "boolean" }, qty: { type: "string" } } } },
+        place: { type: "string", enum: ["fridge", "freezer", "storage", "sauce", "side", ""] }, snack: { type: "boolean" }, qty: { type: "string" } } } },
   },
 };
 exports.gbScan = onDocumentCreated(
