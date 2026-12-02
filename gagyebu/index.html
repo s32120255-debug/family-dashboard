@@ -177,6 +177,7 @@ details .list{margin-top:6px}
 .sprow{display:grid;grid-template-columns:minmax(0,1fr) 7em auto;gap:6px;margin:6px 0}.sprow .spn{grid-column:1/-1}.sprow select,.sprow input{min-width:0;width:100%;box-sizing:border-box}
 .lmerge{margin:4px 0 8px}.mlist li{padding:6px 0;border-bottom:1px solid var(--line)}.mlist label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}.mlist small{display:block;color:var(--muted);font-size:.78rem}
 .photom{overflow-x:hidden;box-sizing:border-box}.photom label,.photom .lrow{min-width:0;max-width:100%}.photom select,.photom input:not([type=checkbox]){width:100%!important;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}.pitem{display:grid;grid-template-columns:minmax(0,1fr) 7em auto;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.pitem input,.pitem select{min-width:0;width:100%;box-sizing:border-box}.pitem .pc{grid-column:1/2}.pitem .pf{display:flex;align-items:center;gap:4px;font-size:.85rem;white-space:nowrap}.pitem .pf input{width:auto}.pitem .pp{grid-column:1/-1}.pitem .pp:disabled{display:none}
+.askbox{display:flex;gap:10px;align-items:center;justify-content:space-between;border-left:4px solid var(--accent)}.askbox small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}.askit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}.askit span{color:var(--muted);font-size:.85rem}.askit .ra{grid-row:1/3;grid-column:2;align-self:center}.askbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .v .dl{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-align:right}.v .dl.up{color:var(--warn)}.v .dl.dn{color:var(--in)}
 .lbar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock{z-index:45}
@@ -250,7 +251,7 @@ body:has(#layer .overlay) .fab{display:none}
 .gb .top h1,.gb .card h2,.gb .tab,.gb .modal h3,.gb .gate h1,.gb .monthnav b{word-spacing:normal}
 .gb .card{border-radius:8px;box-shadow:none}.gb .co,.gb .lday{border-radius:6px}.gb .gate h1{font-size:1.4rem;font-weight:600}
 /* 보기만 하는 계정 */
-.ro .gbform,.ro [data-ledimport],.ro [data-leddetail],.ro [data-leddel],.ro [data-ledfix],.ro [data-gbphoto],.ro [data-ledmerge],.ro [data-lednp],.ro [data-gbtree]{display:none!important}
+.ro .gbform,.ro [data-ledimport],.ro [data-leddetail],.ro [data-leddel],.ro [data-ledfix],.ro [data-gbask],.ro .askbox,.ro [data-gbphoto],.ro [data-ledmerge],.ro [data-lednp],.ro [data-gbtree]{display:none!important}
 .robadge{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .lseg label{white-space:nowrap}
 .gbig{display:grid;gap:4px}.gbg summary{list-style:none;cursor:pointer;color:var(--fg);font-size:.9rem}.gbg summary::-webkit-details-marker{display:none}
@@ -265,7 +266,7 @@ body:has(#layer .overlay) .fab{display:none}
  <button class="btn primary" id="loginBtn" hidden>구글로 로그인</button>
  <p id="gateErr" hidden style="color:var(--warn);white-space:pre-line;font-size:.9rem"></p>
  <button class="linkbtn" id="gateOut" hidden>다른 계정으로 로그인</button>
- <p style="font-size:.75rem">버전 29</p>
+ <p style="font-size:.75rem">버전 30</p>
 </div></div>
 <div class="wrap">
  <header class="top">
@@ -623,7 +624,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
    if(!isIn){p.cat=g.cat.value;if(p.cat!==cur)learn(n,p.cat);
     const sp=[...document.querySelectorAll("#lsp .sprow")].map(r=>({cat:r.querySelector(".spc").value,amt:toNum(r.querySelector(".spa").value)||0,n:r.querySelector(".spn").value.trim()})).filter(q=>q.amt>0);
     const rest=amt-sp.reduce((a,q)=>a+q.amt,0);if(rest<0)return toast("나눈 금액이 결제 금액보다 많아요");
-    p.parts=sp.length?[{cat:p.cat,amt:rest,n:hasParts(x)&&x.parts[0].n||""},...sp]:null}
+    p.parts=sp.length?[{cat:p.cat,amt:rest,n:hasParts(x)&&x.parts[0].n||""},...sp]:null;p.asked=true}
    closeForm();run(db.ledUpd(x.id,p),"고쳤어요")};return}
  if(d.ledaddacct){modal(`<form class="modal" id="laf"><h3>돈 칸 추가</h3><label>이름<input name="n" placeholder="예: 서윤 통장, 남편 상품권"></label><label>누구 돈<input name="w" placeholder="예: 서윤" value="${esc((ledAccts()[0]||{}).who||"")}"></label>
   <label>종류<select name="t"><option value="bank">🏦 통장</option><option value="voucher">🎫 지역상품권</option><option value="card">💳 카드</option><option value="cash">👛 현금</option></select></label>
@@ -671,7 +672,8 @@ function mergeDay(day){const L=ledger.filter(x=>x.d===day&&x.kind!=="in").sort((
   closeForm();try{await db.ledUpd(h.id,{n,amt,cat:parts[0].cat,parts,memo,...(P.some(x=>x.fixed)?{fixed:true}:{})});for(const x of P.slice(1))await db.ledDel(x.id);toast(`${P.length}건을 한 결제로 묶었어요`)}catch(e){toast("묶지 못했어요: "+(e&&e.message||""))}}}
 // 사진으로 넣기: 영수증·결제 화면 사진 → AI가 품목·분류·카드 끝 4자리 읽기 → 고쳐서 저장(+먹을 건 푸드앱으로)
 function shrinkImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let w=im.naturalWidth,h=im.naturalHeight;const M=1600,k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);let q=.82,d=c.toDataURL("image/jpeg",q);while(d.length>420000&&q>.4){q-=.12;d=c.toDataURL("image/jpeg",q)}ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("사진을 열지 못했어요"))};im.src=u})}
-function photoStart(){const f=$("gbfile");f.value="";f.onchange=async()=>{const files=[...f.files].slice(0,3);if(!files.length)return;
+let photoTo="";
+function photoStart(to){photoTo=to||"";const f=$("gbfile");f.value="";f.onchange=async()=>{const files=[...f.files].slice(0,3);if(!files.length)return;
  modal(`<div class="modal"><h3>사진 읽는 중…</h3><p class="hint">30초쯤 걸려요. 이 창을 닫지 말고 기다려 주세요.</p></div>`);
  try{const imgs=[];for(const x of files)imgs.push(await shrinkImg(x));if(imgs.join("").length>950000)throw new Error("사진이 너무 커요. 한 장씩 해 주세요");
   const res=await db.scan({at:today(),imgs,cats:ledCats().filter(c=>c!=="입금"),createdAt:Date.now()});
@@ -683,7 +685,8 @@ function photoReview(r){const total0=Number(r.total||0)||(r.items||[]).reduce((a
  let card=no&&(map[no]||keys.find(k=>k.replace(/\D/g,"").endsWith(no))||keys.find(k=>k.includes(no)))||"";
  const d0=/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today();
  const near=(a,b)=>Math.abs(new Date(a+"T00:00")-new Date(b+"T00:00"))<=5*864e5;
- const cands=ledger.filter(x=>x.kind!=="in"&&Number(x.amt)===total0&&x.d&&near(x.d,d0)).sort((a,b)=>((!!card&&cardKey(b)===card)-(!!card&&cardKey(a)===card))||(!!hasParts(a)-!!hasParts(b))||a.d.localeCompare(b.d));
+ const tgt=photoTo?ledById(photoTo):null;photoTo="";
+ const cands=ledger.filter(x=>x.kind!=="in"&&(x===tgt||Number(x.amt)===total0&&x.d&&near(x.d,d0))).sort((a,b)=>(b===tgt)-(a===tgt)||((!!card&&cardKey(b)===card)-(!!card&&cardKey(a)===card))||(!!hasParts(a)-!!hasParts(b))||a.d.localeCompare(b.d));
  const cs=ledCats().filter(c=>c!=="입금");
  const catOpts=sel=>ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.filter(c=>c!=="입금").map(c=>`<option${sel===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")+(cs.includes(sel)||!sel?"":`<option selected>${esc(sel)}</option>`);
  const PL=[["fridge","냉장"],["freezer","냉동"],["storage","창고"]];
@@ -710,12 +713,30 @@ function photoReview(r){const total0=Number(r.total||0)||(r.items||[]).reduce((a
   const parts=it.map((q,i)=>({cat:q.cat,amt:i?q.amt:total-rest,n:q.n}));const k=F0.card.value;const co=k?(cardInfo(k).co||cardCo(k)||"기타"):CASH;
   const sp=parts.length>1?parts:null;const n=F0.n.value.trim()||it[0].n||"영수증";
   closeForm();
-  try{if(ex)await db.ledUpd(ex.id,{parts:sp,cat:parts[0].cat,...(ex.memo?{}:{memo:n})});
+  try{if(ex)await db.ledUpd(ex.id,{parts:sp,cat:parts[0].cat,asked:true,...(ex.memo?{}:{memo:n})});
    else await db.ledAdd({fixed:fixNames().has(n),d:F0.d.value||today(),n,amt:total,cat:parts[0].cat,kind:"out",card:k||"",co,src:"photo",parts:sp,createdAt:Date.now()});
    if(no&&k&&map[no]!==k)await db.ledCfg({cardNo:{[no]:k}});
    const foods=it.filter(q=>q.food&&q.n);
    for(const q of foods)await db.pantryAdd({name:q.n,qty:q.qty||"",place:q.place||"storage",snack:!!q.snack,cat:"",expiry:null,empty:false,price:q.amt||0,buyMonth:(F0.d.value||today()).slice(0,7),card:k?cardLabel(k):"",createdAt:Date.now()});
    toast(`${ex?"이미 적힌 결제에 나눠 넣었어요":"적었어요"}${foods.length?` · 푸드앱에 ${foods.length}개`:""}`)}catch(e){toast("저장하지 못했어요: "+(e&&e.message||""))}}}
+// 「뭐 샀어요?」: 가게 이름만으론 모르는 결제(마트·농협·쿠팡·페이 등, 기타 분류)를 하나씩 물어봐요(sy 12/2)
+const ASK_RE=/마트|하나로|농협|농활|농산|쿠팡|네이버\s*페이|naver|카카오\s*페이|토스|페이코|다이소|이마트|홈플러스|코스트코|트레이더스|편의점|GS25|지에스25|CU|씨유|세븐일레븐|이마트24|올리브영|11번가|G마켓|지마켓|옥션|SSG|위메프|티몬|컬리|오아시스|스토어|상회|유통|슈퍼|백화점|아울렛/i;
+function askList(){const no=new Set(ledCfg.noAskN||[]),yes=new Set(ledCfg.askN||[]);
+ return ledger.filter(x=>x.kind!=="in"&&!x.asked&&!hasParts(x)&&!isFixed(x)&&!no.has(String(x.n||"").trim())&&(yes.has(String(x.n||"").trim())||ASK_RE.test(String(x.n||""))||subOf(x)==="기타")).sort((a,b)=>String(b.d).localeCompare(String(a.d)))}
+function askNext(skip){const L=askList().filter(x=>!(skip||[]).includes(x.id));if(!L.length){closeForm();return toast("물어볼 결제를 다 했어요")}const x=L[0];const sk=[...(skip||[])];
+ const cs=ledCats().filter(c=>c!=="입금");const cur=subOf(x);
+ modal(`<form class="modal" id="akf"><h3>뭐 샀어요? <small class="hint">${L.length}건 남음</small></h3>
+ <div class="askit"><b>${esc(x.n||"")}</b><span>${md(x.d)} · ${esc(cardLabel(cardKey(x))||coOf(x))}</span><b class="ra">${won(x.amt)}</b></div>
+ <label>한 가지면 분류 고르기<select name="cat">${ledTree().map(([b,subs])=>`<optgroup label="${esc(b)}">${subs.filter(c=>c!=="입금").map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+ <label>뭐 샀는지 메모<input name="memo" value="${esc(x.memo||"")}" placeholder="예: 시훈 실내화, 반찬거리"></label>
+ <div class="askbtns"><button type="button" class="btn" id="akp">사진으로 나눠 넣기</button><button type="button" class="btn" id="aks">여러 분류로 나누기</button></div>
+ <div class="row"><span class="left"><button type="button" class="btn small" id="akno">이 가게는 안 물어보기</button></span><button type="button" class="btn" id="akn">다음에</button><button class="btn primary">저장</button></div></form>`);
+ const F0=$("akf");
+ F0.onsubmit=async e=>{e.preventDefault();const cat=F0.cat.value;if(cat!==cur)learn(x.n,cat);try{await db.ledUpd(x.id,{cat,memo:F0.memo.value.trim(),asked:true})}catch(er){return toast("저장하지 못했어요")}askNext(sk)};
+ $("akn").onclick=()=>askNext([...sk,x.id]);
+ $("akno").onclick=async()=>{const nm=String(x.n||"").trim();if(!confirm(`「${nm}」은 앞으로 안 물어볼까요?`))return;await db.ledCfg({noAskN:[...new Set([...(ledCfg.noAskN||[]),nm])]});askNext(sk)};
+ $("akp").onclick=()=>{closeForm();photoStart(x.id)};
+ $("aks").onclick=()=>{closeForm();const b=document.createElement("button");b.dataset.leddetail=x.id;b.hidden=true;document.body.appendChild(b);b.click();b.remove()}}
 function perfView(){const m=today().slice(0,7);const L=ledger.filter(x=>(x.d||"").slice(0,7)===m);
  const ks=[...new Set([...Object.keys(ledCfg.cards||{}).filter(k=>Number(cardInfo(k).goal||0)>0),...L.filter(x=>x.card).map(cardKey)])];
  const rows=ks.map(k=>{const l=L.filter(x=>cardKey(x)===k);const g=Number(cardInfo(k).goal||0);const v=netOf(l.filter(x=>!x.noPerf));const co=cardInfo(k).co||(l[0]?coOf(l[0]):cardCo(k));return{k,g,v,co}}).filter(r=>r.g>0).sort((a,b)=>(!!b.g-!!a.g)||(a.g&&b.g?(a.g-a.v)-(b.g-b.v):b.v-a.v));
@@ -783,12 +804,13 @@ function expensePanel(){
  const ro=document.body.classList.contains("ro");if(ro&&gbTab==="edit")gbTab="day";
  const T=[["day","내역"],["item","항목별"],["card","카드별"],...(ro?[]:[["edit","입력"]])];if(!T.some(([k])=>k===gbTab))gbTab="day";
  const tabs=`<nav class="gtabs" role="tablist">${T.map(([k,n])=>`<button class="gtab" data-gbtab="${k}" aria-selected="${gbTab===k}">${n}</button>`).join("")}</nav>`;
- if(gbTab==="edit")return tabs+head+form+listOf(true,`${mo}월 적은 내역 <small>세부에서 고치고, ×로 지워요</small>`);
+ const askL=document.body.classList.contains("ro")?[]:askList();const askBox=askL.length?`<section class="card askbox"><div><b>뭐 샀는지 물어볼 결제 ${askL.length}건</b><small>가게 이름만으론 모르는 것들이에요 (${askL.slice(0,3).map(x=>esc(x.n)).join(", ")}${askL.length>3?" …":""})</small></div><button type="button" class="btn primary small" data-gbask="1">답하기</button></section>`:"";
+ if(gbTab==="edit")return tabs+head+askBox+form+listOf(true,`${mo}월 적은 내역 <small>세부에서 고치고, ×로 지워요</small>`);
  if(gbTab==="card")return tabs+head+coSec+cardsSec+(coSel?listOf(true,`${esc(cardSel?cardLabel(cardSel):coSel)} 날짜별 <small>${won(selTot)}</small>`):"");
  if(gbTab==="item")return tabs+head+cats;
  if(!["d","w","m"].includes(per)){const mt=R.ms.map(m=>[m,netOf(inM.filter(x=>x.d.slice(0,7)===m))]);const mx=Math.max(1,...mt.map(([,v])=>v));
   return tabs+head+`<section class="card"><h2>월별 <small>달을 누르면 그 달 날짜별로 가요</small></h2><div class="mbars">${mt.map(([m,v])=>`<button type="button" class="mb" data-gbmonth="${m}"><span>${Number(m.slice(5))}월</span><span class="track"><span class="fill" style="display:block;width:${v>0?Math.max(2,v/mx*100):0}%;background:var(--accent)"></span></span><b>${won(v)}</b></button>`).join("")}</div></section>`}
- return tabs+head+listOf(true,`날짜별 <small>날짜를 누르면 내역이 보여요</small>`)}
+ return tabs+head+askBox+listOf(true,`날짜별 <small>날짜를 누르면 내역이 보여요</small>`)}
 function render(){
  const ae=document.activeElement;let foc=null;if(ae&&ae.form&&ae.form.id&&ae.name&&$("panel").contains(ae)){let a=null,b=null;try{a=ae.selectionStart;b=ae.selectionEnd}catch(e){}foc=[ae.form.id,ae.name,a,b]}
  $("panel").innerHTML=expensePanel();
@@ -833,6 +855,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.gbtree){if(db)editTree();return}
  if(d.gbperf){perfView();return}
  if(d.gbphoto){if(db)photoStart();return}
+ if(d.gbask){if(db)askNext();return}
  if(d.ledmerge){if(db)mergeDay(d.ledmerge);return}
  if(d.gbtab){gbTab=d.gbtab;store.set("gb-tab",gbTab);render();scrollTo(0,0);return}
  if(d.gbco!==undefined){coSel=coSel===d.gbco?"":d.gbco;store.set("gb-co",coSel);cardSel="";store.set("gb-card","");render();return}
@@ -843,7 +866,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.month){const n=Number(d.month);if(n===0)anc=today();else if(per==="d"||per==="w"){const t=new Date(anc+"T00:00");t.setDate(t.getDate()+n*(per==="d"?1:7));anc=ymd(t)}else anc=addM(anc.slice(0,7),n*PER[per][0])+"-01";month=anc.slice(0,7);render();return}});
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=29;
+const VERSION=30;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION&&sessionStorage.getItem("gbReload")!==String(j.v)){sessionStorage.setItem("gbReload",String(j.v));location.replace(location.pathname+"?v="+j.v)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
