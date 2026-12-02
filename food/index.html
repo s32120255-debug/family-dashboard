@@ -335,20 +335,23 @@ function askMeal(note){if(!fs)return;if(!isAdmin())return toast("AI 식단 짜�
  const items=items_().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||""}));
  const recipes=S.recipes.map(r=>({name:r.name,ings:String(r.ings||"").slice(0,300)}));
  const ref=F.doc(col("mealPlan"));planId=ref.id;$("addName").value="";
- run(F.setDoc(ref,{at:today(),by:me()||"",start,days,note:note||"",items,recipes,createdAt:Date.now()}),"AI가 식단을 짜고 있어요. 1분쯤 걸려요")}
+ run(F.setDoc(ref,{at:today(),by:me()||"",start,days,note:note||"",items,recipes,dislike:(FS.dislike||[]).slice(0,60),createdAt:Date.now()}),"AI가 식단을 짜고 있어요. 1분쯤 걸려요")}
 const items_=()=>items();const me=()=>{try{return localStorage.getItem("me")}catch(e){return null}};
-function renderMeal(H,L){const plans=S.mealPlan.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));const p=plans.find(x=>x.id===planId)||plans[0];
+function renderMeal(H,L){const plans=S.mealPlan.filter(x=>!x.kind).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));const p=plans.find(x=>x.id===planId)||plans[0];
  H.innerHTML=`<h2>🍽 AI 식단${plans.length>1?`<select id="planPick" aria-label="지난 식단">${plans.slice(0,10).map(x=>`<option value="${x.id}"${p&&x.id===p.id?" selected":""}>${dlabel(x.start||x.at)}부터 ${x.days}일${x.note?" · "+esc(String(x.note).slice(0,10)):""}</option>`).join("")}</select>`:""}</h2>`;
  if(!p){L.innerHTML=`<li class="empty">위에서 날짜와 며칠을 고르고 「AI 식단 짜기」를 눌러요.</li>`;return}
  const r=p.res;if(!r){L.innerHTML=`<li class="empty">AI가 식단을 짜고 있어요… (1분쯤)</li>`;return}
  if(r.state!=="ok"){L.innerHTML=`<li class="empty">${esc(r.say||"식단을 짜지 못했어요.")}</li>`;return}
  let h=`<li class="sep" style="font-size:.95rem;color:var(--fg)">${esc(r.say||"")}</li>`;
- h+=(r.days||[]).map(d=>`<li class="day"><div class="dh"><b>${/^\d{4}-\d{2}-\d{2}$/.test(d.date)?dlabel(d.date):esc(d.date)}</b><button class="btn small" data-tomeals="${p.id}|${esc(d.date)}">식단표에 넣기</button></div>
+ h+=(r.days||[]).map(d=>`<li class="day"><div class="dh"><b>${/^\d{4}-\d{2}-\d{2}$/.test(d.date)?dlabel(d.date):esc(d.date)}</b><span class="row" style="gap:6px">${isAdmin()?`<button class="btn small" data-fixday="${p.id}|${esc(d.date)}">✎ 바꾸기</button>`:""}<button class="btn small" data-tomeals="${p.id}|${esc(d.date)}">식단표에 넣기</button></span></div>${(()=>{const j=S.mealPlan.filter(x=>x.kind==="fix"&&x.src===p.id&&x.date===d.date).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];return!j?"":!j.res?`<p class="note">AI가 이날을 고치고 있어요… (1분쯤)</p>`:Date.now()-(j.res.atRes||0)<10*60*1000?`<p class="note${j.res.state==="ok"?"":" warn"}">${esc(j.res.say||"")}</p>`:""})()}
   <div class="m3"><div><span>아침</span>${esc(d.breakfast)}</div><div><span>점심</span>${esc(d.lunch)}</div><div><span>저녁</span>${esc(d.dinner)}</div></div>
   ${d.nutri?`<p class="note">${esc(d.nutri)}</p>`:""}<div class="sub">${(d.recipe||[]).map(x=>`<span class="pill snack">📖 ${esc(x)}</span>`).join("")}${(d.uses||[]).map(x=>`<span class="pill place">${esc(x)}</span>`).join("")}</div></li>`).join("");
  if((r.days||[]).length>1)h+=`<li><button class="btn" data-allmeals="${p.id}">${r.days.length}일 모두 식단표에 넣기</button></li>`;
  if((r.buy||[]).length)h+=`<li class="sep">사야 할 것</li>`+r.buy.map(b=>`<li class="item"><span class="t"><b>${esc(b.name)}</b> <span class="meta">${esc(b.why)}</span></span>${inShop(b.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-buyname="${esc(b.name)}">장보기에</button>`}</li>`).join("");
  if((r.season||[]).length)h+=`<li class="sep">🌿 이번 달 제철</li>`+r.season.map(b=>`<li class="item"><span class="t"><b>${esc(b.name)}</b> <span class="meta">${esc(b.why)}</span></span>${items().some(x=>!x.empty&&String(x.name).includes(b.name))?'<span class="pill place">집에 있음</span>':inShop(b.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-buyname="${esc(b.name)}">장보기에</button>`}</li>`).join("");
+ if(!r.cook){const job=S.mealPlan.filter(x=>x.kind==="cook"&&x.src===p.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  h+=`<li class="sep">📖 이번 식단 레시피</li>`+(job&&!job.res?`<li class="empty">AI가 레시피를 쓰고 있어요… (1~2분)</li>`:`<li>${job&&job.res&&job.res.state!=="ok"?`<p class="note">${esc(job.res.say||"")}</p>`:""}${isAdmin()?`<button class="btn" data-cookfor="${p.id}">📖 이 식단 레시피 만들기</button>`:`<p class="note">관리자가 레시피를 만들 수 있어요.</p>`}</li>`)}
+ if((r.cook||[]).length)h+=`<li class="sep">📖 이번 식단 레시피</li>`+r.cook.map((c,i)=>{const have=S.recipes.some(x=>String(x.name).trim()===String(c.name).trim());return`<li class="item"><span class="t"><b>${esc(c.name)}</b><br><span class="meta">${esc(String(c.ings||"").split("\n").filter(Boolean).slice(0,5).join(", "))}</span></span><button class="btn small" data-cookview="${p.id}|${i}">보기</button>${have?'<span class="pill place">레시피에 있음</span>':`<button class="btn small" data-cooksave="${p.id}|${i}">레시피에 저장</button>`}</li>`}).join("")+((r.cook||[]).filter(c=>!S.recipes.some(x=>String(x.name).trim()===String(c.name).trim())).length>1?`<li><button class="btn" data-cookall="${p.id}">레시피 모두 저장</button></li>`:"");
  if((r.tips||[]).length)h+=`<li class="sep">팁</li>`+r.tips.map(t=>`<li class="note" style="list-style:none">· ${esc(t)}</li>`).join("");
  L.innerHTML=h;$("foot").textContent="「식단표에 넣기」를 누르면 📅 식단표에 들어가요."}
 // 📅 식단표(meals/{날짜} 아침·점심·저녁): 우리집 기지 냠냠에서 옮겨 옴(sy 12/1). 오늘부터 7일, 관리자는 날짜를 눌러 적기
@@ -371,6 +374,26 @@ function renderWish(H,L){const w=myWho()||me();
   return`<li class="item"><button class="check" data-wate="${x.id}" aria-label="먹었어요"></button><span class="t"><b>${esc(x.name)}</b> <span class="meta">${esc(x.by||"")}${also.length?" +"+also.map(esc).join(" +"):""}</span></span>${own?"":`<button class="btn small${mine?" primary":""}" data-metoo="${x.id}" aria-pressed="${!!mine}">${mine?"나도 ✓":"나도"}</button>`}<button class="icon" data-wdel="${x.id}" aria-label="삭제">✕</button></li>`}).join(""):`<li class="empty">먹고 싶은 걸 위에 적어 보세요.</li>`)
   +(done.length?`<li class="sep">최근 먹은 것</li><li class="note" style="list-style:none">${done.map(x=>`${esc(x.name)} <button class="linkbtn" data-wunate="${x.id}" aria-label="다시 먹고 싶어요">↺</button>`).join(" · ")}</li>`:"");
  $("foot").textContent="먹었으면 ✓를 눌러요. AI 식단을 짤 때 요청 칸에 적어도 돼요."}
+// 식단 하루 바꾸기(sy 12/2): 직접 고치기 또는 AI에게 말로 부탁(kind:"fix"). 싫어하는 메뉴는 settings/food.dislike에 기억 → 다음 식단에서 뺌
+function fixDay(p,date){const days=(p.res&&p.res.days)||[];const i=days.findIndex(x=>x.date===date);if(i<0)return;const d=days[i];
+ const menus=[...new Set([d.breakfast,d.lunch,d.dinner].join(",").split(/[,·\/]/).map(x=>x.trim()).filter(x=>x&&x!=="급식"&&x!=="밥"))];const dis=FS.dislike||[];
+ layer(`<form><h3>${dlabel(date)} 식단 바꾸기</h3>
+  <label>AI에게 말하기<textarea name="say" rows="3" placeholder="예: 저녁 말고 국물 있는 걸로, 아침은 빵으로"></textarea></label>
+  <p class="note">싫어하는 메뉴 (누르면 다음부터 빼요)</p><div class="sub">${menus.map(m=>`<label class="opts" style="display:inline-flex"><input type="checkbox" name="dis" value="${esc(m)}"${dis.includes(m)?" checked":""}> ${esc(m)}</label>`).join("")}</div>
+  <div class="row end"><button type="button" class="btn" data-close>닫기</button><button class="btn primary" id="fixAi">AI에게 바꾸기</button></div>
+  <details><summary class="note">직접 고치기</summary><label>아침<input type="text" name="breakfast" value="${esc(d.breakfast||"")}"></label><label>점심<input type="text" name="lunch" value="${esc(d.lunch||"")}"></label><label>저녁<input type="text" name="dinner" value="${esc(d.dinner||"")}"></label><div class="row end"><button type="button" class="btn" id="fixSelf">고친 대로 저장</button></div></details></form>`,box=>{
+  const f=box.querySelector("form");const fd=()=>new FormData(f);
+  const saveDis=()=>{const on=fd().getAll("dis").map(String);const nd=[...new Set([...dis.filter(x=>!menus.includes(x)),...on])];if(nd.join()!==dis.join())run(F.setDoc(docRef("settings","food"),{dislike:nd},{merge:true}));return nd};
+  $("fixSelf").onclick=()=>{const v=fd(),g=k=>String(v.get(k)||"").trim();saveDis();const nd=days.slice();nd[i]={...d,breakfast:g("breakfast"),lunch:g("lunch"),dinner:g("dinner")};closeLayer();
+   if(location.hash==="#demo")p.res.days=nd;run(F.updateDoc(docRef("mealPlan",p.id),{"res.days":nd}),"고쳤어요").then(()=>renderMain())};
+  f.onsubmit=e=>{e.preventDefault();const say=String(fd().get("say")||"").trim();const nd=saveDis();const added=nd.filter(x=>!dis.includes(x));
+   if(!say&&!added.length)return toast("어떻게 바꿀지 적거나 싫어하는 메뉴를 눌러 주세요");closeLayer();
+   run(F.addDoc(col("mealPlan"),{kind:"fix",src:p.id,date,say,dislike:nd.slice(0,60),have:S.recipes.map(x=>x.name).slice(0,80),at:today(),by:myWho()||me()||"",createdAt:Date.now()}),"AI가 이날을 고치고 있어요. 1분쯤 걸려요")}})}
+// AI 식단 레시피 → 📖 레시피(recipes)에 저장. 이름이 같은 레시피가 있으면 건너뜀
+function saveCook(list){const l=list.filter(c=>c&&c.name&&!S.recipes.some(x=>String(x.name).trim()===String(c.name).trim()));if(!l.length)return toast("이미 레시피에 있어요");
+ const b=F.writeBatch(fs);l.forEach(c=>b.set(F.doc(col("recipes")),{name:String(c.name).trim(),ings:String(c.ings||"").trim(),steps:String(c.steps||"").trim(),memo:c.tip?("AI 식단 · "+c.tip):"AI 식단",createdAt:Date.now()}));
+ if(location.hash==="#demo")l.forEach((c,i)=>S.recipes.push({id:"ai"+Date.now()+i,name:c.name,ings:c.ings,steps:c.steps}));
+ run(b.commit(),`레시피에 ${l.length}개 저장했어요`).then(()=>renderMain())}
 function toMeals(p,dates){const b=F.writeBatch(fs);let n=0;for(const d of p.res.days||[]){if(dates&&!dates.includes(d.date))continue;if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;b.set(docRef("meals",d.date),{breakfast:d.breakfast||null,lunch:d.lunch||null,dinner:d.dinner||null},{merge:true});n++}
  if(n)run(b.commit(),`식단표에 ${n}일 넣었어요`)}
 /* ---------- 📖 레시피: recipes{name,ings,steps,memo,img,createdAt} ---------- */
@@ -392,7 +415,7 @@ function renderAdmin(H,L){$("addBox").hidden=true;
  H.innerHTML=`<h2>⚙ 관리 <button class="btn small" id="budgetEdit">예산 ${won(budget())} 고치기</button></h2>
   <p class="note">관리자 모드에서는 재고·레시피 줄마다 🗑 삭제가 보여요. 기록은 ↺(되돌리기) 또는 🗑(기록만 삭제).</p><p class="note">계정별 먹는 사람: ${users.length?users.map(([u,n])=>`${esc(n)}${user&&u===user.uid?"(이 계정)":""} <button class="linkbtn" data-unwho="${esc(u)}">지우기</button>`).join(" · "):"아직 없어요"}</p>`;
  const logs=S.foodLog.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
- L.innerHTML=`<li class="sep">먹은 기록 (최근 40개, ↺ 취소하면 개수·포인트 되돌림)</li>`+(logs.length?logs.map(l=>{const d=new Date(l.at||0);return`<li class="item"><span class="meta">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</span><span class="t"><b>${esc(l.who||"")}</b> ${esc(l.name||"")}${l.kind?` <span class="meta">${esc(l.kind)}</span>`:""}</span><button class="icon" data-undo="${l.id}" aria-label="취소">↺</button><button class="icon del" data-dellog="${l.id}" aria-label="기록만 삭제">🗑</button></li>`}).join(""):`<li class="empty">아직 없어요.</li>`)}
+ L.innerHTML=`<li class="sep">싫어하는 메뉴 (AI 식단에서 빼요)</li><li class="note" style="list-style:none">${(FS.dislike||[]).length?FS.dislike.map(x=>`${esc(x)} <button class="linkbtn" data-undislike="${esc(x)}" aria-label="빼기">✕</button>`).join(" · "):"없어요. AI 식단에서 ✎ 바꾸기로 넣어요."}</li><li class="sep">먹은 기록 (최근 40개, ↺ 취소하면 개수·포인트 되돌림)</li>`+(logs.length?logs.map(l=>{const d=new Date(l.at||0);return`<li class="item"><span class="meta">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</span><span class="t"><b>${esc(l.who||"")}</b> ${esc(l.name||"")}${l.kind?` <span class="meta">${esc(l.kind)}</span>`:""}</span><button class="icon" data-undo="${l.id}" aria-label="취소">↺</button><button class="icon del" data-dellog="${l.id}" aria-label="기록만 삭제">🗑</button></li>`}).join(""):`<li class="empty">아직 없어요.</li>`)}
 function undoLog(l){if(!confirm(`${l.who} ${l.name} 먹은 기록을 취소할까요? 개수를 1 되돌리고${l.who==="시훈"?" 과제 포인트 1점도 돌려줘요":""}.`))return;
  const b=F.writeBatch(fs);b.delete(docRef("foodLog",l.id));
  const x=S.pantry.find(y=>y.id===l.food);if(x){const m=String(x.qty||"").match(/^(\d+)(.*)$/);b.update(docRef("pantry",x.id),{qty:m?(Number(m[1])+1)+m[2]:x.qty||"",empty:false})}
@@ -427,6 +450,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.wate){run(F.updateDoc(docRef("wishfood",d.wate),{ate:today()}),"먹었어요. 목록에서 뺐어요");return}
  if(d.wunate){run(F.updateDoc(docRef("wishfood",d.wunate),{ate:null}),"다시 먹고 싶은 것에 넣었어요");return}
  if(d.wdel){const x=S.wishfood.find(y=>y.id===d.wdel);if(x&&confirm(`「${x.name}」 지울까요?`))run(F.deleteDoc(docRef("wishfood",x.id)),"지웠어요");return}
+ if(d.cookview||d.cooksave){const[id,i]=(d.cookview||d.cooksave).split("|");const p=S.mealPlan.find(y=>y.id===id);const c=p&&p.res&&(p.res.cook||[])[+i];if(!c)return;
+  if(d.cooksave)return saveCook([c]);
+  layer(`<div class="box"><h3>📖 ${esc(c.name)}</h3><p class="note" style="white-space:pre-line"><b>재료</b>\n${esc(c.ings||"")}</p><p class="note" style="white-space:pre-line"><b>만드는 법</b>\n${esc(c.steps||"")}</p>${c.tip?`<p class="note">팁: ${esc(c.tip)}</p>`:""}<div class="row end"><button type="button" class="btn" data-close>닫기</button>${S.recipes.some(x=>String(x.name).trim()===String(c.name).trim())?"":`<button type="button" class="btn primary" id="cookOk">레시피에 저장</button>`}</div></div>`,()=>{if($("cookOk"))$("cookOk").onclick=()=>{closeLayer();saveCook([c])}});return}
+ if(d.fixday){if(!isAdmin())return toast("관리자만 해요");const[id,date]=d.fixday.split("|");const p=S.mealPlan.find(y=>y.id===id);if(p)fixDay(p,date);return}
+ if(d.undislike){if(!isAdmin())return;run(F.setDoc(docRef("settings","food"),{dislike:(FS.dislike||[]).filter(x=>x!==d.undislike)},{merge:true}),"뺐어요");return}
+ if(d.cookfor){if(!isAdmin())return toast("관리자만 해요");run(F.addDoc(col("mealPlan"),{kind:"cook",src:d.cookfor,at:today(),by:myWho()||me()||"",have:S.recipes.map(x=>x.name).slice(0,80),createdAt:Date.now()}),"AI가 레시피를 쓰고 있어요. 1~2분 걸려요");return}
+ if(d.cookall){const p=S.mealPlan.find(y=>y.id===d.cookall);if(p&&p.res)saveCook(p.res.cook||[]);return}
  if(d.allmeals){const p=S.mealPlan.find(y=>y.id===d.allmeals);if(p)toMeals(p);return}
  if(d.buyname){run(F.addDoc(col("shopping"),{name:d.buyname,done:false,from:"AI 식단",createdAt:Date.now()}),"장보기에 넣었어요");return}
  if(b.id==="admBtn"){adminLogin();return}
@@ -446,7 +476,7 @@ document.addEventListener("change",e=>{if(e.target.id==="planPick"){planId=e.tar
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=14;
+const VERSION=16;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -457,7 +487,7 @@ setInterval(()=>{if(fs)renderAll()},5*60*1000);
 if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
  S.pantry=[{id:"1",name:"요구르트",qty:"4개",place:"fridge",snack:true,cat:"",expiry:add(2)},{id:"2",name:"멸치볶음",qty:"",place:"fridge",cat:"반찬",expiry:add(-1)},{id:"3",name:"계란",qty:"10개",place:"fridge",cat:"신선",expiry:add(9)},
   {id:"4",name:"아이스크림",qty:"3개",place:"freezer",snack:true},{id:"5",name:"만두",qty:"1봉",place:"freezer"},{id:"6",name:"감자칩",qty:"2봉",place:"snack"},{id:"7",name:"라면",qty:"5개",place:"storage"},{id:"8",name:"젤리",qty:"0개",place:"storage",snack:true,empty:true},{id:"9",name:"시금치",qty:"1단",place:"fridge",cat:"신선",expiry:add(1)}];
- S.pantry.forEach(x=>{if(x.snack||x.place==="snack"){x.buyMonth=today().slice(0,7);x.price=x.id==="1"?4800:null}});S.pantry[0].img="img/s9.jpg";S.pantry[0].kind="음료";S.pantry[5].img="img/s7.jpg";S.pantry[5].kind="과자";S.pantry[0].img="img/s9.jpg";S.pantry[0].kind="음료";S.pantry[5].img="img/s7.jpg";S.pantry[5].kind="과자";S.foodLog=[{date:today(),snack:true,who:"시훈",kind:"음료"},{date:today(),snack:true,who:"시훈",kind:"음료"}];S.recipes=[{id:"r1",name:"시훈이 계란말이",ings:"계란 3개\n당근 조금\n파",steps:"1. 풀기\n2. 말기"}];S.mealPlan=[{id:"m1",at:t,start:t,days:2,createdAt:1,res:{state:"ok",say:"유통기한 가까운 시금치와 멸치볶음을 먼저 써요.",days:[{date:t,breakfast:"밥, 시금치된장국, 시훈이 계란말이",lunch:"급식",dinner:"만두국, 멸치볶음",uses:["시금치","계란","만두","멸치볶음"],recipe:["시훈이 계란말이"],nutri:"단백질·칼슘 충분, 채소는 시금치로"},{date:add(1),breakfast:"토스트, 우유",lunch:"급식",dinner:"라면 대신 잔치국수",uses:["계란"],recipe:[],nutri:"저녁 채소를 더해요"}],buy:[{name:"두부",why:"단백질 보충"}],tips:["시금치는 데쳐서 얼려 두면 일주일 가요"]}}];S.meals=[{id:t,breakfast:"밥, 미역국",lunch:"급식",dinner:"불고기, 시금치무침"}];S.wishfood=[{id:"w1",name:"떡볶이",by:"시훈",also:["엄마"]},{id:"w2",name:"초밥",by:"아빠",ate:t}];S.shopping=[{id:"s1",name:"우유",from:"냉장"},{id:"s2",name:"휴지",done:true}];S.tasks=[{points:5,done:true,date:t,doneDate:t}];S.rewards=[{points:2,use:"snack",date:t}];
+ S.pantry.forEach(x=>{if(x.snack||x.place==="snack"){x.buyMonth=today().slice(0,7);x.price=x.id==="1"?4800:null}});S.pantry[0].img="img/s9.jpg";S.pantry[0].kind="음료";S.pantry[5].img="img/s7.jpg";S.pantry[5].kind="과자";S.pantry[0].img="img/s9.jpg";S.pantry[0].kind="음료";S.pantry[5].img="img/s7.jpg";S.pantry[5].kind="과자";S.foodLog=[{date:today(),snack:true,who:"시훈",kind:"음료"},{date:today(),snack:true,who:"시훈",kind:"음료"}];S.recipes=[{id:"r1",name:"시훈이 계란말이",ings:"계란 3개\n당근 조금\n파",steps:"1. 풀기\n2. 말기"}];S.mealPlan=[{id:"m1",at:t,start:t,days:2,createdAt:1,res:{state:"ok",say:"유통기한 가까운 시금치와 멸치볶음을 먼저 써요.",days:[{date:t,breakfast:"밥, 시금치된장국, 시훈이 계란말이",lunch:"급식",dinner:"만두국, 멸치볶음",uses:["시금치","계란","만두","멸치볶음"],recipe:["시훈이 계란말이"],nutri:"단백질·칼슘 충분, 채소는 시금치로"},{date:add(1),breakfast:"토스트, 우유",lunch:"급식",dinner:"라면 대신 잔치국수",uses:["계란"],recipe:[],nutri:"저녁 채소를 더해요"}],buy:[{name:"두부",why:"단백질 보충"}],tips:["시금치는 데쳐서 얼려 두면 일주일 가요"],cook:[{name:"시금치된장국",ings:"시금치 1/2단\n된장 1.5큰술\n두부 1/2모\n멸치육수 800ml",steps:"1. 시금치를 씻어 자른다\n2. 육수에 된장을 푼다\n3. 두부·시금치를 넣고 한소끔 끓인다",tip:"시금치는 마지막에 넣어요"},{name:"만두국",ings:"만두 12개\n계란 1개\n대파 1/2대\n사골육수 1L",steps:"1. 육수를 끓인다\n2. 만두를 넣고 5분\n3. 계란 풀고 파",tip:""}]}}];S.meals=[{id:t,breakfast:"밥, 미역국",lunch:"급식",dinner:"불고기, 시금치무침"}];S.wishfood=[{id:"w1",name:"떡볶이",by:"시훈",also:["엄마"]},{id:"w2",name:"초밥",by:"아빠",ate:t}];S.shopping=[{id:"s1",name:"우유",from:"냉장"},{id:"s2",name:"휴지",done:true}];S.tasks=[{points:5,done:true,date:t,doneDate:t}];S.rewards=[{points:2,use:"snack",date:t}];
  const fake=()=>Promise.resolve();F={collection:()=>0,doc:()=>0,addDoc:fake,setDoc:fake,updateDoc:fake,deleteDoc:fake,writeBatch:()=>({update(){},set(){},delete(){},commit:fake})};fs={};
  $("app").hidden=false;$("who").textContent="미리보기";renderAll()}
 else{
