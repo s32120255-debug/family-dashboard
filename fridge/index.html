@@ -202,7 +202,7 @@ function drawer(l){const g={};for(const x of l){const k=SK.includes(x.kind)?x.ki
  return`<div class="cols">${ks.map(k=>`<div><h4>${k} ${g[k].length}</h4><div class="row">${sortL(g[k]).map(tile).join("")}</div></div>`).join("")}</div>`}
 function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)by[k]=[];for(const x of L){const k=spotOf(x);if(k&&by[k])by[k].push(x)}
  const ban=L.filter(x=>x.cat==="반찬"),over=L.filter(x=>x.expiry&&dday(x.expiry)<0).length;
- $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 누르면 옮길 수 있어요`;
+ $("sum").textContent=`반찬 ${ban.length}가지 · 전체 ${L.length}개${over?` · 기한 지난 것 ${over}`:""} · 엄마는 눌러서 옮길 수 있어요`;
  const t=TABS.includes(tab)?tab:"fridge",[title,box,sec]=TABINFO[t],cs=layout()[t];
  const one=(c,side)=>{const l=by[c.id]||[];const cls=[sec,side||"",sec==="door"&&!side?"dr":"",sec==="wdoor"&&!side?(cs.indexOf(c)>0?"dr":"two"):"",c.kind==="freezer"&&sec==="door"?"fz":"",c.kind==="kimchi"?"km":""].filter(Boolean).join(" ");
   return`<section class="${cls}"><h2>${icon(c.kind)}${esc(c.name)} <small>${l.length}</small></h2>${c.kind==="snack"?drawer(l):block(l,"비어 있어요")}</section>`};
@@ -213,7 +213,10 @@ function render(){buildSpots();const L=live();const by={};for(const k in SPOTS)b
 const placeFor=(x,k)=>x.place==="snack"?"snack":x.place==="sauce"?"sauce":SPOTS[k][1]==="storage"?(["side","storage"].includes(x.place)?x.place:"storage"):SPOTS[k][1];
 // 칸 고치기: 엄마 비밀번호(settings/main.pin) → 이 탭 칸 이름·종류·나란히·순서·추가·빼기 → settings/fridge.layout
 let famPin=null,pinOk=false,saveLayout=async L=>{FR={...FR,layout:L};renderAll()};
-function editLayout(){if(!pinOk&&famPin){ask(`<h3>엄마 비밀번호</h3><input type="password" id="pinIn" inputmode="numeric" style="font:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--edge)"><button class="btn primary" id="pinGo">열기</button><button class="btn" data-x="1">취소</button>`,ly=>{$("pinIn").focus();$("pinGo").onclick=e=>{e.stopPropagation();if($("pinIn").value===famPin){pinOk=true;ly.remove();editLayout()}else toast("비밀번호가 달라요")}});return}
+// 관리자 비밀번호(sy 12/2 「관리자 비번 넣어」): 칸 옮기기·칸 고치기는 엄마 비밀번호. 푸드앱에서 맞힌 기기(localStorage fdPin, 같은 주소)면 바로 열림
+function withPin(fn){let saved=null;try{saved=localStorage.getItem("fdPin")}catch(e){}if(pinOk||!famPin||saved===famPin){pinOk=true;return fn()}
+ ask(`<h3>관리자 비밀번호</h3><p class="sum" style="margin:0">칸 옮기기·칸 고치기는 엄마만 할 수 있어요.</p><input type="password" id="pinIn" inputmode="numeric" style="font:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--edge)"><button class="btn primary" id="pinGo">열기</button><button class="btn" data-x="1">취소</button>`,ly=>{$("pinIn").focus();$("pinGo").onclick=e=>{e.stopPropagation();if($("pinIn").value===famPin){pinOk=true;try{localStorage.setItem("fdPin",famPin)}catch(er){}ly.remove();fn()}else toast("비밀번호가 달라요")}})}
+function editLayout(){if(!pinOk)return withPin(editLayout);
  const t=TABS.includes(tab)?tab:"fridge";let cs=layout()[t].map(c=>({...c}));
  const draw=()=>{const ly=$("ly");if(ly)ly.remove();ask(`<h3>${TABINFO[t][0]} 칸 고치기</h3><p class="sum" style="margin:0">「나란히」를 켠 칸끼리 옆으로 붙어요(문 두 짝). 칸을 빼면 안에 있던 건 같은 종류 첫 칸으로 가요.</p>
   ${cs.map((c,i)=>`<div class="ed" data-i="${i}"><input value="${esc(c.name)}" data-f="name"><select data-f="kind">${Object.entries(KINDS).map(([k,[l]])=>`<option value="${k}"${k===c.kind?" selected":""}>${l}</option>`).join("")}</select><label><input type="checkbox" data-f="half"${c.half?" checked":""}>나란히</label><span><button class="btn" data-mv="-1">↑</button><button class="btn" data-mv="1">↓</button><button class="btn" data-del="1">빼기</button></span></div>`).join("")}
@@ -233,7 +236,7 @@ document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if
  const ly=$("ly");
  const sp=e.target.closest("[data-spot]");if(sp&&ly){const x=pantry.find(y=>y.id===ly.dataset.id);ly.remove();if(x)saveSpot(x,sp.dataset.spot);return}
  if(ly&&(e.target===ly||e.target.closest("[data-x]"))){ly.remove();return}
- const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;const cur=spotOf(x);
+ const t=e.target.closest(".tile");if(t&&t.dataset.id){const x=pantry.find(y=>y.id===t.dataset.id);if(!x)return;if(!pinOk)return withPin(()=>t.click());const cur=spotOf(x);
   document.body.insertAdjacentHTML("beforeend",`<div class="layer" id="ly" data-id="${esc(x.id)}"><div class="box"><h3>${esc(x.name)} 어디 있어요?</h3>${[...new Set(Object.values(SPOTS).map(v=>v[2]))].map(g=>`<p class="spotg">${esc(g)}</p><div class="spots">${Object.entries(SPOTS).filter(([,v])=>v[2]===g).map(([k,[l]])=>`<button class="btn${k===cur?" primary":""}" data-spot="${k}">${esc(l)}</button>`).join("")}</div>`).join("")}<button class="btn" data-x="1">닫기</button></div></div>`)}});
 // 미리보기(#demo)
 if(location.hash==="#demo"){const t=today(),add=n=>ymd(new Date(parse(t).getTime()+n*864e5));
@@ -275,7 +278,7 @@ gate("불러오는 중…",false,false);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll()});
 }
 /* 새 버전 자동 새로고침 */
-const VERSION=8;
+const VERSION=9;
 (async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v>VERSION){const k="frReload";if(sessionStorage.getItem(k)!==String(j.v)){sessionStorage.setItem(k,String(j.v));location.replace(location.pathname+"?v="+j.v)}}}catch(e){}})();
 window.__appOK=1;
 </script>
