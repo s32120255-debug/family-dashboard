@@ -1478,6 +1478,7 @@ const MEAL_SCHEMA = {
 };
 // 고른 메뉴만 레시피(sy 12/2 「레시피는 내가 선택하는 메뉴만」): mealPlan {kind:"cook", src:식단 id, dishes} → 원래 식단 res.cook 채움
 const COOK_SYSTEM = `너는 우리 집 요리 선생님이야. 식구는 엄마, 아빠, 시훈(초등학교 3학년, 성장기). 엄마가 고른 요리만, 집에서 만들 수 있는 레시피를 적어 줘(고른 요리 하나에 레시피 하나, 다른 요리는 적지 마).
+- 집에 있는 재료, 특히 양념·부식 재고를 먼저 써서 맛을 내고, 유통기한이 지났거나 가까운 재료를 우선 써. 집에 없는 재료는 꼭 필요할 때만 넣고 재료 줄 끝에 「(사야 함)」이라고 붙여.
 - 재료는 3인분 기준 분량과 함께 한 줄에 하나, 만드는 법은 3~7단계로 짧게(「1. ...」 줄바꿈), 시훈이도 먹게 너무 맵지 않게. 해요체, 이모지 쓰지 마.
 - cook: [{name(식단에 쓴 이름 그대로), ings, steps, tip(한 줄, 없으면 빈 문자열)}]`;
 const COOK_SCHEMA = { type: "object", additionalProperties: false, required: ["cook"], properties: { cook: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "ings", "steps", "tip"], properties: { name: { type: "string" }, ings: { type: "string" }, steps: { type: "string" }, tip: { type: "string" } } } } } };
@@ -1490,6 +1491,12 @@ async function aiCookFor(snap, req, done) {
   const lines = ["식단:"];
   sr.days.forEach((d) => lines.push(`- ${d.date}: 아침 ${d.breakfast} / 점심 ${d.lunch} / 저녁 ${d.dinner}`));
   lines.push("", "레시피를 만들 요리: " + want.join(", "));
+  // 집 재고(부식·양념 포함, sy 12/2 「레시피 짤 때 부식도 넣어서」)
+  const PLC = { fridge: "냉장", freezer: "냉동", storage: "창고", sauce: "양념", side: "부식" };
+  const inv = (req.items || src.data().items || []).slice(0, 150);
+  lines.push("", "집에 있는 재료(양념·부식 포함):");
+  inv.forEach((x) => lines.push(`- ${String(x.name || "").slice(0, 40)}${x.qty ? " " + String(x.qty).slice(0, 20) : ""} [${PLC[x.place] || "?"}]${x.expiry ? " 유통기한 " + String(x.expiry).slice(0, 10) : ""}`));
+  if (!inv.length) lines.push("(적어 둔 재료 없음)");
   if (req.taste) lines.push("우리 가족 입맛·특징(간·맵기 등에 반영): " + String(req.taste).slice(0, 1500));
   const r = await callJson(COOK_SYSTEM, [{ type: "text", text: lines.join("\n") }], COOK_SCHEMA, { tag: "aiCook", max: 24000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "레시피를 만들지 못했어요." });
