@@ -1453,7 +1453,6 @@ const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구
 - 간식은 짜지 마(간식은 따로 관리해).
 - 제철: 짤 날이 있는 달의 한국 제철 재료(채소·과일·생선·해산물)를 season에 4~8개 골라 왜 좋은지 한 줄씩 적어. 식단에 제철 재료를 1~3가지 꼭 넣고, 집에 없으면 buy에 넣어(why에 「제철」이라고 밝혀). 확실한 것만.
 - 없는 재료가 꼭 필요하면 buy에 적어. 꼭 필요한 것만, 적게.
-- 레시피: 식단에 나온 요리 중 우리 집 레시피에 없는 것은 cook에 레시피를 적어(밥·급식·김치·우유처럼 조리가 필요 없는 것은 빼). 같은 요리는 한 번만. 재료는 3인분 기준 분량과 함께 한 줄에 하나, 만드는 법은 3~7단계로 짧게, 시훈이도 먹게 너무 맵지 않게.
 - 요청(note)이 있으면 그걸 가장 먼저 따라.
 - 존댓말(해요체), 짧게. 이모지 쓰지 마. 확실하지 않은 영양 수치는 지어내지 말고 무엇이 들어 있는지 말로만 적어.
 출력 필드:
@@ -1461,11 +1460,10 @@ const MEAL_SYSTEM = `너는 우리 집 식단을 짜 주는 영양사야. 식구
 - days: [{date(YYYY-MM-DD), breakfast, lunch, dinner, uses(그날 쓰는 집 재료 이름들), recipe(그날 쓴 우리집 레시피 이름들), nutri(그날 영양 한 줄)}]
 - buy: [{name, why}]
 - tips: 손질·보관·남은 재료 활용 팁 0~3개
-- season: [{name, why}] 이번 달 제철 재료
-- cook: [{name(요리 이름, 식단에 쓴 이름 그대로), ings(재료와 분량, 줄바꿈으로 구분), steps(만드는 법, 「1. ...」 줄바꿈으로 구분), tip(한 줄, 없으면 빈 문자열)}]`;
+- season: [{name, why}] 이번 달 제철 재료`;
 const MEAL_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["say", "days", "buy", "tips", "season", "cook"],
+  required: ["say", "days", "buy", "tips", "season"],
   properties: {
     say: { type: "string" },
     days: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "breakfast", "lunch", "dinner", "uses", "recipe", "nutri"], properties: {
@@ -1474,38 +1472,38 @@ const MEAL_SCHEMA = {
     buy: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "why"], properties: { name: { type: "string" }, why: { type: "string" } } } },
     tips: { type: "array", items: { type: "string" } },
     season: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "why"], properties: { name: { type: "string" }, why: { type: "string" } } } },
-    cook: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "ings", "steps", "tip"], properties: { name: { type: "string" }, ings: { type: "string" }, steps: { type: "string" }, tip: { type: "string" } } } },
   },
 };
-// 이미 짠 식단에 레시피만 붙이기(sy 12/2): mealPlan {kind:"cook", src:식단 id} → 원래 식단 res.cook 채움
-const COOK_SYSTEM = `너는 우리 집 요리 선생님이야. 식구는 엄마, 아빠, 시훈(초등학교 3학년, 성장기). 받은 식단의 요리마다 집에서 만들 수 있는 레시피를 적어 줘.
-- 밥·급식·김치·우유·과일처럼 조리가 필요 없는 것은 빼. 같은 요리는 한 번만. 우리 집 레시피에 이미 있는 이름은 빼.
+// 고른 메뉴만 레시피(sy 12/2 「레시피는 내가 선택하는 메뉴만」): mealPlan {kind:"cook", src:식단 id, dishes} → 원래 식단 res.cook 채움
+const COOK_SYSTEM = `너는 우리 집 요리 선생님이야. 식구는 엄마, 아빠, 시훈(초등학교 3학년, 성장기). 엄마가 고른 요리만, 집에서 만들 수 있는 레시피를 적어 줘(고른 요리 하나에 레시피 하나, 다른 요리는 적지 마).
 - 재료는 3인분 기준 분량과 함께 한 줄에 하나, 만드는 법은 3~7단계로 짧게(「1. ...」 줄바꿈), 시훈이도 먹게 너무 맵지 않게. 해요체, 이모지 쓰지 마.
 - cook: [{name(식단에 쓴 이름 그대로), ings, steps, tip(한 줄, 없으면 빈 문자열)}]`;
-const COOK_SCHEMA = { type: "object", additionalProperties: false, required: ["cook"], properties: { cook: MEAL_SCHEMA.properties.cook } };
+const COOK_SCHEMA = { type: "object", additionalProperties: false, required: ["cook"], properties: { cook: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "ings", "steps", "tip"], properties: { name: { type: "string" }, ings: { type: "string" }, steps: { type: "string" }, tip: { type: "string" } } } } } };
 async function aiCookFor(snap, req, done) {
   const src = await getFirestore().collection("mealPlan").doc(String(req.src || "x")).get();
   const sr = src.exists && src.data().res;
   if (!sr || !(sr.days || []).length) return done({ state: "error", say: "식단을 찾지 못했어요." });
+  const want = (req.dishes || []).slice(0, 12).map((x) => String(x).slice(0, 40)).filter(Boolean);
+  if (!want.length) return done({ state: "error", say: "레시피를 만들 메뉴를 골라 주세요." });
   const lines = ["식단:"];
   sr.days.forEach((d) => lines.push(`- ${d.date}: 아침 ${d.breakfast} / 점심 ${d.lunch} / 저녁 ${d.dinner}`));
-  lines.push("", "우리 집 레시피 이름: " + ((req.have || []).slice(0, 80).map((x) => String(x).slice(0, 40)).join(", ") || "(없음)"));
+  lines.push("", "레시피를 만들 요리: " + want.join(", "));
+  if (req.taste) lines.push("우리 가족 입맛·특징(간·맵기 등에 반영): " + String(req.taste).slice(0, 1500));
   const r = await callJson(COOK_SYSTEM, [{ type: "text", text: lines.join("\n") }], COOK_SCHEMA, { tag: "aiCook", max: 24000, effort: "medium" });
   if (r.refusal || !r.out) return done({ state: "error", say: "레시피를 만들지 못했어요." });
-  await src.ref.update({ "res.cook": r.out.cook || [] });
+  const old = (sr.cook || []).filter((c) => !(r.out.cook || []).some((n) => n.name === c.name));
+  await src.ref.update({ "res.cook": old.concat(r.out.cook || []) });
   return done({ state: "ok", say: "레시피를 붙였어요.", model: r.model, usage: r.usage });
 }
 // 식단 하루 고치기(sy 12/2 「싫어하는 메뉴는 수정되게, 내가 말할 수 있게」): mealPlan {kind:"fix", src, date, say, dislike} → 원래 식단 그날 바꿈
 const FIX_SYSTEM = `너는 우리 집 식단을 고쳐 주는 영양사야. 식구는 엄마, 아빠, 시훈(초등학교 3학년, 성장기).
 받은 식단 중 고칠 날 하루만, 엄마의 말대로 바꿔 줘. 말에 없는 끼니는 그대로 둬. 싫어하는 메뉴는 넣지 마. 집에 있는 재료를 먼저 쓰고, 영양(탄수화물·단백질·채소)이 고루 들어가게.
 - day: {breakfast, lunch, dinner, uses(그날 쓰는 집 재료), recipe(쓴 우리집 레시피 이름), nutri(한 줄)}
-- cook: 새로 들어간 요리 중 우리 집 레시피에 없고 조리가 필요한 것만 [{name, ings(3인분 분량, 줄바꿈), steps(「1. ...」 줄바꿈 3~7단계), tip}]
 - say: 무엇을 바꿨는지 한 문장. 해요체, 이모지 쓰지 마.`;
-const FIX_SCHEMA = { type: "object", additionalProperties: false, required: ["say", "day", "cook"], properties: {
+const FIX_SCHEMA = { type: "object", additionalProperties: false, required: ["say", "day"], properties: {
   say: { type: "string" },
   day: { type: "object", additionalProperties: false, required: ["breakfast", "lunch", "dinner", "uses", "recipe", "nutri"], properties: {
-    breakfast: { type: "string" }, lunch: { type: "string" }, dinner: { type: "string" }, uses: { type: "array", items: { type: "string" } }, recipe: { type: "array", items: { type: "string" } }, nutri: { type: "string" } } },
-  cook: MEAL_SCHEMA.properties.cook } };
+    breakfast: { type: "string" }, lunch: { type: "string" }, dinner: { type: "string" }, uses: { type: "array", items: { type: "string" } }, recipe: { type: "array", items: { type: "string" } }, nutri: { type: "string" } } } } };
 async function aiFixDay(snap, req, done) {
   const src = await getFirestore().collection("mealPlan").doc(String(req.src || "x")).get();
   const sr = src.exists && src.data().res;
@@ -1516,6 +1514,7 @@ async function aiFixDay(snap, req, done) {
   const lines = ["전체 식단:"];
   days.forEach((d) => lines.push(`- ${d.date}: 아침 ${d.breakfast} / 점심 ${d.lunch} / 저녁 ${d.dinner}`));
   lines.push("", `고칠 날: ${req.date}`, "엄마의 말: " + (cut(req.say, 500) || "(없음, 싫어하는 메뉴만 빼고 다른 걸로)"));
+  if (req.taste) lines.push("우리 가족 입맛·특징: " + cut(req.taste, 1500));
   lines.push("싫어하는 메뉴: " + ((req.dislike || []).slice(0, 60).map((x) => cut(x, 30)).join(", ") || "(없음)"));
   lines.push("", "집에 있는 재료:");
   ((src.data().items) || []).slice(0, 150).forEach((x) => lines.push(`- ${cut(x.name, 40)}${x.qty ? " " + cut(x.qty, 20) : ""}`));
@@ -1524,9 +1523,7 @@ async function aiFixDay(snap, req, done) {
   if (r.refusal || !r.out) return done({ state: "error", say: "식단을 고치지 못했어요." });
   const nd = days.slice();
   nd[i] = { ...days[i], ...r.out.day, date: days[i].date };
-  const names = new Set((sr.cook || []).map((c) => c.name));
-  const cook = (sr.cook || []).concat((r.out.cook || []).filter((c) => !names.has(c.name)));
-  await src.ref.update({ "res.days": nd, ...(sr.cook ? { "res.cook": cook } : {}) });
+  await src.ref.update({ "res.days": nd });
   return done({ state: "ok", say: r.out.say, model: r.model, usage: r.usage });
 }
 exports.aiMeal = onDocumentCreated(
@@ -1557,10 +1554,11 @@ exports.aiMeal = onDocumentCreated(
     lines.push("", "우리 집 레시피:");
     (req.recipes || []).slice(0, 60).forEach((r) => lines.push(`- ${cut(r.name, 40)}: ${cut(r.ings, 300).replace(/\n/g, ", ")}`));
     if (!(req.recipes || []).length) lines.push("(아직 없음)");
+    if (req.taste) lines.push("", "우리 가족 입맛·특징(늘 따라): " + cut(req.taste, 1500));
     if ((req.dislike || []).length) lines.push("", "싫어하는 메뉴(넣지 마): " + req.dislike.slice(0, 60).map((x) => cut(x, 30)).join(", "));
     if (req.note) lines.push("", "요청: " + cut(req.note, 500));
     try {
-      const r = await callJson(MEAL_SYSTEM, [{ type: "text", text: lines.join("\n") }], MEAL_SCHEMA, { tag: "aiMeal", max: 24000, effort: "medium" });
+      const r = await callJson(MEAL_SYSTEM, [{ type: "text", text: lines.join("\n") }], MEAL_SCHEMA, { tag: "aiMeal", max: 12000, effort: "medium" });
       if (r.refusal) return done({ state: "error", err: "refusal", say: "식단을 짜지 못했어요.", model: r.model, usage: r.usage });
       const u = r.usage || {};
       await getFirestore().doc("sihun/data/aiuse/" + at.slice(0, 7)).set(
