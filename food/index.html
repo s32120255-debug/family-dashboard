@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>try{var f=localStorage.getItem("fdFont");if(f)document.documentElement.dataset.fs=f}catch(e){}</script>
 <meta charset="utf-8"><script>/*옛 주소에서 넘어올 때 이 기기 기록 받기*/(function(){try{var h=location.hash,i=h.indexOf("__mig=");if(i<0)return;var p=h.slice(i+6),j=p.indexOf("__h="),d=j<0?p:p.slice(0,j),o=j<0?"":decodeURIComponent(p.slice(j+4)),m=JSON.parse(decodeURIComponent(escape(atob(d))));for(var k in m)if(localStorage.getItem(k)===null)localStorage.setItem(k,m[k]);history.replaceState(null,"",location.pathname+location.search+o)}catch(e){}})();</script><script>/*화면이 멈추면(옛 버전 스크립트 오류) 새 버전으로 한 번 다시 받기*/addEventListener("load",function(){setTimeout(function(){if(window.__appOK)return;try{var k="stuckReload",n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",Date.now());location.replace(u.toString())},4000)});</script>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,8 +27,8 @@
  --accent:#5cc98a;--accent-soft:#1d3426;--on-accent:#0d1a12;--snack:#ff9a5a;--snack-soft:#3a2518;
  --warn:#ff9a6a;--warn-soft:#3a2518;--low:#f0c35a;--low-soft:#332a12;--info:#8fb4f0;--info-soft:#1f2b38;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{font-size:19px}html,body{overflow-x:clip}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:19px}
+html{font-size:21px}html[data-fs="2"]{font-size:24px}html[data-fs="3"]{font-size:27px}html[data-fs="2"] .tabs,html[data-fs="3"] .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:1rem}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #app{display:grid;gap:12px;min-width:0}.card>*{min-width:0}
@@ -111,7 +112,7 @@ input[type=month]{border:1.5px solid var(--line);background:var(--bg);border-rad
 <div class="wrap">
  <div class="top">
   <h1><img src="icon-192.png?v=1" alt="">우리집 푸드</h1>
-  <div class="r"><span id="ptLine"></span><span id="who"></span></div>
+  <div class="r"><button type="button" class="btn small" id="fsBtn" aria-label="글씨 크기">가+</button><span id="ptLine"></span><span id="who"></span></div>
  </div>
 
  <div id="gate" hidden><div class="box"><img src="icon-512.png?v=1" alt=""><p id="gateMsg">불러오는 중…</p><button class="btn primary" id="loginBtn" hidden>구글로 들어가기</button><button class="linkbtn" id="gateOut" hidden>다른 계정으로</button><p id="gateErr" hidden></p></div></div>
@@ -441,6 +442,7 @@ function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>
 function closeLayer(){$("layer").innerHTML=""}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="fsBtn"){const n=((+document.documentElement.dataset.fs||1)%3)+1;document.documentElement.dataset.fs=n;try{localStorage.setItem("fdFont",n)}catch(_){}toast(["","글씨 보통","글씨 크게","글씨 아주 크게"][n]);return}
  if(d.tab){tab=d.tab;q="";$("q").value="";try{sessionStorage.setItem("fdTab",tab)}catch(_){}renderAdd();renderAll();return}
  if(d.fcat){fridgeCat=d.fcat;renderAdd();renderMain();return}
  if(d.skind){snackKind=d.skind;renderAdd();renderMain();return}
@@ -488,7 +490,7 @@ document.addEventListener("change",e=>{if(e.target.id==="vacChk"){if(!isAdmin())
 $("q").oninput=e=>{q=e.target.value.trim();renderTabs();renderMain()};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=22;
+const VERSION=23;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="fdReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
