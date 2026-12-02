@@ -180,7 +180,7 @@ const inShop=name=>S.shopping.some(s=>!s.done&&s.name===name);
 function itemRow(x,showPlace){
  const tags=(showPlace?`<span class="pill place">${PLACE_NAME[x.place]}</span>`:"")+(x.snack&&tab!=="snack"?`<span class="pill snack">간식</span>`:"")+(x.snack&&x.kind?`<span class="pill place">${esc(x.kind)}</span>`:"")+(x.place==="fridge"&&x.cat&&tab!=="fridge"?`<span class="pill place">${esc(x.cat)}</span>`:"");
  const pic=x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:"";
- const name=pic+`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!x.empty?` <span class="meta">${esc(x.qty)}</span>`:""}${x.empty?` <span class="meta">다 먹음</span>`:""}</span>`;
+ const name=pic+`<span class="t"><b>${esc(x.name)}</b>${x.qty&&!x.empty?` <span class="meta">${esc(x.qty)}</span>`:""}${x.empty?` <span class="meta">다 먹음</span>`:""}${x.aiNote?` <span class="meta" title="${esc(x.aiNote)}">💬</span>`:""}</span>`;
  const edit=`<button class="icon" data-edit="${x.id}" aria-label="고치기">✎</button>`+(isAdmin()?`<button class="icon del" data-delitem="${x.id}" aria-label="삭제">🗑</button>`:"");
  if(x.empty)return`<li class="item done">${name}${tags}${inShop(x.name)?'<span class="pill info">장보기에 있음</span>':`<button class="btn small" data-toshop="${x.id}">장보기에</button>`}<button class="btn small" data-refill="${x.id}">채움</button>${edit}</li>`;
  const eat=x.snack?`<button class="btn small snack" data-eat="${x.id}">먹기</button>`:`<button class="btn small" data-eat="${x.id}">하나 씀</button>`;
@@ -291,6 +291,7 @@ function editItem(x){
   <label class="row"><input type="checkbox" name="snack"${x.snack?" checked":""}> 간식 (시훈이가 먹으면 ⭐1)</label>
   <label>간식 종류 (새 종류는 직접 적기)<input type="text" name="kind" list="kindList" value="${esc(x.kind||"")}"><datalist id="kindList">${kinds().map(k=>`<option value="${esc(k)}">`).join("")}</datalist></label>
   <div class="row"><img id="efPic" class="pic big" src="${esc(x.img||"")}" alt=""${x.img?"":" hidden"}><label class="btn small">📷 사진<input type="file" accept="image/*" id="efFile" hidden></label>${x.img?'<button type="button" class="btn small" id="efNoPic">사진 빼기</button>':""}</div>
+  ${x.id?`<div class="row" style="gap:6px"><button type="button" class="btn small primary" id="efChat">💬 AI랑 이 재료 이야기${(x.chat||[]).length?` (${x.chat.length})`:""}</button></div>${x.aiNote?`<p class="note" style="margin:0">AI가 기억할 점: ${esc(x.aiNote)}</p>`:""}`:""}
   <label>유통기한<input type="date" name="expiry" value="${esc(x.expiry||"")}"></label>
   <label>산 값 (원, 한 묶음 전체)<input type="text" inputmode="numeric" name="price" value="${esc(x.price||"")}"></label>
   <label>산 달<input type="month" name="buyMonth" value="${esc(x.buyMonth||"")}"></label>
@@ -300,6 +301,7 @@ function editItem(x){
   let newPic;const f=box.querySelector("form");
   $("efFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{newPic=await shrink(file);$("efPic").src=newPic;$("efPic").hidden=false}catch(_){toast("사진을 읽지 못했어요")}};
   if($("efNoPic"))$("efNoPic").onclick=()=>{newPic=null;$("efPic").hidden=true};
+  if($("efChat"))$("efChat").onclick=()=>openChat("item",x.id);
   f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);const name=String(d.get("name")||"").trim();if(!name)return toast("이름을 적어 주세요");
    const place=d.get("place");const data={name,qty:String(d.get("qty")||"").trim(),place,cat:place==="fridge"?d.get("cat")||"":"",snack:d.get("snack")==="on",expiry:d.get("expiry")||null,price:Number(String(d.get("price")||"").replace(/[^\d]/g,""))||null,buyMonth:d.get("buyMonth")||null,card:String(d.get("card")||"").trim()||null,kind:String(d.get("kind")||"").trim()||null};
    if(newPic!==undefined)data.img=newPic;
@@ -445,17 +447,17 @@ function adminLogin(stay){if(pinOpen&&stay){renderAdd();return renderAll()}if(pi
 function layer(html,bind){$("layer").innerHTML=`<div class="layer">${html}</div>`;const box=$("layer").firstElementChild;
  box.onclick=e=>{if(e.target===box||e.target.closest("[data-close]"))closeLayer()};bind&&bind(box);const i=box.querySelector("input[type=text]");if(i)i.focus()}
 function closeLayer(){$("layer").innerHTML="";chatOpen=null}
-/* ---------- 💬 레시피마다 AI랑 이어지는 대화(sy 12/2, 그 레시피에만 반영) ---------- */
+/* ---------- 💬 AI랑 이야기(sy 12/2 「둘 다」): 레시피 대화는 그 레시피만 고침, 재료 대화는 aiNote(기억할 점)로 남아 식단·레시피에 반영 ---------- */
 let chatOpen=null,chatSig="";const chatDraft={};
-const invItems=()=>items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||""})).slice(0,150);
+const invItems=()=>items().filter(x=>!x.empty&&!x.snack).map(x=>({name:x.name,qty:x.qty||"",place:x.place,cat:x.cat||"",expiry:x.expiry||"",note:x.aiNote||""})).slice(0,150);
 function chatDoc(){return chatOpen&&(chatOpen.kind==="item"?S.pantry:S.recipes).find(y=>y.id===chatOpen.id)}
 function chatJobs(){return S.mealPlan.filter(x=>x.kind===chatOpen.kind&&x[chatOpen.kind]===chatOpen.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
 function openChat(kind,id){chatOpen={kind,id};chatSig="";renderChat(true)}
 function renderChat(force){if(!chatOpen)return;const x=chatDoc();if(!x){closeLayer();return}const j=chatJobs()[0],busy=j&&!j.res;
- const sig=(x.chat||[]).length+"|"+(busy?1:0)+"|"+(j&&j.id);if(!force&&sig===chatSig)return;chatSig=sig;const k=chatOpen.kind+chatOpen.id;
+ const sig=(x.chat||[]).length+"|"+(busy?1:0)+"|"+(j&&j.id)+"|"+(x.aiNote||"");if(!force&&sig===chatSig)return;chatSig=sig;const k=chatOpen.kind+chatOpen.id;
  const err=j&&j.res&&j.res.state!=="ok"&&Date.now()-(j.res.atRes||0)<5*60*1000?`<p class="note warn">${esc(j.res.say||"")}</p>`:"";
  const ph=chatOpen.kind==="item"?"예: 냉동실에 3달 넘은 돼지고기야, 뭐 해 먹을까?":"예: 멸치·다시마 없어, 덜 맵게 해 줘";
- layer(`<div class="box"><h3>💬 ${esc(x.name)}</h3>
+ layer(`<div class="box"><h3>💬 ${esc(x.name)}</h3>${chatOpen.kind==="item"&&x.aiNote?`<p class="note"><b>AI가 기억할 점:</b> ${esc(x.aiNote)}</p>`:""}
   <div class="chatlog">${(x.chat||[]).slice(-20).map(c=>`<p class="me">${esc(c.q)}</p><p class="ai">${esc(c.a)}${c.changed?" (레시피 고침)":""}</p>`).join("")||`<p class="note">이 ${chatOpen.kind==="item"?"재료 상태":"레시피"}에 대해 편하게 말해 보세요. 여러 번 주고받을 수 있어요.</p>`}${busy?`<p class="ai">답을 쓰고 있어요…</p>`:""}</div>${err}
   <textarea id="chatIn" rows="2" placeholder="${ph}">${esc(chatDraft[k]||"")}</textarea><div class="row end"><button type="button" class="btn" data-close>닫기</button><button type="button" class="btn primary" id="chatSend"${busy?" disabled":""}>보내기</button></div></div>`,box=>{
   const log=box.querySelector(".chatlog");if(log)log.scrollTop=log.scrollHeight;const inp=$("chatIn");inp.oninput=()=>{chatDraft[k]=inp.value};
