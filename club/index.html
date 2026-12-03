@@ -72,6 +72,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 .split{display:flex;gap:12px;align-items:flex-start}.split .wl{flex:1.1;margin-top:12px;max-height:78vh;overflow:auto}.split .wr{flex:1}
 @media (max-width:760px){.split{flex-direction:column}.split .wl{max-height:none}}
 .para.sm .s{border:0;border-radius:0;padding:0}.para.sm .s.pick{background:#eef3fb;border:0}.para.sm.pg{cursor:pointer;padding:6px 8px;border-radius:10px;border:2px solid transparent}.para.sm.pg.sel{border-color:var(--b);background:#fff}.para.sm.pg.did{opacity:.75}
+.s.tapc{cursor:pointer}
 .para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
 .picks4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px}@media (max-width:640px){.picks4{grid-template-columns:1fr}}.pick.fin{background:var(--bs);border-color:var(--bs)!important}
 .picks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.pick{flex:1;min-width:280px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 20px}.pick:not(:disabled){border-color:var(--b)}.pick:disabled{opacity:.5}
@@ -271,14 +272,14 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
 function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
-  if(S.write===undefined){newDay();S.write=G.day.list.filter(x=>x!==id).every(x=>G.ps[x]&&G.ps[x].fin)}   /* (제안, 엄마 OK 대기) 세 문장 쓰기는 오늘 4편 중 마지막 지문에서만 */
-  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 문단 요약'}];if(S.write)STEPS.push({k:'write',lab:'③ 세 문장'})}
+  S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
+  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];}
 const SAY=1+5,WRITE=SAY+1;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
 /* 단계 칩은 ① 읽기 ② 한자어 ③ 말하기 (③ 쓰기)만. 한자어 낱말은 줄줄이 늘어놓지 않음(엄마 12/3) */
-function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 문단 요약'],['write','③ 쓰기']];
+function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 요약'],['write','③ 쓰기']];
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
@@ -318,11 +319,11 @@ function vRead(){const R=S.read,np=P.paras.length;
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
   if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
     <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
-  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got||miss>=2;
+  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got;
     h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
      <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
-     <div id="fb">${got?`<div class="fb ok">✅ 찾았어요! ${miss?'':'한 번에 찾았어요.'}</div>`:miss>=2?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:miss===1?`<div class="fb bad">💬 ${esc(B.hint)}</div>`:''}</div>
-     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got||miss>=2?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
+     <div id="fb">${miss?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:got?`<div class="fb ok">✅ 찾았어요!</div>`:''}</div>
+     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
   return h+'</div>'}
 function bRead(){const R=S.read,re=()=>{save();draw()};
   const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
@@ -333,31 +334,24 @@ function bRead(){const R=S.read,re=()=>{save();draw()};
   const rr=$('#rre');if(rr)rr.onclick=()=>{R.p=0;R.s=0;R.end=false;re()};
   const rg=$('#rgo');if(rg)rg.onclick=()=>{S.done[0]=true;goL(1)};
   document.querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>{const si=+el.dataset.si,B=P.bones[R.p];
-    if(S.bone[R.p]!==undefined||(S.bmiss[R.p]||0)>=2){if(B.key.includes(si)){S.bone[R.p]=si;re()}return}
-    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=(S.bmiss[R.p]||0)+1;R.wp=si;if(S.bmiss[R.p]>=2)S.bone[R.p]=B.key[0]}re()})}
+    if(S.bone[R.p]!==undefined)return;   /* 엄마 12/3: 틀리면 힌트 없이 바로 정답+이유 */
+    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=1;R.wp=si;S.bone[R.p]=B.key[0]}re()})}
 
 /* ③ 문단 요약: 본문 옆에 두고 문단 골라 내 말로 요약 → 소리 내어 읽기(엄마 12/3) */
 function lead(t){return t.split(' ').slice(0,2).join(' ')+' …'}
-function vSay(){/* 엄마 12/3: 본문 옆에 두고 → 문단을 골라 그 문단을 내 말로 요약(🎤) → 문단마다 → 다 모은 내 요약을 소리 내어 한 번 읽기. 글 덮고 말하기는 나중 단계 */
-  S.sum=S.sum||{};const np=P.paras.length,sel=S.sel===undefined?0:S.sel,all=P.paras.every((_,pi)=>pi===sel||(S.sum[pi]||'').trim());
-  if(S.sayRead){const txt=P.paras.map((_,pi)=>S.sum[pi].trim()).join(' ');
-    return `<div class="box"><h2>📢 내 요약을 소리 내어 한 번 읽어요</h2><div class="sub">내가 만든 요약이에요. 처음부터 끝까지 또박또박 읽어요.</div>
-     <div style="font-size:24px;line-height:1.9;margin-top:12px;padding:14px 16px;background:#fff;border:1.5px solid var(--line);border-radius:14px">${esc(txt)}</div>
-     <div class="right"><button class="btn ghost" id="sayfix">✏️ 요약 고치기</button><button class="btn" id="saygo">소리 내어 읽었어요 ✓</button></div>${S.write?'':'<div class="small" style="text-align:right">(제안) 이 지문은 요약까지만 해요. 세 문장 쓰기는 오늘 마지막 지문에서 해요.</div>'}</div>`}
-  const psg=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)} · 요약할 문단을 눌러요</div>${P.paras.map((pa,pi)=>`<p class="para sm pg ${pi===sel?'sel':''} ${(S.sum[pi]||'').trim()?'did':''}" data-pg="${pi}"><b class="dh" style="color:var(--b)">${(S.sum[pi]||'').trim()?'✓':pi+1}</b> ${pa.map((t,si)=>`<span class="s ${S.bone[pi]===si?'pick':''}">${esc(t)}</span>`).join(' ')}</p>`).join('')}
-    <div class="small">파란 바탕 = 내가 찾은 뼈대 문장</div></div>`;
-  return `<div class="split">${psg}<div class="box wr"><h2>🗣️ ${sel+1}문단을 내 말로 요약해요</h2>
-   <div class="sub">글을 그대로 읽지 말고 <b>내 말로 짧게</b> 말해요. 자판의 🎤를 누르고 말하면 글자로 적혀요.</div>
-   <textarea id="say" rows="4" placeholder="🎤 ${sel+1}문단은 …">${esc(S.sum[sel]||'')}</textarea><div id="fb"></div>
-   <div class="right">${sel<np-1?`<button class="btn" id="saynx">다음 문단 →</button>`:''}${all?`<button class="btn" id="sayall">📢 내 요약 읽기 →</button>`:''}</div>
-   <div style="margin-top:10px">${P.paras.map((_,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div class="${pi===sel?'':'small'}">${esc(S.sum[pi]||'—')}</div></div>`).join('')}</div></div></div>`}
-function bSay(){const t=$('#say'),np=P.paras.length;S.sum=S.sum||{};const sel=S.sel===undefined?0:S.sel;
-  if(t){t.oninput=()=>{S.sum[sel]=t.value;save()};}
-  document.querySelectorAll('[data-pg]').forEach(p=>p.onclick=()=>{if(t)S.sum[sel]=t.value;S.sel=+p.dataset.pg;save();draw()});
-  const nx=$('#saynx');if(nx)nx.onclick=()=>{S.sum[sel]=t.value;S.sel=sel+1;save();draw()};
-  const al=$('#sayall');if(al)al.onclick=()=>{S.sum[sel]=t.value;const miss=P.paras.findIndex((_,pi)=>!(S.sum[pi]||'').trim());if(miss>=0){$('#fb').innerHTML=`<div class="fb bad">${miss+1}문단 요약이 아직 비어 있어요.</div>`;return}S.sayRead=true;save();draw();scrollTo(0,0)};
-  const fx=$('#sayfix');if(fx)fx.onclick=()=>{S.sayRead=false;save();draw()};
-  const go2=$('#saygo');if(go2)go2.onclick=()=>{S.say=P.paras.map((_,pi)=>(S.sum[pi]||'').trim()).join(' ');S.sayN=countS(S.say);S.done[SAY]=true;goL(SAY+1)}}
+/* ③ 요약(엄마 12/3): 설명하고 싶은 문장을 본문에서 골라(개수 자유) → 아래 모아 순서 바꾸기 → 그걸 보며 내 방식으로 설명(🎤). 읽어도, 바꿔 말해도 돼요 */
+function vSay(){S.pk=S.pk||[];const pt=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const psg=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)} · 설명할 때 쓰고 싶은 문장을 눌러요</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,k=S.pk.indexOf(id);return `<span class="s tapc ${k>=0?'pick':''}" data-pk="${id}">${k>=0?`<b class="dh" style="color:var(--b)">${k+1}</b> `:''}${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  return `<div class="split">${psg}<div class="box wr"><h2>🗣️ 이 글을 내 방식으로 설명해요</h2>
+   <div class="sub">① 왼쪽에서 설명에 쓸 문장을 골라요. 몇 개든 괜찮아요. ② 순서를 내가 설명하고 싶은 대로 바꿔요. ③ 그걸 보면서 🎤로 설명해요. 그대로 읽어도, 내 말로 바꿔도 돼요.</div>
+   <div style="margin-top:10px">${S.pk.length?S.pk.map((id,k)=>`<div class="bone"><b class="no">${k+1}</b><div style="flex:1">${esc(pt(id))}</div><span class="nav" style="flex-wrap:nowrap"><button class="nb" data-mv="${k}" data-d="-1" ${k?'':'disabled'}>▲</button><button class="nb" data-mv="${k}" data-d="1" ${k<S.pk.length-1?'':'disabled'}>▼</button><button class="nb" data-rm="${k}">✕</button></span></div>`).join(''):'<div class="small">아직 고른 문장이 없어요.</div>'}</div>
+   <textarea id="say" rows="5" placeholder="🎤 이 글은 …" style="margin-top:10px">${esc(S.say||'')}</textarea><div id="fb"></div>
+   <div class="right"><button class="btn" id="saygo">다 설명했어요 ✓</button></div></div></div>`}
+function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};const re=()=>{S.say=t.value;save();draw()};
+  document.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const id=el.dataset.pk,k=S.pk.indexOf(id);if(k>=0)S.pk.splice(k,1);else S.pk.push(id);re()});
+  document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,j=k+(+b.dataset.d);[S.pk[k],S.pk[j]]=[S.pk[j],S.pk[k]];re()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.pk.splice(+b.dataset.rm,1);re()});
+  $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[SAY]=true;goL(SAY+1)}}
 function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
 
 /* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
