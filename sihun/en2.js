@@ -52,7 +52,7 @@ function ruleHTML(st){const R=RULE(st);return `<div class="card"><div class="tip
   <div class="row"><button class="btn big" data-act="e2ruleok">알겠어 ▶ 문법 문제</button></div></div>`}
 // ---------- 문법 문제 ----------
 function curQ(d){const i=S.gi,x=d.qs[i];if(!x)return null;if(!S.q||S.qi!==i){S.q=gen().q(x.t,x.st,x.seed);S.qi=i;S.tries=0;S.fb=null;S.pick=[];S.bad=[];S.order=[]}return S.q}
-function underline(q){const t=gen().split(q.en);return t.map((w,i)=>i===q.i?`<u style="text-decoration-thickness:3px;text-underline-offset:5px"><b>${esc(w)}</b></u>`:esc(w)).join(' ')}
+function underline(q){const t=gen().split(q.en),n=q.n||1;return t.map((w,i)=>i>=q.i&&i<q.i+n?`<u style="text-decoration-thickness:3px;text-underline-offset:5px"><b>${esc(w)}</b></u>`:esc(w)).join(' ')}
 function gHTML(d){const q=curQ(d),x=d.qs[S.gi];if(!q)return `<div class="card">문제를 못 만들었어요. <button class="btn" data-act="e2gnext">다음 ▶</button></div>`;
   const n=S.gi+1,T=d.qs.length;let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tip">📝 문법 ${n} / ${T}${x.re?' · 🔁 복습':''} · ${x.st}단계</span><span style="background:#2f5fa3;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px">${TY[q.t]}</span></div>`;
   const done=S.fb==='ok'||S.fb==='show';
@@ -127,7 +127,7 @@ const ACTS={
   e2tile:t=>{S.order.push(+t.dataset.k);A.show()},
   e2unpick:t=>{S.order.splice(+t.dataset.j,1);A.show()},
   e2ordclr:()=>{S.order=[];A.show()},
-  e2ord:()=>{if(S.fb==='ok'||S.fb==='show')return;const q=S.q,got=S.order.map(k=>q.tiles[k]).join(' ');const ok=norm(got)===norm(q.ans.join(' '));if(!ok)S.order=[];gAnswer(ok)},
+  e2ord:()=>{if(S.fb==='ok'||S.fb==='show')return;const q=S.q,got=S.order.map(k=>q.tiles[k]).join(' ');const ok=(q.alts||[q.ans.join(' ')]).some(a=>norm(got)===norm(a));if(!ok)S.order=[];gAnswer(ok)},
   e2gnext:()=>gNext(),
   e2gap:t=>{const g=+t.dataset.g;const i=S.cut.indexOf(g);if(i>=0)S.cut.splice(i,1);else S.cut.push(g);A.show()},
   e2cut:()=>{const d=dayOf(),s=rSent(d);const extra=S.cut.filter(g=>!s.cuts.includes(g)).length;S.cutOk=s.cuts.every(g=>S.cut.includes(g))&&extra<=1;S.cutShown=true;d.rr[s.key]={cut:S.cutOk,m:0,mt:s.ch.length};save();A.show()},
