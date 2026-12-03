@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="23";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="24";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,13 +129,18 @@ function stopRec(quiet){const r=REC;if(r&&r.mr.state!=='inactive'){if(quiet)r.mr
 const QS=new URLSearchParams(location.search),EMB_ID=QS.get('p'),EMB_TRY=QS.get('try')==='1';
 let EMB=null;
 function embStart(){EMB={id:EMB_ID,scs:(()=>{const n=P[EMB_ID].s.length,o=[];for(let i=0;i<n;i+=PER)o.push({id:EMB_ID,list:[...Array(Math.min(PER,n-i)).keys()].map(k=>[EMB_ID,i+k])});return o})(),k:0,n:0,ok:0,ms:0};
-  if(EMB_TRY){TRY=true;G=JSON.parse(JSON.stringify(G))}G.redo=G.redo.filter(x=>x[0]!==EMB_ID);VIEW='play';startScreen(EMB.scs[0],false)}
+  if(EMB_TRY){TRY=true;G=JSON.parse(JSON.stringify(G))}
+  /* 이어 하기(엄마 12/3 「저장 기능」): 글 중간에 나가도 끝낸 화면 다음부터 */
+  const sv=G.emb&&G.emb.id===EMB_ID?G.emb:null;
+  if(sv&&sv.k>0&&sv.k<EMB.scs.length){EMB.k=sv.k;EMB.n=sv.n||0;EMB.ok=sv.ok||0;EMB.ms=sv.ms||0}else G.redo=G.redo.filter(x=>x[0]!==EMB_ID);
+  VIEW='play';startScreen(EMB.scs[EMB.k],false)}
+function embKeep(){G.emb={id:EMB_ID,k:EMB.k,n:EMB.n,ok:EMB.ok,ms:EMB.ms}}
 function embNext(){const prevId=EMB_ID;if(!S.redo)EMB.k++;
   const leftRedo=G.redo.filter(x=>x[0]===prevId);
   if(EMB.k>=EMB.scs.length&&leftRedo.length){const part=leftRedo.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));save();startScreen({id:prevId,list:part},true);return}
-  if(EMB.k>=EMB.scs.length){G.ps=G.ps||{};G.ps[EMB_ID]=1;save();S=null;
+  if(EMB.k>=EMB.scs.length){G.ps=G.ps||{};G.ps[EMB_ID]=1;G.emb=null;save();S=null;
     showWhole(EMB_ID,()=>{VIEW='embdone';draw();try{parent.postMessage({clubEn:'done',id:EMB_ID,n:EMB.n,ok:EMB.ok,ms:EMB.ms},location.origin)}catch(e){}});return}
-  save();startScreen(EMB.scs[EMB.k],false)}
+  embKeep();save();startScreen(EMB.scs[EMB.k],false)}
 function nextScreen(){if(EMB){embNext();return}
   if(!S.redo){G.scr++;day().scr++}
   const scs=screensOf(G.r);const prevId=S.sc.id,nextSc=scs[G.scr];
