@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <!-- 비문학 독서클럽 견본(12/3, 엄마 OK 전 견본 — 과학 01 하나만).
-     순서(엄마 12/3 「1,3,2」): ① 읽기 + 뼈대 찾기 → ③ 덮고 혼자 말하기 + 세 문장 쓰기 → ② 한자어 5개(뜻 짐작 + S펜 따라쓰기 1번).
+     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저 → 진짜 뜻 + S펜 따라쓰기 1번) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
      획순 자료: hanzi-writer-data 2.0.1(Make Me a Hanzi, Arphic Public License, hz/ARPHICPL.TXT). 그리는 도구: hanzi-writer 3.7.2(MIT).
      기록은 견본이라 이 기기 안(localStorage)에만 남아요. -->
 <style>
@@ -132,13 +132,14 @@ const P={id:'sci01',no:1,title:'과학이란 무엇인가?',paras:[
 const GRADE={};
 
 /* ───────── 상태 ───────── */
-const KEY='club:'+P.id;
+const KEY='club:v2:'+P.id;
 let S=load()||fresh();
 function fresh(){return{i:0,done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{}}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const STEPS=[{k:'read',lab:'① 읽기·뼈대'},{k:'say',lab:'③ 혼자 말하기'},{k:'write',lab:'③ 세 문장'},
-  ...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w}))];
+const STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),
+  {k:'say',lab:'③ 혼자 말하기'},{k:'write',lab:'③ 세 문장'}];
+const SAY=1+P.words.length,WRITE=SAY+1;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -158,7 +159,7 @@ function draw(){const st=STEPS[S.i];
 function vRead(){const R=S.read,np=P.paras.length;
   if(R.p>=np){return `<div class="box"><h2>🦴 이 글의 뼈대</h2><div class="sub">내가 찾은 문단마다 가장 중요한 문장이에요.</div>
     ${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(pa[S.bone[pi]])}</div></div>`).join('')}
-    <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">③ 글 덮고 말하기 →</button></div></div>`}
+    <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`}
   const pa=P.paras[R.p];
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
   if(!R.end){h+=`<p class="para">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
@@ -190,16 +191,16 @@ function vSay(){const ok=Object.keys(S.bone).length===P.paras.length;
    <textarea id="say" rows="7" placeholder="🎤 여기를 누르고 자판의 마이크로 말해요">${esc(S.say)}</textarea>
    <div class="right"><button class="btn" id="saygo">다 말했어요 →</button></div></div>`}
 function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};
-  $('#saygo').onclick=()=>{S.say=t.value;S.sayN=countS(t.value);if(S.say.trim())S.done[1]=true;go(2)}}
+  $('#saygo').onclick=()=>{S.say=t.value;S.sayN=countS(t.value);if(S.say.trim())S.done[SAY]=true;go(WRITE)}}
 function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
 
 /* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
 function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 문장으로.'],['이유','왜 그렇게 생각해요? 「왜냐하면」으로 시작해도 좋아요.'],['예','예를 하나 들어 볼래요? 내가 겪은 일이어도 좋아요.']];
   return `<div class="box"><h2>✍️ 내 생각 세 문장</h2><div class="sub">글은 덮은 채로 써요. 정답은 없어요. 내 말 그대로 쓰면 돼요.</div>
    ${L.map((x,k)=>`<div class="slot"><span class="lab">${x[0]}</span><div style="flex:1"><div class="small">${x[1]}</div><textarea data-w="${k}" rows="2">${esc(S.w3[k])}</textarea></div></div>`).join('')}
-   <div class="right"><button class="btn" id="wgo">다 썼어요 → ② 한자어</button></div></div>`}
+   <div class="right"><button class="btn" id="wgo">다 썼어요 ✓</button></div></div>`}
 function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
-  $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[2]=true;go(3)}}
+  $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[WRITE]=true;save();draw();$('#app').insertAdjacentHTML('beforeend','<div class="box" style="text-align:center"><h2>✅ 과학 01 끝!</h2><div class="sub">견본이라 기록은 이 기기 안에만 남아요.</div></div>')}}
 
 /* ② 한자어(엄마 12/3): 훈 둘을 합쳐 내 생각 먼저 말하기 → 진짜 뜻 나란히 → 스스로 맞았다/달랐다(앱은 판정 안 함) → 한 획씩 보기 → S펜으로 한 번 따라쓰기 */
 function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
@@ -227,7 +228,7 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
      <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-sp="${ci}" data-d="-1">◀ 앞 획</button><button class="nb main" data-sp="${ci}" data-d="1">다음 획 ▶</button></div></div>
      <div class="tcol"><div class="tbox" id="tq${ci}"></div><div class="tlab" id="tm${ci}">${d.tr[ci]?'✅ '+c+' ('+esc(hh)+') 다 썼어요':'S펜으로 써요 · '+esc(hh)}</div>
      <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-rq="${ci}">↺ 다시 쓰기</button></div></div></div>`).join('')}
-   <div class="right">${j<P.words.length-1?`<button class="btn" id="wnext">다음 한자어 →</button>`:`<button class="btn" id="wend">오늘 다 했어요 ✓</button>`}</div></div>`;
+   <div class="right">${j<P.words.length-1?`<button class="btn" id="wnext">다음 한자어 →</button>`:`<button class="btn" id="wend">③ 글 덮고 말하기 →</button>`}</div></div>`;
   return h}
 let QZ=[];
 function bWord(j){const W=P.words[j],d=S.wd[j];
@@ -240,8 +241,8 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   QZ=[];W.hz.forEach(([c],ci)=>{d.sp=d.sp||{};stepView(c,ci,d.sp[ci]||0);quiz(c,ci,j)});
   document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.sp,c=W.hz[ci][0];getData(c).then(D=>{const n=D.strokes.length;d.sp[ci]=Math.max(0,Math.min(n,(d.sp[ci]||0)+(+b.dataset.d)));save();stepView(c,ci,d.sp[ci])})});
   document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.rq;d.tr[ci]=false;save();quiz(W.hz[ci][0],ci,j);$('#tm'+ci).textContent='S펜으로 써요 · '+W.hz[ci][1]});
-  const wn=$('#wnext');if(wn)wn.onclick=()=>{S.done[3+j]=true;go(4+j)};
-  const we=$('#wend');if(we)we.onclick=()=>{S.done[3+j]=true;save();draw();$('#app').insertAdjacentHTML('beforeend','<div class="box" style="text-align:center"><h2>✅ 과학 01 끝!</h2><div class="sub">견본이라 기록은 이 기기 안에만 남아요.</div></div>')}}
+  const wn=$('#wnext');if(wn)wn.onclick=()=>{S.done[1+j]=true;go(2+j)};
+  const we=$('#wend');if(we)we.onclick=()=>{S.done[1+j]=true;go(SAY)}}
 
 /* 획순 자료(hz/글자.json) 읽기 */
 const DC={};function getData(c){return DC[c]=DC[c]||fetch('hz/'+encodeURIComponent(c)+'.json').then(r=>r.json())}
