@@ -9,7 +9,11 @@ function mk(TALK,TC){
   const XV='play eat drink see make have go come get take give read write run swim sing dance like love want need know think feel look watch listen walk talk study clean cook wash open close help call visit live work stay start finish stop enjoy learn teach buy sell send build draw fly ride sleep wake sit stand wait carry catch climb jump kick throw find lose forget remember try use wear bring leave meet move pay put say tell speak show win begin break choose cut drive fall feed fight grow hear hide hit hold keep lend let lie mean ring rise sew shake shine shoot shut sink spend steal stick swing tear understand wear wet arrive cry laugh smile hope plan decide practice brush fix paint plant pick pull push rain snow shout smell taste touch travel turn worry'.split(' ');
   const BASE=new Set([...TC.VP.map(v=>v.e.split(' ')[0]),...Object.keys(IRV),...XV].filter(v=>/^[a-z]+$/.test(v)&&v!=='be'));
   const F={s3:{},past:{},pp:{},ing:{}},R={s3:{},past:{},pp:{},ing:{}};
-  BASE.forEach(b=>{['s3','past','pp','ing'].forEach(k=>{let f;try{f=EN[k](b)}catch(e){f=null}if(f&&f!==b){F[k][b]=f;if(!R[k][f])R[k][f]=b}})});
+  // 불규칙 (talk-core가 모르는 것까지): 원형: [과거, p.p.]
+  const IRX={fight:['fought','fought'],hit:['hit','hit'],lend:['lent','lent'],let:['let','let'],mean:['meant','meant'],ring:['rang','rung'],rise:['rose','risen'],shake:['shook','shaken'],shoot:['shot','shot'],shut:['shut','shut'],sink:['sank','sunk'],steal:['stole','stolen'],stick:['stuck','stuck'],swing:['swung','swung'],tear:['tore','torn'],cut:['cut','cut'],put:['put','put'],set:['set','set'],hurt:['hurt','hurt'],quit:['quit','quit'],cost:['cost','cost'],read:['read','read'],begin:['began','begun'],break:['broke','broken'],choose:['chose','chosen'],drive:['drove','driven'],fall:['fell','fallen'],feed:['fed','fed'],grow:['grew','grown'],hear:['heard','heard'],hide:['hid','hidden'],hold:['held','held'],keep:['kept','kept'],lie:['lay','lain'],sew:['sewed','sewn'],shine:['shone','shone'],spend:['spent','spent'],understand:['understood','understood'],win:['won','won'],wake:['woke','woken'],sell:['sold','sold'],send:['sent','sent'],build:['built','built'],draw:['drew','drawn'],fly:['flew','flown'],ride:['rode','ridden'],catch:['caught','caught'],throw:['threw','thrown'],find:['found','found'],lose:['lost','lost'],forget:['forgot','forgotten'],bring:['brought','brought'],leave:['left','left'],meet:['met','met'],pay:['paid','paid'],say:['said','said'],tell:['told','told'],speak:['spoke','spoken'],show:['showed','shown'],sit:['sat','sat'],stand:['stood','stood'],sleep:['slept','slept'],teach:['taught','taught'],buy:['bought','bought'],think:['thought','thought'],feel:['felt','felt'],run:['ran','run'],swim:['swam','swum'],sing:['sang','sung'],come:['came','come'],get:['got','gotten'],take:['took','taken'],give:['gave','given'],write:['wrote','written'],know:['knew','known'],wear:['wore','worn'],go:['went','gone'],eat:['ate','eaten'],drink:['drank','drunk'],see:['saw','seen'],make:['made','made'],have:['had','had'],do:['did','done']};
+  BASE.forEach(b=>{['s3','past','pp','ing'].forEach(k=>{let f;try{f=EN[k](b)}catch(e){f=null}if(IRX[b]&&(k==='past'||k==='pp'))f=IRX[b][k==='past'?0:1];if(f&&f!==b){F[k][b]=f;if(!R[k][f])R[k][f]=b}})});
+  const SAMEPAST=new Set(Object.keys(IRX).filter(b=>IRX[b][0]===b));
+  const ADJV=new Set('open clean close dry empty free clear warm cool wet tidy slow quiet fix'.split(' '));
   const isPast=w=>!!R.past[w],isPP=w=>!!R.pp[w],isS3=w=>!!R.s3[w]&&!['is','has','does','was'].includes(w);
   // ---- 낱말 나누기 ----
   const split=s=>String(s).trim().split(/\s+/);
@@ -35,7 +39,11 @@ function mk(TALK,TC){
     pass:'수동태는 be + 과거분사(p.p.)',
     perf:'have / has 뒤에는 과거분사(p.p.)',
     ger:'문장 맨 앞 주어 자리에는 -ing(동명사)나 to부정사',
-    enjoy:'enjoy · finish · keep · stop 뒤에는 -ing',
+    enjoy:'enjoy · finish · keep 뒤에는 -ing',
+    emo:'감정을 일으키는 것(영화·책·이야기)은 -ing (boring), 느끼는 사람은 -ed (bored)',
+    tag:'부가의문문: be동사 문장은 be동사로, 일반동사 문장은 do · does · did로',
+    part:'스스로 ~하고 있는 것은 -ing, ~된 것은 p.p. (a sleeping baby, a broken window)',
+    where:'장소 뒤에 완전한 문장이 이어지면 where',
     refl:'주어와 같은 사람을 다시 가리키면 -self (myself · herself …)',
     rel:'사람 뒤에는 who, 사물·동물 뒤에는 which',
     exc:'What a + 형용사 + 명사! / How + 형용사 + 주어 + 동사!'};
@@ -53,7 +61,7 @@ function mk(TALK,TC){
       else if(w==='does')add(i,'do','dodoes');else if(w==='do'&&i===0&&!(L[1]==='not'&&!/\?$/.test(toks[toks.length-1])))add(i,'does','dodoes');
       else if(w==='has'&&i>0)add(i,'have','has');else if(w==='have'&&i>0&&/^(i|you|we|they)$/.test(L[i-1]))add(i,'has','has');});
     // 3인칭 -s: 처음 나오는 -s 동사 하나
-    if(!COLL.test(sent)){const i=L.findIndex((w,j)=>j>0&&j<5&&isS3(w)&&!/,$/.test(toks[j-1])&&!MODAL.has(L[j-1])&&!['the','a','an','my','his','her','your','their','our','some','many','two','three'].includes(L[j-1]));if(i>0)add(i,R.s3[L[i]],'s3')}
+    if(!COLL.test(sent)){const i=L.findIndex((w,j)=>j>0&&j<5&&isS3(w)&&!/,$/.test(toks[j-1])&&!MODAL.has(L[j-1])&&!['the','a','an','my','his','her','your','their','our','some','many','two','three'].includes(L[j-1]));if(i>0&&!SAMEPAST.has(R.s3[L[i]]))add(i,R.s3[L[i]],'s3')}
     // 조동사·to·did 뒤 동사원형 → 과거형 / -s
     L.forEach((w,i)=>{if(!MODAL.has(w))return;let j=i+1;if(L[j]==='not')j++;
       if(i===0||/^(do|does|did|can|will|should|could|would|may|must)$/.test(w)&&/\?$/.test(toks[toks.length-1]))for(let k=i+1;k<Math.min(L.length,i+4);k++){if(BASE.has(L[k])){j=k;break}}
@@ -75,25 +83,35 @@ function mk(TALK,TC){
     // 수량
     L.forEach((w,i)=>{if(w==='many')add(i,'much','qty');else if(w==='much'&&L[i-1]!=='very'&&L[i-1]!=='so'&&L[i-1]!=='too'&&L[i-1]!=='how'&&L[i+1]&&!/^(than|better|more)$/.test(L[i+1]))add(i,'many','qty')});
     // be + -ing → be + 원형
-    L.forEach((w,i)=>{if(/^(am|is|are|was|were|be|been)$/.test(L[i-1]||'')&&R.ing[w]&&!/^(interesting|exciting|boring|amazing|surprising|tiring)$/.test(w))add(i,R.ing[w],'ing')});
+    L.forEach((w,i)=>{if(st>=21&&/^(am|is|are|was|were|be|been)$/.test(L[i-1]||'')&&!/^(hobby|job|dream|goal|plan|favorite|wish)$/.test(L[i-2]||'')&&R.ing[w]&&!/^(interesting|exciting|boring|amazing|surprising|tiring)$/.test(w))add(i,R.ing[w],'ing')});
     // 수동 · 완료: p.p. → 원형 / 과거형
-    L.forEach((w,i)=>{const p=L[i-1]||'';if(/^(was|were|is|are|be|been)$/.test(p)&&isPP(w)&&!R.ing[w]&&(L[i+1]==='by'||st===46)){const b=R.pp[w];if(b&&b!==w)add(i,b,'pass')}
-      if(/^(have|has|had|ever|never|already|just)$/.test(p)&&isPP(w)&&st>=47&&!/^(got|gotten|learnt|learned|dreamt|burnt)$/.test(w)){const b=R.pp[w],pa=F.past[b];if(pa&&pa!==w)add(i,pa,'perf');else if(b&&b!==w)add(i,b,'perf')}});
+    L.forEach((w,i)=>{const p=L[i-1]||'';if(/^(was|were|is|are|be|been)$/.test(p)&&isPP(w)&&!R.ing[w]&&(L[i+1]==='by'||st===46)){const b=R.pp[w];if(b&&b!==w&&!ADJV.has(b))add(i,b,'pass')}
+      if(/^(have|has|had|ever|never|already|just)$/.test(p)&&isPP(w)&&st>=47&&!/^(got|gotten|learnt|learned|dreamt|burnt)$/.test(w)){const b=R.pp[w],pa=F.past[b];if(ADJV.has(b))return;if(pa&&pa!==w)add(i,pa,'perf');else if(b&&b!==w)add(i,b,'perf')}});
     // 동명사 주어 · enjoy -ing
     if(R.ing[L[0]]&&/\b(is|was)\b/.test(sent))add(0,R.ing[L[0]],'ger');
-    L.forEach((w,i)=>{if(/^(enjoy|enjoys|enjoyed|finish|finished|finishes|keep|keeps|kept|stop|stopped|stops|mind|practice|practiced)$/.test(w)&&R.ing[L[i+1]||''])add(i+1,'to '+R.ing[L[i+1]],'enjoy')});
+    L.forEach((w,i)=>{if(/^(enjoy|enjoys|enjoyed|finish|finished|finishes|keep|keeps|kept|mind|practice|practiced)$/.test(w)&&R.ing[L[i+1]||''])add(i+1,'to '+R.ing[L[i+1]],'enjoy')});
     // 재귀
     L.forEach((w,i)=>{const M={myself:'me',himself:'him',herself:'her',themselves:'them',yourself:'you',ourselves:'us'};if(M[w]&&i>1)add(i,M[w],'refl')});
     // 관계사
     L.forEach((w,i)=>{if(i<2)return;const p=L[i-1];if(w==='who'&&PERSON.has(p))add(i,'which','rel');else if(w==='which'&&p&&!PERSON.has(p)&&/^[a-z]+$/.test(p)&&!/^(of|in|on|at|to|for|with|from|by)$/.test(p))add(i,'who','rel')});
+    // 감정 -ing → -ed (물건·일이 주어)
+    L.forEach((w,i)=>{const M={boring:'bored',exciting:'excited',interesting:'interested',surprising:'surprised',amazing:'amazed',tiring:'tired',shocking:'shocked',confusing:'confused',disappointing:'disappointed'};if(M[w]&&/^(is|was|are|were|very|so|really|too)$/.test(L[i-1]||'')&&!/^(i|you|he|she|we|they)$/.test(L[0]))add(i,M[w],'emo')});
+    // 부가의문문
+    {const n=toks.length;if(n>=3&&/\?$/.test(toks[n-1])&&/,$/.test(toks[n-3])){const x=L[n-2],T={"isn't":"doesn't","aren't":"don't","wasn't":"didn't","weren't":"didn't","doesn't":"isn't","don't":"aren't","didn't":"wasn't",is:'does',are:'do',was:'did',does:'is',do:'are',did:'was'};if(T[x])add(n-2,T[x],'tag')}}
+    // 분사: a/the + -ing + 명사 → p.p.
+    L.forEach((w,i)=>{if(/^(a|an|the)$/.test(L[i-1]||'')&&R.ing[w]&&L[i+1]&&/^[a-z]+$/.test(L[i+1])){const b=R.ing[w],pp=F.pp[b];if(pp&&pp!==w)add(i,pp,'part')}});
+    // 관계부사 where → which
+    L.forEach((w,i)=>{if(w==='where'&&i>1&&/^(park|house|school|town|city|room|restaurant|place|store|library|village|country|beach|museum|hospital|street|shop|cafe|zoo|classroom|playground|island|building|farm|hotel|station)$/.test(L[i-1]))add(i,'which','where')});
     // 감탄문
     if(L[0]==='what'&&L[1]==='a'&&/!$/.test(toks[toks.length-1]))add(0,'how','exc');
     if(L[0]==='how'&&/!$/.test(toks[toks.length-1])&&!BASE.has(L[1]))add(0,'what','exc');
     return out}
   // 단계마다 먼저 쓰는 틀린 꼴
   const PREF={1:['be'],2:['an','be'],3:['this','be'],4:['be'],5:['be'],6:['be'],7:['dodoes','pron'],8:['s3'],9:['be','s3'],10:['pron'],11:['dodoes'],12:['aux','dodoes'],13:['aux','past'],14:['aux','be','past','dodoes'],15:['aux','be','dodoes'],16:['be','aux','dodoes'],17:['s3','be'],18:['be','s3'],19:['s3','past'],20:['be'],21:['ing','be'],22:['aux'],23:['aux','be'],24:['aux'],25:['aux','has'],26:['qty'],27:['cmp'],28:['sup'],29:['exc'],30:['ing','be'],
-    32:['aux'],33:['refl'],34:['aux'],35:['ger','enjoy'],38:['aux','s3'],41:['aux'],43:['aux'],44:['aux','be'],46:['pass','be'],47:['perf'],49:['rel','s3'],50:['rel'],55:['perf'],56:['perf','ing'],57:['perf','aux'],58:['aux']};
+    32:['aux'],33:['refl'],34:['aux'],31:['tag'],35:['ger','enjoy'],36:['emo'],48:['part'],51:['where'],38:['aux','s3'],41:['aux'],43:['aux'],44:['aux','be'],46:['pass','be'],47:['perf'],49:['rel','s3'],50:['rel'],55:['perf'],56:['perf','ing'],57:['perf','aux'],58:['aux']};
   // ---- 문장 받기 ----
+  const FUNC=new Set("the a an this that these those he she it we they you my his her its our their your there here what where when who why how which whose is are am was were do does did don't doesn't didn't isn't aren't wasn't weren't can can't will won't should could would may must have has had let's not never always usually sometimes often both either neither if although because without whenever whatever whoever however some any many much no yes one each every all most".split(' '));
+  const TIMEX=/\b(today|now|yesterday|tomorrow|tonight|every (day|morning|night|week|weekend|sunday|monday|saturday)|after school|after lunch|after dinner|last (night|week|weekend|year|month|sunday|monday|friday|saturday|summer|winter)|next (week|year|month|weekend|sunday|monday)|this (morning|afternoon|evening|week|weekend)|on (sundays|mondays|weekends|saturdays|fridays|sunday|monday|saturday|friday)|in the (morning|afternoon|evening)|at night|at (seven|eight|nine|ten|six|five|noon))$/i;
   const STG=TALK.STAGES;
   const formsOf=st=>{const S=STG[st-1];if(!S)return [];const s=new Set();S.blk.flat().forEach(f=>s.add(f));return [...s].filter(f=>f!=='_contr')};
   const OWN={};{const seen=new Set();STG.forEach((S,i)=>{OWN[i+1]=[];S.blk.flat().forEach(f=>{if(!seen.has(f)){seen.add(f);if(f!=='_contr')OWN[i+1].push(f)}})})}
@@ -102,7 +120,7 @@ function mk(TALK,TC){
   function wrongOf(it,st,rnd){const toks=split(it.en);const cs=cands(toks,st);if(!cs.length)return null;const pref=PREF[st]||[];
     let pool=cs.filter(c=>pref.includes(c.k));if(!pool.length)pool=cs;const c=pool[Math.floor(rnd()*pool.length)];
     const wt=toks.slice();wt[c.i]=swap(toks[c.i],c.to);const wen=wt.join(' ');if(wen===it.en)return null;
-    return {en:wen,i:c.i,right:core(toks[c.i]),wrong:core(wt[c.i]),why:c.why,k:c.k}}
+    return {en:wen,i:c.i,n:String(c.to).split(' ').length,right:core(toks[c.i]),wrong:core(wt[c.i]),why:c.why,k:c.k}}
   const rng=s=>{s=s>>>0||1;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}};
   // ---- 문제 만들기 ----
   function q(type,st,seed,lv){const rnd=rng(seed);
@@ -110,15 +128,20 @@ function mk(TALK,TC){
       if(type==='pick'){const base=sent(st,rnd,lv);if(!base)continue;const w=wrongOf(base,st,rnd);if(!w)continue;const ok=[];let n=0;
         while(ok.length<4&&n++<40){const s=sent(st,rnd,lv);if(s&&s.en!==base.en&&!ok.some(o=>o.en===s.en)&&s.en.length<=70)ok.push(s)}if(ok.length<4)continue;
         const at=Math.floor(rnd()*5),o=ok.map(x=>x.en);o.splice(at,0,w.en);return {t:'pick',st,seed,o,a:at,right:base.en,ko:base.ko,why:w.why,fix:[w.wrong,w.right]}}
-      if(type==='fix'){const base=sent(st,rnd,lv);if(!base)continue;const w=wrongOf(base,st,rnd);if(!w)continue;return {t:'fix',st,seed,en:w.en,i:w.i,a:w.right,ko:base.ko,right:base.en,why:w.why}}
+      if(type==='fix'){const base=sent(st,rnd,lv);if(!base)continue;const w=wrongOf(base,st,rnd);if(!w)continue;return {t:'fix',st,seed,en:w.en,i:w.i,n:w.n,a:w.right,ko:base.ko,right:base.en,why:w.why}}
       if(type==='order'){const base=sent(st,rnd,lv);if(!base)continue;const toks=split(base.en);if(toks.length<4||toks.length>11)continue;
         const tiles=toks.map((t,i)=>i===toks.length-1?t.replace(/[.?!]+$/,''):t);const end=(toks[toks.length-1].match(/[.?!]+$/)||['.'])[0];
         const words=tiles.map((t,i)=>i===0&&!/^(I|I'm|I'll|I've|I'd)$/.test(t)&&!/^[A-Z][a-z]+$/.test(t)?t:t);
         // 첫 낱말 대문자를 소문자로(이름·I는 그대로)
-        const name=s=>/^(I|I'm|I'll|I've|I'd|Tom|Mina|Jake|Yuna|Ben|Sora|Coco|Korea|Seoul|Busan|Jeju|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/.test(s);
-        const t0=words.slice();if(!name(t0[0]))t0[0]=t0[0][0].toLowerCase()+t0[0].slice(1);
+        // 첫 낱말은 흔한 낱말(관사·대명사·의문사·조동사·동사 …)일 때만 소문자로, 이름·나라는 그대로
+        const lw=core(words[0]).toLowerCase();const t0=words.slice();
+        if(lw!=='i'&&!/^i'/.test(lw)&&(FUNC.has(lw)||BASE.has(lw)||R.ing[lw]||R.s3[lw]||/ly$/.test(lw)))t0[0]=t0[0][0].toLowerCase()+t0[0].slice(1);
+        // 정답이 여럿인 배열: 끝 시간말을 앞으로, A and B 바꾸기
+        const J=a=>a.join(' ');const alts=[J(t0)];
+        const m=J(t0).match(TIMEX);if(m){const head=J(t0).slice(0,m.index).trim(),tm=m[0].trim();if(head)alts.push(tm+' '+head)}
+        const ab=J(t0).match(/\b(both )?([A-Za-z']+) and ([A-Za-z']+)\b/);if(ab&&/^[A-Z]/.test(ab[2])&&/^[A-Z]/.test(ab[3]))alts.push(J(t0).replace(ab[0],(ab[1]||'')+ab[3]+' and '+ab[2]));
         const sh=t0.map((w,i)=>({w,i}));for(let k=sh.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[sh[k],sh[j]]=[sh[j],sh[k]]}
-        if(sh.every((x,k)=>x.i===k))continue;return {t:'order',st,seed,tiles:sh.map(x=>x.w),ans:t0,end,ko:base.ko,right:base.en}}
+        if(sh.every((x,k)=>x.i===k))continue;return {t:'order',st,seed,tiles:sh.map(x=>x.w),ans:t0,alts,end,ko:base.ko,right:base.en}}
     }return null}
   return {q,sent,wrongOf,cands,split,core,BASE,OWN,rng}}
 G.EN2GEN=mk;
