@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="25";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="26";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,7 @@ const P=window.CE.P,R=window.CE.R;
 const SUBJ=id=>(id.startsWith('sci')?'🔬 과학 ':'🏛 역사 ')+id.slice(3);
 const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'수식어'},AB={S:'S',V:'V',O:'O',I:'IO',C:'C'};
 const PER=3;           // 한 화면 문장 수
-let UID='',LABEL='',G=null;const SAVE=g=>{if(window.__save)window.__save(g)};
+let UID='',LABEL='',G=null;const SAVE=g=>{try{if(window.__save)window.__save(g)}catch(e){}};
 /* ── 기록 모양 ── G={r:회차(0부터), scr:그 회차에서 끝낸 화면 수, redo:[[id,i]...](이 글에서 틀린 문장), per:하루 화면 수, days:{날짜:{r,scr,n,ok,ms,t0,t1}}} */
 function fresh(){return {r:0,scr:0,redo:[],per:30,days:{},_t:0}}
 function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem('clubEn:'+UID,JSON.stringify(G))}catch(e){}SAVE(G)}
@@ -249,7 +249,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.blk');DOWN=b?{bi:+b.dataset.b,t:Date.now()}:null});
 document.addEventListener('pointercancel',()=>{const d=DOWN;DOWN=null;if(!d||VIEW!=='play'||Date.now()-d.t>800)return;LASTP=Date.now();tap(d.bi)});
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.blk'))e.preventDefault()});
-window.startApp=(uid,label,d)=>{UID=uid;LABEL=label;G=Object.assign(fresh(),d||{});G.days=G.days||{};G.redo=G.redo||[];
+window.startApp=(uid,label,d)=>{UID=uid;LABEL=label;G=Object.assign(fresh(),d||{});G.days=G.days||{};G.redo=(G.redo||[]).map(x=>typeof x==='string'?[x.split('|')[0],+x.split('|')[1]]:x);
   /* 하루가 바뀌면 그날 몫(화면 수)을 새로 세요 */
   if(EMB_ID&&P[EMB_ID]){embStart();return}
   VIEW=location.hash==='#admin'?'admin':'home';draw()};
@@ -277,7 +277,8 @@ onAuthStateChanged(auth,async u=>{
   try{const r=await getDoc(ref);remote=r.exists()?r.data():null}
   catch(e){if(String(e.code).includes('permission')){box('<h2>이 계정은 아직 허용 안 됐어요</h2><div class="sub">'+u.email+'</div><button class="btn" id="go2">다른 계정으로 로그인</button>');document.getElementById('go2').onclick=async()=>{await signOut(auth);location.reload()};return}}
   const d=(local&&(!remote||(local._t||0)>(remote._t||0)))?local:(remote||null);
-  window.__save=D=>setDoc(ref,JSON.parse(JSON.stringify(D))).catch(()=>{});
+  /* Firestore는 배열 안 배열을 못 받아요(redo=[[글,번호]]) → 그대로 보내면 setDoc이 바로 오류를 던져 화면이 멈췄어요(엄마 12/3 「잘못 누르면 마지막 블록이 안 눌려」). 서버에는 "글|번호" 글자로 */
+  window.__save=D=>{try{const o=JSON.parse(JSON.stringify(D));o.redo=(o.redo||[]).map(x=>Array.isArray(x)?x[0]+'|'+x[1]:x);setDoc(ref,o).catch(()=>{})}catch(e){}};
   window.startApp(id,label,d);
 });
 </script>
