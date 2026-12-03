@@ -286,7 +286,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #zp{display:flex;gap:2px}#zp[hidden]{display:none}
 </style>
 <!-- 계단영어 2 (엄마 12/3): 스피드영어 66단계 문장 생성기 + 내신 문법 · 직독직해 -->
-<script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2.js?v=2"></script>
+<script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2.js?v=3"></script>
 <script>
 /* 🔍 화면 키우기·줄이기(엄마 11/24: 잘못 눌러 화면이 커졌는데 안 줄여짐).
    두 손가락 확대는 막고(필기 칸에서 손바닥·손가락에 잘못 커지지 않게), 이 버튼으로만 크기를 바꿔요. 기기에 기억. 「100%」 = 한 번에 원래대로. */
@@ -2777,7 +2777,7 @@ const ACT={
 };
 Object.assign(ACT,ACT_MAP);
 // 👀 직접 해 보기 「건너뛰기 ▶」: 하나씩 다 눌러야 하는 지도 화면은 한 번에 다음 순서로(엄마 11/26)
-window.__enTrySkip=function(stuck){if(!window.HUBTRY||!MZ||!V||V.view!=='map')return false;const d=mapDay();if(!d)return false;
+window.__enTrySkip=function(stuck){if(window.HUBTRY&&V&&/^en2$/.test(V.view)&&window.EN2&&EN2.trySkip())return true;if(!window.HUBTRY||!MZ||!V||V.view!=='map')return false;const d=mapDay();if(!d)return false;
   if(MZ.step==='tree'){ACT_MAP.mapTreeOk();return true}
   if(MZ.step==='cmap'){ACT_MAP.mapCmOk();return true}
   if(MZ.step==='rule'&&MZ.tr){ACT_MAP.mapRuleOk();return true}
@@ -10967,6 +10967,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
       <button class="go" data-h="whydone">저장하고 다음으로</button>
       <div class="nav" style="margin-top:12px"><button data-h="home">◀ 홈으로</button><span></span></div></div>`}
 
+  window.__hubTry=(app,day)=>{window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=day||'';RET='admin';tryBar();openApp(app)}; // 👀 과목 안 엄마 칸에서 바로 체험
   function openApp(app,v){const k=(app==='concept'||app==='m32')?'math':app;const r=S(k);if(!r.startAt&&v!=='preview'&&!RET){r.startAt=new Date().toISOString();save()}
     document.getElementById('hub').hidden=true;['en','math','m32','concept','ko'].forEach(a=>document.getElementById('host-'+a).hidden=a!==app);try{if(app!=='write'&&window.APP_WRITE)APP_WRITE.leave()}catch(e){}
     window.scrollTo(0,0);({en:APP_EN,math:APP_MATH,m32:APP_M32,concept:APP_CONCEPT,ko:APP_KO,write:window.APP_WRITE})[app].open(v)}
