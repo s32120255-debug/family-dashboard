@@ -75,6 +75,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 .s.tapc{cursor:pointer}
 .para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
 .picks4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px}@media (max-width:640px){.picks4{grid-template-columns:1fr}}.pick.fin{background:var(--bs);border-color:var(--bs)!important}
+.plist{display:flex;flex-direction:column;gap:4px;margin-top:8px}.pi{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;font-size:17px;width:100%}.pi b{color:var(--b);min-width:26px;font-weight:400}.pi .pt{flex:1}.pi.fin{background:#f3f8f5}.pi.fin .pt{color:var(--sub)}.pi.fin .st2{color:var(--ok);font-weight:700}.pi.mid .st2{color:var(--b)}.pi.nx{border:2px solid var(--b)}
 .picks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.pick{flex:1;min-width:280px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 20px}.pick:not(:disabled){border-color:var(--b)}.pick:disabled{opacity:.5}
 .trace{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
 .tcol{text-align:center}
@@ -279,11 +280,18 @@ function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
-function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
+/* 01·02 말고는 아직 읽기·한자어·요약 내용이 없어요 → 그 글은 ④ 영어만 하는 칸(엄마 12/3 「앞으로는 원래 거에서」) */
+function stubP(id){const sub=id.startsWith('sci')?'과학':'역사',no=+id.slice(3);return{id,subj:sub,no,title:(TOC[sub]||[])[no-1]||'',paras:[],words:[],bones:[],stub:true}}
+/* 영어 앱(club-en) 기록: 이 기기에 남은 것 + 가족 서버(로그인하면 아래 모듈이 채움). ps[글]=1 끝, pp[글]={k} 하다 만 화면 */
+function enRec(){const o={ps:{},pp:{}};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('clubEn:')){const d=JSON.parse(localStorage.getItem(k)||'null');if(d){Object.assign(o.ps,d.ps||{});Object.assign(o.pp,d.pp||{})}}}}catch(e){}
+  const c=window.__enCloud;if(c){Object.assign(o.ps,c.ps||{});Object.assign(o.pp,c.pp||{})}return o}
+function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];
+  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
-  if(window.CE&&CE.P[id])STEPS.push({k:'en',lab:'④ 영어'});}
+  if(window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
+    /* 영어 앱에서 이미 끝낸 글이면 ④도 끝으로(엄마 12/3 「연동」) */
+    if(enRec().ps[id]&&!TRY){const k=STEPS.length-1;if(!S.done[k]){S.done[k]=true;S.enApp=1}}}}
 const SAY=1+5,WRITE=SAY+1;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -296,18 +304,25 @@ function goL(l){if(l>=STEPS.length){finish();return}go(l)}
 function finish(){if(TRY){endTry();return}const was=S.fin;S.fin=true;logDone();newDay();if(!was)G.day.n++;G.cur=null;save();draw();
 }
 
-/* 하루 4편 = 과학 2 + 역사 2(엄마 12/3). 날이 바뀌면 과목마다 안 끝낸 앞 두 편을 오늘 글로 정해요 */
-function newDay(){if(G.day.d===today()&&G.day.list&&G.day.list.length)return;
-  const pick=sub=>TRACK[sub].filter(p=>!(G.ps[p.id]&&G.ps[p.id].fin)).slice(0,2).map(p=>p.id);
-  const a=pick('과학'),b=pick('역사');G.day={d:today(),n:0,list:[a[0],b[0],a[1],b[1]].filter(Boolean)};save()}
-/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요. */
-function home(){newDay();
-  const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
-    return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
-      <div class="dh" style="font-size:26px;margin-top:6px;color:var(--ink)">${esc(p.title)}</div></button>`};
-  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
+/* 하루 몫은 정하지 않아요(엄마 12/3 「요일은 정해 놓지 말고 과학이랑 역사로 나눠만」) — newDay는 예전 기록 칸만 맞춰 둬요 */
+function newDay(){if(G.day&&G.day.d===today())return;G.day={d:today(),n:0,list:[]}}
+/* 첫 화면: 과학 50 · 역사 50 목록. 아무 글이나 눌러 시작, 끝난 글은 ✓ 끝, 하다 만 글은 「이어서」. 중간에 나가도 단계마다 저장돼요 */
+function stOfId(id){const st=G.ps[id],E=enRec(),has=ALL.some(p=>p.id===id);
+  if((st&&st.fin)||(!has&&E.ps[id]))return['✓ 끝','fin'];
+  const k=!has&&E.pp[id]&&E.pp[id].k,tot=window.CE&&CE.P[id]?Math.ceil(CE.P[id].s.length/3):0;
+  if(k)return[`이어서 ${Math.min(k,tot)}/${tot}`,'mid'];
+  if(st&&(Object.keys(st.done||{}).length||(st.read&&(st.read.p||st.read.s))))return['이어서','mid'];
+  return['',''] }
+function home(){const col=sub=>{const pre=sub==='과학'?'sci':'his',ids=TOC[sub].map((t,k)=>pre+String(k+1).padStart(2,'0'));
+    const n=ids.filter(id=>stOfId(id)[1]==='fin').length,nx=ids.find(id=>stOfId(id)[1]!=='fin');
+    return `<div class="box" style="flex:1;min-width:300px"><div class="nav" style="justify-content:space-between"><h2>${sub==='과학'?'🔬':'🏺'} ${sub}</h2><span class="small">${n} / ${ids.length} 끝</span></div>
+    <div class="plist">${ids.map((id,k)=>{const [l,c]=stOfId(id),has=ALL.some(p=>p.id===id);
+      return `<button class="pi ${c}${id===nx?' nx':''}" data-go="${id}"><b class="dh">${String(k+1).padStart(2,'0')}</b><span class="pt">${esc(TOC[sub][k])}${has?'':' <span class="small">· ④ 영어</span>'}</span><span class="small st2">${l}</span></button>`}).join('')}</div></div>`};
+  $('#app').innerHTML=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sp" style="flex:1"></span><button class="nb" id="adm">🔒 관리자</button></div>
+  <div class="small" style="margin-top:6px">하고 싶은 글을 눌러요. 중간에 나가도 한 데까지 저장돼요.</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">${col('과학')}${col('역사')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
   const cl=$('#cloudLogin');if(cl)cl.onclick=()=>window.cloudLogin&&window.cloudLogin();
-  $('#toc').onclick=()=>{VIEW='toc';draw();scrollTo(0,0)};$('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
+  $('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
 /* ───────── 화면 ───────── */
@@ -320,11 +335,12 @@ function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if
   document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
   $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
-  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else if(st.k==='en'){}else bWord(st.j)}
+  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else if(st.k==='en'){const a=$('#enre');if(a)a.onclick=()=>{S.enAgain=true;draw()};const b=$('#enfin');if(b)b.onclick=()=>{if(S.fin){G.cur=null;save();draw();scrollTo(0,0)}else goL(G.i+1)}}else bWord(st.j)}
 /* ④ 영어: 영어 앱을 이 화면 안에 띄우고, 다 끝나면(postMessage) 이 글을 마쳐요. 건너뛰기 없음(엄마 12/3 「지겨워해도 그리하자」) */
-function vEn(){return `<div class="box" style="padding:6px"><iframe id="enf" src="../club-en/?p=${P.id}${TRY?'&try=1':''}" allow="microphone" style="width:100%;height:82vh;border:0;border-radius:12px;background:#fff" title="영어로 다시 읽기"></iframe></div>`}
+function vEn(){const k=STEPS.findIndex(x=>x.k==='en');if(S.done[k]&&!S.enAgain)return `<div class="box" style="text-align:center"><div style="font-size:40px">✅</div><h2>영어로 다시 읽기는 끝냈어요</h2><div class="right" style="justify-content:center"><button class="btn ghost" id="enre">영어 다시 하기</button><button class="btn" id="enfin">${S.fin?'🏠 고르는 화면':'이 글 마치기'}</button></div></div>`;
+  return `<div class="box" style="padding:6px"><iframe id="enf" src="../club-en/?p=${P.id}${TRY?'&try=1':''}" allow="microphone" style="width:100%;height:82vh;border:0;border-radius:12px;background:#fff" title="영어로 다시 읽기"></iframe></div>`}
 window.addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||!m||m.clubEn!=='done'||!P||m.id!==P.id)return;
-  const k=STEPS.findIndex(x=>x.k==='en');if(k<0||G.i!==k)return;S.done[k]=true;S.en={n:m.n,ok:m.ok,ms:m.ms};save();setTimeout(()=>goL(k+1),1200)});
+  const k=STEPS.findIndex(x=>x.k==='en');if(k<0||G.i!==k)return;S.done[k]=true;S.enAgain=false;S.en={n:m.n,ok:m.ok,ms:m.ms};save();setTimeout(()=>goL(k+1),1200)});
 
 /* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
 function vRead(){const R=S.read,np=P.paras.length;
@@ -459,7 +475,7 @@ function vAdmin(){newDay();const pt=(P,id)=>{const [a,b]=id.split('.').map(Numbe
 
 window.clubState=()=>TRY?REAL:G;
 window.clubAdopt=o=>{if(TRY){REAL=o;return}G=o;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(!G.cur)draw()};
-window.clubRepaint=()=>{const c=$('#cloud');if(c){c.innerHTML=window.cloudLine();const b=$('#cloudLogin');if(b)b.onclick=()=>window.cloudLogin&&window.cloudLogin()}};
+window.clubRepaint=()=>{if(!G.cur&&!VIEW&&!TRY){home();return}const c=$('#cloud');if(c){c.innerHTML=window.cloudLine();const b=$('#cloudLogin');if(b)b.onclick=()=>window.cloudLogin&&window.cloudLogin()}};
 window.__clubReady=true;window.dispatchEvent(new Event('club-ready'));
 draw();
 </script>
@@ -497,6 +513,8 @@ const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEv
     let remote=null;
     try{const s=await F.getDoc(dref(id));if(s.exists())remote=JSON.parse(s.data().j||'null')}
     catch(e){C.state=String(e.code||'').includes('permission')?'deny':'off';window.clubRepaint();return}
+    /* 영어 앱 기록도 같이 읽어요(끝난 글 표시 연동, 엄마 12/3) */
+    try{const e=await F.getDoc(F.doc(fs,'clubEn',id));if(e.exists()){const d=e.data();window.__enCloud={ps:d.ps||{},pp:d.pp||{}}}}catch(e){}
     C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
     const local=window.clubState();
     if(remote&&(remote._t||0)>(local._t||0))window.clubAdopt(remote);else write(local);
