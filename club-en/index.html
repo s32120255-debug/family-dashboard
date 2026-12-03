@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="9";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}
+(function(){var V="10";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,7 +51,7 @@ h1{font-size:28px;color:var(--b)}h2{font-size:22px}
 .sen{border-top:1px solid var(--line);padding:12px 0}.sen:first-of-type{border-top:0}
 .sen.wait{color:#9aa6ba;font-size:19px}
 .blocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.blk{border:2px solid #9fb0c8;background:#fff;border-radius:10px;padding:8px 12px;font-size:19px;min-height:46px}
+.blk{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border:2px solid #9fb0c8;background:#fff;border-radius:10px;padding:8px 12px;font-size:19px;min-height:46px}
 .blk.bad{border-color:var(--no);background:var(--nos)}
 .whole{font-size:21px;line-height:1.75;margin-top:12px;padding:12px 14px;background:#f7f9fc;border-radius:12px}
 .nb.go{background:var(--b);color:#fff;border-color:var(--b)}.nb.recon{border-color:#c0392b;color:#c0392b}
@@ -69,7 +69,7 @@ select{font-size:17px;padding:6px;border-radius:10px;border:1.5px solid var(--li
 </head>
 <body>
 <div id="app"></div>
-<script src="data.js?v=9"></script>
+<script src="data.js?v=10"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -228,7 +228,6 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#wok',()=>{try{speechSynthesis.cancel()}catch(e){}const c=WHOLE.cont;WHOLE=null;VIEW='play';c()});
   on('#adm',()=>{VIEW='admin';draw()});on('#home',()=>{stopRec(true);VIEW='home';S=null;clearTimeout(TIMER);draw()});
   on('#say',()=>say(plain(S.items[S.cur].a)));on('#slow',()=>say(plain(S.items[S.cur].a),.6));
-  document.querySelectorAll('.blk').forEach(b=>b.onclick=()=>tap(+b.dataset.b));
   on('#pwok',async()=>{if(await momPw($('#pw').value)){ADM=true;draw()}else $('#pwmsg').textContent='비밀번호가 달라요'});
   const pw=$('#pw');if(pw)pw.onkeydown=e=>{if(e.key==='Enter')$('#pwok').click()};
   const per=$('#per');if(per)per.onchange=()=>{G.per=+per.value;save()};
@@ -236,6 +235,11 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#trygo',()=>{REAL=G;TRY=true;G=JSON.parse(JSON.stringify(REAL));G.r=+$('#tsel').value;G.scr=0;G.redo=[];G.days={};VIEW='play';startScreen(screensOf(G.r)[0],false)});
   on('#tryx',()=>{stopRec(true);clearTimeout(TIMER);G=REAL;REAL=null;TRY=false;S=null;VIEW='admin';draw()})}
 
+/* 뜻 블록: 태블릿에서 꾹 누르거나 살짝 움직여도 눌리게(엄마 12/3 「잘못했더니 안 눌러져」) — 손 뗄 때(pointerup) 바로 처리, click은 마우스·예비용 */
+let LASTP=0;
+document.addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('.blk');if(!b||VIEW!=='play')return;LASTP=Date.now();e.preventDefault();tap(+b.dataset.b)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.blk');if(!b||VIEW!=='play'||Date.now()-LASTP<700)return;tap(+b.dataset.b)});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.blk'))e.preventDefault()});
 window.startApp=(uid,label,d)=>{UID=uid;LABEL=label;G=Object.assign(fresh(),d||{});G.days=G.days||{};G.redo=G.redo||[];
   /* 하루가 바뀌면 그날 몫(화면 수)을 새로 세요 */
   if(EMB_ID&&P[EMB_ID]){embStart();return}
