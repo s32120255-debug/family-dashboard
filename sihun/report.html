@@ -155,7 +155,8 @@ async function exportRecs(k,days){ const out=document.getElementById('expout'); 
     const en={routine:Object.fromEntries(Object.entries(R).filter(([d])=>inR(d))),vocab:Object.fromEntries(Object.entries(V).filter(([d])=>inR(d)))};
     const changes=((C.changes&&C.changes.items)||[]).filter(x=>inR(x.date));
     const teach=(await getC('m32teach',where('at','>=',fk),where('at','<=',k)).catch(()=>[])).map(({img,...x})=>x);
-    const data={app:'sihun-report-export',v:1,from:fk,to:k,made:new Date().toISOString(),math,pens,ana,ko,kotutor,koana,writing,en,daily,changes,teach};
+    const club=(((await clubLoad().catch(()=>null))||{}).log||[]).filter(x=>inR(ckey(x.d)));
+    const data={app:'sihun-report-export',v:1,from:fk,to:k,made:new Date().toISOString(),math,pens,ana,ko,kotutor,koana,writing,en,daily,changes,teach,club};
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`시훈기록_${fk}_${k}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     out.innerHTML=`✅ 파일을 받았어요 (수학 ${math.length}문제, 손풀이 ${Object.keys(pens).length}장, ${Math.round(blob.size/1024)}KB). 다운로드 폴더의 <b>시훈기록_…json</b>을 Claude에게 올려 주세요.`;
   }catch(e){ out.textContent='내보내기가 안 됐어요: '+(e.code||e.message); } }
@@ -644,8 +645,24 @@ async function renderClub(){
   const bo=L.flatMap(x=>x.bones||[]),ws=L.flatMap(x=>x.words||[]);
   h+=`<div class="card"><h2>지금</h2><div class="row">${stat(n('과학')+' / 50','과학')}${stat(n('역사')+' / 50','역사')}${stat(bo.length?bo.filter(b=>b.ok).length+' / '+bo.length:'–','뼈대 문장 맞힘')}${stat(ws.filter(w=>w.self==='same').length+' / '+ws.length,'한자어 ⭕ 스스로')}</div></div>`;
   const D={};L.forEach(x=>(D[ckey(x.d)]=D[ckey(x.d)]||[]).push(x));
+  h+=`<div class="card"><h2>📦 내보내기</h2><p class="muted" style="font-size:14px">파일은 Claude 채팅에 올리고, 글은 채팅이나 메모에 바로 붙여요.</p><div><button class="abtn" data-cx="7">최근 7일</button> <button class="abtn" data-cx="0">전체</button></div><div style="margin-top:8px"><button class="abtn" id="cxf">📄 파일로 받기</button> <button class="abtn" id="cxt">📋 글로 복사</button></div><div id="cxo" class="muted" style="margin-top:6px"></div></div>`;
   h+=Object.keys(D).sort().reverse().map(k=>`<div class="card"><h2>${md(k)}</h2>${D[k].map(clubRec).join('')}</div>`).join('')||'<div class="card"><p class="muted">아직 끝낸 글이 없어요.</p></div>';
-  M.innerHTML=h+labEnd()}
+  M.innerHTML=h+labEnd();
+  /* 📦 독서클럽 리포트 내보내기(엄마 12/3): 기간 고르고 파일(JSON) 또는 글로 복사 */
+  let days=7;const pickR=()=>{document.querySelectorAll('[data-cx]').forEach(b=>{b.style.outline=+b.dataset.cx===days?'2px solid var(--ink)':''})};pickR();
+  document.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{days=+b.dataset.cx;pickR()});
+  const sel=()=>{const fk=days?dkey(new Date(Date.now()-(days-1)*864e5)):'';return L.filter(x=>!fk||ckey(x.d)>=fk).slice().sort((a,b)=>(a.at||0)-(b.at||0))};
+  const out=document.getElementById('cxo');
+  document.getElementById('cxf').onclick=()=>{const X=sel(),k=dkey(new Date());const blob=new Blob([JSON.stringify({app:'club-report-export',v:1,made:new Date().toISOString(),days:days||'all',log:X})],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`독서클럽기록_${days?days+'일':'전체'}_${k}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    out.innerHTML=`✅ 파일을 받았어요 (글 ${X.length}편). 다운로드 폴더의 <b>독서클럽기록_…json</b>을 Claude에게 올려 주세요.`};
+  document.getElementById('cxt').onclick=async()=>{const t=clubText(sel());try{await navigator.clipboard.writeText(t);out.innerHTML='✅ 복사했어요. 채팅이나 메모에 붙여 넣으세요.'}catch(e){out.innerHTML='<textarea style="width:100%;height:220px">'+esc(t)+'</textarea><div>자동 복사가 안 돼서 여기 띄웠어요. 길게 눌러 모두 선택 → 복사해 주세요.</div>'}}}
+function clubText(X){if(!X.length)return '독서클럽: 이 기간에 끝낸 글이 없어요.';const SF={same:'거의 맞음',part:'반쯤',diff:'달랐음'};
+  return '📚 시훈 비문학 독서클럽 기록\n'+X.map(x=>{const bo=x.bones||[];
+    return `\n■ ${x.d} · ${x.subj} ${pad(x.no)} 「${x.title}」`+(bo.length?`\n① 뼈대 ${bo.filter(b=>b.ok).length}/${bo.length} 맞힘`:'')+bo.map((b,i)=>b.ok?'':`\n  - ${i+1}문단 틀림: 고른 문장 「${b.pick||'?'}」 / 뼈대 「${b.key}」`).join('')
+    +((x.words||[]).length?`\n② 한자어`:'')+(x.words||[]).map(w=>`\n  - ${w.w}: ${w.known?'(이건 알아요)':'「'+(w.guess||'')+'」'} → 사전적 뜻 「${w.m}」, 스스로 ${SF[w.self]||'-'}`).join('')
+    +((x.picks||[]).length||x.say?`\n③ 요약: 고른 문장 ${(x.picks||[]).length}개, 설명한 문장 ${x.sayN||0}개`:'')+(x.picks||[]).map((t,i)=>`\n  ${i+1}. ${t}`).join('')+(x.say?`\n  🎤 ${x.say}`:'')
+    +(x.en&&x.en.n?`\n④ 영어: ${x.en.ok}/${x.en.n}문장 한 번에 맞힘`:'')}).join('\n')}
 const XTAB={speed:renderSpeed,calc:renderCalc,concept:renderConcept,thinking:renderThinking,club:renderClub,code:renderCode};
 async function render(){
   if(RSUB==='teach') return renderTeach();
