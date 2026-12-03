@@ -1015,7 +1015,7 @@ function renderHome(app) {
   const cl = $('#cloudLogin'); if (cl) cl.onclick = () => window.cloudLogin && window.cloudLogin();
 }
 // 부모님 비밀번호: 번호 자체는 저장하지 않고 해시만 비교
-const PIN_HASH = '370612cd934c60f8871a708010e8d5a1bcc837354687ebf0d4611872eafe4af8';
+const PIN_HASH = 'ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 async function pinOk(v) {
   const m = new TextEncoder().encode('math-notebook:' + v);
   try { if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', m); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === PIN_HASH; } } catch (e) { }
@@ -1035,9 +1035,9 @@ function askPin(fn) {
     if (k === 'x') return sh.remove();
     if (k === '⌫') { v = v.slice(0, -1); dots(); return; }
     if (v.length < 8) v += k; dots();
-    if (v.length >= 6) {
+    if (v.length >= 7) {
       if (await pinOk(v)) { sh.remove(); fn(); }
-      else if (v.length >= 6) { $('.pinmsg', sh).textContent = '번호가 달라요.'; v = ''; setTimeout(dots, 300); }
+      else if (v.length >= 7) { $('.pinmsg', sh).textContent = '번호가 달라요.'; v = ''; setTimeout(dots, 300); }
     }
   });
 }
