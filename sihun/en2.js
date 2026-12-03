@@ -12,7 +12,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const mom=()=>{try{return sessionStorage.getItem('hub:mom')==='1'}catch(e){return false}};
 const addDays=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 let TRYE=null;
-function E(){if(window.HUBTRY){if(!TRYE){const R=A.log();TRYE=JSON.parse(JSON.stringify((R&&R.en2)||{}));TRYE.days={}}return TRYE}const R=A.log();if(!R.en2)R.en2={st:1,days:{},wrong:[],seen:{}};const e=R.en2;e.days=e.days||{};e.wrong=e.wrong||[];e.seen=e.seen||{};if(!e.st)e.st=1;return e}
+function E(){if(window.HUBTRY){if(!TRYE){const R=A.log();const real=(R&&R.en2)||{};TRYE=JSON.parse(JSON.stringify(real));TRYE.days={};TRYE.wrong=TRYE.wrong||[];TRYE.seen=TRYE.seen||{};if(!TRYE.st)TRYE.st=1;
+    /* 👀 엄마 체험: 「오늘」 = 시훈이 오늘 세트 그대로(푼 기록은 빼고), 「내일」 = 새 세트 */
+    const rd=(real.days||{})[A.today()];if(window.TRYDAY!=='tomorrow'&&rd)TRYE.days[A.today()]={st:rd.st,qs:rd.qs,rd:rd.rd,qr:{},rr:{},start:new Date().toISOString()}}return TRYE}
+  if(TRYE){TRYE=null;S=null}const R=A.log();if(!R.en2)R.en2={st:1,days:{},wrong:[],seen:{}};const e=R.en2;e.days=e.days||{};e.wrong=e.wrong||[];e.seen=e.seen||{};if(!e.st)e.st=1;return e}
 function save(){if(!window.HUBTRY)A.save()}
 const MAXST=66,RULE=n=>(window.EN2RULES||{})[n]||['',[],[]];
 const stName=n=>{const T=window.TALK;return T&&T.STAGES[n-1]?T.STAGES[n-1].t:(RULE(n)[0]||'')};
@@ -43,7 +46,7 @@ function home(){const e=E(),d=e.days[A.today()],st=e.st;const R=RULE(st);
 function momHTML(){if(!mom())return '';const e=E();let o='';for(let i=1;i<=MAXST;i++)o+=`<option value="${i}" ${i===e.st?'selected':''}>${i}. ${esc(stName(i))}</option>`;
   return `<div style="border-top:1.5px dashed #ddd;margin-top:14px;padding-top:10px"><div class="tip">🔓 엄마: 계단영어 단계 (스피드영어와 같은 66단계, 엄마가 올려요)</div>
     <div class="row" style="align-items:center"><select id="e2st" style="font-size:15px;padding:6px;max-width:100%">${o}</select><button class="btn light" data-act="e2setst">이 단계로</button></div>
-    <div class="tip">바꾸면 내일 세트부터 그 단계예요. 오늘 세트도 바꾸려면 「오늘 다시 만들기」.</div><div class="row"><button class="btn light" data-act="e2remake">오늘 다시 만들기</button><button class="btn light" data-act="e2peek">오늘 문제 미리 보기</button></div></div>`}
+    <div class="tip">바꾸면 내일 세트부터 그 단계예요. 오늘 세트도 바꾸려면 「오늘 다시 만들기」.</div><div class="row"><button class="btn light" data-act="e2remake">오늘 다시 만들기</button><button class="btn light" data-act="e2peek">오늘 문제 미리 보기</button></div>${window.HUBTRY?'':`<div class="row"><button class="btn" data-act="e2try" data-day="today">👀 미리 해보기 · 오늘</button><button class="btn light" data-act="e2try" data-day="tomorrow">👀 미리 해보기 · 내일</button></div><div class="tip">시훈이 화면 그대로 해 봐요. 위 노란 줄 「건너뛰기 ▶」로 넘기고 「끝내기」로 나와요. 시훈이 기록엔 안 남아요.</div>`}</div>`}
 function sumHTML(d){const q=Object.values(d.qr),r=Object.values(d.rr);const one=q.filter(x=>x.ok&&x.tries===1).length;const cut=r.filter(x=>x.cut).length,mean=r.reduce((n,x)=>n+(x.m||0),0),mT=r.reduce((n,x)=>n+(x.mt||0),0);
   return `<p>📝 문법 <b>${one} / ${q.length}</b> 한 번에 맞힘 · 📖 끊기 <b>${cut} / ${r.length}</b> · 덩어리 뜻 <b>${mean} / ${mT}</b> 한 번에</p>`}
 // ---------- 원리 ----------
@@ -118,6 +121,7 @@ const ACTS={
   e2go:()=>{if(!window.__e2noVocab&&A.vNeed()){A.vStart();return}S=null;A.setView('en2')},
   e2tree:()=>{S={step:'tree'};A.setView('en2tree')},
   e2peek:()=>A.setView('en2peek'),
+  e2try:t=>{if(window.__hubTry){TRYE=null;S=null;window.__hubTry('en',t.dataset.day||'today')}},
   e2setst:t=>{const v=+((root(t).getElementById('e2st')||{}).value||0);if(v>=1&&v<=MAXST){E().st=v;save();A.home()}},
   e2remake:()=>{if(!confirm('오늘 세트를 지금 단계로 다시 만들까요? 오늘 푼 기록은 지워져요.'))return;delete E().days[A.today()];S=null;save();A.home()},
   e2say:t=>A.say(t.dataset.t),
@@ -137,7 +141,17 @@ const ACTS={
     S.mbad.push(k);if(S.mbad.length>=2)S.mshow=true;A.show()},
   e2meannext:()=>{const d=dayOf(),s=rSent(d);S.ci++;S.opts=null;S.mbad=[];S.mshow=false;if(S.ci>=s.ch.length)S.ph='line';A.show()},
   e2rnext:()=>rNext()};
+/* 👀 엄마 체험 「건너뛰기 ▶」: 지금 할 일을 맞게 한 칸 넘겨요 */
+function trySkip(){if(!window.HUBTRY)return false;const d=dayOf();if(!d)return false;if(!S){S=null;view()}
+  if(S.step==='rule'){ACTS.e2ruleok();return true}
+  if(S.step==='g'){if(S.fb==='show'||S.fb==='ok'){gNext();return true}curQ(d);gAnswer(true);return true}
+  if(S.step==='r'){const s=rSent(d);if(!s)return false;
+    if(S.ph==='cut'){if(!S.cutShown){S.cut=s.cuts.slice();ACTS.e2cut()}else ACTS.e2tomean();return true}
+    if(S.ph==='mean'){if(S.mshow){ACTS.e2meannext();return true}const r=d.rr[s.key]||(d.rr[s.key]={cut:true,m:0,mt:s.ch.length});r.m++;S.ci++;S.opts=null;S.mbad=[];if(S.ci>=s.ch.length)S.ph='line';A.show();return true}
+    if(S.ph==='line'){rNext();return true}}
+  return false}
 window.EN2={
+  trySkip(){return trySkip()},
   bind(api){A=api;Object.keys(ACTS).forEach(k=>{api.ACT[k]=ACTS[k]})},
   on(){return !!A&&A.today()>=FROM&&!!A.log()},
   home(){return home()},
