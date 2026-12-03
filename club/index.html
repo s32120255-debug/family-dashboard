@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#2f5fa3">
+<title>비문학 독서클럽</title>
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<!-- 비문학 독서클럽 견본(12/3, 엄마 OK 전 견본 — 과학 01 하나만).
+     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저(또는 「이건 알아요」) → 진짜 뜻 + 스스로 견주기) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
+     한자 따라쓰기는 뺌(엄마 12/3: 하루 2지문이라 간소화, 한자는 나중에 다른 자료로).
+     기록은 견본이라 이 기기 안(localStorage)에만 남아요. -->
+<style>
+:root{--bg:#f6f8fc;--grid:#e3e9f4;--card:#fff;--ink:#1d2a44;--sub:#5d6b85;--line:#d6dfee;--b:#2f5fa3;--bs:#e9f0fb;--ok:#2f8a5a;--oks:#e2f3ea;--no:#b5452b;--nos:#fbe6e1;--y:#fff6d6;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:'Gowun Dodum',system-ui,sans-serif;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+#app{max-width:980px;margin:0 auto;padding:12px 16px 60px}
+h1,h2,.dh{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0}
+h1{font-size:28px;color:var(--b)}
+h2{font-size:24px}
+.sub{color:var(--sub);font-size:16px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px 20px;margin-top:12px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nb{border:1.5px solid var(--b);color:var(--b);background:#fff;border-radius:12px;padding:8px 14px;font:400 19px 'Do Hyeon',sans-serif}
+.nb:disabled{opacity:.35}
+.nb.main{background:var(--b);color:#fff}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.st{border-radius:999px;padding:3px 12px;font-size:15px;background:#fff;border:1.5px solid var(--line);color:var(--sub)}
+.st.on{background:var(--b);color:#fff;border-color:var(--b)}
+.st.done{background:var(--bs);color:var(--b);border-color:var(--bs)}
+.btn{display:inline-block;border-radius:14px;padding:12px 22px;font:400 22px 'Do Hyeon',sans-serif;color:#fff;background:var(--b)}
+.btn.ghost{background:#fff;color:var(--b);border:1.5px solid var(--b)}
+.btn:disabled{opacity:.4}
+.right{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:var(--bs);color:var(--b)}
+/* 읽기 */
+.para{font-size:23px;line-height:2;margin:0}
+.s{border-radius:6px;padding:1px 2px}
+.s.now{background:var(--y);color:var(--ink)}
+.s.past{color:#36425a}
+.s.next{color:#b7c0d0}
+.s.tap{cursor:pointer;border-bottom:2px dashed #9bb3da}
+.s.pick{background:var(--bs);border-bottom:2px solid var(--b)}
+.s.ans{background:var(--oks);border-bottom:2px solid var(--ok)}
+.s.wrongpick{background:var(--nos)}
+.ask{font:400 22px 'Do Hyeon',sans-serif;margin:8px 0}
+.fb{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:18px}
+.fb.bad{background:var(--nos);color:#7a2a17}
+.fb.ok{background:var(--oks);color:#1d5a3a}
+.bone{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line);font-size:19px}
+.bone b.no{font-family:'Do Hyeon';color:var(--b);min-width:24px}
+textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;padding:12px;border:2px solid #9bb3da;border-radius:12px;background:#fff;color:var(--ink);resize:vertical}
+.slot{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.slot .lab{min-width:74px;font:400 20px 'Do Hyeon',sans-serif;color:var(--b);padding-top:10px}
+/* 한자어 */
+.hz{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.hc{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 16px;text-align:center;min-width:150px}
+.hc .c{font-size:56px;line-height:1.2;font-family:serif}
+.hc .h{font-size:20px}
+.gr{display:inline-block;margin-top:4px;font-size:14px;border-radius:999px;padding:1px 10px;background:#f1f3f7;color:var(--sub)}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:8px;font-size:20px}
+.opt.right{background:var(--oks);border-color:var(--ok)}
+.opt.wrong{background:var(--nos);border-color:var(--no);opacity:.7}
+.cmp{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.cb{flex:1;min-width:260px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.cb.ans{border-color:var(--ok);background:var(--oks)}.ct{font-size:21px;margin-top:4px}
+.opt2{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;font-size:19px}.opt2.on{background:var(--b);color:#fff;border-color:var(--b)}
+.split{display:flex;gap:12px;align-items:flex-start}.split .wl{flex:1.1;margin-top:12px;max-height:78vh;overflow:auto}.split .wr{flex:1}
+@media (max-width:760px){.split{flex-direction:column}.split .wl{max-height:none}}
+.para.sm .s{border:0;border-radius:0;padding:0}.para.sm .s.pick{background:#eef3fb;border:0}.para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
+.picks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.pick{flex:1;min-width:280px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 20px}.pick:not(:disabled){border-color:var(--b)}.pick:disabled{opacity:.5}
+.trace{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.tcol{text-align:center}
+.tbox{width:300px;height:300px;background:#fff;border:2px solid #9bb3da;border-radius:10px;position:relative;touch-action:none;
+ background-image:linear-gradient(#e3e9f4,#e3e9f4),linear-gradient(#e3e9f4,#e3e9f4);background-size:100% 1px,1px 100%;background-position:center;background-repeat:no-repeat}
+.tbox svg{position:absolute;inset:0}
+.tlab{font-size:16px;color:var(--sub);margin-top:4px}
+.small{font-size:15px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
+const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
+ ['우리는 매일 아침 눈을 뜨는 순간부터 밤에 잠들기까지 수많은 신기한 일들과 함께 생활하고 있어요.',
+  '하지만 대부분의 사람들은 이런 일들이 과학과 관련되어 있다는 사실을 깨닫지 못한 채 지나쳐요.',
+  '그렇다면 과학이란 무엇일까요?',
+  '과학은 우리 주변에서 일어나는 현상들을 자세히 살펴보고, 그 이유를 찾아내며, 어떤 규칙이 있는지 알아내는 학문이에요.',
+  '과학자들은 호기심을 가지고 "왜 그럴까?"라는 질문을 던지고, 실험과 관찰을 통해 답을 찾아내요.'],
+ ['과학의 가장 중요한 특징은 관찰하고 궁금해하는 것이에요.',
+  '우리가 보고, 듣고, 느끼는 모든 것에 대해 질문을 던지는 거지요.',
+  '예를 들어, 왜 물은 위에서 아래로 흐를까요?',
+  '왜 하늘은 파란색일까요?',
+  '왜 겨울에는 춥고 여름에는 더울까요?',
+  '이런 질문들이 바로 과학의 시작이에요.',
+  '과학자들은 이런 질문에 답하기 위해 여러 번 실험을 해보고, 결과를 기록하며, 깊이 있게 탐구해요.'],
+ ['과학은 미래를 만들어가는 힘이기도 해요.',
+  '과거에 사람들은 하늘을 날 수 없다고 생각했지만, 과학자들이 새의 날개를 관찰하고 연구해서 비행기를 만들어 냈어요.',
+  '옛날에는 멀리 있는 사람과 이야기할 수 없었지만, 지금은 전화와 인터넷으로 세계 어디든 연결할 수 있어요.',
+  '병에 걸렸을 때 치료할 수 있는 약도, 어두운 밤을 밝혀주는 전기도 모두 과학자들의 끊임없는 연구와 발견 덕분이에요.'],
+ ['과학을 공부한다는 것은 세상을 이해하는 방법을 배우는 것이에요.',
+  '과학을 통해 우리는 호기심을 키우고, 문제를 해결하는 능력을 기를 수 있어요.',
+  '과학은 어렵고 복잡한 것이 아니라, 우리가 매일 경험하는 일상 속에서 찾을 수 있는 재미있고 신기한 학문이에요.',
+  '자, 이제 놀라운 과학의 세계로 떠나볼까요?']],
+ /* 뼈대(문단마다 가장 중요한 문장). key=정답(여러 개면 모두 정답), why=두 번 틀렸을 때 이유 */
+ bones:[
+  {key:[3],why:'이 문단은 "과학이란 무엇일까요?"라고 묻고, 바로 다음 문장이 그 답이에요. 앞 문장들은 질문을 꺼내려는 이야기예요.',
+   hint:'이 문단이 던진 질문은 뭐였지? 그 질문의 답이 되는 문장은 어디 있을까?'},
+  {key:[0],why:'첫 문장이 "가장 중요한 특징"을 말하고, 나머지 문장들은 그 예(왜 물은…? 왜 하늘은…?)예요.',
+   hint:'고른 문장이 다른 문장들의 "예"인지, 다른 문장들이 그 문장의 "예"인지 견주어 볼까?'},
+  {key:[0],why:'첫 문장 "미래를 만들어가는 힘"을 비행기·전화·약·전기가 예로 보여 줘요.',
+   hint:'비행기, 전화, 약, 전기는 모두 무엇을 보여 주는 예일까?'},
+  {key:[0,2],why:'"과학을 공부한다는 것은 세상을 이해하는 방법을 배우는 것"이 이 문단의 중심이고, 셋째 문장(과학은 재미있고 신기한 학문)도 중심 생각으로 볼 수 있어요. 마지막 문장은 인사말이에요.',
+   hint:'마지막 "떠나볼까요?"는 중심 생각일까, 인사말일까? 남은 문장 중에서 골라 봐요.'}],
+ words:[
+  {w:'과학',m:'자연의 법칙을 연구하는 학문',hz:[['科','과목 과'],['學','배울 학']],
+   why:'과목 과 + 배울 학 → 여러 갈래로 나누어 배우고 연구하는 것. 글에서도 과학을 "규칙이 있는지 알아내는 학문"이라고 했어요.'},
+  {w:'현상',m:'자연이나 사회에서 일어나는 일',hz:[['現','나타날 현'],['象','형상 상']],
+   why:'나타날 현 + 형상(모양) 상 → 겉으로 나타난 모양 → 우리 눈앞에 일어나는 일이에요. 여기서 상(象)은 "상장"의 상(賞)이 아니에요.'},
+  {w:'학문',m:'체계적으로 배우고 연구하는 지식의 영역',hz:[['學','배울 학'],['問','물을 문']],
+   why:'배울 학 + 물을 문 → 배우고 물으며 알아 가는 지식이에요. 여기서 문(問)은 "대문"의 문(門)이 아니라 "물을 문"이에요.'},
+  {w:'실험',m:'어떤 사실을 확인하기 위해 직접 해보는 것',hz:[['實','열매 실'],['驗','시험 험']],
+   why:'열매 실은 "실제로, 참으로"라는 뜻도 있어요(실제·사실의 실). 실제로 + 시험해 봄 → 직접 해 보며 확인하는 것이에요.'},
+  {w:'탐구',m:'깊이 파고들어 연구하는 것',hz:[['探','찾을 탐'],['究','연구할 구']],
+   why:'찾을 탐 + 연구할 구 → 찾아내며 연구하는 것이에요. 글에서도 과학자들이 "깊이 있게 탐구해요"라고 했어요.'}]};
+
+/* ───────── 자료: 역사 01 (교재 「비문학 독서클럽 · 역사」 1번, 낱말 역사 01-1~5) ───────── */
+const HIS01={id:'his01',subj:'역사',no:1,title:'옛날 사람들은 그 무거운 돌을 어떻게 옮겼을까?',paras:[
+ ['고인돌에 대해 들어본 적이 있나요?',
+  '고인돌은 아주아주 옛날, 청동기 시대에 만들어진 무덤이에요.',
+  "'괴어있는 돌'이라는 의미로 고인돌이라는 이름이 붙었어요.",
+  '고인돌은 아주 거대한 돌을 다른 돌 위에 올려 만든 형태가 가장 많아요.',
+  '여기서 재미있는 점은, 위에 올린 돌이 수십 톤이나 되는 아주아주 무거운 돌이라는 거예요.',
+  '그 옛날, 지금처럼 무거운 물건을 옮기는 기계도 없던 시대에, 사람들은 그 무거운 돌을 어떻게 올려놓았을까요?'],
+ ['학자들은 사람들이 통나무를 바퀴처럼 깔아 돌을 굴렸거나, 또는 흙을 쌓아 언덕을 만들어 돌을 그 위로 밀어 올렸을 것으로 추측해요.',
+  '아마 수십 명에서 수백 명의 사람들이 협력해야만 가능했겠죠?',
+  '이를 통해 우리는 당시 사람들이 공동체를 이루어 협력하며 살았다는 사실을 알 수 있어요.'],
+ ['또 돌의 크기가 클수록 더 많은 사람이 필요했을 테니 그 무덤에 묻힌 사람이 일반 사람이 아닌 권력자였다는 것도 짐작할 수 있어요.',
+  '고인돌 안에서 돌검, 청동검, 토기 같은 다양한 도구들이 발견되는데, 이런 유물에서, 죽은 사람이 죽은 후에도 잘 지내기를 바라는 옛날 사람들의 소망을 엿볼 수 있어요.'],
+ ['고인돌은 우리나라뿐만 아니라 세계 여러 곳에서도 발견돼요.',
+  '주로 한국, 중국, 일본 등의 동아시아에서 발견되지만, 프랑스, 영국, 스페인 같은 유럽에서도 발견되었어요.',
+  '특히 한반도에서는 약 4만 개의 고인돌이 발견되었는데, 이는 세계 고인돌의 절반에 해당하는 규모예요!'],
+ ['고인돌의 놀라운 점은 아프리카, 인도 같은 지역에서도 고인돌과 비슷한 형태의 유적들이 발견됐다는 거예요.',
+  '이는 고대 사람들이 서로 다른 지역에서도 비슷한 방식으로 돌을 활용했다는 것을 보여줘요.',
+  '고인돌은 고대인의 삶과 지혜, 그리고 사회 구조를 담고 있는 놀라운 타임캡슐이에요.']],
+ bones:[
+  {key:[1,5],why:'이 문단은 "고인돌은 청동기 시대의 무덤"이라고 알려 주고, 마지막에 "무거운 돌을 어떻게 올려놓았을까?"라는 이 글의 질문을 던져요. 둘 다 중요한 문장이에요.',
+   hint:'고인돌이 "무엇"인지 알려 주는 문장, 또는 이 글이 앞으로 답할 "질문"은 어디 있을까?'},
+  {key:[2,0],why:'첫 문장은 앞 문단 질문의 답(통나무·흙 언덕)이고, 마지막 문장은 그래서 알 수 있는 것(공동체를 이루어 협력하며 살았다)이에요. 가운데 문장은 둘을 잇는 말이에요.',
+   hint:'앞 문단의 질문에 답하는 문장, 또는 "이를 통해 알 수 있는 것"을 말하는 문장을 찾아봐요.'},
+  {key:[0,1],why:'이 문단은 두 문장 모두 "고인돌로 알 수 있는 것"(묻힌 사람은 권력자, 옛날 사람들의 소망)을 말해요. 둘 다 뼈대예요.',
+   hint:'두 문장 모두 "~을 짐작할 수 있어요 / 엿볼 수 있어요"로 끝나요. 하나를 골라 봐요.'},
+  {key:[0],why:'첫 문장 "세계 여러 곳에서도 발견돼요"가 중심이고, 뒤 문장들은 어디서(동아시아·유럽), 얼마나(한반도 4만 개) 발견됐는지 자세히 말해요.',
+   hint:'나라 이름과 숫자가 나오는 문장은 무엇을 자세히 설명하는 걸까?'},
+  {key:[2,0],why:'마지막 문장 "고인돌은 고대인의 삶과 지혜, 사회 구조를 담은 타임캡슐"이 글 전체를 마무리하는 중심 문장이에요. 첫 문장(다른 대륙에서도 비슷한 유적)도 이 문단의 중심 내용이에요.',
+   hint:'"이는 ~을 보여줘요"는 앞 문장을 풀어 주는 말이에요. 나머지 문장 중에서 골라 봐요.'}],
+ words:[
+  {w:'시대',m:'어떤 기준으로 구분한 일정한 기간',hz:[['時','때 시'],['代','대신할 대']],
+   why:'때 시 + 대신할 대 → 앞의 때를 다음 때가 대신하며 이어지는 동안, 곧 나누어 놓은 한 기간이에요. 글의 "청동기 시대"는 청동기를 쓰던 기간이에요.'},
+  {w:'일반',m:'특별하지 아니하고 평범한 수준',hz:[['一','한 일'],['般','일반 반']],
+   why:'한 일 + 일반 반 → 모두 한 가지로 같은, 곧 특별하지 않은 것이에요. 글의 "일반 사람이 아닌 권력자"는 "평범한 사람이 아니라 힘 있는 사람"이라는 뜻이에요.'},
+  {w:'토기',m:'흙으로 만들어 불에 구운 그릇',hz:[['土','흙 토'],['器','그릇 기']],
+   why:'흙 토 + 그릇 기 → 흙으로 만든 그릇이에요. 글에서 돌검, 청동검과 함께 고인돌 안에서 나온 물건이에요.'},
+  {w:'도구',m:'어떤 일을 하는 데 쓰는 기구나 물건',hz:[['道','길 도'],['具','갖출 구']],
+   why:'길 도는 "방법"이라는 뜻도 있어요. 일을 하는 방법(도) + 갖추어 쓰는 물건(구) → 일할 때 쓰는 물건이에요. 글에서 돌검·청동검·토기를 "도구들"이라고 했어요.'},
+  {w:'소망',m:'마음속 깊이 바라는 일',hz:[['所','바 소'],['望','바랄 망']],
+   why:'바 소("~하는 것") + 바랄 망 → 바라는 것이에요. 글에서는 죽은 사람이 죽은 뒤에도 잘 지내기를 바라는 마음이에요.'}]};
+/* 대한검정회 급수: 공식 급수표에서 확인한 것만 넣어요. 확인 못 한 글자는 비워 두고 "급수 확인 중"으로 보여요. */
+/* 출처: 「한자시험공부」(hanja.oddaplog.com, 대한검정회 급수별 배정한자 기반 비공식 사이트) 급수별 목록, 12/3 확인.
+   공식 사이트(hanja.ne.kr)는 급수별 글자 수만 공개(8급30·7급50·6급70·준5급100·5급250·준4급400·4급600·준3급800·3급1000) → 이 사이트 누적 수와 같음. */
+const GRADE={'一':'8급','土':'8급','時':'5급','代':'5급','道':'5급','所':'5급','器':'4급','具':'4급','望':'4급','科':'5급','學':'5급','問':'5급','現':'준4급','實':'준4급','驗':'준3급','探':'준3급','究':'준3급','象':'3급'};
+
+/* ───────── 과학·역사 두 줄(엄마 12/3): 과목마다 순서대로, 어느 과목을 할지는 지문마다 첫 화면에서 골라요 ───────── */
+const TRACK={'과학':[SCI01],'역사':[HIS01]};   /* 나머지 지문은 엄마 OK 뒤에 채워요 */
+const ALL=[...TRACK['과학'],...TRACK['역사']];
+const KEY='club:v4';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let G=load()||{cur:null,i:0,ps:{},day:{d:'',n:0}};
+function fresh(){return{done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{},fin:false}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
+let P=null,S=null,STEPS=[];
+function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
+  if(S.write===undefined){if(G.day.d!==today())G.day={d:today(),n:0};S.write=G.day.n%2===1}   /* (제안) 세 문장 쓰기는 오늘 두 번째·네 번째… 지문에서만 */
+  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 혼자 말하기'}];if(S.write)STEPS.push({k:'write',lab:'③ 세 문장'})}
+const SAY=1+5,WRITE=SAY+1;
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
+function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
+function goL(l){if(l>=STEPS.length){finish();return}go(l)}
+function finish(){S.fin=true;if(G.day.d!==today())G.day={d:today(),n:0};G.day.n++;G.cur=null;save();draw();
+  $('#app').insertAdjacentHTML('afterbegin',`<div class="box" style="text-align:center"><h2>✅ ${tag(P)} 끝!</h2><div class="sub">오늘 ${G.day.n}편 했어요. 다음 지문을 골라요.</div></div>`)}
+
+/* 첫 화면: 과학·역사 중 다음 지문 고르기 */
+function home(){if(G.day.d!==today())G.day={d:today(),n:0};
+  const card=sub=>{const p=nextOf(sub),cnt=TRACK[sub].filter(x=>G.ps[x.id]&&G.ps[x.id].fin).length;
+    return `<button class="pick" ${p?`data-go="${p.id}"`:'disabled'}><div class="dh" style="font-size:30px;color:var(--b)">${sub==='과학'?'🔬':'🏺'} ${sub}</div>
+      ${p?`<div style="font-size:20px;margin-top:6px"><b>${tag(p)}</b> · ${esc(p.title)}</div>${G.ps[p.id]&&G.ps[p.id].i?'<div class="small">하던 데서 이어 해요</div>':''}`:'<div class="sub" style="margin-top:6px">다음 지문 준비 중</div>'}
+      <div class="small" style="margin-top:6px">끝낸 지문 ${cnt}편 / 50편</div></button>`};
+  $('#app').innerHTML=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub">오늘 ${G.day.n}편 했어요</span></div>
+   <div class="ask" style="margin-top:12px">오늘은 어떤 글을 읽을까요?</div><div class="picks">${card('과학')}${card('역사')}</div>
+   <div class="small" style="margin-top:10px">과목마다 순서대로 이어져요. 과학을 두 편 해도, 역사를 두 편 해도 돼요.</div>`;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
+
+/* ───────── 화면 ───────── */
+function draw(){if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
+  let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
+  <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
+  <div class="steps">${STEPS.map((x,k)=>`<span class="st ${k===G.i?'on':S.done[k]?'done':''}">${S.done[k]&&k!==G.i?'✓ ':''}${x.lab}</span>`).join('')}</div>`;
+  h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():vWord(st.j);
+  $('#app').innerHTML=h;
+  $('#home').onclick=()=>{G.cur=null;save();draw();scrollTo(0,0)};
+  $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
+  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else bWord(st.j)}
+
+/* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
+function vRead(){const R=S.read,np=P.paras.length;
+  if(R.p>=np){return `<div class="box"><h2>🦴 이 글의 뼈대</h2><div class="sub">내가 찾은 문단마다 가장 중요한 문장이에요.</div>
+    ${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(pa[S.bone[pi]])}</div></div>`).join('')}
+    <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`}
+  const pa=P.paras[R.p];
+  let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
+  if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
+    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
+  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got||miss>=2;
+    h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
+     <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
+     <div id="fb">${got?`<div class="fb ok">✅ 찾았어요! ${miss?'':'한 번에 찾았어요.'}</div>`:miss>=2?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:miss===1?`<div class="fb bad">💬 ${esc(B.hint)}</div>`:''}</div>
+     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got||miss>=2?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
+  return h+'</div>'}
+function bRead(){const R=S.read,re=()=>{save();draw()};
+  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
+  const rp=$('#rpara');if(rp&&nx)rp.onclick=()=>nx.onclick();   /* 엄마 12/3 「다음 누르기 번거로움」: 글을 눌러도 다음 문장 */
+  const bk=$('#rback');if(bk)bk.onclick=()=>{if(R.s>0)R.s--;else if(R.p>0){R.p--;R.s=P.paras[R.p].length-1}re()};
+  const r1=$('#rre1');if(r1)r1.onclick=()=>{R.end=false;R.s=0;R.wp=null;re()};
+  const np=$('#rnp');if(np)np.onclick=()=>{R.p++;R.s=0;R.end=false;R.wp=null;re();scrollTo(0,0)};
+  const rr=$('#rre');if(rr)rr.onclick=()=>{R.p=0;R.s=0;R.end=false;re()};
+  const rg=$('#rgo');if(rg)rg.onclick=()=>{S.done[0]=true;goL(1)};
+  document.querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>{const si=+el.dataset.si,B=P.bones[R.p];
+    if(S.bone[R.p]!==undefined||(S.bmiss[R.p]||0)>=2){if(B.key.includes(si)){S.bone[R.p]=si;re()}return}
+    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=(S.bmiss[R.p]||0)+1;R.wp=si;if(S.bmiss[R.p]>=2)S.bone[R.p]=B.key[0]}re()})}
+
+/* ③ 글 덮고 혼자 말하기: 글은 가리고, 뼈대 문장은 첫 낱말만 보여 줌(받침대 1단계) */
+function lead(t){return t.split(' ').slice(0,2).join(' ')+' …'}
+function vSay(){const ok=Object.keys(S.bone).length===P.paras.length;
+  return `<div class="box"><h2>🙈 글을 덮고, 처음부터 끝까지 내 말로</h2>
+   <div class="sub">방금 읽은 글을 친구한테 알려 주듯이 말해요. 자판의 🎤 버튼을 누르고 말하면 글자로 적혀요.</div>
+   ${ok?`<div style="margin-top:10px"><span class="pill">뼈대 첫 낱말만 보여요</span>${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(lead(pa[S.bone[pi]]))}</div></div>`).join('')}</div>`
+       :`<div class="fb bad">① 읽기에서 뼈대를 다 찾으면 여기에 첫 낱말이 보여요.</div>`}
+   <textarea id="say" rows="7" placeholder="🎤 여기를 누르고 자판의 마이크로 말해요">${esc(S.say)}</textarea>
+   <div class="right"><button class="btn" id="saygo">다 말했어요 →</button></div></div>`}
+function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};
+  $('#saygo').onclick=()=>{S.say=t.value;S.sayN=countS(t.value);if(S.say.trim())S.done[SAY]=true;goL(SAY+1)}}
+function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
+
+/* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
+function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 문장으로.'],['이유','왜 그렇게 생각해요? 「왜냐하면」으로 시작해도 좋아요.'],['예','예를 하나 들어 볼래요? 내가 겪은 일이어도 좋아요.']];
+  return `<div class="box"><h2>✍️ 내 생각 세 문장</h2><div class="sub">글은 덮은 채로 써요. 정답은 없어요. 내 말 그대로 쓰면 돼요.</div>
+   <div class="small" style="margin-top:4px">📌 (제안) 세 문장 쓰기는 오늘 두 번째 지문에서만 해요.</div>
+   ${L.map((x,k)=>`<div class="slot"><span class="lab">${x[0]}</span><div style="flex:1"><div class="small">${x[1]}</div><textarea data-w="${k}" rows="2">${esc(S.w3[k])}</textarea></div></div>`).join('')}
+   <div class="right"><button class="btn" id="wgo">다 썼어요 ✓</button></div></div>`}
+function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
+  $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[WRITE]=true;goL(WRITE+1)}}
+
+/* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 진짜 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
+function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
+  return `<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=d.found===id,near=!d.found&&d.miss>=2&&t.includes(W.w);
+    return `<span class="s ${hit?'pick':near?'near':''}">${t.split(' ').map((w,wi)=>`<span class="wd ${hit&&w.startsWith(W.w)?'got':''} ${d.bad===id+'.'+wi?'bad':''}" data-wd="${id}.${wi}">${esc(w)}</span>`).join(' ')}</span>`}).join(' ')}</p>`).join('')}</div>`}
+function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess:'',shown:false,self:null,tr:{}};const show=d.shown&&d.self;
+  const fs=d.found?P.paras[+d.found.split('.')[0]][+d.found.split('.')[1]]:'';
+  let r=`<div class="nav" style="justify-content:space-between"><h2>🀄 한자어 ${j+1} / ${P.words.length}</h2></div>
+   <div class="hz">${W.hz.map(([c,h])=>`<div class="hc"><div class="c">${c}</div><div class="h">${esc(h)}</div><span class="gr">${GRADE[c]?'대한검정회 '+GRADE[c]:'3급까지 목록에 없음'}</span></div>`).join('<div class="dh" style="align-self:center;font-size:30px">+</div>')}</div>`;
+  if(!d.found)r+=`<div class="ask" style="margin-top:14px">🔎 왼쪽 글에서 「${esc(W.w)}」을 찾아 눌러요.</div>
+    <div id="fb">${d.miss>=2?`<div class="fb bad">💬 밑줄 친 문장 안에 있어요.</div>`:d.miss?`<div class="fb bad">💬 「${esc(W.w)}」 두 글자로 시작하는 낱말을 찾아봐요.</div>`:''}</div>`;
+  else{r+=`<div class="fb" style="background:#f1f5fb">🔎 글에서: “${esc(fs)}”</div>
+    <div class="ask" style="margin-top:10px">💬 ${esc(W.hz[0][1])} + ${esc(W.hz[1][1])}, 그리고 이 문장 → 「${esc(W.w)}」은 무슨 뜻일까?</div>`;
+   if(!d.shown)r+=`<div class="sub">두 한자의 뜻과 문장을 보고 <b>내 생각</b>을 먼저 말해요. 틀려도 괜찮아요. 자판의 🎤로 말하면 글자로 적혀요.</div>
+    <textarea id="gs" rows="2" placeholder="🎤 내 생각: ${esc(W.w)}은 …">${esc(d.guess)}</textarea><div id="fb"></div>
+    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → 진짜 뜻 보기</button></div>
+    <div class="small" style="text-align:right">「이건 알아요」를 누르면 뜻만 확인하고 넘어가요. 다음 날 복습에서 다시 물어봐요.</div>`;
+   else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 진짜 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
+    <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
+    <div class="ask" style="margin-top:12px">내 생각이 진짜 뜻과 어땠어요?</div>
+    <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`}
+  let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
+  return h}
+function bWord(j){const W=P.words[j],d=S.wd[j];
+  document.querySelectorAll('[data-wd]').forEach(el=>el.onclick=()=>{if(d.found)return;const [pi,si,wi]=el.dataset.wd.split('.').map(Number);const w=P.paras[pi][si].split(' ')[wi].replace(/^["“(]/,'');
+    if(w.startsWith(W.w)){d.found=pi+'.'+si;d.bad=null}else{d.miss++;d.bad=el.dataset.wd}save();draw()});
+  const g=$('#gs');if(g){g.oninput=()=>{d.guess=g.value;save()};
+    $('#gshow').onclick=()=>{d.guess=g.value.trim();if(d.guess.replace(/\s/g,'').length<2){$('#fb').innerHTML='<div class="fb bad">내 생각을 한 마디라도 먼저 말해 봐요.</div>';return}d.shown=true;save();draw()}}
+  const gk=$('#gknow');if(gk)gk.onclick=()=>{d.known=true;d.shown=true;save();draw()};
+  /* 스스로 견주기를 누르면 바로 다음 한자어로(엄마 12/3 「다음 누르기 번거로움」) */
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
+}
+
+draw();
+</script>
+</body>
+</html>
