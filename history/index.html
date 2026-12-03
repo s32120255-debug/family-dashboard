@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="5";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="6";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("hmv")===String(j.v))return;sessionStorage.setItem("hmv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,6 +78,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 <div id="nav"></div>
 <div id="app"></div>
 <script src="data.enc.js?v=5"></script>
+<script src="../shared/world.js?v=1"></script><script src="../shared/worldmap.js?v=1"></script>
 <script>
 /* 🌍 세계사 생각 지도 — 책 한 권 = 시대 하나 = 지도 하나 (엄마 12/1)
    흐름: ① 지도(7칸, 깊게 3칸) → ② 확인 문제(깊은 칸마다 보기 3개, 두 번 틀리면 정답+이유)
@@ -149,13 +150,28 @@ function locked(){nav([]);$('#app').innerHTML=`<div class="box center" style="ma
   $('#mu').onclick=async()=>{if(!await momOk())return;const c=HKEY||prompt('지도 열쇠 코드 (엄마만, 자판을 영어로 바꾸고 넣어 주세요)');if(c==null)return;const k=await keyFromCode(c);
     if(!await openWith(k)){alert('열쇠 코드가 달라요. (받은 코드: '+koToEn(String(c)).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-')+')');return}try{window.keySet&&await window.keySet(k)}catch(e){alert('열쇠를 가족 DB에 저장하지 못했어요. 인터넷을 확인해 주세요.')}PREVIEW=true;home()};
   if(HKEY)$('#mu').textContent='👩 엄마 비밀번호 넣고 열기'}
-function home(){micStop();V=null;nav([]);const nx=nextVol(),nv=VOLS.find(v=>v.n===nx);
-  $('#app').innerHTML=pvBar()+`<h1>🌍 세계사 생각 지도</h1><div class="sub">책 한 권 = 시대 하나. 지리는 매번, 그 시대에 가장 중요한 것 두 가지는 깊게.</div>
+/* 🗺 첫 화면 탭(엄마 12/3): 📚 지금 화면 / 🗺 세계 지도(대륙 → 나라 → 그 나라가 나오는 권). 권마다 지금 나라 이름 */
+const VOLGEO={1:['에티오피아','케냐','탄자니아','남아프리카 공화국','프랑스'],2:['이라크','시리아'],3:['이집트'],4:['파키스탄','인도'],5:['중국'],
+ 6:['인도','네팔','수단','에티오피아','에리트레아'],7:['레바논','이스라엘','팔레스타인','이란'],8:['그리스','이집트','이란'],9:['이탈리아','튀니지'],10:['이탈리아','튀르키예'],
+ 11:['중국','우즈베키스탄'],12:['사우디아라비아','이라크','인도'],13:['프랑스','독일','이탈리아'],14:['이스라엘','팔레스타인','이탈리아','프랑스'],15:['중국'],
+ 16:['몽골','중국'],17:['튀르키예','인도','이란'],18:['이탈리아'],19:['독일','스페인','포르투갈'],20:['영국'],21:['미국','프랑스'],22:['미국','이탈리아','독일'],
+ 23:['프랑스','러시아'],24:['중국','영국','일본'],25:['인도','중국'],26:['보스니아 헤르체고비나','독일','영국','프랑스'],27:['러시아','미국'],28:['미국','독일'],
+ 29:['독일','폴란드','일본','미국'],30:['미국','러시아','독일','한국','북한','베트남','쿠바'],31:['미국','영국'],32:['독일','러시아'],33:['중국','프랑스','독일','벨기에'],34:['프랑스']};
+let HTAB='list';try{HTAB=localStorage.getItem('historyMap:tab')||'list'}catch(e){}
+const htabs=()=>`<div class="tabs" style="margin:10px 0 0"><button class="${HTAB==='list'?'on':''}" data-ht="list" style="flex:1;font-size:18px">📚 권별 지도</button><button class="${HTAB==='map'?'on':''}" data-ht="map" style="flex:1;font-size:18px">🗺 세계 지도</button></div>`;
+function htabWire(){document.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{HTAB=b.dataset.ht;try{localStorage.setItem('historyMap:tab',HTAB)}catch(e){}home()})}
+function homeMap(){$('#app').innerHTML=pvBar()+`<h1>🌍 세계사 생각 지도</h1><div class="sub">나라를 고르면 그 나라가 나오는 시대 지도를 보여 줘요.</div>${htabs()}<div id="wm" style="margin-top:12px"></div><div id="wmres"></div>`;htabWire();
+  const has={};VOLS.forEach(v=>(VOLGEO[v.n]||[]).forEach(c=>has[c]=(has[c]||0)+1));
+  WorldMap.mount($('#wm'),{has,unit:'권',onContinent:()=>{$('#wmres').innerHTML=''},onPick:c=>{const vs=VOLS.filter(v=>(VOLGEO[v.n]||[]).includes(c));
+    $('#wmres').innerHTML=`<div class="box"><h2>${esc(c)}${WorldMap.josa(c,'이','가')} 나오는 시대 지도</h2>${vs.map(v=>`<button class="vrow ${isDone(v.n)?'done':''}" data-v="${v.n}"><span class="n">${v.n}</span><b>${esc(v.era)}</b><span class="m">${esc(v.when)}</span></button>`).join('')}</div>`;
+    document.querySelectorAll('#wmres [data-v]').forEach(b=>b.onclick=()=>openVol(+b.dataset.v));$('#wmres').scrollIntoView({block:'start'})}})}
+function home(){micStop();V=null;nav([]);if(HTAB==='map'&&window.WorldMap){homeMap();return}const nx=nextVol(),nv=VOLS.find(v=>v.n===nx);
+  $('#app').innerHTML=pvBar()+`<h1>🌍 세계사 생각 지도</h1><div class="sub">책 한 권 = 시대 하나. 지리는 매번, 그 시대에 가장 중요한 것 두 가지는 깊게.</div>${htabs()}
   ${nv?`<div class="box"><div class="sub">오늘 할 지도</div><h2>${nv.n}권 · ${esc(nv.era)}</h2><div class="sub">「${esc(nv.t)}」</div><button class="btn" id="go">지도 펼치기 ▶</button></div>`:`<div class="box center"><h2>34권 지도를 다 펼쳤어요!</h2><div class="sub">아래 「모아 보기」로 렌즈마다 이어 말해 봐요.</div></div>`}
   <div class="box"><h2>📚 권별 지도</h2>${VOLS.map(v=>`<button class="vrow ${isDone(v.n)?'done':''}" data-v="${v.n}"><span class="n">${v.n}</span><b>${esc(v.era)}</b><span class="m">${isDone(v.n)?'✓ '+lastSolo(v.n)+'문장':''}</span></button>`).join('')}
   ${REVIEW.map(r=>`<button class="vrow ${D.rev[r.n]&&D.rev[r.n].length?'done':''}" data-r="${r.n}"><span class="n">${r.n}</span><b>모아 보기 · ${esc(r.t)}</b><span class="m">${D.rev[r.n]&&D.rev[r.n].length?'✓':''}</span></button>`).join('')}</div>
   <div class="sub center" style="margin-top:14px">${esc(WHO)} · <button class="link" id="mom">👩 엄마 리포트</button> · <button class="link" id="out">로그아웃</button></div>`;
-  if(nv)$('#go').onclick=()=>openVol(nv.n);
+  htabWire();if(nv)$('#go').onclick=()=>openVol(nv.n);
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>openVol(+b.dataset.v));
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>review(+b.dataset.r));
   $('#mom').onclick=momGate;$('#out').onclick=()=>window.cloudLogout&&window.cloudLogout()}
