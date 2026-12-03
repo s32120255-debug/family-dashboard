@@ -111,7 +111,7 @@ function navHtml(){return '<div class="nav"><button class="b" id="first">⏮ 처
 function pickOpts(i){const a=(i+3)%WN,b=(i+5)%WN;const r=i%3;return r===0?[a,i,b]:r===1?[a,b,i]:[i,a,b]}
 
 function render(){const app=$('#app');
-  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+ORDER.map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
+  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+ORDER.map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div><a class="lock" href="./" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
   else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 소리 내어 읽고 녹음해요. 모르는 문장은 눌러서 듣고 따라 해요(듣는 동안 녹음은 잠깐 멈춰요).</div>'+
