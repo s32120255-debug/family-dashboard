@@ -48,11 +48,12 @@ function momHTML(){if(!mom())return '';const e=E();let o='';for(let i=1;i<=MAXST
     <div class="row" style="align-items:center"><select id="e2st" style="font-size:15px;padding:6px;max-width:100%">${o}</select><button class="btn light" data-act="e2setst">이 단계로</button></div>
     <div class="tip">바꾸면 내일 세트부터 그 단계예요. 오늘 세트도 바꾸려면 「오늘 다시 만들기」.</div><div class="row"><button class="btn light" data-act="e2remake">오늘 다시 만들기</button><button class="btn light" data-act="e2peek">오늘 문제 미리 보기</button></div>${window.HUBTRY?'':`<div class="row"><button class="btn" data-act="e2try" data-day="today">👀 미리 해보기 · 오늘</button><button class="btn light" data-act="e2try" data-day="tomorrow">👀 미리 해보기 · 내일</button></div><div class="tip">시훈이 화면 그대로 해 봐요. 위 노란 줄 「건너뛰기 ▶」로 넘기고 「끝내기」로 나와요. 시훈이 기록엔 안 남아요.</div>`}</div>`}
 function sumHTML(d){const q=Object.values(d.qr),r=Object.values(d.rr);const one=q.filter(x=>x.ok&&x.tries===1).length;const cut=r.filter(x=>x.cut).length,mean=r.reduce((n,x)=>n+(x.m||0),0),mT=r.reduce((n,x)=>n+(x.mt||0),0);
-  return `<p>📝 문법 <b>${one} / ${q.length}</b> 한 번에 맞힘 · 📖 끊기 <b>${cut} / ${r.length}</b> · 덩어리 뜻 <b>${mean} / ${mT}</b> 한 번에</p>`}
+  const gc=r.filter(x=>x.gc!==undefined),gf=r.filter(x=>x.gf!==undefined);
+  return `<p>📝 문법 <b>${one} / ${q.length}</b> 한 번에 맞힘 · 📖 끊기 <b>${cut} / ${r.length}</b> · 덩어리 뜻 <b>${mean} / ${mT}</b> 한 번에${gc.length?` · 🎨 색 칠하기 <b>${gc.filter(x=>x.gc).length} / ${gc.length}</b> · 형식 <b>${gf.filter(x=>x.gf).length} / ${gf.length}</b> 한 번에`:''}</p>`}
 // ---------- 원리 ----------
 function ruleHTML(st){const R=RULE(st);return `<div class="card"><div class="tip">📌 ${st}단계 원리</div><h2>${esc(R[0]||stName(st))}</h2>${R[1].map(l=>`<p style="font-size:19px;margin:8px 0">${esc(l)}</p>`).join('')}
   <div style="background:#f6f8fc;border-radius:14px;padding:10px 12px;margin-top:10px">${R[2].map(([en,ko],i)=>`<div style="margin:6px 0"><b style="font-size:20px">${esc(en)}</b> <button class="btn light" style="padding:2px 8px;font-size:14px" data-act="e2say" data-t="${esc(en)}">🔊</button><div class="tip">${esc(ko)}</div></div>`).join('')}</div>
-  <div class="row"><button class="btn big" data-act="e2ruleok">알겠어 ▶ 문법 문제</button></div></div>`}
+  ${gmLegend()}<div class="row"><button class="btn big" data-act="e2ruleok">알겠어 ▶ 문법 문제</button></div></div>`}
 // ---------- 문법 문제 ----------
 function curQ(d){const i=S.gi,x=d.qs[i];if(!x)return null;if(!S.q||S.qi!==i){S.q=gen().q(x.t,x.st,x.seed);S.qi=i;S.tries=0;S.fb=null;S.pick=[];S.bad=[];S.order=[]}return S.q}
 function underline(q){const t=gen().split(q.en),n=q.n||1;return t.map((w,i)=>i>=q.i&&i<q.i+n?`<u style="text-decoration-thickness:3px;text-underline-offset:5px"><b>${esc(w)}</b></u>`:esc(w)).join(' ')}
@@ -85,6 +86,35 @@ function rSent(d){const R=window.EN2READ,p=R[d.rd[S.ri]];if(!p)return null;const
 function distract(ans,pool){const out=[],seen=new Set([ans]);const sh=pool.slice().sort(()=>Math.random()-.5);for(const k of sh){if(out.length>=2)break;if(!seen.has(k)&&k.length>1){seen.add(k);out.push(k)}}return out}
 function meanOpts(s){if(!S.opts||S.optKey!==s.key+':'+S.ci){const R=window.EN2READ,st=s.p[0];const pool=[];R.forEach(p=>{if(Math.abs(p[0]-st)<=3)p[2].forEach(x=>{(x.split('|')[1]||'').split('/').forEach(k=>pool.push(k.trim()))})});
     const ans=s.kc[S.ci];const o=[ans,...distract(ans,s.kc.filter((k,i)=>i!==S.ci).concat(pool))].sort(()=>Math.random()-.5);S.opts=o;S.optKey=s.key+':'+S.ci;S.mbad=[]}return S.opts}
+
+// ---------- 🎨 형식 색 (엄마 12/3 「형식에 색을 넣어서 로직으로」 · 글 1개는 직접 칠하기, 나머지는 색만 보기) ----------
+const GC={S:['#2f5fa3','#e8effa','주어'],V:['#c0392b','#fbeaea','동사'],O:['#1e8449','#e6f4ec','목적어'],I:['#ca6f1e','#fdf0e3','~에게'],C:['#7d3c98','#f3e9f7','보어'],M:['#5d6d6e','#f2f4f4','꾸밈']};
+const GORD=['S','V','O','I','C','M'];
+const FWHY={1:'목적어도 보어도 없어요(꾸밈은 빼고 봐요) → S V, 1형식',2:'보어(C)가 주어를 설명해요(주어 = 보어) → S V C, 2형식',3:'동사 뒤에 목적어(O) 하나 → S V O, 3형식',4:'~에게(IO) 다음 ~을(O) → S V IO O, 4형식',5:'보어(C)가 목적어를 설명해요(목적어 = 보어) → S V O C, 5형식'};
+function gmSeg(a){const out=[];let last=0,m;const re=/([SVOIC])\{([^}]*)\}/g;
+  const plain=t=>{if(!t.trim())return;const mm=t.match(/^([\s,.!?;:"']*)([\s\S]*?)([\s,.!?;:"']*)$/);if(mm[1].trim())out.push({r:null,t:mm[1].trim()});if(mm[2].trim())out.push({r:'M',t:mm[2].trim()});if(mm[3].trim())out.push({r:null,t:mm[3].trim()})};
+  while((m=re.exec(a))){plain(a.slice(last,m.index));out.push({r:m[1],t:m[2]});last=re.lastIndex}plain(a.slice(last));return out}
+function gmForm(segs){const r=segs.map(x=>x.r);if(!r.includes('V'))return 0;return r.includes('O')&&r.includes('C')?5:r.includes('I')?4:r.includes('O')?3:r.includes('C')?2:1}
+function gmGet(s){const G=window.EN2GUMUN;if(!G)return null;const [pi,si]=s.key.split(':').map(Number);const a=G[pi]&&G[pi][si];if(!a)return null;const segs=gmSeg(a);const f=gmForm(segs);return f?{segs,f}:null}
+const gmLab=r=>r==='I'?'IO':r;
+function gmBox(x,r,extra){const c=r?GC[r]:['#9aa7b6','#ffffff',''];return `<span style="display:inline-block;vertical-align:top;border:2px ${r==='M'?'dashed':'solid'} ${c[0]};background:${c[1]};color:${r?c[0]:'#1d2733'};border-radius:9px;padding:4px 8px 3px;margin:3px 2px;text-align:center;${extra||''}"><b style="font-size:19px">${esc(x.t)}</b><br><small style="font-size:12px">${r?gmLab(r):'?'}</small></span>`}
+function gmShow(g,small){return `<div style="margin:6px 0;line-height:1.2">${g.segs.map(x=>x.r?gmBox(x,x.r,small?'padding:2px 6px 1px':''):`<b style="font-size:19px">${esc(x.t)}</b>`).join(' ')}${g.f?` <span style="background:#7d3c98;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px;white-space:nowrap">${g.f}형식</span>`:''}</div>`}
+function gmPal(){return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${GORD.map(r=>{const c=GC[r],on=S.gpen===r;return `<button data-act="e2gpen" data-r="${r}" style="border:2px ${r==='M'?'dashed':'solid'} ${c[0]};background:${on?c[0]:c[1]};color:${on?'#fff':c[0]};border-radius:20px;padding:5px 11px;font:700 15px sans-serif">${c[2]} ${gmLab(r)}</button>`}).join('')}</div>`}
+function gmLegend(){const ex=[[1,'S{Birds} V{fly} in the sky.'],[2,'S{Tom} V{is} C{happy}.'],[3,'S{I} V{like} O{pizza}.'],[4,'S{Mina} V{gave} I{me} O{a book}.'],[5,'S{The movie} V{made} O{me} C{sad}.']];
+  return `<div style="background:#faf7fc;border-radius:14px;padding:8px 12px;margin-top:10px"><div class="tip">🎨 문장 모양 다섯 가지 (색은 늘 같아요 · 꾸밈 M은 빼고 세요)</div>${ex.map(([f,a])=>gmShow({segs:gmSeg(a),f},true)).join('')}</div>`}
+function gmHTML(s,g){let h='';
+  if(S.ph==='col'){const done=S.gshow||S.gok;h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">② 덩어리에 색 칠하기</div><div class="tip">색을 고르고 → 칸을 눌러요.</div>${done?'':gmPal()}<div style="margin:8px 0;line-height:1.2">`;
+    g.segs.forEach((x,i)=>{if(!x.r){h+=`<b style="font-size:19px">${esc(x.t)}</b> `;return}const r=done?x.r:S.gpaint[i]||null;const bad=S.gbad.includes(i);
+      h+=done?gmBox(x,r):`<button data-act="e2gbox" data-i="${i}" style="border:0;background:none;padding:0;margin:0">${gmBox(x,r,bad?'outline:3px solid #c0392b':'')}</button> `});h+='</div>';
+    if(!done){const all=g.segs.every((x,i)=>!x.r||S.gpaint[i]);if(S.gbad.length)h+=`<div class="hint" style="background:#fff3df;border-radius:12px;padding:8px">❌ 빨간 테두리 칸만 다시 칠해요.</div>`;h+=`<div class="row"><button class="btn" data-act="e2gchk" ${all?'':'disabled'}>확인</button></div>`}
+    else h+=`<div class="hint" style="border-radius:12px;padding:8px;background:${S.gok?'#e3f4ea':'#fff3df'}">${S.gok?'⭕ 다 맞게 칠했어요!':'정답 색이에요. 칸마다 잘 봐요.'}</div><div class="row"><button class="btn big" data-act="e2gtoform">③ 몇 형식? ▶</button></div>`}
+  if(S.ph==='form'){const done=S.fshow||S.fok;h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">③ 몇 형식일까요?</div>${gmShow({segs:g.segs,f:0})}`;
+    h+=`<div style="display:flex;gap:8px;margin:8px 0">${[1,2,3,4,5].map(n=>{const bad=S.fbad.includes(n),ok=done&&n===g.f;return `<button class="btn light" data-act="e2gform" data-n="${n}" ${done||bad?'disabled':''} style="font:800 20px sans-serif;min-width:48px;border:2px solid ${ok?'#7d3c98':'#b8c4d2'};${ok?'background:#7d3c98;color:#fff;':''}${bad?'opacity:.4;text-decoration:line-through':''}">${n}</button>`}).join('')}</div>`;
+    if(S.fbad.length===1&&!done)h+=`<div class="hint">❌ 한 번 더! 꾸밈(회색)은 빼고 남은 색을 세어 봐요.</div>`;
+    if(done)h+=`<div style="background:#f6f1fa;border-left:4px solid #7d3c98;border-radius:8px;padding:8px 10px;margin:6px 0">${S.fok?'⭕ ':''}${esc(FWHY[g.f])}</div><div class="row"><button class="btn big" data-act="e2tomean2">④ 뜻 고르기 ▶</button></div>`}
+  return h}
+function gmCheck(g){const d=dayOf(),s=rSent(d);const r=d.rr[s.key]||(d.rr[s.key]={cut:false,m:0,mt:s.ch.length});S.gtries++;S.gbad=g.segs.map((x,i)=>x.r&&S.gpaint[i]!==x.r?i:-1).filter(i=>i>=0);
+  if(!S.gbad.length){S.gok=true;if(r.gc===undefined)r.gc=S.gtries===1}else{S.gbad.forEach(i=>{delete S.gpaint[i]});if(S.gtries>=2){S.gshow=true;S.gbad=[];r.gc=false}}save();A.show()}
 function rHTML(d){const s=rSent(d);if(!s)return '';const R=window.EN2READ;const tot=d.rd.reduce((n,i)=>n+R[i][2].length,0);let k=0;for(let i=0;i<S.ri;i++)k+=R[d.rd[i]][2].length;k+=S.si+1;
   let h=`<div class="card"><div style="display:flex;justify-content:space-between"><span class="tip">📖 직독직해 ${k} / ${tot} · 글 ${S.ri+1}/3 「${esc(s.p[1])}」 · ${s.p[0]}단계</span></div>`;
   if(s.p[0]!==E().st&&S.ri<2&&!R.some(p=>p[0]===E().st))h+=`<div class="tip">이 단계 글은 아직 채우는 중이라 앞 단계 글로 읽어요.</div>`;
@@ -93,14 +123,15 @@ function rHTML(d){const s=rSent(d);if(!s)return '';const R=window.EN2READ;const 
     s.words.forEach((w,i)=>{h+=esc(w);if(i<s.words.length-1){const on=S.cut.includes(i+1);const res=S.cutShown?(s.cuts.includes(i+1)?(on?'#1d6e40':'#c0392b'):(on?'#a0a8b4':null)):null;
         h+=`<button data-act="e2gap" data-g="${i+1}" ${S.cutShown?'disabled':''} style="border:0;background:none;padding:0 5px;font:800 24px sans-serif;color:${res||(on?'#c0392b':'#9db1cf')};min-width:22px">${on||(S.cutShown&&s.cuts.includes(i+1))?'/':'·'}</button>`}});
     h+=`</div>`;if(!S.cutShown)h+=`<div class="tip">· 을 누르면 / 가 생겨요. 다시 누르면 없어져요.</div><div class="row"><button class="btn" data-act="e2cut">확인</button></div>`;
-    else h+=`<div class="hint" style="border-radius:12px;padding:8px;background:${S.cutOk?'#e3f4ea':'#fff3df'}">${S.cutOk?'⭕ 잘 끊었어요! (초록 / = 덩어리 자리)':'빨간 / 자리에서도 끊어요. 초록 / = 맞게 넣음, 회색 / = 안 끊어도 돼요'}</div><div class="row"><button class="btn big" data-act="e2tomean">② 뜻 고르기 ▶</button></div>`}
-  if(S.ph==='mean'){h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">② 앞에서부터 뜻 (영어 순서 그대로)</div>`;
+    else h+=`<div class="hint" style="border-radius:12px;padding:8px;background:${S.cutOk?'#e3f4ea':'#fff3df'}">${S.cutOk?'⭕ 잘 끊었어요! (초록 / = 덩어리 자리)':'빨간 / 자리에서도 끊어요. 초록 / = 맞게 넣음, 회색 / = 안 끊어도 돼요'}</div><div class="row"><button class="btn big" data-act="e2tomean">${S.ri===0&&gmGet(s)?'② 색 칠하기 ▶':'② 뜻 고르기 ▶'}</button></div>`}
+  {const g=gmGet(s);if(g&&(S.ph==='col'||S.ph==='form'))h+=gmHTML(s,g);if(g&&(S.ph==='mean'||S.ph==='line'))h+=`<div class="tip" style="margin-top:8px">🎨 문장 모양</div>`+gmShow(g,true)}
+  if(S.ph==='mean'){h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">${S.ri===0&&gmGet(s)?'④':'②'} 앞에서부터 뜻 (영어 순서 그대로)</div>`;
     s.ch.forEach((c,i)=>{if(i>S.ci)return;h+=`<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="background:#eef3ff;border-radius:10px;padding:6px 10px;font-size:20px;font-weight:700">${esc(c)}</span>`;
       if(i<S.ci)h+=`<span style="background:#2f5fa3;color:#fff;border-radius:10px;padding:6px 10px;font-size:18px">${esc(s.kc[i])}</span>`;
       else{const o=meanOpts(s);h+=o.map(k=>`<button class="btn light" style="font-size:18px;border:2px solid #2f5fa3;${S.mbad.includes(k)?'opacity:.4;text-decoration:line-through':''}" data-act="e2mean" data-k="${esc(k)}" ${S.mbad.includes(k)||S.mshow?'disabled':''}>${esc(k)}</button>`).join('');
         if(S.mshow)h+=`<span style="background:#fff3df;border-radius:10px;padding:6px 10px">정답: <b>${esc(s.kc[i])}</b></span><button class="btn" data-act="e2meannext">다음 ▶</button>`}
       h+=`</div>`});if(S.mbad.length===1&&!S.mshow)h+=`<div class="hint">❌ 한 번 더!</div>`}
-  if(S.ph==='line'){h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">③ 한 줄로 이어 읽기</div><div style="font-size:21px;margin:8px 0">${s.ch.map(esc).join(' <b style="color:#c0392b">/</b> ')}</div>
+  if(S.ph==='line'){h+=`<div style="font-weight:800;color:#2f5fa3;margin-top:6px">${S.ri===0&&gmGet(s)?'⑤':'③'} 한 줄로 이어 읽기</div><div style="font-size:21px;margin:8px 0">${s.ch.map(esc).join(' <b style="color:#c0392b">/</b> ')}</div>
       <div style="background:#fff8e6;border-radius:12px;padding:10px;font-size:20px">${s.kc.map(esc).join(' / ')}</div><div class="row"><button class="btn light" data-act="e2say" data-t="${esc(s.ch.join(' '))}">🔊 듣기</button><button class="btn big" data-act="e2rnext">다음 문장 ▶</button></div>`}
   return h+`</div>`}
 function rNext(){const d=dayOf(),R=window.EN2READ;S.si++;S.ph='cut';S.cut=[];S.cutShown=false;S.ci=0;S.opts=null;if(S.si>=R[d.rd[S.ri]][2].length){const e=E();e.seen[d.rd[S.ri]]=(e.seen[d.rd[S.ri]]||0)+1;S.ri++;S.si=0;if(S.ri>=d.rd.length){d.end=true;d.endAt=new Date().toISOString();save();S.step='done'}}save();A.show()}
@@ -135,7 +166,14 @@ const ACTS={
   e2gnext:()=>gNext(),
   e2gap:t=>{const g=+t.dataset.g;const i=S.cut.indexOf(g);if(i>=0)S.cut.splice(i,1);else S.cut.push(g);A.show()},
   e2cut:()=>{const d=dayOf(),s=rSent(d);const extra=S.cut.filter(g=>!s.cuts.includes(g)).length;S.cutOk=s.cuts.every(g=>S.cut.includes(g))&&extra<=1;S.cutShown=true;d.rr[s.key]={cut:S.cutOk,m:0,mt:s.ch.length};save();A.show()},
-  e2tomean:()=>{S.ph='mean';S.ci=0;S.opts=null;S.mshow=false;S.mbad=[];A.show()},
+  e2tomean:()=>{const s=rSent(dayOf());if(S.ri===0&&gmGet(s)){S.ph='col';S.gpen='S';S.gpaint={};S.gbad=[];S.gtries=0;S.gok=false;S.gshow=false;A.show();return}S.ph='mean';S.ci=0;S.opts=null;S.mshow=false;S.mbad=[];A.show()},
+  e2tomean2:()=>{S.ph='mean';S.ci=0;S.opts=null;S.mshow=false;S.mbad=[];A.show()},
+  e2gpen:t=>{S.gpen=t.dataset.r;A.show()},
+  e2gbox:t=>{const i=+t.dataset.i;S.gpaint[i]=S.gpen;S.gbad=S.gbad.filter(j=>j!==i);A.show()},
+  e2gchk:()=>{const g=gmGet(rSent(dayOf()));if(g)gmCheck(g)},
+  e2gtoform:()=>{S.ph='form';S.fbad=[];S.fok=false;S.fshow=false;A.show()},
+  e2gform:t=>{const d=dayOf(),s=rSent(d),g=gmGet(s),n=+t.dataset.n;const r=d.rr[s.key]||(d.rr[s.key]={cut:false,m:0,mt:s.ch.length});
+    if(n===g.f){S.fok=true;if(r.gf===undefined)r.gf=!S.fbad.length}else{S.fbad.push(n);if(S.fbad.length>=2){S.fshow=true;r.gf=false}}save();A.show()},
   e2mean:t=>{const d=dayOf(),s=rSent(d),k=t.dataset.k;const r=d.rr[s.key]||(d.rr[s.key]={cut:false,m:0,mt:s.ch.length});
     if(k===s.kc[S.ci]){if(!S.mbad.length)r.m++;save();S.ci++;S.opts=null;S.mbad=[];if(S.ci>=s.ch.length)S.ph='line';A.show();return}
     S.mbad.push(k);if(S.mbad.length>=2)S.mshow=true;A.show()},
@@ -147,6 +185,8 @@ function trySkip(){if(!window.HUBTRY)return false;const d=dayOf();if(!d)return f
   if(S.step==='g'){if(S.fb==='show'||S.fb==='ok'){gNext();return true}curQ(d);gAnswer(true);return true}
   if(S.step==='r'){const s=rSent(d);if(!s)return false;
     if(S.ph==='cut'){if(!S.cutShown){S.cut=s.cuts.slice();ACTS.e2cut()}else ACTS.e2tomean();return true}
+    if(S.ph==='col'){const g=gmGet(s);if(S.gok||S.gshow){ACTS.e2gtoform();return true}g.segs.forEach((x,i)=>{if(x.r)S.gpaint[i]=x.r});gmCheck(g);return true}
+    if(S.ph==='form'){const g=gmGet(s);if(S.fok||S.fshow){ACTS.e2tomean2();return true}ACTS.e2gform({dataset:{n:String(g.f)}});return true}
     if(S.ph==='mean'){if(S.mshow){ACTS.e2meannext();return true}const r=d.rr[s.key]||(d.rr[s.key]={cut:true,m:0,mt:s.ch.length});r.m++;S.ci++;S.opts=null;S.mbad=[];if(S.ci>=s.ch.length)S.ph='line';A.show();return true}
     if(S.ph==='line'){rNext();return true}}
   return false}
