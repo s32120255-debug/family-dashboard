@@ -95,11 +95,11 @@ function mk(TALK,TC){
     // 관계사
     L.forEach((w,i)=>{if(i<2)return;const p=L[i-1];if(w==='who'&&PERSON.has(p))add(i,'which','rel');else if(w==='which'&&p&&!PERSON.has(p)&&/^[a-z]+$/.test(p)&&!/^(of|in|on|at|to|for|with|from|by)$/.test(p))add(i,'who','rel')});
     // 감정 -ing → -ed (물건·일이 주어)
-    L.forEach((w,i)=>{const M={boring:'bored',exciting:'excited',interesting:'interested',surprising:'surprised',amazing:'amazed',tiring:'tired',shocking:'shocked',confusing:'confused',disappointing:'disappointed'};if(M[w]&&/^(is|was|are|were|very|so|really|too)$/.test(L[i-1]||'')&&!/^(i|you|he|she|we|they)$/.test(L[0]))add(i,M[w],'emo')});
+    L.forEach((w,i)=>{const M={boring:'bored',exciting:'excited',interesting:'interested',surprising:'surprised',amazing:'amazed',tiring:'tired',shocking:'shocked',confusing:'confused',disappointing:'disappointed'};if(M[w]&&/^(is|was|are|were|very|so|really|too)$/.test(L[i-1]||'')&&!/^(i|you|he|she|we|they)$/.test(L[0])&&!/\b(class|team|group|audience|crowd|people|children|students|everyone|kids|fans|players)\b/.test(L.slice(0,i).join(' ')))add(i,M[w],'emo')});
     // 부가의문문
     {const n=toks.length;if(n>=3&&/\?$/.test(toks[n-1])&&/,$/.test(toks[n-3])){const x=L[n-2],T={"isn't":"doesn't","aren't":"don't","wasn't":"didn't","weren't":"didn't","doesn't":"isn't","don't":"aren't","didn't":"wasn't",is:'does',are:'do',was:'did',does:'is',do:'are',did:'was'};if(T[x])add(n-2,T[x],'tag')}}
     // 분사: a/the + -ing + 명사 → p.p.
-    L.forEach((w,i)=>{if(/^(a|an|the)$/.test(L[i-1]||'')&&R.ing[w]&&L[i+1]&&/^[a-z]+$/.test(L[i+1])){const b=R.ing[w],pp=F.pp[b];if(pp&&pp!==w)add(i,pp,'part')}});
+    L.forEach((w,i)=>{if(st===48&&/^(a|an|the)$/.test(L[i-1]||'')&&R.ing[w]&&L[i+1]&&/^[a-z]+$/.test(L[i+1])){const b=R.ing[w],pp=F.pp[b];if(pp&&pp!==w)add(i,pp,'part')}});
     // 관계부사 where → which
     L.forEach((w,i)=>{if(w==='where'&&i>1&&/^(park|house|school|town|city|room|restaurant|place|store|library|village|country|beach|museum|hospital|street|shop|cafe|zoo|classroom|playground|island|building|farm|hotel|station)$/.test(L[i-1]))add(i,'which','where')});
     // 감탄문
@@ -111,6 +111,7 @@ function mk(TALK,TC){
     32:['aux'],33:['refl'],34:['aux'],31:['tag'],35:['ger','enjoy'],36:['emo'],48:['part'],51:['where'],38:['aux','s3'],41:['aux'],43:['aux'],44:['aux','be'],46:['pass','be'],47:['perf'],49:['rel','s3'],50:['rel'],55:['perf'],56:['perf','ing'],57:['perf','aux'],58:['aux']};
   // ---- 문장 받기 ----
   const FUNC=new Set("the a an this that these those he she it we they you my his her its our their your there here what where when who why how which whose is are am was were do does did don't doesn't didn't isn't aren't wasn't weren't can can't will won't should could would may must have has had let's not never always usually sometimes often both either neither if although because without whenever whatever whoever however some any many much no yes one each every all most".split(' '));
+  const PROPER=/^(Tom|Mina|Jake|Yuna|Ben|Sora|Coco|Max|Toby|Leo|Amy|Kevin|Emma|Lucy|Sam|Mr|Mrs|Ms|Korea|Korean|Seoul|Busan|Jeju|Canada|Japan|China|Russia|America|France|Spain|Italy|Germany|India|Brazil|Mexico|Egypt|Vietnam|Australia|England|London|Paris|Tokyo|New|Mount|Hallasan|Everest|English|Chinese|Japanese|French|Spanish|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|June|July|August|September|October|November|December|Christmas|Chuseok|Halloween|Earth|Mars|Moon|Sun)$/;
   const TIMEX=/\b(today|now|yesterday|tomorrow|tonight|every (day|morning|night|week|weekend|sunday|monday|saturday)|after school|after lunch|after dinner|last (night|week|weekend|year|month|sunday|monday|friday|saturday|summer|winter)|next (week|year|month|weekend|sunday|monday)|this (morning|afternoon|evening|week|weekend)|on (sundays|mondays|weekends|saturdays|fridays|sunday|monday|saturday|friday)|in the (morning|afternoon|evening)|at night|at (seven|eight|nine|ten|six|five|noon))$/i;
   const STG=TALK.STAGES;
   const formsOf=st=>{const S=STG[st-1];if(!S)return [];const s=new Set();S.blk.flat().forEach(f=>s.add(f));return [...s].filter(f=>f!=='_contr')};
@@ -134,8 +135,8 @@ function mk(TALK,TC){
         const words=tiles.map((t,i)=>i===0&&!/^(I|I'm|I'll|I've|I'd)$/.test(t)&&!/^[A-Z][a-z]+$/.test(t)?t:t);
         // 첫 낱말 대문자를 소문자로(이름·I는 그대로)
         // 첫 낱말은 흔한 낱말(관사·대명사·의문사·조동사·동사 …)일 때만 소문자로, 이름·나라는 그대로
-        const lw=core(words[0]).toLowerCase();const t0=words.slice();
-        if(lw!=='i'&&!/^i'/.test(lw)&&(FUNC.has(lw)||BASE.has(lw)||R.ing[lw]||R.s3[lw]||/ly$/.test(lw)))t0[0]=t0[0][0].toLowerCase()+t0[0].slice(1);
+        const c0=core(words[0]),lw=c0.toLowerCase();const t0=words.slice();
+        if(lw!=='i'&&!/^i'/.test(lw)&&!PROPER.test(c0.replace(/'s$/,'')))t0[0]=t0[0][0].toLowerCase()+t0[0].slice(1);
         // 정답이 여럿인 배열: 끝 시간말을 앞으로, A and B 바꾸기
         const J=a=>a.join(' ');const alts=[J(t0)];
         const m=J(t0).match(TIMEX);if(m){const head=J(t0).slice(0,m.index).trim(),tm=m[0].trim();if(head)alts.push(tm+' '+head)}
