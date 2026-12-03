@@ -129,7 +129,9 @@ const P={id:'sci01',no:1,title:'과학이란 무엇인가?',paras:[
   {w:'탐구',m:'깊이 파고들어 연구하는 것',hz:[['探','찾을 탐'],['究','연구할 구']],
    why:'찾을 탐 + 연구할 구 → 찾아내며 연구하는 것이에요. 글에서도 과학자들이 "깊이 있게 탐구해요"라고 했어요.'}]};
 /* 대한검정회 급수: 공식 급수표에서 확인한 것만 넣어요. 확인 못 한 글자는 비워 두고 "급수 확인 중"으로 보여요. */
-const GRADE={};
+/* 출처: 「한자시험공부」(hanja.oddaplog.com, 대한검정회 급수별 배정한자 기반 비공식 사이트) 급수별 목록, 12/3 확인.
+   공식 사이트(hanja.ne.kr)는 급수별 글자 수만 공개(8급30·7급50·6급70·준5급100·5급250·준4급400·4급600·준3급800·3급1000) → 이 사이트 누적 수와 같음. */
+const GRADE={'科':'5급','學':'5급','問':'5급','現':'준4급','實':'준4급','驗':'준3급','探':'준3급','究':'준3급','象':'3급'};
 
 /* ───────── 상태 ───────── */
 const KEY='club:v2:'+P.id;
@@ -162,8 +164,8 @@ function vRead(){const R=S.read,np=P.paras.length;
     <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`}
   const pa=P.paras[R.p];
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
-  if(!R.end){h+=`<p class="para">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
-    <div class="right"><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
+  if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
+    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
   else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got||miss>=2;
     h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
      <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
@@ -172,6 +174,7 @@ function vRead(){const R=S.read,np=P.paras.length;
   return h+'</div>'}
 function bRead(){const R=S.read,re=()=>{save();draw()};
   const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
+  const rp=$('#rpara');if(rp&&nx)rp.onclick=()=>nx.onclick();   /* 엄마 12/3 「다음 누르기 번거로움」: 글을 눌러도 다음 문장 */
   const bk=$('#rback');if(bk)bk.onclick=()=>{if(R.s>0)R.s--;else if(R.p>0){R.p--;R.s=P.paras[R.p].length-1}re()};
   const r1=$('#rre1');if(r1)r1.onclick=()=>{R.end=false;R.s=0;R.wp=null;re()};
   const np=$('#rnp');if(np)np.onclick=()=>{R.p++;R.s=0;R.end=false;R.wp=null;re();scrollTo(0,0)};
@@ -223,12 +226,12 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
     <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`}
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   if(show)h+=`<div class="box"><h2>✏️ 획순 보고 S펜으로 한 번 쓰기</h2>
-   <div class="sub">① 「다음 획」을 눌러 쓰는 순서를 봐요. ② 오른쪽 칸에 S펜으로 순서대로 한 획씩 써요. 순서가 맞아야 그려져요.</div>
+   <div class="sub">왼쪽 칸에 <b>파란 획</b>이 지금 쓸 획이에요. 오른쪽 칸에 S펜으로 쓰면 다음 획이 저절로 나와요. 두 글자를 다 쓰면 다음 한자어로 넘어가요.</div>
    ${W.hz.map(([c,hh],ci)=>`<div class="trace"><div class="tcol"><div class="tbox" id="sv${ci}"></div><div class="tlab"><span id="sn${ci}"></span></div>
-     <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-sp="${ci}" data-d="-1">◀ 앞 획</button><button class="nb main" data-sp="${ci}" data-d="1">다음 획 ▶</button></div></div>
+</div>
      <div class="tcol"><div class="tbox" id="tq${ci}"></div><div class="tlab" id="tm${ci}">${d.tr[ci]?'✅ '+c+' ('+esc(hh)+') 다 썼어요':'S펜으로 써요 · '+esc(hh)}</div>
      <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-rq="${ci}">↺ 다시 쓰기</button></div></div></div>`).join('')}
-   <div class="right">${j<P.words.length-1?`<button class="btn" id="wnext">다음 한자어 →</button>`:`<button class="btn" id="wend">③ 글 덮고 말하기 →</button>`}</div></div>`;
+   <div id="auto" class="sub" style="text-align:right;margin-top:10px"></div><div class="right">${j<P.words.length-1?`<button class="btn" id="wnext">다음 한자어 →</button>`:`<button class="btn" id="wend">③ 글 덮고 말하기 →</button>`}</div></div>`;
   return h}
 let QZ=[];
 function bWord(j){const W=P.words[j],d=S.wd[j];
@@ -238,20 +241,21 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
     $('#gshow').onclick=()=>{d.guess=g.value.trim();if(d.guess.replace(/\s/g,'').length<2){$('#fb').innerHTML='<div class="fb bad">내 생각을 한 마디라도 먼저 말해 봐요.</div>';return}d.shown=true;save();draw()}}
   document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;save();draw()});
   if(!(d.shown&&d.self))return;
-  QZ=[];W.hz.forEach(([c],ci)=>{d.sp=d.sp||{};stepView(c,ci,d.sp[ci]||0);quiz(c,ci,j)});
-  document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.sp,c=W.hz[ci][0];getData(c).then(D=>{const n=D.strokes.length;d.sp[ci]=Math.max(0,Math.min(n,(d.sp[ci]||0)+(+b.dataset.d)));save();stepView(c,ci,d.sp[ci])})});
-  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.rq;d.tr[ci]=false;save();quiz(W.hz[ci][0],ci,j);$('#tm'+ci).textContent='S펜으로 써요 · '+W.hz[ci][1]});
+  QZ=[];W.hz.forEach(([c],ci)=>{stepView(c,ci,d.tr[ci]?99:1);quiz(c,ci,j)});
+  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.rq;d.tr[ci]=false;save();stepView(W.hz[ci][0],ci,1);quiz(W.hz[ci][0],ci,j);$('#tm'+ci).textContent='S펜으로 써요 · '+W.hz[ci][1]});
+  if(d.self&&!d.scrolled){d.scrolled=true;save();setTimeout(()=>{const t=$('#tq0');if(t)t.scrollIntoView({block:'center'})},50)}
   const wn=$('#wnext');if(wn)wn.onclick=()=>{S.done[1+j]=true;go(2+j)};
   const we=$('#wend');if(we)we.onclick=()=>{S.done[1+j]=true;go(SAY)}}
 
 /* 획순 자료(hz/글자.json) 읽기 */
 const DC={};function getData(c){return DC[c]=DC[c]||fetch('hz/'+encodeURIComponent(c)+'.json').then(r=>r.json())}
 /* 한 획씩 보기: 움직임 없이, 누를 때마다 한 획씩. 쓴 획은 진하게, 지금 획은 파랗게 + 시작점에 번호 */
-function stepView(c,ci,k){getData(c).then(D=>{const n=D.strokes.length,el=$('#sv'+ci);if(!el)return;
+/* 획순 안내: k = 지금 쓸 획(1부터). 쓴 획은 진하게, 지금 획은 파랗게 + 시작점 번호. 움직임 없음 */
+function stepView(c,ci,k){getData(c).then(D=>{const n=D.strokes.length,el=$('#sv'+ci);if(!el)return;k=Math.min(k,n+1);
   let g='';D.strokes.forEach((p,i)=>{const col=i<k-1?'#1d2a44':i===k-1?'#2f5fa3':'#e1e6ef';g+=`<path d="${p}" fill="${col}"/>`});
-  if(k>0){const m=D.medians[k-1][0];g+=`<g transform="translate(${m[0]},${m[1]}) scale(1,-1)"><circle r="46" fill="#fff" stroke="#2f5fa3" stroke-width="8"/><text y="22" text-anchor="middle" font-size="64" font-family="sans-serif" fill="#2f5fa3">${k}</text></g>`}
+  if(k>0&&k<=n){const m=D.medians[k-1][0];g+=`<g transform="translate(${m[0]},${m[1]}) scale(1,-1)"><circle r="46" fill="#fff" stroke="#2f5fa3" stroke-width="8"/><text y="22" text-anchor="middle" font-size="64" font-family="sans-serif" fill="#2f5fa3">${k}</text></g>`}
   el.innerHTML=`<svg viewBox="0 0 1024 1024" width="100%" height="100%"><g transform="translate(0,900) scale(1,-1)">${g}</g></svg>`;
-  $('#sn'+ci).textContent=k===0?`${c} · 모두 ${n}획 · 「다음 획」을 눌러요`:`${k} / ${n}획`})}
+  $('#sn'+ci).textContent=k>n?`✅ ${c} · ${n}획 다 썼어요`:`지금 ${k}획 / 모두 ${n}획`})}
 /* S펜 따라쓰기: 손가락(터치)은 막고 S펜·마우스만 받아요 */
 function penGuard(el){const block=e=>{const t=e.changedTouches&&e.changedTouches[0];if(t&&t.touchType!=='stylus'){e.stopPropagation();e.preventDefault()}};
   ['touchstart','touchmove','touchend'].forEach(ev=>el.addEventListener(ev,block,{capture:true,passive:false}))}
@@ -259,7 +263,10 @@ function quiz(c,ci,j){const el=$('#tq'+ci);if(!el)return;el.innerHTML='';const d
   const w=HanziWriter.create(el,c,{width:300,height:300,padding:18,showCharacter:d.tr[ci],showOutline:true,outlineColor:'#dfe5ef',strokeColor:'#1d2a44',drawingColor:'#2f5fa3',drawingWidth:22,
     highlightColor:'#9bb3da',highlightOnComplete:false,showHintAfterMisses:2,strokeFadeDuration:0,strokeHighlightDuration:300,
     charDataLoader:(ch,ok,bad)=>{getData(ch).then(ok,bad)}});
-  if(!d.tr[ci]){penGuard(el);w.quiz({onComplete:()=>{d.tr[ci]=true;save();const m=$('#tm'+ci);if(m)m.textContent='✅ '+c+' 다 썼어요'}})}
+  if(!d.tr[ci]){penGuard(el);w.quiz({onCorrectStroke:x=>stepView(c,ci,x.strokeNum+2),
+    onComplete:()=>{d.tr[ci]=true;save();stepView(c,ci,99);const m=$('#tm'+ci);if(m)m.textContent='✅ '+c+' 다 썼어요';
+      const W=P.words[j];if(W.hz.every((_,k)=>d.tr[k])&&S.i===1+j){const a=$('#auto');if(a)a.textContent='잘 썼어요. 곧 다음으로 넘어가요.';
+        setTimeout(()=>{if(S.i!==1+j)return;S.done[1+j]=true;go(j<P.words.length-1?2+j:SAY)},1500)}}})}
   QZ[ci]=w}
 
 draw();
