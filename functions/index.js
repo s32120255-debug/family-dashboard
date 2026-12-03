@@ -739,6 +739,22 @@ const TEACH_SCHEMA = {
     mom: { type: "string" },
   },
 };
+// ----- 🔗 과외 ↔ 카츄 가르치기 연결 (엄마 12/3 "연동을 해줘, 둘 다 되면 좋겠지") -----
+// 과외는 claude.ai 아티팩트라 이 서버에 못 와요. 그래서 매일 밤 Claude 예약 작업이 teachLink 창구로
+//  ① GET  ?days=N        → 최근 N일 카츄 가르치기 대화(sihun/data/m32teach)를 받아 과외 워밍업·돌아보기에 넣고
+//  ② POST {date, notes}  → 과외에서 찾은 구멍을 sihun/data/tutorLink/<날짜> 에 넣어요 → 아래 m32Teach가 읽어 카츄가 그 구멍부터 물어요.
+// 열쇠: 엄마가 관리자 화면(🧑‍🏫 가르치기)에서 만들어요. 서버엔 열쇠의 SHA-256만(sihun/data/m32/link). 요청 머리글 x-link-key.
+const crypto = require("crypto");
+const kstDay = (back) => new Date(Date.now() + 9 * 3600e3 - (back || 0) * 86400e3).toISOString().slice(0, 10);
+async function recentTutorHoles() {
+  try {
+    const qs = await getFirestore().collection("sihun/data/tutorLink").where("at", ">=", kstDay(14)).get();
+    const L = qs.docs.map((d) => unpackDoc(d.data())).filter((x) => x && Array.isArray(x.notes)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const out = [];
+    L.forEach((x) => x.notes.forEach((n) => { if (out.length < 8) out.push(`- (${x.at}) ${String(n).slice(0, 300)}`); }));
+    return out.join("\n");
+  } catch (e) { console.warn("recentTutorHoles", e && e.message); return ""; }
+}
 exports.m32Teach = onDocumentCreated(
   { document: "sihun/data/m32teachai/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, maxInstances: 3, minInstances: 0 },
   async (event) => {
@@ -749,6 +765,7 @@ exports.m32Teach = onDocumentCreated(
     if ((await usedToday("m32teachai", req.at)) > TEACH_LIMIT) return done({ state: "limit", say: "", mom: "하루 AI 상한을 넘었어요" });
     const p = req.problem;
     const mind = !req.final && MIND_RE.test(lastKidText(req.turns)); // 마지막 차례(final)는 고맙다고 끝내야 해서 빼요
+    const tutorHoles = await recentTutorHoles(); // 🔗 과외 ↔ 카츄 연결(엄마 12/3)
     const how = p.kind === "new" ? "아직 안 푼 새 문제예요. 시훈이가 풀면서 가르쳐요." : p.res === "h" ? "시훈이가 전에 헤맸지만 결국 맞힌 문제예요." : "시훈이가 전에 맞힌 문제예요.";
     const lines = [
       `문제: ${p.q}`,
@@ -757,6 +774,7 @@ exports.m32Teach = onDocumentCreated(
       p.strat ? `이 문제 전략 카드: ${p.strat}` : "",
       how,
       req.hist ? `시훈이가 요즘 막힌 지점(앱 기록, 시훈이에게 기록 얘기는 하지 마):\n${String(req.hist).slice(0, 2500)}` : "",
+      tutorHoles ? `수학 과외 선생님이 최근 과외에서 찾은 구멍(시훈이에게 과외·기록 얘기는 하지 마. 이 문제 설명에서 그 지점이 나오면 카츄가 모르는 척 그 부분을 콕 집어 물어봐):\n${tutorHoles}` : "",
       `시훈이 말 횟수 n=${req.n || 0} (최대 ${req.max || 5}), wrongDone=${req.wrongDone ? 1 : 0}, final=${req.final ? 1 : 0}`,
       "지금까지 대화:",
       ...(req.turns || []).map((t) => `${t.who === "ai" ? "카츄" : "시훈"}: ${t.text}`),
@@ -1434,6 +1452,49 @@ exports.codePlay = onRequest({ region: "asia-northeast3", maxInstances: 3, memor
     return res.status(200).json({ title: String(d.title || "시훈이 게임").slice(0, 40), ver: +d.ver || 0, at: +d.at || 0, html: d.html });
   } catch (e) {
     console.error("codePlay", e && e.message);
+    return res.status(500).json({ err: "error" });
+  }
+});
+
+// 🔗 과외 ↔ 카츄 연결 창구 (위 recentTutorHoles 설명 참고). 열쇠가 맞아야만 열려요.
+exports.teachLink = onRequest({ region: "asia-northeast3", maxInstances: 2, memory: "256MiB", timeoutSeconds: 30 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  try {
+    const db = getFirestore();
+    const key = String(req.get("x-link-key") || "");
+    const kd = unpackDoc((await db.doc("sihun/data/m32/link").get()).data());
+    const want = String((kd && kd.h) || "");
+    const got = crypto.createHash("sha256").update(key).digest("hex");
+    if (key.length < 20 || want.length !== 64 || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(403).json({ err: "key" });
+    if (req.method === "GET") {
+      const days = Math.min(14, Math.max(1, parseInt(req.query.days, 10) || 1));
+      const qs = await db.collection("sihun/data/m32teach").where("at", ">=", kstDay(days - 1)).get();
+      const cut = (v, n) => String(v == null ? "" : v).slice(0, n);
+      const teach = qs.docs.map((d) => unpackDoc(d.data())).filter((x) => x && x.ts).sort((a, b) => String(a.ts).localeCompare(String(b.ts))).map((x) => {
+        const p = x.prob || {};
+        return {
+          date: x.date || x.at, ts: x.ts, end: x.end || null, n: x.n || 0, sec: x.sec || 0, correct: x.correct === false ? false : x.correct === true ? true : null,
+          prob: { q: cut(p.q, 400), ans: cut(p.ans, 60), kind: p.kind || "", res: p.res || null, strat: cut(p.strat, 200) },
+          have: x.have || {}, skipped: (x.skipped || []).slice(0, 10).map((v) => cut(v, 200)),
+          order: (x.order || []).slice(0, 15).map((o) => ({ text: cut(o && o.text, 300), asked: !!(o && o.asked) })),
+          turns: (x.turns || []).slice(0, 40).map((t) => ({ who: t && t.who === "ai" ? "katchu" : "sihun", text: cut(t && t.text, 600), work: t && t.work ? cut(t.work, 400) : undefined })),
+          mom: (x.mom || []).slice(0, 6).map((v) => cut(v, 300)),
+        };
+      });
+      return res.status(200).json({ today: kstDay(0), since: kstDay(days - 1), teach });
+    }
+    if (req.method === "POST") {
+      const b = req.body || {};
+      const date = String(b.date || "");
+      const notes = (Array.isArray(b.notes) ? b.notes : []).map((n) => String((n && n.t) || n || "").trim().slice(0, 300)).filter(Boolean).slice(0, 6);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !notes.length) return res.status(400).json({ err: "bad" });
+      await db.doc("sihun/data/tutorLink/" + date).set(packDoc({ at: date, notes, src: "과외", t: Date.now() }));
+      return res.status(200).json({ ok: true, date, n: notes.length });
+    }
+    return res.status(405).json({ err: "method" });
+  } catch (e) {
+    console.error("teachLink", e && e.message);
     return res.status(500).json({ err: "error" });
   }
 });

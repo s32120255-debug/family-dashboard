@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>과외 연결 열쇠</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#f4f7fb;color:#1b2a41;font-family:'Noto Sans KR',sans-serif;line-height:1.6}
+.box{max-width:520px;margin:32px auto;padding:22px 16px;background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{font-size:20px;margin:0 0 8px;color:#2f5fa3}
+button{font:inherit;font-weight:700;padding:12px 16px;border:none;border-radius:12px;background:#2f5fa3;color:#fff;width:100%;margin-top:10px;cursor:pointer}
+button.sub{background:#e8eef7;color:#1b2a41}
+code{background:#eef2f7;padding:2px 5px;border-radius:6px;word-break:break-all}
+.key{font-size:15px;padding:10px;background:#eef2f7;border-radius:10px;word-break:break-all;margin-top:8px}
+.note{font-size:14px;color:#44546a}
+</style></head>
+<body><div class="box"><h1>🔗 과외 ↔ 카츄 가르치기 연결 열쇠</h1><div id="app" class="note">불러오는 중…</div></div>
+<script type="module">
+// 엄마 12/3: 관리자 비밀번호 없이 열쇠를 만드는 페이지. 가족 구글 계정으로 로그인해야만 저장돼요(Firestore 규칙).
+// 서버엔 열쇠의 SHA-256만(sihun/data/m32/link). 열쇠는 이 화면에 한 번만 보여요.
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {firebaseConfig} from "../config.js";
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const ref=doc(db,'sihun','data','m32','link');
+const $=s=>document.querySelector(s), el=$('#app');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function login(){ el.innerHTML='<p>가족 구글 계정으로 로그인해 주세요.</p><button id="lg">구글로 로그인</button>';
+  $('#lg').onclick=async()=>{ const p=new GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'}); try{ await signInWithPopup(auth,p); }catch(e){ el.insertAdjacentHTML('beforeend','<p>로그인을 못 했어요. 다시 눌러 주세요.</p>'); } }; }
+async function main(){ let d=null; try{ const s=await getDoc(ref); if(s.exists()){ const v=s.data(); d=typeof v._j==='string'?JSON.parse(v._j):v; } }catch(e){ el.textContent='이 계정으로는 열 수 없어요. 가족 계정으로 로그인해 주세요.'; return; }
+  el.innerHTML=`<p>열쇠: <b>${d&&d.h?'있어요 ✅ ('+String(d.at||'').replace(/[<>&"]/g,'')+' 만듦)':'아직 없어요'}</b></p><button id="mk">${d&&d.h?'🔑 열쇠 새로 만들기':'🔑 연결 열쇠 만들기'}</button><div id="out"></div>`;
+  $('#mk').onclick=async()=>{ if(d&&d.h&&!confirm('새로 만들면 예전 열쇠는 더는 안 써져요. 새로 만들까요?')) return;
+    const r=new Uint8Array(32); crypto.getRandomValues(r); const key=btoa(String.fromCharCode(...r)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const v={h,at:today()};
+    try{ await setDoc(ref,{_j:JSON.stringify(v),at:v.at,_t:Date.now()}); }catch(e){ alert('저장을 못 했어요. 인터넷을 확인하고 다시 눌러 주세요.'); return; }
+    d=v; $('#mk').textContent='🔑 열쇠 새로 만들기';
+    $('#out').innerHTML=`<p><b>열쇠</b> (이 화면을 닫으면 다시 볼 수 없어요)</p><div class="key" id="k"></div><button class="sub" id="cp">📋 복사</button>
+     <p class="note">Claude 프로젝트 설정 → 클라우드 환경(Default) 톱니바퀴 → Network secrets에 넣어 주세요.<br>주소: <code>asia-northeast3-kmsysh-fa740.cloudfunctions.net</code><br>머리글 이름: <code>x-link-key</code><br>값: 위 열쇠</p>`;
+    $('#k').textContent=key; $('#cp').onclick=()=>{ navigator.clipboard.writeText(key).then(()=>{ $('#cp').textContent='✅ 복사했어요'; },()=>alert('열쇠를 길게 눌러 직접 복사해 주세요.')); }; }; }
+onAuthStateChanged(auth,u=>{ if(u) main(); else login(); });
+</script></body></html>

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <!-- 비문학 독서클럽 견본(12/3, 엄마 OK 전 견본 — 과학 01 하나만).
-     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저(또는 「이건 알아요」) → 진짜 뜻 + 스스로 견주기) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
+     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저(또는 「이건 알아요」) → 사전적 뜻 + 스스로 견주기) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
      한자 따라쓰기는 뺌(엄마 12/3: 하루 2지문이라 간소화, 한자는 나중에 다른 자료로).
      기록은 견본이라 이 기기 안(localStorage)에만 남아요. -->
 <style>
@@ -71,7 +71,10 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 .opt2{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;font-size:19px}.opt2.on{background:var(--b);color:#fff;border-color:var(--b)}
 .split{display:flex;gap:12px;align-items:flex-start}.split .wl{flex:1.1;margin-top:12px;max-height:78vh;overflow:auto}.split .wr{flex:1}
 @media (max-width:760px){.split{flex-direction:column}.split .wl{max-height:none}}
-.para.sm .s{border:0;border-radius:0;padding:0}.para.sm .s.pick{background:#eef3fb;border:0}.para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
+.para.sm .s{border:0;border-radius:0;padding:0}.para.sm .s.pick{background:#eef3fb;border:0}.para.sm.pg{cursor:pointer;padding:6px 8px;border-radius:10px;border:2px solid transparent}.para.sm.pg.sel{border-color:var(--b);background:#fff}.para.sm.pg.did{opacity:.75}
+.s.tapc{cursor:pointer}
+.para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
+.picks4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px}@media (max-width:640px){.picks4{grid-template-columns:1fr}}.pick.fin{background:var(--bs);border-color:var(--bs)!important}
 .picks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.pick{flex:1;min-width:280px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 20px}.pick:not(:disabled){border-color:var(--b)}.pick:disabled{opacity:.5}
 .trace{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
 .tcol{text-align:center}
@@ -170,53 +173,149 @@ const HIS01={id:'his01',subj:'역사',no:1,title:'옛날 사람들은 그 무거
    why:'길 도는 "방법"이라는 뜻도 있어요. 일을 하는 방법(도) + 갖추어 쓰는 물건(구) → 일할 때 쓰는 물건이에요. 글에서 돌검·청동검·토기를 "도구들"이라고 했어요.'},
   {w:'소망',m:'마음속 깊이 바라는 일',hz:[['所','바 소'],['望','바랄 망']],
    why:'바 소("~하는 것") + 바랄 망 → 바라는 것이에요. 글에서는 죽은 사람이 죽은 뒤에도 잘 지내기를 바라는 마음이에요.'}]};
+
+/* ───────── 과학 02 · 역사 02 ───────── */
+const SCI02={id:'sci02',subj:'과학',no:2,title:'중력과 마찰력의 협동',paras:[
+ ['중력과 마찰력은 매일 우리 생활에 영향을 주는 중요한 자연의 힘이에요.',
+  '우리는 아침에 눈을 뜨면 자연스럽게 욕실로 걸어가서 씻고, 물잔을 들어 물을 마시고, 밥을 먹어요.',
+  '이 모든 행동은 자연스럽고 당연하지요.',
+  '그런데 이걸 가능하게 해주는 힘이 바로 중력과 마찰력이에요.',
+  '이 두 힘이 없다면 바닥에 서 있을 수도 없고, 손으로 물건을 집을 수도 없죠.'],
+ ['중력은 모든 물체를 지구 중심으로 끌어당기는 힘이에요.',
+  '지구는 아주 커다란 물체이기 때문에 우리를 강하게 끌어당기죠.',
+  '이 힘 때문에 물건이 바닥에 떨어지고, 우리가 점프를 해도 다시 땅으로 내려오는 거랍니다.',
+  '중력이 우리를 지구에 붙들어 두고 있어서 날아가지 않는 거예요.',
+  '만약 중력이 없다면 하늘의 달도 지구 주위를 돌지 않을 거예요!'],
+ ['마찰력은 두 물체가 맞닿아 있을 때 물체의 움직임을 방해하는 힘이에요.',
+  '중력이 우리를 지구에 붙들어 둔다면, 마찰력은 미끄러지지 않게 도와줘요.',
+  '마찰력이 없다면 걸으려고 발을 움직여도 제자리에서 미끄러질 뿐, 앞으로 나아갈 수 없어요.',
+  '길을 걸어갈 수 있는 것도, 물건을 집어들 수 있는 것도 바로 마찰력이 있기 때문이에요.'],
+ ['중력과 마찰력은 때로는 불편하게 느껴질 수도 있어요.',
+  '무거운 상자를 밀 때 힘이 많이 들어가는 것은 무거운 만큼 중력과 마찰력이 커지기 때문이에요.',
+  '하지만 이 두 힘 덕분에 우리는 물건을 집을 수 있고, 자전거를 탈 수도, 타다가 멈출 수도 있어요.',
+  '중력과 마찰력의 협동 덕분에 우리는 편안하고 안전한 매일을 보낼 수 있답니다!']],
+ bones:[
+  {key:[0,3],why:'첫 문장 "중력과 마찰력은 중요한 자연의 힘"과 넷째 문장 "이걸 가능하게 해주는 힘이 중력과 마찰력"이 중심이에요. 씻고 마시고 먹는 이야기는 예예요.',
+   hint:'씻고, 물 마시고, 밥 먹는 이야기는 무엇을 보여 주려는 예일까?'},
+  {key:[0],why:'첫 문장이 중력이 "무엇인지" 말해요. 나머지는 중력 때문에 생기는 일(떨어짐, 점프, 달)이에요.',
+   hint:'"중력은 ~힘이에요"처럼 뜻을 알려 주는 문장은 어디 있을까?'},
+  {key:[0],why:'첫 문장이 마찰력이 "무엇인지" 말해요. 나머지는 마찰력이 없으면 어떻게 되는지, 있어서 무엇을 할 수 있는지예요.',
+   hint:'앞 문단에서 중력의 뜻을 알려 준 문장은 몇 번째였지? 이 문단도 견주어 봐요.'},
+  {key:[3,2],why:'마지막 문장 "중력과 마찰력의 협동 덕분에 편안하고 안전한 매일"이 글 전체를 마무리해요. 셋째 문장(두 힘 덕분에 할 수 있는 일)도 중심 내용이에요. 첫 두 문장은 "불편할 때도 있다"는 반대 이야기예요.',
+   hint:'"하지만" 앞과 뒤 중에서 글쓴이가 더 말하고 싶은 쪽은 어디일까?'}],
+ words:[
+  {w:'중력',m:'모든 물체를 지구 중심으로 끌어당기는 힘',hz:[['重','무거울 중'],['力','힘 력']],
+   why:'무거울 중 + 힘 력 → 무게가 생기게 하는 힘이에요. 지구가 끌어당기니까 물건에 무게가 생겨요.'},
+  {w:'물건',m:'사람이 사용하는 여러 가지 것',hz:[['物','물건 물'],['件','물건 건']],
+   why:'물건 물 + 물건 건 → 뜻이 같은 두 글자를 합쳐 "물건"이 되었어요.'},
+  {w:'지구',m:'우리가 살고 있는 행성',hz:[['地','땅 지'],['球','공 구']],
+   why:'땅 지 + 공 구 → 공처럼 둥근 땅, 곧 우리가 사는 별이에요.'},
+  {w:'상자',m:'물건을 담는 네모난 그릇',hz:[['箱','상자 상'],['子','아들 자']],
+   why:'상자 상 + 아들 자 → 여기서 자(子)는 "아들"이 아니라 물건 이름 끝에 붙는 글자예요(의자·탁자의 자처럼). 그래서 뜻은 "상자"예요.'},
+  {w:'협동',m:'힘을 합쳐 함께 일하는 것',hz:[['協','도울 협'],['同','한가지 동']],
+   why:'도울 협 + 한가지 동 → 서로 도와 한 가지 일을 함께 하는 것이에요. 글에서는 중력과 마찰력이 함께 우리를 돕는 것을 "협동"이라고 했어요.'}]};
+const HIS02={id:'his02',subj:'역사',no:2,title:'천 년 전 금빛 취향, 신라 스타일',paras:[
+ ['신라 사람들은 황금을 아주 좋아했어요.',
+  '어떻게 아냐고요?',
+  '신라 시대에 만들어진 많은 보물들이 황금으로 만들어진 걸 보면 알 수 있지요.',
+  "또 주변 나라들도 신라를 '황금의 나라'라고 불렀다고 해요.",
+  '이뿐만 아니라 신라 사람들은 죽은 사람과 황금 보물을 함께 묻기도 했어요.',
+  '죽은 후에도 그 보물을 가지고 저승에서 살아가야 한다고 믿었기 때문이에요.',
+  '신라 시대 무덤에서는 많은 황금 보물들이 발견되었답니다.'],
+ ['그렇다면 신라는 언제부터 황금을 사용했을까요?',
+  '신라가 금제품을 사용하기 시작한 것은 4세기 중반부터로 추정돼요.',
+  '신라는 주변 여러 나라, 특히 북쪽 지역의 발달한 금속 기술과 황금 문화를 받아들여 신라만의 아름다운 금관과 장신구를 만들 수 있게 되었어요.',
+  '또 중국 등 외국과도 활발하게 교류하면서 다양한 세공 기술과 장식 문화를 배워 황금 공예를 더 발전시켰어요.'],
+ ['하지만 신라의 황금을 아무나 가질 수 있었던 건 아니에요.',
+  '신라에서는 신분에 따라 사용할 수 있는 보물의 재질이 달랐어요.',
+  '신라의 황금 보물은 사람들의 계층을 나타냈어요.',
+  '가장 높은 계층인 왕족만 순금으로 만든 보물을 가질 수 있었고, 그다음인 귀족 계층은 금동이나 은으로 만든 장신구를 사용했어요.',
+  '평민들은 동이나 철로 만든 장신구만 사용할 수 있었어요.',
+  '그래서 옛 무덤이나 유적지에서 나온 옷과 장신구를 보면 그 사람들의 신분을 알 수 있지요.'],
+ ['황금 문화는 신라를 대표하는 중요한 문화예요.',
+  '이를 통해 신라 사람들이 어떻게 황금을 사용했고, 황금이 그들의 삶에 어떤 영향을 주었는지 알 수 있기 때문이에요.',
+  '신라의 황금 보물들은 신라가 얼마나 화려하고 독특한 문화를 가진 나라였는지 보여주는 중요한 기록이랍니다!']],
+ bones:[
+  {key:[0],why:'첫 문장 "신라 사람들은 황금을 아주 좋아했어요"가 중심이에요. 나머지는 그걸 어떻게 아는지(보물, 황금의 나라, 무덤) 알려 주는 근거예요.',
+   hint:'"어떻게 아냐고요?" 뒤에 나오는 문장들은 무엇을 뒷받침하는 근거일까?'},
+  {key:[1,2,3],why:'첫 문장은 질문이에요. 그 답인 "4세기 중반부터"와, 신라가 다른 나라의 기술을 받아들여 황금 문화를 발전시켰다는 두 문장이 모두 중심 내용이에요.',
+   hint:'첫 문장은 묻는 말이에요. 묻는 말은 뼈대가 될까, 그 답이 뼈대가 될까?'},
+  {key:[1,2,0],why:'"신분(계층)에 따라 쓸 수 있는 보물이 달랐다"가 중심이에요. 왕족·귀족·평민 이야기는 그 자세한 예예요.',
+   hint:'왕족, 귀족, 평민 이야기는 무엇을 자세히 보여 주는 예일까?'},
+  {key:[0,2],why:'첫 문장 "황금 문화는 신라를 대표하는 중요한 문화"와 마지막 문장 "신라가 화려하고 독특한 나라였음을 보여주는 기록"이 중심이에요. 가운데 문장은 첫 문장의 이유예요.',
+   hint:'"~때문이에요"로 끝나는 문장은 앞 문장의 무엇을 말해 줄까?'}],
+ words:[
+  {w:'황금',m:'반짝이고 값비싼 노란 금속',hz:[['黃','누를 황'],['金','쇠 금']],
+   why:'누를 황("누렇다, 노랗다") + 쇠 금 → 노란 쇠, 곧 금이에요.'},
+  {w:'외국',m:'우리나라 밖의 다른 나라',hz:[['外','바깥 외'],['國','나라 국']],
+   why:'바깥 외 + 나라 국 → 우리나라 바깥의 나라예요. 글에서는 신라 밖의 중국 같은 나라예요.'},
+  {w:'세공',m:'금속이나 보석을 정교하게 다듬는 일',hz:[['細','가늘 세'],['工','장인 공']],
+   why:'가늘 세 + 장인 공 → 장인이 가늘고 꼼꼼하게 다듬어 만드는 일이에요. 금관 같은 장신구를 만드는 기술이에요.'},
+  {w:'계층',m:'사회적 지위가 비슷한 사람들',hz:[['階','섬돌 계'],['層','층 층']],
+   why:'섬돌(돌계단) 계 + 층 층 → 계단처럼 층층이 나뉜 사람들의 무리예요. 글에서는 왕족·귀족·평민이 각각 한 계층이에요.'},
+  {w:'왕족',m:'왕의 가족이나 친척',hz:[['王','임금 왕'],['族','겨레 족']],
+   why:'임금 왕 + 겨레(집안) 족 → 임금의 집안 사람들이에요. 글에서 가장 높은 계층이에요.'}]};
 /* 대한검정회 급수: 공식 급수표에서 확인한 것만 넣어요. 확인 못 한 글자는 비워 두고 "급수 확인 중"으로 보여요. */
 /* 출처: 「한자시험공부」(hanja.oddaplog.com, 대한검정회 급수별 배정한자 기반 비공식 사이트) 급수별 목록, 12/3 확인.
    공식 사이트(hanja.ne.kr)는 급수별 글자 수만 공개(8급30·7급50·6급70·준5급100·5급250·준4급400·4급600·준3급800·3급1000) → 이 사이트 누적 수와 같음. */
-const GRADE={'一':'8급','土':'8급','時':'5급','代':'5급','道':'5급','所':'5급','器':'4급','具':'4급','望':'4급','科':'5급','學':'5급','問':'5급','現':'준4급','實':'준4급','驗':'준3급','探':'준3급','究':'준3급','象':'3급'};
+const GRADE={'重':'5급','力':'준5급','物':'5급','件':'4급','地':'6급','球':'준4급','子':'8급','協':'4급','同':'준5급','黃':'5급','金':'8급','外':'7급','國':'5급','細':'준3급','工':'준5급','階':'3급','層':'3급','王':'준5급','族':'준4급','一':'8급','土':'8급','時':'5급','代':'5급','道':'5급','所':'5급','器':'4급','具':'4급','望':'4급','科':'5급','學':'5급','問':'5급','現':'준4급','實':'준4급','驗':'준3급','探':'준3급','究':'준3급','象':'3급'};
 
 /* ───────── 과학·역사 두 줄(엄마 12/3): 과목마다 순서대로, 어느 과목을 할지는 지문마다 첫 화면에서 골라요 ───────── */
-const TRACK={'과학':[SCI01],'역사':[HIS01]};   /* 나머지 지문은 엄마 OK 뒤에 채워요 */
+const TRACK={'과학':[SCI01,SCI02],'역사':[HIS01,HIS02]};   /* 나머지 지문은 엄마 OK 뒤에 채워요 */
 const ALL=[...TRACK['과학'],...TRACK['역사']];
-const KEY='club:v4';
+const KEY='club:v5';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-let G=load()||{cur:null,i:0,ps:{},day:{d:'',n:0}};
+let G=load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}};
 function fresh(){return{done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{},fin:false}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(window.cloudPush)window.cloudPush(G)}
+/* 📊 엄마 리포트용(12/3 「비문학 리포트가 없다」): 글을 끝내면 그날 한 것을 G.log에 한 줄로 남겨요. 리포트는 이것만 읽어요 */
+function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
+    bones:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{};return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null}}),
+    picks:(S.pk||[]).map(sx),say:S.say||'',sayN:S.sayN||0};
+  const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
 function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
-  if(S.write===undefined){if(G.day.d!==today())G.day={d:today(),n:0};S.write=G.day.n%2===1}   /* (제안) 세 문장 쓰기는 오늘 두 번째·네 번째… 지문에서만 */
-  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 혼자 말하기'}];if(S.write)STEPS.push({k:'write',lab:'③ 세 문장'})}
+  S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
+  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];}
 const SAY=1+5,WRITE=SAY+1;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
+/* 단계 칩은 ① 읽기 ② 한자어 ③ 말하기 (③ 쓰기)만. 한자어 낱말은 줄줄이 늘어놓지 않음(엄마 12/3) */
+function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 요약'],['write','③ 쓰기']];
+  return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
-function finish(){S.fin=true;if(G.day.d!==today())G.day={d:today(),n:0};G.day.n++;G.cur=null;save();draw();
-  $('#app').insertAdjacentHTML('afterbegin',`<div class="box" style="text-align:center"><h2>✅ ${tag(P)} 끝!</h2><div class="sub">오늘 ${G.day.n}편 했어요. 다음 지문을 골라요.</div></div>`)}
+function finish(){if(TRY){endTry();return}S.fin=true;logDone();newDay();G.day.n++;G.cur=null;save();draw();
+}
 
-/* 첫 화면: 과학·역사 중 다음 지문 고르기 */
-function home(){if(G.day.d!==today())G.day={d:today(),n:0};
-  const card=sub=>{const p=nextOf(sub),cnt=TRACK[sub].filter(x=>G.ps[x.id]&&G.ps[x.id].fin).length;
-    return `<button class="pick" ${p?`data-go="${p.id}"`:'disabled'}><div class="dh" style="font-size:30px;color:var(--b)">${sub==='과학'?'🔬':'🏺'} ${sub}</div>
-      ${p?`<div style="font-size:20px;margin-top:6px"><b>${tag(p)}</b> · ${esc(p.title)}</div>${G.ps[p.id]&&G.ps[p.id].i?'<div class="small">하던 데서 이어 해요</div>':''}`:'<div class="sub" style="margin-top:6px">다음 지문 준비 중</div>'}
-      <div class="small" style="margin-top:6px">끝낸 지문 ${cnt}편 / 50편</div></button>`};
-  $('#app').innerHTML=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub">오늘 ${G.day.n}편 했어요</span></div>
-   <div class="ask" style="margin-top:12px">오늘은 어떤 글을 읽을까요?</div><div class="picks">${card('과학')}${card('역사')}</div>
-   <div class="small" style="margin-top:10px">과목마다 순서대로 이어져요. 과학을 두 편 해도, 역사를 두 편 해도 돼요.</div>`;
+/* 하루 4편 = 과학 2 + 역사 2(엄마 12/3). 날이 바뀌면 과목마다 안 끝낸 앞 두 편을 오늘 글로 정해요 */
+function newDay(){if(G.day.d===today()&&G.day.list&&G.day.list.length)return;
+  const pick=sub=>TRACK[sub].filter(p=>!(G.ps[p.id]&&G.ps[p.id].fin)).slice(0,2).map(p=>p.id);
+  const a=pick('과학'),b=pick('역사');G.day={d:today(),n:0,list:[a[0],b[0],a[1],b[1]].filter(Boolean)};save()}
+/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요 */
+function home(){newDay();
+  const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
+    return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
+      <div class="dh" style="font-size:26px;margin-top:6px;color:var(--ink)">${esc(p.title)}</div></button>`};
+  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
+  const cl=$('#cloudLogin');if(cl)cl.onclick=()=>window.cloudLogin&&window.cloudLogin();
+  $('#toc').onclick=()=>{VIEW='toc';draw();scrollTo(0,0)};$('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
 /* ───────── 화면 ───────── */
-function draw(){if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
-  let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
+function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if(VIEW==='admin'){vAdmin();return}if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
+  let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
-  <div class="steps">${STEPS.map((x,k)=>`<span class="st ${k===G.i?'on':S.done[k]?'done':''}">${S.done[k]&&k!==G.i?'✓ ':''}${x.lab}</span>`).join('')}</div>`;
+  <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
   h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():vWord(st.j);
   $('#app').innerHTML=h;
-  $('#home').onclick=()=>{G.cur=null;save();draw();scrollTo(0,0)};
+  document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
+  $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
   if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else bWord(st.j)}
 
@@ -229,11 +328,11 @@ function vRead(){const R=S.read,np=P.paras.length;
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
   if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
     <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
-  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got||miss>=2;
+  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got;
     h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
      <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
-     <div id="fb">${got?`<div class="fb ok">✅ 찾았어요! ${miss?'':'한 번에 찾았어요.'}</div>`:miss>=2?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:miss===1?`<div class="fb bad">💬 ${esc(B.hint)}</div>`:''}</div>
-     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got||miss>=2?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
+     <div id="fb">${miss?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:got?`<div class="fb ok">✅ 찾았어요!</div>`:''}</div>
+     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
   return h+'</div>'}
 function bRead(){const R=S.read,re=()=>{save();draw()};
   const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
@@ -244,32 +343,36 @@ function bRead(){const R=S.read,re=()=>{save();draw()};
   const rr=$('#rre');if(rr)rr.onclick=()=>{R.p=0;R.s=0;R.end=false;re()};
   const rg=$('#rgo');if(rg)rg.onclick=()=>{S.done[0]=true;goL(1)};
   document.querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>{const si=+el.dataset.si,B=P.bones[R.p];
-    if(S.bone[R.p]!==undefined||(S.bmiss[R.p]||0)>=2){if(B.key.includes(si)){S.bone[R.p]=si;re()}return}
-    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=(S.bmiss[R.p]||0)+1;R.wp=si;if(S.bmiss[R.p]>=2)S.bone[R.p]=B.key[0]}re()})}
+    if(S.bone[R.p]!==undefined)return;   /* 엄마 12/3: 틀리면 힌트 없이 바로 정답+이유 */
+    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=1;(S.bwp=S.bwp||{})[R.p]=si;R.wp=si;S.bone[R.p]=B.key[0]}re()})}
 
-/* ③ 글 덮고 혼자 말하기: 글은 가리고, 뼈대 문장은 첫 낱말만 보여 줌(받침대 1단계) */
+/* ③ 문단 요약: 본문 옆에 두고 문단 골라 내 말로 요약 → 소리 내어 읽기(엄마 12/3) */
 function lead(t){return t.split(' ').slice(0,2).join(' ')+' …'}
-function vSay(){const ok=Object.keys(S.bone).length===P.paras.length;
-  return `<div class="box"><h2>🙈 글을 덮고, 처음부터 끝까지 내 말로</h2>
-   <div class="sub">방금 읽은 글을 친구한테 알려 주듯이 말해요. 자판의 🎤 버튼을 누르고 말하면 글자로 적혀요.</div>
-   ${ok?`<div style="margin-top:10px"><span class="pill">뼈대 첫 낱말만 보여요</span>${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(lead(pa[S.bone[pi]]))}</div></div>`).join('')}</div>`
-       :`<div class="fb bad">① 읽기에서 뼈대를 다 찾으면 여기에 첫 낱말이 보여요.</div>`}
-   <textarea id="say" rows="7" placeholder="🎤 여기를 누르고 자판의 마이크로 말해요">${esc(S.say)}</textarea>
-   <div class="right"><button class="btn" id="saygo">다 말했어요 →</button></div></div>`}
-function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};
-  $('#saygo').onclick=()=>{S.say=t.value;S.sayN=countS(t.value);if(S.say.trim())S.done[SAY]=true;goL(SAY+1)}}
+/* ③ 요약(엄마 12/3): 설명하고 싶은 문장을 본문에서 골라(개수 자유) → 아래 모아 순서 바꾸기 → 그걸 보며 내 방식으로 설명(🎤). 읽어도, 바꿔 말해도 돼요 */
+function vSay(){S.pk=S.pk||[];const pt=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const psg=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)} · 설명할 때 쓰고 싶은 문장을 눌러요</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,k=S.pk.indexOf(id);return `<span class="s tapc ${k>=0?'pick':''}" data-pk="${id}">${k>=0?`<b class="dh" style="color:var(--b)">${k+1}</b> `:''}${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  return `<div class="split">${psg}<div class="box wr"><h2>🗣️ 이 글을 내 방식으로 설명해요</h2>
+   <div class="sub">① 왼쪽에서 설명에 쓸 문장을 골라요. 몇 개든 괜찮아요. ② 순서를 내가 설명하고 싶은 대로 바꿔요. ③ 그걸 보면서 🎤로 설명해요. 그대로 읽어도, 내 말로 바꿔도 돼요.</div>
+   <div style="margin-top:10px">${S.pk.length?S.pk.map((id,k)=>`<div class="bone"><b class="no">${k+1}</b><div style="flex:1">${esc(pt(id))}</div><span class="nav" style="flex-wrap:nowrap"><button class="nb" data-mv="${k}" data-d="-1" ${k?'':'disabled'}>▲</button><button class="nb" data-mv="${k}" data-d="1" ${k<S.pk.length-1?'':'disabled'}>▼</button><button class="nb" data-rm="${k}">✕</button></span></div>`).join(''):'<div class="small">아직 고른 문장이 없어요.</div>'}</div>
+   <textarea id="say" rows="5" placeholder="🎤 이 글은 …" style="margin-top:10px">${esc(S.say||'')}</textarea><div id="fb"></div>
+   <div class="right"><button class="btn" id="saygo">다 설명했어요 ✓</button></div></div></div>`}
+function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};const re=()=>{S.say=t.value;save();draw()};
+  document.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const id=el.dataset.pk,k=S.pk.indexOf(id);if(k>=0)S.pk.splice(k,1);else S.pk.push(id);re()});
+  document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,j=k+(+b.dataset.d);[S.pk[k],S.pk[j]]=[S.pk[j],S.pk[k]];re()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.pk.splice(+b.dataset.rm,1);re()});
+  $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[SAY]=true;goL(SAY+1)}}
 function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
 
 /* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
 function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 문장으로.'],['이유','왜 그렇게 생각해요? 「왜냐하면」으로 시작해도 좋아요.'],['예','예를 하나 들어 볼래요? 내가 겪은 일이어도 좋아요.']];
   return `<div class="box"><h2>✍️ 내 생각 세 문장</h2><div class="sub">글은 덮은 채로 써요. 정답은 없어요. 내 말 그대로 쓰면 돼요.</div>
-   <div class="small" style="margin-top:4px">📌 (제안) 세 문장 쓰기는 오늘 두 번째 지문에서만 해요.</div>
+   <div class="small" style="margin-top:4px">📌 (제안) 세 문장 쓰기는 오늘 4편 중 마지막 지문에서만 해요.</div>
    ${L.map((x,k)=>`<div class="slot"><span class="lab">${x[0]}</span><div style="flex:1"><div class="small">${x[1]}</div><textarea data-w="${k}" rows="2">${esc(S.w3[k])}</textarea></div></div>`).join('')}
    <div class="right"><button class="btn" id="wgo">다 썼어요 ✓</button></div></div>`}
 function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
   $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[WRITE]=true;goL(WRITE+1)}}
 
-/* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 진짜 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
+/* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 사전적 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
 function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
   return `<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=d.found===id,near=!d.found&&d.miss>=2&&t.includes(W.w);
     return `<span class="s ${hit?'pick':near?'near':''}">${t.split(' ').map((w,wi)=>`<span class="wd ${hit&&w.startsWith(W.w)?'got':''} ${d.bad===id+'.'+wi?'bad':''}" data-wd="${id}.${wi}">${esc(w)}</span>`).join(' ')}</span>`}).join(' ')}</p>`).join('')}</div>`}
@@ -283,11 +386,11 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
     <div class="ask" style="margin-top:10px">💬 ${esc(W.hz[0][1])} + ${esc(W.hz[1][1])}, 그리고 이 문장 → 「${esc(W.w)}」은 무슨 뜻일까?</div>`;
    if(!d.shown)r+=`<div class="sub">두 한자의 뜻과 문장을 보고 <b>내 생각</b>을 먼저 말해요. 틀려도 괜찮아요. 자판의 🎤로 말하면 글자로 적혀요.</div>
     <textarea id="gs" rows="2" placeholder="🎤 내 생각: ${esc(W.w)}은 …">${esc(d.guess)}</textarea><div id="fb"></div>
-    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → 진짜 뜻 보기</button></div>
+    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → 사전적 뜻 보기</button></div>
     <div class="small" style="text-align:right">「이건 알아요」를 누르면 뜻만 확인하고 넘어가요. 다음 날 복습에서 다시 물어봐요.</div>`;
-   else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 진짜 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
+   else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 사전적 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
     <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
-    <div class="ask" style="margin-top:12px">내 생각이 진짜 뜻과 어땠어요?</div>
+    <div class="ask" style="margin-top:12px">내 생각이 사전적 뜻과 어땠어요?</div>
     <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`}
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   return h}
@@ -301,7 +404,98 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
 }
 
+/* ───────── 📋 목차(엄마 12/3): 과학 50 · 역사 50 제목. 순서대로 가니까 눌러서 건너뛰지는 않아요 ───────── */
+let VIEW=null,ADM_OK=false,TRY=false,REAL=null;
+/* 👀 미리 해보기(엄마 12/3 「모두 다 넣자」): 아무 지문이나 처음부터. 저장을 막아 시훈이 기록엔 안 남아요 */
+function startTry(id){REAL=G;TRY=true;G=JSON.parse(JSON.stringify(REAL));G.ps[id]=fresh();G.cur=id;G.i=0;VIEW=null;setCur(id);draw();scrollTo(0,0)}
+function endTry(){G=REAL;REAL=null;TRY=false;P=null;S=null;VIEW='admin';draw();scrollTo(0,0)}
+const TOC={'과학':['과학이란 무엇인가?','중력과 마찰력의 협동','관성: 변하고 싶지 않아!','날계란과 삶은 계란을 구분할 수 있나요?','우리가 지구에서 튕겨 날아가지 않는 이유','건포도를 물에 넣으면 어떻게 될까요?','김치에 담긴 과학','냉장고에 넣으면 왜 오래 보존될까?','군고구마의 달콤한 비밀','부피 팽창과 수축','열 수축과 열 팽창','신비로운 상태변화의 세계','설탕의 변신','젖지 않는 얼음, 드라이아이스','물보다 소금물이 더 무겁다니!!','밀도가 만들어낸 현상','팝콘을 터지게 만드는 힘, 압력','맛있는 가마솥 밥의 비밀','탄성: 난 원래 이렇게 생겼어!','시간여행, 상상이 아닌 과학!','소리는 어떻게 귀에 들릴까?','달에 간 우주 비행사들이 이야기 나누는 방법','구름은 어떻게 하늘에 떠 있을까?','인간은 바다의 5%밖에 모른다','바다가 오르락내리락, 밀물과 썰물','지진은 왜 일어날까?','해저 화산과 해저 지형','번개와 천둥의 비밀!','지구의 하나뿐인 위성, 달','인공위성과 우주 쓰레기','달에는 왜 바람이 없을까요?','우주인의 배설물, 그 속 미생물은 어떻게 되었을까?','왜 지구에만 생명체가 있을까?','우리는 왜 화성에 가려고 할까요?','목성은 기체? 토성의 고리는 얼음과 돌?','VR로 달 탐험을?','입는 로봇, 웨어러블 로봇!','생물의 특징을 따라한 신기한 로봇들','나만의 특별한 비밀번호, 생체 정보','우리 몸의 설계도, 유전자','똑똑한 물건들의 대화','3D 프린터, 상상 속 물건을 현실로!','보고, 생각하고, 판단하는 자율주행 자동차','자율주행 자동차, 정말로 우리에게 이로울까요?','도로의 변신, 마법 같은 미래 도로','하늘에서 비를 부르는 과학, 인공 비 만들기','스마트하게 자라는 농작물, 스마트팜','보이지 않는 연결선, 블루투스','안녕, 나는 인공지능이야!','기술이 발전하면 마법이 된다!'],
+'역사':['옛날 사람들은 그 무거운 돌을 어떻게 옮겼을까?','천 년 전 금빛 취향, 신라 스타일','신라의 보물찾기: 천마총과 황남대총','광개토대왕릉비에 새겨진 위대한 발자국','삼국이 건넨 선물, 일본을 바꾸다','한강을 차지한 자, 전성기를 맞으리라','발해, 그 독특한 문화의 뿌리를 찾아서…','무왕과 문왕: 싸움으로 지키고, 학문으로 빛나다','왕이 된 진골, 신라의 운명을 바꾸다','고려에서 Corea로, Korea의 시작','서희, 칼 없이 전쟁에서 이기다','삼별초 이야기','고려에 드리워진 원나라의 그림자','공민왕의 용기: 고려를 되찾다!','불꽃으로 지킨 나라, 최무선의 화포 혁명','금속 활자의 탄생',"'직지', 세계 인쇄 역사를 뒤집다",'조선 - 새로운 500년의 시작','한양, 나라의 심장을 세우다','전국을 잇는 속보 시스템, 봉수제와 파발','백성을 가르치는 바른 소리 〈훈민정음〉','예의범절 대한민국','퇴계 이황, 지폐에 담긴 조선의 스승','조선의 비밀 수사관, 암행어사','임진왜란: 동아시아를 뒤흔든 전쟁','연전연승으로 바다를 지킨 이순신','광해군 - 폭군인가, 시대를 앞선 지도자인가?','공평한 세금제도 - 대동법의 시작','삼전도에서 무너진 조선의 얼굴','지도 한 장에 담긴 세상','백성들의 속마음, 탈춤과 판소리','가장 비극적인 왕자, 조선의 사도세자','백성을 위한 개혁과 논란 - 흥선대원군의 두 얼굴','조선을 잠근 문, 쇄국정책의 시작','삼면이 바다, 바다로 열린 우리 역사','조선 땅에 들어온 서양의 낯선 문물들','갓 쓴 사람과 모자 쓴 사람이 함께 걷던 거리, 정동','왕이 살던 곳에 서양식 건물이?','일본은 왜, 우리나라에 서울역을 지었을까?','국채 보상 운동, 위기일수록 더 빛나는 우리 민족','한글을 지킨 영웅: 주시경과 학자들','세 갈래 길 위에 선 조선 사람들','"대한독립 만세!" 전 국민이 외치던 그날','하늘과 땅을 달리는 대한민국의 교통 이야기','고통의 기록, 서대문 형무소 이야기','38선과 휴전선이 다른 것, 알고 계셨나요?','벌거숭이 민둥산을 푸르게 푸르게','이산가족의 눈물','스포츠를 통해 세계로 나아간 대한민국','대한민국의 성장은 멈추지 않는다']};
+function backBar(t){return `<div class="nav"><h1>📚 ${t}</h1><button class="nb" id="back">🏠 첫 화면</button></div>`}
+function bindBack(){$('#back').onclick=()=>{VIEW=null;draw();scrollTo(0,0)}}
+function stOf(sub,k){const p=TRACK[sub][k];if(!p)return['준비 중','#9aa6ba'];const st=G.ps[p.id];
+  if(st&&st.fin)return['✓ 다 했어요','var(--ok)'];if(G.day.list.includes(p.id))return['📖 오늘','var(--b)'];return['',''] }
+function vToc(){newDay();const col=sub=>{const n=TRACK[sub].filter(p=>G.ps[p.id]&&G.ps[p.id].fin).length;
+    return `<div class="box" style="flex:1;min-width:300px"><h2>${sub==='과학'?'🔬':'🏺'} ${sub} <span class="small">${n} / 50 다 했어요</span></h2>
+    ${TOC[sub].map((t,k)=>{const [l,c]=stOf(sub,k);return `<div style="display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)"><b class="dh" style="color:var(--b);min-width:28px">${String(k+1).padStart(2,'0')}</b><span style="flex:1;font-size:18px">${esc(t)}</span><span class="small" style="color:${c};white-space:nowrap">${l}</span></div>`}).join('')}</div>`};
+  $('#app').innerHTML=backBar('목차')+`<div class="small" style="margin-top:6px">과목마다 01번부터 순서대로 읽어요. 하루에 과학 2편 · 역사 2편.</div><div style="display:flex;gap:12px;flex-wrap:wrap">${col('과학')}${col('역사')}</div>`;bindBack()}
+
+/* ───────── 🔒 관리자(엄마 비밀번호, 다른 공부 앱과 같은 번호 · 코드엔 해시만) ───────── */
+const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
+async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
+function vPin(){$('#app').innerHTML=backBar('관리자')+`<div class="box" style="max-width:420px"><h2>🔒 엄마 비밀번호</h2><input id="pin" type="password" inputmode="numeric" autocomplete="off" style="font-size:24px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;width:100%"><div id="pfb" class="small" style="margin-top:6px"></div><div class="right"><button class="btn" id="pgo">열기</button></div></div>`;bindBack();
+  const go=async()=>{if(await pinOk($('#pin').value)){ADM_OK=true;VIEW='admin';draw();scrollTo(0,0)}else $('#pfb').textContent='번호가 달라요.'};
+  $('#pgo').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pin').focus()}
+const SELF={same:'⭕ 거의 맞음',part:'🔺 반쯤',diff:'❌ 달랐음'};
+function vAdmin(){newDay();const pt=(P,id)=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const rec=P=>{const S=G.ps[P.id];if(!S)return '';const np=P.paras.length;
+    const bones=P.paras.map((_,pi)=>S.bone[pi]==null?'—':S.bmiss[pi]?'❌':'⭕');
+    const words=P.words.map((W,j)=>{const d=S.wd[j];if(!d)return `<tr><td>${esc(W.w)}</td><td class="small">아직</td><td></td></tr>`;
+      return `<tr><td><b>${esc(W.w)}</b></td><td>${d.known?'<i>이건 알아요</i>':esc(d.guess||'')}</td><td style="white-space:nowrap">${d.self?SELF[d.self]:''}</td></tr>`}).join('');
+    return `<div class="box"><div class="nav" style="justify-content:space-between"><h2>${P.subj==='과학'?'🔬':'🏺'} ${tag(P)} · ${esc(P.title)}</h2><span class="pill">${S.fin?'✓ 다 했어요':'하는 중'}</span></div>
+      <div style="margin-top:6px"><b>① 뼈대</b> 문단마다 처음 누른 문장: ${bones.map((b,i)=>`${i+1}문단 ${b}`).join(' · ')} <span class="small">(맞힘 ${bones.filter(b=>b==='⭕').length} / ${np})</span></div>
+      <div style="margin-top:8px"><b>② 한자어</b> 내 생각 · 스스로 견주기</div>
+      <table style="width:100%;border-collapse:collapse;font-size:17px">${words}</table>
+      <div style="margin-top:8px"><b>③ 요약</b> 고른 문장 ${(S.pk||[]).length}개${S.sayN!=null?` · 설명한 문장 수 ${S.sayN}`:''}</div>
+      ${(S.pk||[]).map((id,k)=>`<div class="small">${k+1}. ${esc(pt(P,id))}</div>`).join('')}
+      ${S.say?`<div style="margin-top:6px;background:var(--y);border-radius:10px;padding:8px 12px">🎤 ${esc(S.say)}</div>`:''}</div>`};
+  const cnt=sub=>TRACK[sub].filter(p=>G.ps[p.id]&&G.ps[p.id].fin).length;
+  const list=ALL.filter(p=>G.ps[p.id]);
+  $('#app').innerHTML=backBar('관리자')+`<div class="box"><h2>한눈에</h2><div>🔬 과학 ${cnt('과학')} / 50 · 🏺 역사 ${cnt('역사')} / 50</div>
+    <div style="margin-top:4px">오늘 글: ${G.day.list.map(id=>{const p=ALL.find(x=>x.id===id);return `${tag(p)}${G.ps[id]&&G.ps[id].fin?' ✓':''}`}).join(' · ')||'없음'}</div>
+    <div class="small" style="margin-top:4px">${window.cloudLine?window.cloudLine():''} 📊 하루 리포트 「📚 독서클럽」에서도 볼 수 있어요.</div></div>
+    <div class="box"><h2>👀 미리 해보기</h2><div class="small">아무 글이나 처음부터 해 볼 수 있어요. 시훈이 기록에는 남지 않아요.</div>
+    <div class="picks4" style="margin-top:10px">${ALL.map(p=>`<button class="pick" data-try="${p.id}"><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}</div><div class="dh" style="font-size:22px;margin-top:4px;color:var(--ink)">${esc(p.title)}</div></button>`).join('')}</div></div>
+    ${list.length?list.map(rec).join(''):'<div class="box">아직 기록이 없어요.</div>'}`;
+  document.querySelectorAll('table td').forEach(td=>{td.style.borderBottom='1px solid var(--line)';td.style.padding='4px 6px'});bindBack();
+  document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>startTry(b.dataset.try))}
+
+window.clubState=()=>TRY?REAL:G;
+window.clubAdopt=o=>{if(TRY){REAL=o;return}G=o;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(!G.cur)draw()};
+window.clubRepaint=()=>{const c=$('#cloud');if(c){c.innerHTML=window.cloudLine();const b=$('#cloudLogin');if(b)b.onclick=()=>window.cloudLogin&&window.cloudLogin()}};
+window.__clubReady=true;window.dispatchEvent(new Event('club-ready'));
 draw();
+</script>
+<script type="module">
+/* ☁ 가족 Firebase에도 저장(엄마 12/3, 하루 리포트용): 이 기기(localStorage)는 그대로, 구글 로그인하면 서버 clubNote/{id}에도 같이.
+   📱 태블릿은 어떤 계정이든 시훈 기록(사고력 공책·개념 카드와 같은 방식, 공개 저장소라 계정은 해시 앞 16자리만). */
+const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+const SIHUN='83afd7e83abd2cf0',TABLET=Math.min(screen.width||0,screen.height||0)>=600;
+const C={state:'off',label:'',ref:null};
+window.cloudLine=()=>C.state==='on'?`☁ 기록이 이 기기와 가족 서버에 저장돼요(${C.label}).`
+  :C.state==='wait'?'☁ 가족 서버에 잇는 중…'
+  :C.state==='deny'?'☁ 이 구글 계정은 가족 목록에 없어서 이 기기에만 저장돼요.'
+  :C.state==='out'?'기록은 이 기기에만 있어요. <button class="nb" id="cloudLogin">☁ 구글 로그인</button>하면 엄마 리포트에도 보여요.'
+  :'기록은 이 기기에 저장돼요.';
+const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEventListener('club-ready',r,{once:true}));
+(async()=>{
+  if(!/^https?:/.test(location.protocol))return;
+  let A,U,F,cfg;
+  try{[A,U,F,cfg]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')])}catch(e){return}
+  const app=A.initializeApp(cfg.firebaseConfig),auth=U.getAuth(app),fs=F.getFirestore(app);
+  const dref=id=>F.doc(fs,'clubNote',id);
+  let T=null,busy=false,again=false,last='';
+  async function write(o){if(!C.ref)return;if(busy){again=true;return}busy=true;
+    try{const j=JSON.stringify(o);if(j===last)return;await F.setDoc(dref(C.ref),{j,_t:o._t||Date.now()});last=j}
+    catch(e){}finally{busy=false;if(again){again=false;write(window.clubState())}}}
+  window.cloudPush=(o,now)=>{if(!C.ref)return;clearTimeout(T);T=setTimeout(()=>write(o),now?0:1500)};
+  window.cloudLogin=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){}};
+  U.onAuthStateChanged(auth,async u=>{
+    await ready();
+    if(!u){C.state='out';C.ref=null;window.clubRepaint();return}
+    C.state='wait';window.clubRepaint();
+    const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
+    const id=(isS||TABLET)?'s-'+SIHUN:u.uid;
+    let remote=null;
+    try{const s=await F.getDoc(dref(id));if(s.exists())remote=JSON.parse(s.data().j||'null')}
+    catch(e){C.state=String(e.code||'').includes('permission')?'deny':'off';window.clubRepaint();return}
+    C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
+    const local=window.clubState();
+    if(remote&&(remote._t||0)>(local._t||0))window.clubAdopt(remote);else write(local);
+    window.clubRepaint();
+  });
+})();
 </script>
 </body>
 </html>

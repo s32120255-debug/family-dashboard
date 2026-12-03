@@ -286,7 +286,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #zp{display:flex;gap:2px}#zp[hidden]{display:none}
 </style>
 <!-- 계단영어 2 (엄마 12/3): 스피드영어 66단계 문장 생성기 + 내신 문법 · 직독직해 -->
-<script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2.js?v=2"></script>
+<script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2-gumun.js?v=2"></script><script src="en2.js?v=5"></script>
 <script>
 /* 🔍 화면 키우기·줄이기(엄마 11/24: 잘못 눌러 화면이 커졌는데 안 줄여짐).
    두 손가락 확대는 막고(필기 칸에서 손바닥·손가락에 잘못 커지지 않게), 이 버튼으로만 크기를 바꿔요. 기기에 기억. 「100%」 = 한 번에 원래대로. */
@@ -1082,6 +1082,8 @@ table.lmap th small{font-weight:500;color:var(--muted)}
 </div></div></template>
 <script>
 // ===== 오늘의 공부: 공통 =====
+// 엄마 비밀번호 확인(SHA-256 값으로만 비교) — 이 스크립트 어디서나 쓰도록 맨 위에 둠
+async function momPw(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(v).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')==='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'}catch(e){return false}}
 // 👀 직접 해 보기: 이 기기 저장(localStorage)도 막음 — 끝내기 누르면 새로 불러와서 시훈이 원래 상태로
 window.HUBTRY=false;
 (()=>{const P=Storage.prototype,si=P.setItem,ri=P.removeItem,cl=P.clear;
@@ -2777,7 +2779,7 @@ const ACT={
 };
 Object.assign(ACT,ACT_MAP);
 // 👀 직접 해 보기 「건너뛰기 ▶」: 하나씩 다 눌러야 하는 지도 화면은 한 번에 다음 순서로(엄마 11/26)
-window.__enTrySkip=function(stuck){if(!window.HUBTRY||!MZ||!V||V.view!=='map')return false;const d=mapDay();if(!d)return false;
+window.__enTrySkip=function(stuck){if(window.HUBTRY&&V&&/^en2$/.test(V.view)&&window.EN2&&EN2.trySkip())return true;if(!window.HUBTRY||!MZ||!V||V.view!=='map')return false;const d=mapDay();if(!d)return false;
   if(MZ.step==='tree'){ACT_MAP.mapTreeOk();return true}
   if(MZ.step==='cmap'){ACT_MAP.mapCmOk();return true}
   if(MZ.step==='rule'&&MZ.tr){ACT_MAP.mapRuleOk();return true}
@@ -5594,6 +5596,7 @@ function teachFinish(end,silent){ if(!TC||TC.end) return; TC.end=end;
 // 엄마 보기 「🧑‍🏫 가르치기」 탭: 직접 해 보기 + 시훈이가 한 대화 전체
 function teachMomHTML(){ return `<button class="big" id="tmom"><div><div class="t">🧑‍🏫 직접 해 보기</div><div class="s">시훈이 화면 그대로 · 시훈이 기록에는 안 남아요 (카츄 AI는 실제로 불러요)</div></div><span class="go">▶</span></button>
   <p class="note">카츄는 시훈이가 <b>건너뛴 단계</b>("여기서 18은 어떻게 나왔어?")와 <b>순서</b>를 묻고, 한 번은 일부러 틀린 풀이를 보여 주고 고쳐 달라고 해요. 카츄는 혼자 끝내지 않고 "더 알려 줄 거 있어?"로 넘기고, 시훈이가 「✅ 다 가르쳤어」를 누르면 끝나요(최대 12번). 오늘 했는지: <b>${teachDone()?'했어요 ✅':'아직이에요'}</b>${teachDone()?' <button class="pbtn" id="treset">🔄 오늘 것 다시 하게 하기</button>':''}</p>
+  <div class="sec">🔗 과외와 연결</div><div id="tlink" class="note">불러오는 중…</div>
   <div class="sec">시훈이가 한 가르치기</div><div id="tlogs" class="note">불러오는 중…</div>`; }
 const TEND={done:'✅ 카츄가 이해',max:'✅ 12번 다 함',stopped:'⏸ 중간에 그만',error:'⚠️ 연결 안 됨'};
 const THAVE={goal:'구하는 것',cond:'조건',method:'방법·식',steps:'중간 과정',answer:'답·단위'};
@@ -5605,7 +5608,22 @@ function teachLogHTML(x){ const E=picEsc, h=x.have||{};
    <div class="tlog" style="max-height:none">${(x.turns||[]).map(t=>`<div class="tb ${t.who==='ai'?'ai':'me'}">${t.who==='ai'?'<img class="tav" src="icons/cat-study.svg?v=1" alt="카츄"><b class="tnm">⚡ 카츄</b>':'🙋 '}${E(t.text)}${t.work?`<div class="twork"><b>카츄 틀린 풀이</b><br>${E(t.work).replace(/\n/g,'<br>')}</div>`:''}</div>`).join('')}</div>
    ${(x.order||[]).length?`<div class="tord"><div class="toh">📝 시훈이가 가르친 순서</div>${x.order.map((o,i)=>`<div class="tos ${o.asked?'asked':''}"><span class="tn">${i+1}</span><span>${E(o.text)}${o.asked?'<small>🔍 카츄가 물어봐서 나옴</small>':''}</span></div>`).join('')}</div>`:''}
    ${(x.mom||[]).length?`<div class="sm">👩 메모: ${x.mom.map(E).join(' / ')}</div>`:''}${x.img?`<div class="penview"><img src="${x.img}" alt="패드"></div>`:''}</details>`; }
-function teachMomBind(){ $('#tmom').onclick=()=>teachHome(true); const rs=$('#treset'); if(rs) rs.onclick=()=>{ if(!confirm('오늘 가르치기를 안 한 걸로 되돌릴까요? (대화 기록은 남아요)')) return; teachReset(today()); toast('오늘 가르치기를 다시 할 수 있어요.'); parent('teach'); }; const el=$('#tlogs'); if(!DBH){ el.textContent='기록을 못 불러왔어요.'; return; }
+// 🔗 과외 ↔ 카츄 연결(엄마 12/3): 매일 밤 Claude 예약 작업이 서버 teachLink 창구로 카츄 대화를 받아 과외 워밍업에 넣고,
+// 과외에서 찾은 구멍을 카츄에게 넘겨요. 창구 열쇠는 여기서 한 번 만들어요. 서버엔 SHA-256만 저장(sihun/data/m32/link), 열쇠는 화면에 한 번만 보여요.
+function teachLinkUI(){ const el=$('#tlink'); if(!el) return; if(!DBH){ el.textContent='연결 상태를 못 불러왔어요.'; return; }
+  DBH.doc('m32/link').get().then(sn=>{ const d=sn.exists?sn.data():null; if(!$('#tlink')) return;
+    el.innerHTML=`<p class="note" style="margin:0">매일 밤 카츄 가르치기 대화가 과외 워밍업으로, 과외에서 찾은 구멍이 카츄에게 자동으로 넘어가요. ${d&&d.h?`열쇠: <b>있어요 ✅</b> (${picEsc(d.at||'')} 만듦)`:'열쇠: <b>아직 없어요</b>'}</p>
+     <button class="pbtn" id="tlinkmk">${d&&d.h?'🔑 열쇠 새로 만들기':'🔑 연결 열쇠 만들기'}</button><div id="tlinkout"></div>`;
+    $('#tlinkmk').onclick=async()=>{ if(d&&d.h&&!confirm('새로 만들면 예전 열쇠는 더는 안 써져요. 새로 만들까요?')) return;
+      const r=new Uint8Array(32); crypto.getRandomValues(r); const key=btoa(String.fromCharCode(...r)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+      try{ await DBH.doc('m32/link').set({h,at:today()}); }catch(e){ toast('저장을 못 했어요. 인터넷을 확인하고 다시 눌러 주세요.'); return; }
+      const out=$('#tlinkout'); out.innerHTML=`<div class="pcard sm" style="word-break:break-all"><b>열쇠</b> (이 화면을 닫으면 다시 볼 수 없어요)<br><code id="tlinkkey"></code><br><button class="pbtn" id="tlinkcp">📋 복사</button></div>
+       <p class="note">Claude 프로젝트 설정 → 클라우드 환경 → 톱니바퀴 → 네트워크 비밀(Network secrets)에 넣어 주세요.<br>주소: <code>asia-northeast3-kmsysh-fa740.cloudfunctions.net</code><br>머리글 이름: <code>x-link-key</code><br>값: 위 열쇠</p>`;
+      $('#tlinkkey').textContent=key; $('#tlinkcp').onclick=()=>{ try{ navigator.clipboard.writeText(key).then(()=>toast('복사했어요.'),()=>toast('길게 눌러 직접 복사해 주세요.')); }catch(e){ toast('길게 눌러 직접 복사해 주세요.'); } };
+      $('#tlinkmk').textContent='🔑 열쇠 새로 만들기'; };
+  }).catch(()=>{ el.textContent='연결 상태를 못 불러왔어요.'; }); }
+function teachMomBind(){ teachLinkUI(); $('#tmom').onclick=()=>teachHome(true); const rs=$('#treset'); if(rs) rs.onclick=()=>{ if(!confirm('오늘 가르치기를 안 한 걸로 되돌릴까요? (대화 기록은 남아요)')) return; teachReset(today()); toast('오늘 가르치기를 다시 할 수 있어요.'); parent('teach'); }; const el=$('#tlogs'); if(!DBH){ el.textContent='기록을 못 불러왔어요.'; return; }
   DBH.collection('m32teach').limit(300).get().then(qs=>{ const L=qs.docs.map(d=>d.data()).filter(x=>x&&x.ts).sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,40); if(!$('#tlogs')) return;
     el.className=''; el.innerHTML=L.length?L.map(teachLogHTML).join(''):'<p class="note">아직 기록이 없어요.</p>'; }).catch(()=>{ el.textContent='기록을 못 불러왔어요.'; }); }
 
@@ -10690,7 +10708,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
   const $h=s=>document.querySelector(s);
   const MATH_N=12;
   const SUBJ=[
-    {k:'en',ic:'🇺🇸',name:'계단영어',sub:'단어 → 원리 한 장 → 내신 문법 15 → 직독직해 15'},
+    {k:'en',ic:'🇺🇸',name:'계단영어',sub:'단어 10개 쓰기 → 5문장 혼자 쓰고 블록으로 고치고 따라 말하며 녹음'},
     {k:'ko',ic:'📖',name:'계단국어',sub:'수능 입문반 · 복습 · 누적 테스트'},
     {k:'math',ic:'🔢',name:'계단수학',sub:'큰 수 · 개념 확인'},
     {k:'write',ic:'✍️',name:'계단글쓰기',sub:'서술형 · 학교 숙제 · 엄마가 낸 글쓰기를 AI 쌤과 함께'}
@@ -10951,6 +10969,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
       <button class="go" data-h="whydone">저장하고 다음으로</button>
       <div class="nav" style="margin-top:12px"><button data-h="home">◀ 홈으로</button><span></span></div></div>`}
 
+  window.__hubTry=(app,day)=>{window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=day||'';RET='admin';tryBar();openApp(app)}; // 👀 과목 안 엄마 칸에서 바로 체험
   function openApp(app,v){const k=(app==='concept'||app==='m32')?'math':app;const r=S(k);if(!r.startAt&&v!=='preview'&&!RET){r.startAt=new Date().toISOString();save()}
     document.getElementById('hub').hidden=true;['en','math','m32','concept','ko'].forEach(a=>document.getElementById('host-'+a).hidden=a!==app);try{if(app!=='write'&&window.APP_WRITE)APP_WRITE.leave()}catch(e){}
     window.scrollTo(0,0);({en:APP_EN,math:APP_MATH,m32:APP_M32,concept:APP_CONCEPT,ko:APP_KO,write:window.APP_WRITE})[app].open(v)}
