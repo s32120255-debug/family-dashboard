@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 const ID=EB.id,PS=CE.P[ID];
 const SENT=PS.s.map(x=>({m:x[0],ko:x[2]}));
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
-const STEPS=['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더'];
+const STEPS=['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더','⑥ 녹음'];
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const plain=m=>m.replace(/[A-Z]\{([^}]*)\}/g,'$1');
@@ -114,7 +114,7 @@ function log(o){DB.log.push(Object.assign({d:today(),id:ID},o));save()}
 /* 음성 */
 let VOICE=null;function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));VOICE=vs.find(v=>/google/i.test(v.name))||vs.find(v=>/samantha|female|zira|jenny|aria/i.test(v.name))||vs[0]||null}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-function say(t,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=rate||.9;speechSynthesis.speak(u)}catch(e){}}
+function say(t,rate,end){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=rate||.9;if(end){u.onend=end;u.onerror=end}speechSynthesis.speak(u)}catch(e){if(end)end()}}
 function hush(){try{speechSynthesis.cancel()}catch(e){}}
 
 /* 상태 */
@@ -152,14 +152,14 @@ const R={mr:null,url:{},on:false};
 async function toggleRec(i){if(R.on&&R.mr){R.mr.stop();return}
   try{hush();const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const parts=[];
     mr.ondataavailable=e=>parts.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());R.on=false;
-      if(R.url[i])URL.revokeObjectURL(R.url[i]);R.url[i]=URL.createObjectURL(new Blob(parts,{type:mr.mimeType}));render()};
+      if(R.url[i])URL.revokeObjectURL(R.url[i]);R.url[i]=URL.createObjectURL(new Blob(parts,{type:mr.mimeType}));if(i==='all')log({k:'rec'});render()};
     R.mr=mr;R.on=true;mr.start();render()}catch(e){R.on=false;alert('마이크를 쓸 수 없어요. Chrome에서 마이크를 허용해 주세요.')}}
 function playMine(i){if(R.url[i]){hush();new Audio(R.url[i]).play()}}
 /* function assessSpeech(blob, text){ … Azure 발음 평가(강세·억양) 붙일 자리 … } */
 
 /* 이동 */
 function go(step,i){stopFollow();hush();if(R.on&&R.mr)R.mr.stop();S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.koOn=false;S.bub='';F.result=null;render();window.scrollTo(0,0)}
-function next(){if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;if(S.step<4)go(S.step+1,0);else{S.step=5;render()}}}
+function next(){if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;if(S.step<5)go(S.step+1,0);else{S.step=6;render()}}}
 function prev(){if(S.i>0)go(S.step,S.i-1);else if(S.step>0)go(S.step-1,pages(S.step-1)-1)}
 
 function navHtml(){return '<div class="nav"><button class="b" id="first">⏮ 처음</button><button class="b" id="prev">◀ 이전</button><button class="b p r" id="next">다음 ▶</button></div>'}
@@ -169,7 +169,11 @@ function render(){const app=$('#app');
   const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+STEPS.map((t,k)=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+t+'</button>').join('')+'</div><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
-  else if(S.step===5){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 그림책 끝!</div><p class="lbl" style="margin-top:12px">다섯 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
+  else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 소리 내어 읽고 녹음해요. 모르는 문장은 눌러서 듣고 따라 해요(듣는 동안 녹음은 잠깐 멈춰요).</div>'+
+      '<div class="follow" style="font-size:26px;line-height:1.9">'+SENT.map((x,i)=>'<div class="sent en" data-si="'+i+'" style="font-size:inherit"><span class="ar" style="font-size:20px">🔊</span> '+marked(x.m)+'</div>').join('')+'</div>'+
+      '<div class="rec"><button class="b" id="sayall">🔊 전체 듣기</button><button class="b" id="hush">⏹ 듣기 멈추기</button><button class="b'+(R.on?' on':'')+'" id="recall">'+(R.on?'⏹ 녹음 그만':'🎤 녹음 시작')+'</button>'+
+      (R.url.all?'<button class="b p" id="mineall">▶ 내 목소리 듣기</button>':'')+'</div>'+navHtml()+'</div></div>'}
+  else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 그림책 끝!</div><p class="lbl" style="margin-top:12px">여섯 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
   else if(S.step===0){const half=S.i<WN;const wi=half?S.i:S.i-WN;const w=EB.words[wi];const s=SENT[w.s-1];
     const pic=EB.pics[EB.picOf[w.s-1]];
     if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">낱말 '+(wi+1)+' / '+WN+'</div>'+
@@ -193,9 +197,7 @@ function render(){const app=$('#app');
     body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">문장 '+(S.i+1)+' / '+SENT.length+'</div>'+
       '<div class="sent en" id="sent">'+marked(s.m)+'</div><div class="ko-line" id="ko">'+(S.koOn?esc(s.ko):'')+'</div>'+(S.bub?'<div><span class="bubble">'+esc(S.bub)+'</span></div>':'')+
       '<div class="hint">문장을 누르면 우리말이 나와요. 진한 낱말은 세게, ↗는 올리고 ↘는 내려 읽어요.</div>'+
-      '<div class="rec"><button class="b" id="say">🔊 듣기</button><button class="b" id="slow">🐢 천천히</button><button class="b'+(R.on?' on':'')+'" id="rec">'+(R.on?'⏹ 그만':'🎤 내 목소리')+'</button>'+
-      (R.url[S.i]?'<button class="b" id="mine">▶ 내 목소리 듣기</button>':'')+'</div>'+
-      (R.url[S.i]?'<div class="hint">🔊 듣기와 ▶ 내 목소리를 번갈아 들어 봐요. 진한 낱말이 똑같이 세게 들려요?</div>':'')+
+      '<div class="rec"><button class="b" id="say">🔊 듣기</button><button class="b" id="slow">🐢 천천히</button></div>'+
       '<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
     body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="q en">'+esc(q.q)+'</div>'+
@@ -213,8 +215,9 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
       if(j===wi){log({k:'word',w:w.w,first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'word',w:w.w,first:false})}render()})}
   if(S.step===1||S.step===4){on('#fgo',()=>{if(F.on){stopFollow();render()}else startFollow();const b=$('#fgo');if(b)b.textContent=F.on?'⏸ 멈추기':'▶ 시작'});
     on('#fok',()=>followDone(true));on('#fmiss',()=>followDone(false));on('#fre',()=>{F.result=null;render();startFollow()})}
-  if(S.step===2){const s=SENT[S.i];on('#say',()=>say(plain(s.m)));on('#slow',()=>say(plain(s.m),.6));on('#rec',()=>toggleRec(S.i));on('#mine',()=>playMine(S.i));
+  if(S.step===2){const s=SENT[S.i];on('#say',()=>say(plain(s.m)));on('#slow',()=>say(plain(s.m),.6));
     const sent=$('#sent');if(sent)sent.onclick=e=>{const wd=e.target.closest('.wd');if(wd){const w=EB.words.find(x=>x.w===wd.dataset.w);S.bub=w?w.w+' = '+w.ko:'';say(wd.textContent,.8)}else S.koOn=!S.koOn;render()}}
+  if(S.step===5){on('#sayall',()=>say(SENT.map(x=>plain(x.m)).join(' ')));on('#hush',hush);on('#recall',()=>toggleRec('all'));on('#mineall',()=>playMine('all'));document.querySelectorAll('[data-si]').forEach(d=>d.onclick=()=>{const t=plain(SENT[+d.dataset.si].m);const mr=R.on&&R.mr&&R.mr.state==='recording'?R.mr:null;if(mr)mr.pause();say(t,.85,()=>{if(mr&&mr.state==='paused')mr.resume()})})}
   if(S.step===3){const q=EB.qs[S.i];document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const j=+b.dataset.q;if(S.picked.includes(j))return;S.picked.push(j);
       if(j===q.a){log({k:'q',n:S.i+1,first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'q',n:S.i+1,first:false})}render()})}
   if(S.step===9){on('#pinok',async()=>{if(await pinOk($('#pin').value)){S.mom=true;render()}else{$('#pinmsg').textContent='번호가 달라요.'}});on('#momx',()=>go(0,0));on('#lvup',()=>{DB.lv++;save();render()});on('#lvdn',()=>{DB.lv=Math.max(0,DB.lv-1);save();render()});
@@ -225,12 +228,12 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
 function momOpen(){stopFollow();hush();S.step=9;render()}
 function momHtml(){if(!S.mom)return '<div class="main"><div class="card center" style="flex:1"><div class="big-q">엄마 비밀번호</div><input class="pin" id="pin" type="password" inputmode="numeric"><div class="msg no" id="pinmsg"></div><div class="nav"><button class="b p" id="pinok">열기</button><button class="b" id="momx">닫기</button></div></div></div>';
-  const rows=DB.log.slice().reverse();const byDay={};DB.log.forEach(r=>{const k=r.d+' '+r.id;(byDay[k]=byDay[k]||{f1:'',f2:'',w:[0,0],q:[0,0]});const o=byDay[k];
+  const rows=DB.log.slice().reverse();const byDay={};DB.log.forEach(r=>{const k=r.d+' '+r.id;(byDay[k]=byDay[k]||{f1:'',f2:'',w:[0,0],q:[0,0],rec:0});if(r.k==='rec')byDay[k].rec++;const o=byDay[k];
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}});
   return '<div class="main mom"><div class="card side" style="flex:1"><div class="big-q">엄마 보기 · 영어 그림책 (견본, 이 기기 기록)</div>'+
     '<div class="lbl">따라 읽기 빠르기 단계: '+DB.lv+' (분당 '+wpmOf(DB.lv)+'낱말) · 이 글 '+TOTAL_WORDS+'낱말 <button class="b" id="lvdn">느리게</button> <button class="b" id="lvup">빠르게</button></div>'+
-    '<table><tr><th>날짜·글</th><th>따라 읽기 1차(분당 낱말)</th><th>한 번 더(분당 낱말)</th><th>단어 처음 맞힘</th><th>문제 처음 맞힘</th></tr>'+
-    Object.keys(byDay).reverse().map(k=>{const o=byDay[k];return '<tr><td>'+esc(k)+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td></tr>'}).join('')+'</table>'+
+    '<table><tr><th>날짜·글</th><th>따라 읽기 1차(분당 낱말)</th><th>한 번 더(분당 낱말)</th><th>단어 처음 맞힘</th><th>문제 처음 맞힘</th><th>전체 녹음</th></tr>'+
+    Object.keys(byDay).reverse().map(k=>{const o=byDay[k];return '<tr><td>'+esc(k)+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table>'+
     (rows.length?'':'<p class="lbl">아직 기록이 없어요.</p>')+'<div class="grow"></div><div class="nav"><button class="b" id="momx">닫기</button></div></div></div>'}
 
 render();
