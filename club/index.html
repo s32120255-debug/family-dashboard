@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <!-- 비문학 독서클럽 견본(12/3, 엄마 OK 전 견본 — 과학 01 하나만).
-     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저(또는 「이건 알아요」) → 진짜 뜻 + 스스로 견주기) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
+     순서(엄마 12/3): ① 읽기 + 뼈대 찾기 → ② 한자어 5개(본문에서 찾기 → 내 생각 먼저(또는 「이건 알아요」) → 사전적 뜻 + 스스로 견주기) → ③ 덮고 혼자 말하기 + 세 문장 쓰기(맨 끝).
      한자 따라쓰기는 뺌(엄마 12/3: 하루 2지문이라 간소화, 한자는 나중에 다른 자료로).
      기록은 견본이라 이 기기 안(localStorage)에만 남아요. -->
 <style>
@@ -369,7 +369,7 @@ function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 �
 function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
   $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[WRITE]=true;goL(WRITE+1)}}
 
-/* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 진짜 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
+/* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 사전적 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
 function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
   return `<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=d.found===id,near=!d.found&&d.miss>=2&&t.includes(W.w);
     return `<span class="s ${hit?'pick':near?'near':''}">${t.split(' ').map((w,wi)=>`<span class="wd ${hit&&w.startsWith(W.w)?'got':''} ${d.bad===id+'.'+wi?'bad':''}" data-wd="${id}.${wi}">${esc(w)}</span>`).join(' ')}</span>`}).join(' ')}</p>`).join('')}</div>`}
@@ -383,11 +383,11 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
     <div class="ask" style="margin-top:10px">💬 ${esc(W.hz[0][1])} + ${esc(W.hz[1][1])}, 그리고 이 문장 → 「${esc(W.w)}」은 무슨 뜻일까?</div>`;
    if(!d.shown)r+=`<div class="sub">두 한자의 뜻과 문장을 보고 <b>내 생각</b>을 먼저 말해요. 틀려도 괜찮아요. 자판의 🎤로 말하면 글자로 적혀요.</div>
     <textarea id="gs" rows="2" placeholder="🎤 내 생각: ${esc(W.w)}은 …">${esc(d.guess)}</textarea><div id="fb"></div>
-    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → 진짜 뜻 보기</button></div>
+    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → 사전적 뜻 보기</button></div>
     <div class="small" style="text-align:right">「이건 알아요」를 누르면 뜻만 확인하고 넘어가요. 다음 날 복습에서 다시 물어봐요.</div>`;
-   else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 진짜 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
+   else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 사전적 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
     <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
-    <div class="ask" style="margin-top:12px">내 생각이 진짜 뜻과 어땠어요?</div>
+    <div class="ask" style="margin-top:12px">내 생각이 사전적 뜻과 어땠어요?</div>
     <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`}
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   return h}
