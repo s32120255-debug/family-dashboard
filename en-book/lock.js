@@ -9,6 +9,9 @@ const box=h=>{let a=document.getElementById('app');if(!a){a=document.createEleme
 async function openWith(raw){try{const E=window.EB_ENC,key=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['decrypt']);
   const src=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct)));
   try{localStorage.setItem('historyMap:key',raw)}catch(e){}return src}catch(e){return null}}
+const QP=new URLSearchParams(location.search).get('p');
+const LIST=window.EB_LIST||[];const ID=LIST.some(x=>x.id===QP)?QP:null;
+function load(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.appendChild(s)})}
 function run(src){const s=document.createElement('script');s.textContent=src;document.body.appendChild(s);
   const a=document.createElement('script');a.src=APP+'?v='+(window.EB_ENC.v||1);document.body.appendChild(a)}
 async function viaLogin(){box('<div style="font-size:44px">📖</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:8px 0">영어 그림책</h2><div style="margin-bottom:14px">가족 구글 계정으로 한 번만 들어와요</div><button id="gl" style="font-size:20px;padding:12px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">구글로 로그인</button><div id="er" style="color:#b3261e;margin-top:12px"></div>');
@@ -23,6 +26,10 @@ async function viaLogin(){box('<div style="font-size:44px">📖</div><h2 style="
   let done=false;onAuthStateChanged(auth,u=>{if(u&&!done){done=true;tryKey()}});
   document.getElementById('gl').onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
     try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}}
-(async()=>{let k=null;try{k=localStorage.getItem('historyMap:key')}catch(e){}
+function toc(){const g=k=>LIST.filter(x=>x.id.startsWith(k));const row=x=>'<a href="?p='+x.id+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(x.id.startsWith('sci')?'과학 ':'역사 ')+x.id.replace(/\D/g,'')+'</b>'+x.t+'</a>';
+  box('<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 그림책</h2>'+(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:6px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''))}
+if(!ID){toc();return}
+(async()=>{try{await load('p/art.js?v='+(window.EB_V||1));await load('p/'+ID+'.enc.js?v='+(window.EB_V||1))}catch(e){box('<div>글을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>');return}
+let k=null;try{k=localStorage.getItem('historyMap:key')}catch(e){}
   const src=k&&await openWith(k);if(src){run(src);return}viaLogin()})();
 })();
