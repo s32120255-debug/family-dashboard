@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#2f5fa3">
+<title>비문학 독서클럽</title>
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<!-- 비문학 독서클럽 견본(12/3, 엄마 OK 전 견본 — 과학 01 하나만).
+     순서(엄마 12/3 「1,3,2」): ① 읽기 + 뼈대 찾기 → ③ 덮고 혼자 말하기 + 세 문장 쓰기 → ② 한자어 5개(뜻 짐작 + S펜 따라쓰기 1번).
+     획순 자료: hanzi-writer-data 2.0.1(Make Me a Hanzi, Arphic Public License, hz/ARPHICPL.TXT). 그리는 도구: hanzi-writer 3.7.2(MIT).
+     기록은 견본이라 이 기기 안(localStorage)에만 남아요. -->
+<style>
+:root{--bg:#f6f8fc;--grid:#e3e9f4;--card:#fff;--ink:#1d2a44;--sub:#5d6b85;--line:#d6dfee;--b:#2f5fa3;--bs:#e9f0fb;--ok:#2f8a5a;--oks:#e2f3ea;--no:#b5452b;--nos:#fbe6e1;--y:#fff6d6;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:'Gowun Dodum',system-ui,sans-serif;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+#app{max-width:980px;margin:0 auto;padding:12px 16px 60px}
+h1,h2,.dh{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0}
+h1{font-size:28px;color:var(--b)}
+h2{font-size:24px}
+.sub{color:var(--sub);font-size:16px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px 20px;margin-top:12px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nb{border:1.5px solid var(--b);color:var(--b);background:#fff;border-radius:12px;padding:8px 14px;font:400 19px 'Do Hyeon',sans-serif}
+.nb:disabled{opacity:.35}
+.nb.main{background:var(--b);color:#fff}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.st{border-radius:999px;padding:3px 12px;font-size:15px;background:#fff;border:1.5px solid var(--line);color:var(--sub)}
+.st.on{background:var(--b);color:#fff;border-color:var(--b)}
+.st.done{background:var(--bs);color:var(--b);border-color:var(--bs)}
+.btn{display:inline-block;border-radius:14px;padding:12px 22px;font:400 22px 'Do Hyeon',sans-serif;color:#fff;background:var(--b)}
+.btn.ghost{background:#fff;color:var(--b);border:1.5px solid var(--b)}
+.btn:disabled{opacity:.4}
+.right{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:var(--bs);color:var(--b)}
+/* 읽기 */
+.para{font-size:23px;line-height:2;margin:0}
+.s{border-radius:6px;padding:1px 2px}
+.s.now{background:var(--y);color:var(--ink)}
+.s.past{color:#36425a}
+.s.next{color:#b7c0d0}
+.s.tap{cursor:pointer;border-bottom:2px dashed #9bb3da}
+.s.pick{background:var(--bs);border-bottom:2px solid var(--b)}
+.s.ans{background:var(--oks);border-bottom:2px solid var(--ok)}
+.s.wrongpick{background:var(--nos)}
+.ask{font:400 22px 'Do Hyeon',sans-serif;margin:8px 0}
+.fb{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:18px}
+.fb.bad{background:var(--nos);color:#7a2a17}
+.fb.ok{background:var(--oks);color:#1d5a3a}
+.bone{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line);font-size:19px}
+.bone b.no{font-family:'Do Hyeon';color:var(--b);min-width:24px}
+textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;padding:12px;border:2px solid #9bb3da;border-radius:12px;background:#fff;color:var(--ink);resize:vertical}
+.slot{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.slot .lab{min-width:74px;font:400 20px 'Do Hyeon',sans-serif;color:var(--b);padding-top:10px}
+/* 한자어 */
+.hz{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.hc{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 16px;text-align:center;min-width:150px}
+.hc .c{font-size:56px;line-height:1.2;font-family:serif}
+.hc .h{font-size:20px}
+.gr{display:inline-block;margin-top:4px;font-size:14px;border-radius:999px;padding:1px 10px;background:#f1f3f7;color:var(--sub)}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:8px;font-size:20px}
+.opt.right{background:var(--oks);border-color:var(--ok)}
+.opt.wrong{background:var(--nos);border-color:var(--no);opacity:.7}
+.trace{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.tcol{text-align:center}
+.tbox{width:300px;height:300px;background:#fff;border:2px solid #9bb3da;border-radius:10px;position:relative;touch-action:none;
+ background-image:linear-gradient(#e3e9f4,#e3e9f4),linear-gradient(#e3e9f4,#e3e9f4);background-size:100% 1px,1px 100%;background-position:center;background-repeat:no-repeat}
+.tbox svg{position:absolute;inset:0}
+.tlab{font-size:16px;color:var(--sub);margin-top:4px}
+.small{font-size:15px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="hanzi-writer.min.js"></script>
+<script>
+/* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
+const P={id:'sci01',no:1,title:'과학이란 무엇인가?',paras:[
+ ['우리는 매일 아침 눈을 뜨는 순간부터 밤에 잠들기까지 수많은 신기한 일들과 함께 생활하고 있어요.',
+  '하지만 대부분의 사람들은 이런 일들이 과학과 관련되어 있다는 사실을 깨닫지 못한 채 지나쳐요.',
+  '그렇다면 과학이란 무엇일까요?',
+  '과학은 우리 주변에서 일어나는 현상들을 자세히 살펴보고, 그 이유를 찾아내며, 어떤 규칙이 있는지 알아내는 학문이에요.',
+  '과학자들은 호기심을 가지고 "왜 그럴까?"라는 질문을 던지고, 실험과 관찰을 통해 답을 찾아내요.'],
+ ['과학의 가장 중요한 특징은 관찰하고 궁금해하는 것이에요.',
+  '우리가 보고, 듣고, 느끼는 모든 것에 대해 질문을 던지는 거지요.',
+  '예를 들어, 왜 물은 위에서 아래로 흐를까요?',
+  '왜 하늘은 파란색일까요?',
+  '왜 겨울에는 춥고 여름에는 더울까요?',
+  '이런 질문들이 바로 과학의 시작이에요.',
+  '과학자들은 이런 질문에 답하기 위해 여러 번 실험을 해보고, 결과를 기록하며, 깊이 있게 탐구해요.'],
+ ['과학은 미래를 만들어가는 힘이기도 해요.',
+  '과거에 사람들은 하늘을 날 수 없다고 생각했지만, 과학자들이 새의 날개를 관찰하고 연구해서 비행기를 만들어 냈어요.',
+  '옛날에는 멀리 있는 사람과 이야기할 수 없었지만, 지금은 전화와 인터넷으로 세계 어디든 연결할 수 있어요.',
+  '병에 걸렸을 때 치료할 수 있는 약도, 어두운 밤을 밝혀주는 전기도 모두 과학자들의 끊임없는 연구와 발견 덕분이에요.'],
+ ['과학을 공부한다는 것은 세상을 이해하는 방법을 배우는 것이에요.',
+  '과학을 통해 우리는 호기심을 키우고, 문제를 해결하는 능력을 기를 수 있어요.',
+  '과학은 어렵고 복잡한 것이 아니라, 우리가 매일 경험하는 일상 속에서 찾을 수 있는 재미있고 신기한 학문이에요.',
+  '자, 이제 놀라운 과학의 세계로 떠나볼까요?']],
+ /* 뼈대(문단마다 가장 중요한 문장). key=정답(여러 개면 모두 정답), why=두 번 틀렸을 때 이유 */
+ bones:[
+  {key:[3],why:'이 문단은 "과학이란 무엇일까요?"라고 묻고, 바로 다음 문장이 그 답이에요. 앞 문장들은 질문을 꺼내려는 이야기예요.',
+   hint:'이 문단이 던진 질문은 뭐였지? 그 질문의 답이 되는 문장은 어디 있을까?'},
+  {key:[0],why:'첫 문장이 "가장 중요한 특징"을 말하고, 나머지 문장들은 그 예(왜 물은…? 왜 하늘은…?)예요.',
+   hint:'고른 문장이 다른 문장들의 "예"인지, 다른 문장들이 그 문장의 "예"인지 견주어 볼까?'},
+  {key:[0],why:'첫 문장 "미래를 만들어가는 힘"을 비행기·전화·약·전기가 예로 보여 줘요.',
+   hint:'비행기, 전화, 약, 전기는 모두 무엇을 보여 주는 예일까?'},
+  {key:[0,2],why:'"과학을 공부한다는 것은 세상을 이해하는 방법을 배우는 것"이 이 문단의 중심이고, 셋째 문장(과학은 재미있고 신기한 학문)도 중심 생각으로 볼 수 있어요. 마지막 문장은 인사말이에요.',
+   hint:'마지막 "떠나볼까요?"는 중심 생각일까, 인사말일까? 남은 문장 중에서 골라 봐요.'}],
+ words:[
+  {w:'과학',m:'자연의 법칙을 연구하는 학문',hz:[['科','과목 과'],['學','배울 학']],
+   o:['자연의 법칙을 연구하는 학문','학교에서 보는 시험 과목의 점수','배운 것을 잊지 않게 외우는 일'],
+   why:'과목 과 + 배울 학 → 여러 갈래로 나누어 배우고 연구하는 것. 글에서도 과학을 "규칙이 있는지 알아내는 학문"이라고 했어요.'},
+  {w:'현상',m:'자연이나 사회에서 일어나는 일',hz:[['現','나타날 현'],['象','형상 상']],
+   o:['자연이나 사회에서 일어나는 일','숨어 있어서 아무도 모르는 것','상을 받으려고 나타난 사람'],
+   why:'나타날 현 + 형상(모양) 상 → 겉으로 나타난 모양 → 우리 눈앞에 일어나는 일이에요. 여기서 상(象)은 "상장"의 상(賞)이 아니에요.'},
+  {w:'학문',m:'체계적으로 배우고 연구하는 지식의 영역',hz:[['學','배울 학'],['問','물을 문']],
+   o:['체계적으로 배우고 연구하는 지식의 영역','학교로 들어가는 큰 문','친구에게 답을 물어보는 일'],
+   why:'배울 학 + 물을 문 → 배우고 물으며 알아 가는 지식이에요. 여기서 문(問)은 "대문"의 문(門)이 아니라 "물을 문"이에요.'},
+  {w:'실험',m:'어떤 사실을 확인하기 위해 직접 해보는 것',hz:[['實','열매 실'],['驗','시험 험']],
+   o:['어떤 사실을 확인하기 위해 직접 해보는 것','열매가 잘 익었는지 따 먹어 보는 것','시험지에 점수를 매기는 것'],
+   why:'열매 실은 "실제로, 참으로"라는 뜻도 있어요(실제·사실의 실). 실제로 + 시험해 봄 → 직접 해 보며 확인하는 것이에요.'},
+  {w:'탐구',m:'깊이 파고들어 연구하는 것',hz:[['探','찾을 탐'],['究','연구할 구']],
+   o:['깊이 파고들어 연구하는 것','잃어버린 물건을 찾아 주는 곳','구슬을 찾는 놀이'],
+   why:'찾을 탐 + 연구할 구 → 찾아내며 연구하는 것이에요. 글에서도 과학자들이 "깊이 있게 탐구해요"라고 했어요.'}]};
+/* 대한검정회 급수: 공식 급수표에서 확인한 것만 넣어요. 확인 못 한 글자는 비워 두고 "급수 확인 중"으로 보여요. */
+const GRADE={};
+
+/* ───────── 상태 ───────── */
+const KEY='club:'+P.id;
+let S=load()||fresh();
+function fresh(){return{i:0,done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{}}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const STEPS=[{k:'read',lab:'① 읽기·뼈대'},{k:'say',lab:'③ 혼자 말하기'},{k:'write',lab:'③ 세 문장'},
+  ...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w}))];
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function go(i){S.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
+
+/* ───────── 화면 ───────── */
+function draw(){const st=STEPS[S.i];
+  let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub">과학 ${String(P.no).padStart(2,'0')} · ${esc(P.title)}</span></div>
+  <div class="nav" style="margin-top:8px"><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${S.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${S.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
+  <div class="steps">${STEPS.map((x,k)=>`<span class="st ${k===S.i?'on':S.done[k]?'done':''}">${S.done[k]&&k!==S.i?'✓ ':''}${x.lab}</span>`).join('')}</div>`;
+  h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():vWord(st.j);
+  $('#app').innerHTML=h;
+  $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(S.i-1);$('#next').onclick=()=>go(S.i+1);
+  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else bWord(st.j)}
+
+/* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
+function vRead(){const R=S.read,np=P.paras.length;
+  if(R.p>=np){return `<div class="box"><h2>🦴 이 글의 뼈대</h2><div class="sub">내가 찾은 문단마다 가장 중요한 문장이에요.</div>
+    ${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(pa[S.bone[pi]])}</div></div>`).join('')}
+    <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">③ 글 덮고 말하기 →</button></div></div>`}
+  const pa=P.paras[R.p];
+  let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
+  if(!R.end){h+=`<p class="para">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
+    <div class="right"><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
+  else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got||miss>=2;
+    h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
+     <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
+     <div id="fb">${got?`<div class="fb ok">✅ 찾았어요! ${miss?'':'한 번에 찾았어요.'}</div>`:miss>=2?`<div class="fb bad">초록 문장이 뼈대예요. ${esc(B.why)}</div>`:miss===1?`<div class="fb bad">💬 ${esc(B.hint)}</div>`:''}</div>
+     <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got||miss>=2?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
+  return h+'</div>'}
+function bRead(){const R=S.read,re=()=>{save();draw()};
+  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
+  const bk=$('#rback');if(bk)bk.onclick=()=>{if(R.s>0)R.s--;else if(R.p>0){R.p--;R.s=P.paras[R.p].length-1}re()};
+  const r1=$('#rre1');if(r1)r1.onclick=()=>{R.end=false;R.s=0;R.wp=null;re()};
+  const np=$('#rnp');if(np)np.onclick=()=>{R.p++;R.s=0;R.end=false;R.wp=null;re();scrollTo(0,0)};
+  const rr=$('#rre');if(rr)rr.onclick=()=>{R.p=0;R.s=0;R.end=false;re()};
+  const rg=$('#rgo');if(rg)rg.onclick=()=>{S.done[0]=true;go(1)};
+  document.querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>{const si=+el.dataset.si,B=P.bones[R.p];
+    if(S.bone[R.p]!==undefined||(S.bmiss[R.p]||0)>=2){if(B.key.includes(si)){S.bone[R.p]=si;re()}return}
+    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=(S.bmiss[R.p]||0)+1;R.wp=si;if(S.bmiss[R.p]>=2)S.bone[R.p]=B.key[0]}re()})}
+
+/* ③ 글 덮고 혼자 말하기: 글은 가리고, 뼈대 문장은 첫 낱말만 보여 줌(받침대 1단계) */
+function lead(t){return t.split(' ').slice(0,2).join(' ')+' …'}
+function vSay(){const ok=Object.keys(S.bone).length===P.paras.length;
+  return `<div class="box"><h2>🙈 글을 덮고, 처음부터 끝까지 내 말로</h2>
+   <div class="sub">방금 읽은 글을 친구한테 알려 주듯이 말해요. 자판의 🎤 버튼을 누르고 말하면 글자로 적혀요.</div>
+   ${ok?`<div style="margin-top:10px"><span class="pill">뼈대 첫 낱말만 보여요</span>${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(lead(pa[S.bone[pi]]))}</div></div>`).join('')}</div>`
+       :`<div class="fb bad">① 읽기에서 뼈대를 다 찾으면 여기에 첫 낱말이 보여요.</div>`}
+   <textarea id="say" rows="7" placeholder="🎤 여기를 누르고 자판의 마이크로 말해요">${esc(S.say)}</textarea>
+   <div class="right"><button class="btn" id="saygo">다 말했어요 →</button></div></div>`}
+function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};
+  $('#saygo').onclick=()=>{S.say=t.value;S.sayN=countS(t.value);if(S.say.trim())S.done[1]=true;go(2)}}
+function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
+
+/* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
+function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 문장으로.'],['이유','왜 그렇게 생각해요? 「왜냐하면」으로 시작해도 좋아요.'],['예','예를 하나 들어 볼래요? 내가 겪은 일이어도 좋아요.']];
+  return `<div class="box"><h2>✍️ 내 생각 세 문장</h2><div class="sub">글은 덮은 채로 써요. 정답은 없어요. 내 말 그대로 쓰면 돼요.</div>
+   ${L.map((x,k)=>`<div class="slot"><span class="lab">${x[0]}</span><div style="flex:1"><div class="small">${x[1]}</div><textarea data-w="${k}" rows="2">${esc(S.w3[k])}</textarea></div></div>`).join('')}
+   <div class="right"><button class="btn" id="wgo">다 썼어요 → ② 한자어</button></div></div>`}
+function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
+  $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[2]=true;go(3)}}
+
+/* ② 한자어: 훈 둘을 합쳐 뜻 짐작(보기 3, 두 번 틀리면 정답+이유) → 한 획씩 보기 → S펜으로 한 번 따라쓰기 */
+function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{miss:0,pick:[],ok:false,ord:shuf([0,1,2]),tr:{}};const show=d.ok||d.miss>=2;
+  let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🀄 한자어 ${j+1} / ${P.words.length}</h2><span class="sub">${esc(P.title)}</span></div>
+   <div class="hz">${W.hz.map(([c,h])=>`<div class="hc"><div class="c">${c}</div><div class="h">${esc(h)}</div><span class="gr">${GRADE[c]?'대한검정회 '+GRADE[c]:'급수 확인 중'}</span></div>`).join('<div class="dh" style="align-self:center;font-size:30px">+</div>')}</div>
+   <div class="ask" style="margin-top:14px">💬 ${esc(W.hz[0][1])} + ${esc(W.hz[1][1])} → 「${esc(W.w)}」은 무슨 뜻일까?</div>
+   ${d.ord.map(k=>`<button class="opt ${show&&k===0?'right':d.pick.includes(k)?'wrong':''}" data-o="${k}">${esc(W.o[k])}</button>`).join('')}
+   <div id="fb">${d.ok?`<div class="fb ok">✅ 맞아요. ${esc(W.why)}</div>`:d.miss>=2?`<div class="fb bad">정답은 초록 칸이에요. ${esc(W.why)}</div>`:d.miss===1?`<div class="fb bad">💬 두 한자의 뜻을 하나씩 다시 읽고, 둘을 합치면 어떤 말이 될지 생각해 봐요.</div>`:''}</div></div>`;
+  if(show)h+=`<div class="box"><h2>✏️ 획순 보고 S펜으로 한 번 쓰기</h2>
+   <div class="sub">① 「다음 획」을 눌러 쓰는 순서를 봐요. ② 오른쪽 칸에 S펜으로 순서대로 한 획씩 써요. 순서가 맞아야 그려져요.</div>
+   ${W.hz.map(([c,hh],ci)=>`<div class="trace"><div class="tcol"><div class="tbox" id="sv${ci}"></div><div class="tlab"><span id="sn${ci}"></span></div>
+     <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-sp="${ci}" data-d="-1">◀ 앞 획</button><button class="nb main" data-sp="${ci}" data-d="1">다음 획 ▶</button></div></div>
+     <div class="tcol"><div class="tbox" id="tq${ci}"></div><div class="tlab" id="tm${ci}">${d.tr[ci]?'✅ '+c+' ('+esc(hh)+') 다 썼어요':'S펜으로 써요 · '+esc(hh)}</div>
+     <div class="nav" style="justify-content:center;margin-top:6px"><button class="nb" data-rq="${ci}">↺ 다시 쓰기</button></div></div></div>`).join('')}
+   <div class="right">${j<P.words.length-1?`<button class="btn" id="wnext">다음 한자어 →</button>`:`<button class="btn" id="wend">오늘 다 했어요 ✓</button>`}</div></div>`;
+  return h}
+let QZ=[];
+function bWord(j){const W=P.words[j],d=S.wd[j];
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(d.ok||d.miss>=2)return;const k=+b.dataset.o;
+    if(k===0)d.ok=true;else if(!d.pick.includes(k)){d.pick.push(k);d.miss++}save();draw()});
+  if(!(d.ok||d.miss>=2))return;
+  QZ=[];W.hz.forEach(([c],ci)=>{d.sp=d.sp||{};stepView(c,ci,d.sp[ci]||0);quiz(c,ci,j)});
+  document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.sp,c=W.hz[ci][0];getData(c).then(D=>{const n=D.strokes.length;d.sp[ci]=Math.max(0,Math.min(n,(d.sp[ci]||0)+(+b.dataset.d)));save();stepView(c,ci,d.sp[ci])})});
+  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.rq;d.tr[ci]=false;save();quiz(W.hz[ci][0],ci,j);$('#tm'+ci).textContent='S펜으로 써요 · '+W.hz[ci][1]});
+  const wn=$('#wnext');if(wn)wn.onclick=()=>{S.done[3+j]=true;go(4+j)};
+  const we=$('#wend');if(we)we.onclick=()=>{S.done[3+j]=true;save();draw();$('#app').insertAdjacentHTML('beforeend','<div class="box" style="text-align:center"><h2>✅ 과학 01 끝!</h2><div class="sub">견본이라 기록은 이 기기 안에만 남아요.</div></div>')}}
+
+/* 획순 자료(hz/글자.json) 읽기 */
+const DC={};function getData(c){return DC[c]=DC[c]||fetch('hz/'+encodeURIComponent(c)+'.json').then(r=>r.json())}
+/* 한 획씩 보기: 움직임 없이, 누를 때마다 한 획씩. 쓴 획은 진하게, 지금 획은 파랗게 + 시작점에 번호 */
+function stepView(c,ci,k){getData(c).then(D=>{const n=D.strokes.length,el=$('#sv'+ci);if(!el)return;
+  let g='';D.strokes.forEach((p,i)=>{const col=i<k-1?'#1d2a44':i===k-1?'#2f5fa3':'#e1e6ef';g+=`<path d="${p}" fill="${col}"/>`});
+  if(k>0){const m=D.medians[k-1][0];g+=`<g transform="translate(${m[0]},${m[1]}) scale(1,-1)"><circle r="46" fill="#fff" stroke="#2f5fa3" stroke-width="8"/><text y="22" text-anchor="middle" font-size="64" font-family="sans-serif" fill="#2f5fa3">${k}</text></g>`}
+  el.innerHTML=`<svg viewBox="0 0 1024 1024" width="100%" height="100%"><g transform="translate(0,900) scale(1,-1)">${g}</g></svg>`;
+  $('#sn'+ci).textContent=k===0?`${c} · 모두 ${n}획 · 「다음 획」을 눌러요`:`${k} / ${n}획`})}
+/* S펜 따라쓰기: 손가락(터치)은 막고 S펜·마우스만 받아요 */
+function penGuard(el){const block=e=>{const t=e.changedTouches&&e.changedTouches[0];if(t&&t.touchType!=='stylus'){e.stopPropagation();e.preventDefault()}};
+  ['touchstart','touchmove','touchend'].forEach(ev=>el.addEventListener(ev,block,{capture:true,passive:false}))}
+function quiz(c,ci,j){const el=$('#tq'+ci);if(!el)return;el.innerHTML='';const d=S.wd[j];
+  const w=HanziWriter.create(el,c,{width:300,height:300,padding:18,showCharacter:d.tr[ci],showOutline:true,outlineColor:'#dfe5ef',strokeColor:'#1d2a44',drawingColor:'#2f5fa3',drawingWidth:22,
+    highlightColor:'#9bb3da',highlightOnComplete:false,showHintAfterMisses:2,strokeFadeDuration:0,strokeHighlightDuration:300,
+    charDataLoader:(ch,ok,bad)=>{getData(ch).then(ok,bad)}});
+  if(!d.tr[ci]){penGuard(el);w.quiz({onComplete:()=>{d.tr[ci]=true;save();const m=$('#tm'+ci);if(m)m.textContent='✅ '+c+' 다 썼어요'}})}
+  QZ[ci]=w}
+
+draw();
+</script>
+</body>
+</html>
