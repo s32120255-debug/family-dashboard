@@ -297,12 +297,13 @@ function finish(){if(TRY){endTry();return}S.fin=true;logDone();newDay();G.day.n+
 function newDay(){if(G.day.d===today()&&G.day.list&&G.day.list.length)return;
   const pick=sub=>TRACK[sub].filter(p=>!(G.ps[p.id]&&G.ps[p.id].fin)).slice(0,2).map(p=>p.id);
   const a=pick('과학'),b=pick('역사');G.day={d:today(),n:0,list:[a[0],b[0],a[1],b[1]].filter(Boolean)};save()}
-/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요 */
+/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요.
+   오늘 4편을 다 끝내면 「🇺🇸 영어로 다시 읽기」 단추 → 비문학독서클럽(영어) ../club-en/ (엄마 12/3) */
 function home(){newDay();
   const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
     return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
       <div class="dh" style="font-size:26px;margin-top:6px;color:var(--ink)">${esc(p.title)}</div></button>`};
-  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
+  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div>${G.day.list.length&&G.day.list.every(id=>G.ps[id]&&G.ps[id].fin)?`<a class="btn" href="../club-en/" style="display:block;text-align:center;text-decoration:none;margin-top:20px">🇺🇸 영어로 다시 읽기</a>`:''}<div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
   const cl=$('#cloudLogin');if(cl)cl.onclick=()=>window.cloudLogin&&window.cloudLogin();
   $('#toc').onclick=()=>{VIEW='toc';draw();scrollTo(0,0)};$('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
