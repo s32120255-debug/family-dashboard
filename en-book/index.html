@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .rec{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .rec .b.on{background:var(--no);color:#fff}
 .hint{font-size:15px;color:var(--sub);margin-top:8px}
-.wcv{width:100%;height:140px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-top:10px;touch-action:none;display:block}
+.tin{width:100%;max-width:520px;font-size:34px;padding:10px 16px;border:1.5px solid var(--line);border-radius:12px;margin-top:10px;color:var(--ink);background:#fff}
 .q{font-size:30px;margin:6px 0 4px}
 .end{font:400 34px 'Do Hyeon';color:var(--b)}
 /* 엄마 */
@@ -112,7 +112,7 @@ const DB=load();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function log(o){DB.log.push(Object.assign({d:today(),id:ID},o));
   if(o.w){/* 낱말별 기록: 나중에 망각곡선(간격 복습) 앱이 읽어요 */DB.wd=DB.wd||{};const r=DB.wd[o.w]=DB.wd[o.w]||{from:ID,first:today(),quiz:[],write:[]};r.last=today();
-    if(o.k==='word')r.quiz.push([today(),o.first?1:0]);if(o.k==='write')r.write.push(today())}
+    if(o.k==='word')r.quiz.push([today(),o.first?1:0]);if(o.k==='write')r.write.push([today(),o.ok?1:0])}
   save()}
 
 /* 음성 */
@@ -172,18 +172,17 @@ async function toggleRec(i){if(R.on&&R.mr){R.mr.stop();return}
 function playMine(i){if(R.url[i]){hush();new Audio(R.url[i]).play()}}
 /* function assessSpeech(blob, text){ … Azure 발음 평가(강세·억양) 붙일 자리 … } */
 
-/* 따라 쓰기: S펜(또는 마우스)만 받고 손가락은 무시해요 */
-const WR={ink:0,w:null};
-function setupWrite(w){WR.ink=0;WR.w=w.w;['cv1','cv2'].forEach((id,k)=>{const c=$('#'+id);if(!c)return;const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-  c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
-  const guide=()=>{x.clearRect(0,0,r.width,r.height);x.strokeStyle='#d6dfee';x.lineWidth=1;[.25,.55,.8].forEach(f=>{x.beginPath();x.moveTo(0,r.height*f);x.lineTo(r.width,r.height*f);x.stroke()});
-    if(k===0){x.fillStyle='#c5cedd';x.font=Math.round(r.height*.55)+'px Georgia, serif';x.textBaseline='alphabetic';x.fillText(w.w,16,r.height*.8)}};
-  guide();c._guide=guide;let drawing=false;
-  c.onpointerdown=e=>{if(e.pointerType==='touch')return;drawing=true;c.setPointerCapture(e.pointerId);x.strokeStyle='#1d2a44';x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(e.offsetX,e.offsetY);e.preventDefault()};
-  c.onpointermove=e=>{if(!drawing)return;x.lineTo(e.offsetX,e.offsetY);x.stroke();WR.ink++};
-  c.onpointerup=c.onpointercancel=()=>{drawing=false}});
-  const cl=$('#wclear');if(cl)cl.onclick=()=>{['cv1','cv2'].forEach(id=>{const c=$('#'+id);if(c&&c._guide)c._guide()});WR.ink=0}}
-function leaveWrite(){if(WR.w&&WR.ink>10)log({k:'write',w:WR.w});WR.w=null;WR.ink=0}
+/* 쳐서 쓰기: ① 보면서 ② 가리고. 가리고 쓴 결과를 낱말 기록(DB.wd)에 남겨요 */
+const WR={w:null,ph:0,miss:0,msg:'',msgOk:false};
+const norm=t=>t.trim().toLowerCase().replace(/\s+/g,' ');
+function setupWrite(w){if(WR.w!==w.w){WR.w=w.w;WR.ph=0;WR.miss=0;WR.msg=''}
+  const i=$('#tin');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')checkType(w)}}const b=$('#tok');if(b)b.onclick=()=>checkType(w)}
+function checkType(w){const v=norm($('#tin').value);if(!v)return;const ok=v===w.w.toLowerCase();
+  if(WR.ph===0){if(ok){WR.ph=1;WR.msg='';}else{WR.msg='글자를 하나씩 견주어 봐요.';WR.msgOk=false}}
+  else if(WR.ph===1){if(ok){log({k:'write',w:w.w,ok:WR.miss===0});WR.ph=2;WR.msg='맞았어요!';WR.msgOk=true}
+    else{WR.miss++;WR.msg='정답은 '+esc(w.w)+' 예요. 한 번 더 가리고 쳐 봐요.';WR.msgOk=false}}
+  render()}
+function leaveWrite(){WR.w=null;WR.msg=''}
 
 /* 이동 */
 function go(step,i){leaveWrite();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.koOn=false;S.bub='';F.result=null;render();window.scrollTo(0,0)}
@@ -203,8 +202,11 @@ function render(){const app=$('#app');
       (R.url.all?'<button class="b p" id="mineall">▶ 내 목소리 듣기</button>':'')+'</div>'+navHtml()+'</div></div>'}
   else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 그림책 끝!</div><p class="lbl" style="margin-top:12px">여섯 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
   else if(S.step===0&&S.i<WN*2&&S.i%2===1){const wi=(S.i-1)/2;const w=EB.words[wi];
-    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">따라 쓰기 '+(wi+1)+' / '+WN+'</div><div class="word en" style="font-size:46px;margin:2px 0">'+esc(w.w)+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button> <span class="ko-big" style="font-size:26px">'+esc(w.ko)+'</span></div>'+
-      '<div class="hint">S펜으로 위 칸은 회색 글자를 따라 쓰고, 아래 칸은 혼자 써요.</div><canvas class="wcv" id="cv1"></canvas><canvas class="wcv" id="cv2"></canvas><div class="rec"><button class="b" id="wclear">지우기</button></div><div class="grow"></div>'+navHtml()+'</div></div>'}
+    const ph=WR.w===w.w?WR.ph:0;const hide=ph>=1;
+    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">쳐서 쓰기 '+(wi+1)+' / '+WN+'</div><div class="word en" style="font-size:52px;margin:4px 0">'+(hide&&ph<2?'<span style="color:var(--fade)">'+'•'.repeat(w.w.length)+'</span>':esc(w.w))+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button> <span class="ko-big" style="font-size:26px">'+esc(w.ko)+'</span></div>'+
+      '<div class="lbl" style="margin-top:8px">'+(ph===0?'① 보면서 똑같이 쳐요':ph===1?'② 이번엔 가리고 쳐요. 소리를 들어도 좋아요':'다 썼어요!')+'</div>'+
+      (ph<2?'<input class="tin en" id="tin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div class="nav"><button class="b p" id="tok">확인</button></div>':'')+
+      (WR.msg?'<div class="msg '+(WR.msgOk?'ok':'no')+'">'+WR.msg+'</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===0){const half=S.i<WN*2;const wi=half?S.i/2:S.i-WN*2;const w=EB.words[wi];const s=SENT[w.s-1];
     const pic=EB.pics[EB.picOf[w.s-1]];
     if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">낱말 '+(wi+1)+' / '+WN+'</div>'+
@@ -265,7 +267,7 @@ function momHtml(){if(!S.mom)return '<div class="main"><div class="card center" 
   const rows=DB.log.slice().reverse();const byDay={};DB.log.forEach(r=>{const k=r.d+' '+r.id;(byDay[k]=byDay[k]||{f1:'',f2:'',w:[0,0],q:[0,0],rec:0});if(r.k==='rec')byDay[k].rec++;const o=byDay[k];
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}});
   return '<div class="main mom"><div class="card side" style="flex:1"><div class="big-q">엄마 보기 · 영어 그림책 (견본, 이 기기 기록)</div>'+
-    '<div class="lbl">낱말 기록(따라 쓰기·확인): '+Object.keys(DB.wd||{}).length+'개 낱말</div><div class="lbl">처음 혼자 읽은 빠르기: '+(DB.base?'분당 '+DB.base+'낱말':'아직 안 잼')+' <button class="b" id="rebase">다시 재기</button></div><div class="lbl">따라 읽기 빠르기 단계: '+DB.lv+' (분당 '+wpmOf(DB.lv)+'낱말) · 이 글 '+TOTAL_WORDS+'낱말 <button class="b" id="lvdn">느리게</button> <button class="b" id="lvup">빠르게</button></div>'+
+    '<div class="lbl">낱말 기록(쳐서 쓰기·확인): '+Object.keys(DB.wd||{}).length+'개 낱말</div><div class="lbl">처음 혼자 읽은 빠르기: '+(DB.base?'분당 '+DB.base+'낱말':'아직 안 잼')+' <button class="b" id="rebase">다시 재기</button></div><div class="lbl">따라 읽기 빠르기 단계: '+DB.lv+' (분당 '+wpmOf(DB.lv)+'낱말) · 이 글 '+TOTAL_WORDS+'낱말 <button class="b" id="lvdn">느리게</button> <button class="b" id="lvup">빠르게</button></div>'+
     '<table><tr><th>날짜·글</th><th>따라 읽기 1차(분당 낱말)</th><th>한 번 더(분당 낱말)</th><th>단어 처음 맞힘</th><th>문제 처음 맞힘</th><th>전체 녹음</th></tr>'+
     Object.keys(byDay).reverse().map(k=>{const o=byDay[k];return '<tr><td>'+esc(k)+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table>'+
     (rows.length?'':'<p class="lbl">아직 기록이 없어요.</p>')+'<div class="grow"></div><div class="nav"><button class="b" id="momx">닫기</button></div></div></div>'}
