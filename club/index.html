@@ -87,6 +87,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 </head>
 <body>
 <div id="app"></div>
+<script src="../club-en/data.js?v=3"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -274,30 +275,32 @@ function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
     bones:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
     words:P.words.map((W,j)=>{const d=S.wd[j]||{};return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null}}),
-    picks:(S.pk||[]).map(sx),say:S.say||'',sayN:S.sayN||0};
+    picks:(S.pk||[]).map(sx),say:S.say||'',sayN:S.sayN||0,en:S.en||null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
 function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];}
+  STEPS=[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];
+  /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
+  if(window.CE&&CE.P[id])STEPS.push({k:'en',lab:'④ 영어'});}
 const SAY=1+5,WRITE=SAY+1;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
 /* 단계 칩은 ① 읽기 ② 한자어 ③ 말하기 (③ 쓰기)만. 한자어 낱말은 줄줄이 늘어놓지 않음(엄마 12/3) */
-function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 요약'],['write','③ 쓰기']];
+function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 요약'],['write','③ 쓰기'],['en','④ 영어']];
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
-function finish(){if(TRY){endTry();return}S.fin=true;logDone();newDay();G.day.n++;G.cur=null;save();draw();
+function finish(){if(TRY){endTry();return}const was=S.fin;S.fin=true;logDone();newDay();if(!was)G.day.n++;G.cur=null;save();draw();
 }
 
 /* 하루 4편 = 과학 2 + 역사 2(엄마 12/3). 날이 바뀌면 과목마다 안 끝낸 앞 두 편을 오늘 글로 정해요 */
 function newDay(){if(G.day.d===today()&&G.day.list&&G.day.list.length)return;
   const pick=sub=>TRACK[sub].filter(p=>!(G.ps[p.id]&&G.ps[p.id].fin)).slice(0,2).map(p=>p.id);
   const a=pick('과학'),b=pick('역사');G.day={d:today(),n:0,list:[a[0],b[0],a[1],b[1]].filter(Boolean)};save()}
-/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요 */
+/* 첫 화면: 오늘 읽을 글 제목만(엄마 12/3). 같은 과목 두 번째 글은 첫 글을 끝내야 열려요. */
 function home(){newDay();
   const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
     return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
@@ -312,12 +315,16 @@ function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if
   let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
   <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
-  h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():vWord(st.j);
+  h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():st.k==='en'?vEn():vWord(st.j);
   $('#app').innerHTML=h;
   document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
   $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
-  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else bWord(st.j)}
+  if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else if(st.k==='en'){}else bWord(st.j)}
+/* ④ 영어: 영어 앱을 이 화면 안에 띄우고, 다 끝나면(postMessage) 이 글을 마쳐요. 건너뛰기 없음(엄마 12/3 「지겨워해도 그리하자」) */
+function vEn(){return `<div class="box" style="padding:6px"><iframe id="enf" src="../club-en/?p=${P.id}${TRY?'&try=1':''}" style="width:100%;height:82vh;border:0;border-radius:12px;background:#fff" title="영어로 다시 읽기"></iframe></div>`}
+window.addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||!m||m.clubEn!=='done'||!P||m.id!==P.id)return;
+  const k=STEPS.findIndex(x=>x.k==='en');if(k<0||G.i!==k)return;S.done[k]=true;S.en={n:m.n,ok:m.ok,ms:m.ms};save();setTimeout(()=>goL(k+1),1200)});
 
 /* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
 function vRead(){const R=S.read,np=P.paras.length;
