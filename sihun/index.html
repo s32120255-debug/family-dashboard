@@ -285,6 +285,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #zoomui #zt{opacity:.7}
 #zp{display:flex;gap:2px}#zp[hidden]{display:none}
 </style>
+<!-- 계단영어 2 (엄마 12/3): 스피드영어 66단계 문장 생성기 + 내신 문법 · 직독직해 -->
+<script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=1"></script><script src="en2-rules.js?v=1"></script><script src="en2-read.js?v=1"></script><script src="en2.js?v=1"></script>
 <script>
 /* 🔍 화면 키우기·줄이기(엄마 11/24: 잘못 눌러 화면이 커졌는데 안 줄여짐).
    두 손가락 확대는 막고(필기 칸에서 손바닥·손가락에 잘못 커지지 않게), 이 버튼으로만 크기를 바꿔요. 기기에 기억. 「100%」 = 한 번에 원래대로. */
@@ -2468,11 +2470,12 @@ function browse(){const m=V.mode||'w',pg=V.pg||0;const K=(VC&&VC.words)||{},I=RL
   $('#main').innerHTML=h+'</table></div></div>'}
 
 // ---------- 화면 ----------
-function render(){window.scrollTo&&window.scrollTo(0,0);if(!loaded){$('#main').innerHTML='<div class="card tip">불러오는 중…</div>';return}({home,predict,sent,done,report,vocab,vend,send,browse,vrev,lesson,nook,chat,map})[V.view]()}
+function render(){window.scrollTo&&window.scrollTo(0,0);if(!loaded){$('#main').innerHTML='<div class="card tip">불러오는 중…</div>';return}(/^en2/.test(V.view)&&window.EN2?()=>{$('#main').innerHTML=EN2.view(V.view)}:({home,predict,sent,done,report,vocab,vend,send,browse,vrev,lesson,nook,chat,map})[V.view])()}
 function topbar(title,back){return `<div class="top"><h1>${title}</h1><button class="savebtn ${DIRTY?'dirty':''}" data-act="commit">${sbLabel()}</button>${back?'<button data-act="home">🏠 처음으로</button>':'<button data-act="hub">← 오늘의 공부</button>'}</div>`}
 function mins(ms){return Math.max(1,Math.round(ms/60000))}
 function lastActual(){const ds=Object.keys(RLOG.days||{}).sort().reverse();for(const d of ds){const D=RLOG.days[d];if(D.actualMin&&d!==today())return {d,m:D.actualMin}}return null}
 function home(){const s=SES(),D=(RLOG.days||{})[today()];
+  if(window.EN2&&EN2.on()){EN2.reset();$('#main').innerHTML=topbar('🇺🇸 계단영어')+EN2.home();return} // 계단영어 2 (엄마 12/3)
   if(!BANK||!BANK.items.length){$('#main').innerHTML=topbar('🇺🇸 계단영어')+'<div class="card">문장이 아직 없어요.</div>';return}
   let h=topbar('🇺🇸 계단영어');
   if(mapSetToday()){h=topbar('🇺🇸 계단영어')+mapHomeHTML();$('#main').innerHTML=h;return}
@@ -2785,6 +2788,7 @@ window.__enTrySkip=function(stuck){if(!window.HUBTRY||!MZ||!V||V.view!=='map')re
   if(stuck&&MZ.step==='rev'){d.rev=d.rev||{};mapRevCells(d).forEach(c=>{if(!d.rev[c.k])d.rev[c.k]={d:today(),ko:c.ko,en:c.en[0],skip:1}});return nx()}
   if(stuck&&MZ.step==='speak'){d.spoke=1;return nx()}
   return false};
+if(window.EN2)EN2.bind({ACT,log:()=>RLOG,save,today,show:()=>render(),setView:v=>{V={view:v};render()},home:()=>{V={view:'home'};render()},vNeed:vNeedToday,vStart,tree:()=>mapLeafView(null),say});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;if(BDRAG.eat&&t.dataset.act==='unpickB'){BDRAG.eat=false;return}const f=ACT[t.dataset.act];if(f)f(t)});
 // 엄마 11/25: 놓은 블록 순서를 끌어서 바꾸기 (손가락·S펜·마우스). 살짝 누르면 예전처럼 빼기
 const BDRAG={d:null,eat:false};
@@ -2850,7 +2854,7 @@ function wireDic(){
 return {
   est(){const a=Object.keys((RLOG&&RLOG.days)||{}).sort().slice(-7).map(d=>RLOG.days[d].actualMin).filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null},
   open(v){V=!BANK||!RLOG?{view:'home'}:v==='preview'?{view:'browse',mode:'w',pg:0}:v==='report'?{view:'report'}:{view:'home'};render()},
-  stats(){if(!RLOG)return {n:0,ok:0};if(mapSetToday()){const M=mapS(),d=M.days[today()],n=mapCells().filter(c=>M.cells[c.k]&&M.cells[c.k].d===today()).length;return {n,ok:mapGreen().length,done:!!(d&&d.end),main:n,daily:mapCells().length,mode:'map'}}const D=(RLOG.days||{})[today()];const s=SES();return {n:D?D.n:0,ok:D?((D.cls||{}).ok||0):0,done:!!(D&&D.end&&(!D.stage||(D.nook&&chatDone(D)))),main:s?s.queue.filter(q=>q.kind!=='다시'&&q.res).length:0,predMin:D&&D.predMin,actualMin:D&&D.actualMin,skipped:D&&D.skipped||0,concept:D&&D.concept||null,subjHelp:D&&D.subjHelp||0,hintBy:D&&D.hintBy||null,mode:'block',trapHit:D&&D.trapHit||null,trapShown:D&&D.trapShown||null,buildLat:D&&D.buildLat?med(D.buildLat):null,listen:D&&D.listen||0,lenCap:lenCap(),vocab:(VC&&VC.days&&VC.days[today()])?{n:VC.days[today()].n,known:VC.days[today()].known,lv:VC.days[today()].lv||null}:null,daily:s?s.queue.filter(q=>q.kind!=='다시').length:DAILY,typeOk:D&&D.typeOk||0,topic:D&&D.topic||null,stage:(RLOG.g2&&RLOG.g2.days&&RLOG.g2.days[today()])||null}}
+  stats(){if(!RLOG)return {n:0,ok:0};if(window.EN2&&EN2.on())return EN2.stats();if(mapSetToday()){const M=mapS(),d=M.days[today()],n=mapCells().filter(c=>M.cells[c.k]&&M.cells[c.k].d===today()).length;return {n,ok:mapGreen().length,done:!!(d&&d.end),main:n,daily:mapCells().length,mode:'map'}}const D=(RLOG.days||{})[today()];const s=SES();return {n:D?D.n:0,ok:D?((D.cls||{}).ok||0):0,done:!!(D&&D.end&&(!D.stage||(D.nook&&chatDone(D)))),main:s?s.queue.filter(q=>q.kind!=='다시'&&q.res).length:0,predMin:D&&D.predMin,actualMin:D&&D.actualMin,skipped:D&&D.skipped||0,concept:D&&D.concept||null,subjHelp:D&&D.subjHelp||0,hintBy:D&&D.hintBy||null,mode:'block',trapHit:D&&D.trapHit||null,trapShown:D&&D.trapShown||null,buildLat:D&&D.buildLat?med(D.buildLat):null,listen:D&&D.listen||0,lenCap:lenCap(),vocab:(VC&&VC.days&&VC.days[today()])?{n:VC.days[today()].n,known:VC.days[today()].known,lv:VC.days[today()].lv||null}:null,daily:s?s.queue.filter(q=>q.kind!=='다시').length:DAILY,typeOk:D&&D.typeOk||0,topic:D&&D.topic||null,stage:(RLOG.g2&&RLOG.g2.days&&RLOG.g2.days[today()])||null}}
 };
 
 })(mountApp('host-en','t-en'));
@@ -10686,7 +10690,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
   const $h=s=>document.querySelector(s);
   const MATH_N=12;
   const SUBJ=[
-    {k:'en',ic:'🇺🇸',name:'계단영어',sub:'단어 10개 쓰기 → 5문장 혼자 쓰고 블록으로 고치고 따라 말하며 녹음'},
+    {k:'en',ic:'🇺🇸',name:'계단영어',sub:'단어 → 원리 한 장 → 내신 문법 15 → 직독직해 15'},
     {k:'ko',ic:'📖',name:'계단국어',sub:'수능 입문반 · 복습 · 누적 테스트'},
     {k:'math',ic:'🔢',name:'계단수학',sub:'큰 수 · 개념 확인'},
     {k:'write',ic:'✍️',name:'계단글쓰기',sub:'서술형 · 학교 숙제 · 엄마가 낸 글쓰기를 AI 쌤과 함께'}
