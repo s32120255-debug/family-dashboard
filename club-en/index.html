@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="26";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="27";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,6 +50,7 @@ h1{font-size:28px;color:var(--b)}h2{font-size:22px}
 .pl{font-size:20px;color:#5d6d6e;vertical-align:top;display:inline-block;margin-top:8px}
 .sen{border-top:1px solid var(--line);padding:12px 0}.sen:first-of-type{border-top:0}
 .sen.wait{color:#9aa6ba;font-size:19px}
+.plist{display:flex;flex-direction:column;gap:4px;margin-top:8px}.pi{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;font-size:17px}.pi b{font-family:'Do Hyeon',sans-serif;font-weight:400;color:var(--b);min-width:26px}.pi .pt{flex:1}.pi.fin{background:#f3f8f5}.pi.fin .pt{color:var(--sub)}.pi.nx{border-color:var(--b);border-width:2px}.pi .mid{color:var(--b);font-size:14px}.pi .okc{font-size:14px}
 .blocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .blk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border:2px solid #9fb0c8;background:#fff;border-radius:10px;padding:8px 12px;font-size:19px;min-height:46px}
 .blk.bad{border-color:var(--no);background:var(--nos)}
@@ -127,35 +128,30 @@ async function startRec(){const it=S.items[S.cur];try{speechSynthesis.cancel()}c
 function stopRec(quiet){const r=REC;if(r&&r.mr.state!=='inactive'){if(quiet)r.mr.onstop=()=>r.st.getTracks().forEach(t=>t.stop());r.mr.stop()}if(quiet)REC=null}
 /* 독서클럽 안(엄마 12/3 「합쳐 줘」): ?p=글id 이면 그 글 한 편만 풀고 독서클럽에 끝났다고 알려요 */
 const QS=new URLSearchParams(location.search),EMB_ID=QS.get('p'),EMB_TRY=QS.get('try')==='1';
+/* 글 한 편씩(엄마 12/3 「요일은 정하지 말고 과학·역사로 나눠만」): EMB={id,scs,k,n,ok,ms,emb} = 지금 푸는 글.
+   G.pp[글]={k,n,ok,ms} = 중간 저장(화면 하나 끝낼 때마다), G.ps[글]=1 = 끝난 글. 독서클럽 안(?p=글)도 같은 길 */
 let EMB=null;
-function embStart(){EMB={id:EMB_ID,scs:(()=>{const n=P[EMB_ID].s.length,o=[];for(let i=0;i<n;i+=PER)o.push({id:EMB_ID,list:[...Array(Math.min(PER,n-i)).keys()].map(k=>[EMB_ID,i+k])});return o})(),k:0,n:0,ok:0,ms:0};
-  if(EMB_TRY){TRY=true;G=JSON.parse(JSON.stringify(G))}
-  /* 이어 하기(엄마 12/3 「저장 기능」): 글 중간에 나가도 끝낸 화면 다음부터 */
-  const sv=G.emb&&G.emb.id===EMB_ID?G.emb:null;
-  if(sv&&sv.k>0&&sv.k<EMB.scs.length){EMB.k=sv.k;EMB.n=sv.n||0;EMB.ok=sv.ok||0;EMB.ms=sv.ms||0}else G.redo=G.redo.filter(x=>x[0]!==EMB_ID);
-  VIEW='play';startScreen(EMB.scs[EMB.k],false)}
-function embKeep(){G.emb={id:EMB_ID,k:EMB.k,n:EMB.n,ok:EMB.ok,ms:EMB.ms}}
-function embNext(){const prevId=EMB_ID;if(!S.redo)EMB.k++;
-  const leftRedo=G.redo.filter(x=>x[0]===prevId);
-  if(EMB.k>=EMB.scs.length&&leftRedo.length){const part=leftRedo.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));save();startScreen({id:prevId,list:part},true);return}
-  if(EMB.k>=EMB.scs.length){G.ps=G.ps||{};G.ps[EMB_ID]=1;G.emb=null;save();S=null;
-    showWhole(EMB_ID,()=>{VIEW='embdone';draw();try{parent.postMessage({clubEn:'done',id:EMB_ID,n:EMB.n,ok:EMB.ok,ms:EMB.ms},location.origin)}catch(e){}});return}
-  embKeep();save();startScreen(EMB.scs[EMB.k],false)}
-function nextScreen(){if(EMB){embNext();return}
-  if(!S.redo){G.scr++;day().scr++}
-  const scs=screensOf(G.r);const prevId=S.sc.id,nextSc=scs[G.scr];
-  const leftR=G.redo.filter(x=>x[0]===prevId);
-  if((!nextSc||nextSc.id!==prevId)&&!leftR.length&&!S.whole){S.whole=true;save();showWhole(prevId,nextScreen2);return}
-  nextScreen2()}
-function nextScreen2(){const scs=screensOf(G.r);const prevId=S.sc.id,nextSc=scs[G.scr];
+const scsOf=id=>{const n=P[id].s.length,o=[];for(let i=0;i<n;i+=PER)o.push({id,list:[...Array(Math.min(PER,n-i)).keys()].map(k=>[id,i+k])});return o};
+function playStart(id,emb){G.pp=G.pp||{};EMB={id,scs:scsOf(id),k:0,n:0,ok:0,ms:0,emb:!!emb};
+  const sv=G.pp[id];if(sv&&sv.k>0){EMB.k=Math.min(sv.k,EMB.scs.length);EMB.n=sv.n||0;EMB.ok=sv.ok||0;EMB.ms=sv.ms||0}
+  else G.redo=G.redo.filter(x=>x[0]!==id);
+  VIEW='play';advance()}
+function embStart(){if(EMB_TRY){TRY=true;G=JSON.parse(JSON.stringify(G))}playStart(EMB_ID,true)}
+function keep(){G.pp=G.pp||{};G.pp[EMB.id]={k:EMB.k,n:EMB.n,ok:EMB.ok,ms:EMB.ms}}
+function advance(){const id=EMB.id;
+  if(EMB.k<EMB.scs.length){keep();save();startScreen(EMB.scs[EMB.k],false);return}
   /* 글 한 편이 끝나면 그 글에서 틀린 문장을 한 번 더(3문장씩) */
-  const leftRedo=G.redo.filter(x=>x[0]===prevId);
-  if((!nextSc||nextSc.id!==prevId)&&leftRedo.length){const part=leftRedo.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));save();startScreen({id:prevId,list:part},true);return}
-  if(G.scr>=scs.length){G.r++;G.scr=0;G.redo=[];save();VIEW='done';S=null;draw();return}
-  save();
-  if(!TRY&&day().scr>=G.per){VIEW='done';S=null;draw();return}
-  startScreen(scs[G.scr],false)}
-
+  const left=G.redo.filter(x=>x[0]===id);
+  if(left.length){const part=left.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));keep();save();startScreen({id,list:part},true);return}
+  G.ps=G.ps||{};G.ps[id]=1;delete G.pp[id];save();S=null;
+  showWhole(id,()=>{if(EMB.emb){VIEW='embdone';draw();try{parent.postMessage({clubEn:'done',id,n:EMB.n,ok:EMB.ok,ms:EMB.ms},location.origin)}catch(e){}}else{VIEW='done';draw()}})}
+function nextScreen(){if(!S.redo)EMB.k++;advance()}
+/* 예전 회차 기록 → 글별 기록으로 한 번만 옮겨요(끝낸 회차의 글 = 끝, 지금 회차는 푼 화면 수만큼 이어서) */
+function migrate(){if(G.v2)return;G.ps=G.ps||{};G.pp=G.pp||{};
+  for(let r=0;r<Math.min(G.r||0,R.length);r++)R[r].forEach(id=>G.ps[id]=1);
+  if(R[G.r]&&G.scr){const cnt={};let k=0;R[G.r].forEach(id=>{const n=scsOf(id).length;const d=Math.max(0,Math.min(n,(G.scr||0)-k));k+=n;if(d>=n)G.ps[id]=1;else if(d>0&&!G.ps[id])G.pp[id]={k:d,n:0,ok:0,ms:0}})}
+  if(G.emb&&G.emb.id&&!G.ps[G.emb.id])G.pp[G.emb.id]={k:G.emb.k,n:G.emb.n||0,ok:G.emb.ok||0,ms:G.emb.ms||0};
+  delete G.emb;G.v2=1}
 /* ── 그리기 ── */
 function draw(){clearTimeout(window.__bt);const app=$('#app');const tb=TRY&&!EMB?`<div class="trybar">👀 미리 해 보기 중이에요. 기록이 남지 않아요. <button class="nb" id="tryx">끝내기</button></div>`:'';
   if(VIEW==='home')app.innerHTML=tb+homeHTML();
@@ -165,14 +161,17 @@ function draw(){clearTimeout(window.__bt);const app=$('#app');const tb=TRY&&!EMB
   else if(VIEW==='embdone')app.innerHTML=`<div class="box" style="margin-top:30px;text-align:center"><div style="font-size:40px">✅</div><h2>영어로 다시 읽기 끝!</h2></div>`;
   else if(VIEW==='admin')app.innerHTML=adminHTML();
   bind()}
-function homeHTML(){const ids=R[G.r];
-  if(!ids)return `<h1>🇺🇸 비문학독서클럽(영어)</h1><div class="box"><h2>다음 글은 준비 중이에요</h2><div class="sub" style="margin-top:6px">${G.r+1}회차 문장을 만들고 있어요. 조금만 기다려 주세요.</div></div>${navAdmin()}`;
-  const scs=screensOf(G.r),d=G.days[today()]||{scr:0};const doneToday=d.scr>=G.per;
-  return `<h1>🇺🇸 비문학독서클럽(영어)</h1><div class="sub">독서클럽에서 읽은 글을 영어로 다시 읽어요</div>
-  <div class="box"><h2>${G.r+1}회차</h2>${ids.map(id=>`<div style="margin-top:6px;font-size:18px">${SUBJ(id)} · ${esc(P[id].t)}</div>`).join('')}
-  <div class="bar" style="margin-top:12px"><i style="width:${Math.round(G.scr/scs.length*100)}%"></i></div><div class="small">${G.scr} / ${scs.length} 화면</div>
-  ${doneToday?`<div class="nat" style="margin-top:12px">오늘 몫을 다 했어요. 내일 이어서 해요 😊</div>`:`<button class="btn" id="go">${G.scr?'이어서 하기':'시작하기'}</button>`}</div>
-  <div class="box"><div class="sub">한 화면에 세 문장이 나와요. 영어를 듣고 따라 읽은 다음, 섞인 뜻 블록을 <b>영어 순서대로</b> 눌러요.</div>
+function homeHTML(){const ids=Object.keys(P);
+  const col=(pre,name)=>{const list=ids.filter(id=>id.startsWith(pre)).sort();const done=list.filter(id=>G.ps&&G.ps[id]).length;
+    const nxt=list.find(id=>!(G.ps&&G.ps[id]));
+    return `<div class="box"><div class="row"><h2>${name}</h2><span class="sp"></span><span class="small">${done} / ${list.length} 끝</span></div>
+    <div class="bar"><i style="width:${Math.round(done/list.length*100)}%"></i></div>
+    <div class="plist">${list.map(id=>{const fin=G.ps&&G.ps[id],pp=G.pp&&G.pp[id],tot=scsOf(id).length;
+      const st=fin?'<span class="okc">✓ 끝</span>':pp&&pp.k?`<span class="mid">이어서 ${Math.min(pp.k,tot)}/${tot}</span>`:'';
+      return `<button class="pi${fin?' fin':''}${id===nxt?' nx':''}" data-pid="${id}"><b>${id.slice(3)}</b><span class="pt">${esc(P[id].t)}</span>${st}</button>`}).join('')}</div></div>`};
+  return `<h1>🇺🇸 비문학독서클럽(영어)</h1><div class="sub">독서클럽에서 읽은 글을 영어로 다시 읽어요. 하고 싶은 글을 눌러요.</div>
+  ${col('sci','🔬 과학')}${col('his','🏛 역사')}
+  <div class="box"><div class="sub">한 화면에 세 문장이 나와요. 영어를 듣고 따라 읽은 다음, 섞인 뜻 블록을 <b>영어 순서대로</b> 눌러요. 중간에 나가도 끝낸 화면까지 저장돼요.</div>
   <div class="legend"><b style="color:#2f5fa3">파랑 S 주어</b> · <b style="color:#c0392b">빨강 V 동사</b> · <b style="color:#1e8449">초록 O 목적어</b> · <b style="color:#ca6f1e">주황 IO 간접목적어</b> · <b style="color:#7d3c98">보라 C 보어</b> · <b style="color:#5d6d6e">회색 점선 M 수식어</b></div></div>${navAdmin()}`}
 /* 글 한 편이 끝나면 그 글 전체를 영어 지문으로(엄마 12/3) */
 let WHOLE=null;
@@ -183,9 +182,9 @@ function wholeHTML(){const id=WHOLE.id;
   <div class="whole">${P[id].s.map(x=>esc(plain(x[0]))).join(' ')}</div>
   <button class="btn" id="wok">다 읽었어요</button></div>`}
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
-function playHTML(){const scs=screensOf(G.r),id=S.sc.id;
+function playHTML(){const id=S.sc.id;
   const head=`<div class="row"><h2 style="color:var(--b)">${SUBJ(id)} · ${esc(P[id].t)}</h2></div>
-  <div class="bar"><i style="width:${EMB?Math.round(EMB.k/EMB.scs.length*100):Math.round(G.scr/scs.length*100)}%"></i></div><div class="small">${S.redo?'🔁 한 번 더 (아까 헷갈린 문장)':EMB?`④ 영어로 다시 읽기 · ${EMB.k+1} / ${EMB.scs.length} 화면`:`${G.scr+1} / ${scs.length} 화면`}</div>`;
+  <div class="bar"><i style="width:${Math.round(EMB.k/EMB.scs.length*100)}%"></i></div><div class="row"><div class="small">${S.redo?'🔁 한 번 더 (아까 헷갈린 문장)':`${EMB.emb?'④ 영어로 다시 읽기 · ':''}${EMB.k+1} / ${EMB.scs.length} 화면`}</div><span class="sp"></span>${EMB.emb?'':'<button class="nb" id="home">◀ 목록</button>'}</div>`;
   const rows=S.items.map((it,j)=>{
     if(j>S.cur&&!it.done)return `<div class="sen wait">${esc(plain(it.a))}</div>`;
     let h=`<div class="sen"><div>${chunkHTML(it.a)}</div><div class="fm">${form(it.a)}</div>`;
@@ -202,7 +201,7 @@ function playHTML(){const scs=screensOf(G.r),id=S.sc.id;
         it.nomic?`<div class="small" style="margin-top:4px">마이크를 쓸 수 없어요. 소리 내어 읽고 「다음」을 눌러요.</div>`:it.rec===1?`<div class="small" style="margin-top:4px">🔴 녹음 중이에요. 영어 문장을 소리 내어 읽어요.</div>`:''}`}
     return h+'</div>'}).join('');
   return head+`<div class="box">${rows}</div>`}
-function doneHTML(){return `<div class="box" style="margin-top:40px;text-align:center"><div style="font-size:46px">🎉</div><h2>오늘 영어 독서클럽 끝!</h2><div class="sub" style="margin-top:6px">${G.scr===0?`${G.r}회차를 다 읽었어요. 내일은 ${G.r+1}회차예요.`:'내일 이어서 읽어요.'}</div><button class="btn ghost" id="home">처음 화면</button></div>`}
+function doneHTML(){const id=EMB&&EMB.id;return `<div class="box" style="margin-top:40px;text-align:center"><div style="font-size:46px">🎉</div><h2>${id?SUBJ(id)+' · '+esc(P[id].t)+' 끝!':'끝!'}</h2><div class="sub" style="margin-top:6px">목록에 ✓ 끝 표시가 붙었어요.</div><button class="btn ghost" id="home">목록으로</button></div>`}
 
 /* ── 관리자: 엄마 비밀번호(해시만) ── */
 let ADM=false;
@@ -219,15 +218,11 @@ function adminHTML(){
   ${st>=3?`<div class="banner go">✅ 다음 단계로 올라가도 돼요 — 사흘 연속 기준을 채웠어요</div>`:`<div class="banner wait">올라가기 기준: 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속 (지금 ${st}일째)</div>`}
   <div class="box"><table><tr><th>날짜</th><th>문장</th><th>첫 시도 정답</th><th>한 문장 평균</th><th>걸린 시간</th><th>기준</th></tr>${rows||'<tr><td colspan="6">아직 기록이 없어요</td></tr>'}</table>
   <div class="small" style="margin-top:8px">첫 시도 정답 = 뜻 블록을 한 번도 틀리지 않고 순서대로 맞춘 문장. 기준은 하루 30문장 이상 푼 날만 봐요. 시훈이 화면에는 시간이 안 보여요.</div></div>
-  <div class="box"><h2>⚙ 설정</h2>
-  <div class="row" style="margin-top:8px"><span>하루 화면 수 (한 화면 3문장)</span><span class="sp"></span><select id="per">${[10,15,20,25,30].map(n=>`<option value="${n}"${G.per===n?' selected':''}>${n}화면 · ${n*3}문장</option>`).join('')}</select></div>
-  <div class="row" style="margin-top:8px"><span>지금 회차</span><span class="sp"></span><select id="rsel">${R.map((ids,i)=>`<option value="${i}"${G.r===i?' selected':''}>${i+1}회차 · ${ids.map(id=>SUBJ(id).slice(2)).join(', ')}</option>`).join('')}</select></div>
-  <div class="small" style="margin-top:4px">회차를 바꾸면 그 회차 처음부터 시작해요. 준비된 회차: ${R.length}개</div></div>
   <div class="box"><h2>👀 미리 해 보기</h2><div class="sub">시훈이 화면 그대로 해 봐요. 기록은 남지 않아요.</div>
-  <div class="row" style="margin-top:8px"><select id="tsel">${R.map((ids,i)=>`<option value="${i}">${i+1}회차</option>`).join('')}</select><button class="nb" id="trygo">시작</button></div></div>`}
+  <div class="row" style="margin-top:8px"><select id="tsel">${Object.keys(P).sort((x,y)=>(x.slice(3)+x).localeCompare(y.slice(3)+y)).map(id=>`<option value="${id}">${SUBJ(id)} · ${esc(P[id].t)}</option>`).join('')}</select><button class="nb" id="trygo">시작</button></div></div>`}
 
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#go',()=>{const scs=screensOf(G.r);VIEW='play';startScreen(scs[G.scr],false)});
+  document.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>playStart(b.dataset.pid,false));
   on('#rec',startRec);on('#recstop',()=>stopRec(false));on('#nx',goNext);
   on('#wsay',()=>say(P[WHOLE.id].s.map(x=>plain(x[0])).join(' ')));on('#wstop',()=>{try{speechSynthesis.cancel()}catch(e){}});
   on('#wok',()=>{try{speechSynthesis.cancel()}catch(e){}const c=WHOLE.cont;WHOLE=null;VIEW='play';c()});
@@ -235,9 +230,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#say',()=>say(plain(S.items[S.cur].a)));on('#slow',()=>say(plain(S.items[S.cur].a),.6));
   on('#pwok',async()=>{if(await momPw($('#pw').value)){ADM=true;draw()}else $('#pwmsg').textContent='비밀번호가 달라요'});
   const pw=$('#pw');if(pw)pw.onkeydown=e=>{if(e.key==='Enter')$('#pwok').click()};
-  const per=$('#per');if(per)per.onchange=()=>{G.per=+per.value;save()};
-  const rs=$('#rsel');if(rs)rs.onchange=()=>{if(confirm((+rs.value+1)+'회차 처음부터 시작할까요?')){G.r=+rs.value;G.scr=0;G.redo=[];save()}else rs.value=G.r};
-  on('#trygo',()=>{REAL=G;TRY=true;G=JSON.parse(JSON.stringify(REAL));G.r=+$('#tsel').value;G.scr=0;G.redo=[];G.days={};VIEW='play';startScreen(screensOf(G.r)[0],false)});
+  on('#trygo',()=>{REAL=G;TRY=true;G=JSON.parse(JSON.stringify(REAL));const id=$('#tsel').value;G.redo=[];G.days={};G.pp={};G.ps={};playStart(id,false)});
   on('#tryx',()=>{stopRec(true);clearTimeout(TIMER);G=REAL;REAL=null;TRY=false;S=null;VIEW='admin';draw()})}
 
 /* 뜻 블록: 태블릿에서 꾹 누르거나 살짝 움직여도 눌리게(엄마 12/3 「잘못했더니 안 눌러져」) — 손 뗄 때(pointerup) 바로 처리, click은 마우스·예비용 */
@@ -251,6 +244,7 @@ document.addEventListener('pointercancel',()=>{const d=DOWN;DOWN=null;if(!d||VIE
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.blk'))e.preventDefault()});
 window.startApp=(uid,label,d)=>{UID=uid;LABEL=label;G=Object.assign(fresh(),d||{});G.days=G.days||{};G.redo=(G.redo||[]).map(x=>typeof x==='string'?[x.split('|')[0],+x.split('|')[1]]:x);
   /* 하루가 바뀌면 그날 몫(화면 수)을 새로 세요 */
+  migrate();
   if(EMB_ID&&P[EMB_ID]){embStart();return}
   VIEW=location.hash==='#admin'?'admin':'home';draw()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
