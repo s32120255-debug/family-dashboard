@@ -3,7 +3,7 @@
    단계 = 스피드영어 66단계 순서. 단계는 엄마가 올려요(엄마 비밀번호 화면). 말하기는 화상영어가 맡아서 뺐어요. */
 (function(){
 'use strict';
-const FROM='2026-12-03';
+const FROM='9999-12-31'; // 엄마 12/3 16:14 「오늘 고치기 전으로」 → 꺼 둠(되살리려면 날짜만 바꾸면 돼요). 원래 '2026-12-03'
 let A=null,G=null,S=null; // A = 영어 방이 넘겨준 도구, G = 문제 만들기, S = 지금 화면 상태
 const TY={pick:'어법',fix:'서술형',order:'배열'};
 const ORDER10=['pick','pick','fix','order','pick','fix','order','pick','fix','order'],ORDER5=['pick','fix','order','fix','order'];
