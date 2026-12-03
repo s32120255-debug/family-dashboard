@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}
+(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const P=window.CE.P,R=window.CE.R;
 const SUBJ=id=>(id.startsWith('sci')?'🔬 과학 ':'🏛 역사 ')+id.slice(3);
-const LB={S:'주어',V:'동사',O:'목적어',I:'~에게',C:'보어',M:'꾸밈'},AB={S:'S',V:'V',O:'O',I:'IO',C:'C'};
+const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'수식어'},AB={S:'S',V:'V',O:'O',I:'IO',C:'C'};
 const PER=3;           // 한 화면 문장 수
 let UID='',LABEL='',G=null;const SAVE=g=>{if(window.__save)window.__save(g)};
 /* ── 기록 모양 ── G={r:회차(0부터), scr:그 회차에서 끝낸 화면 수, redo:[[id,i]...](이 글에서 틀린 문장), per:하루 화면 수, days:{날짜:{r,scr,n,ok,ms,t0,t1}}} */
@@ -86,8 +86,8 @@ function day(){const d=today();if(!G.days[d])G.days[d]={n:0,ok:0,ms:0,scr:0,t0:0
 /* ── 문장 풀기 ── */
 function segs(a){const o=[],re=/([SVOICM])\{([^}]*)\}/g;let m,last=0;while(m=re.exec(a)){const pre=a.slice(last,m.index).trim();if(pre)o.push(['P',pre]);o.push([m[1],m[2]]);last=re.lastIndex}const t=a.slice(last).trim();if(t)o.push(['P',t]);return o}
 const plain=a=>a.replace(/([SVOICM])\{([^}]*)\}/g,'$2');
-function form(a){const r=segs(a).map(x=>x[0]).filter(k=>AB[k]);const h=k=>r.includes(k);const f=h('O')&&h('C')?5:h('I')?4:h('O')?3:h('C')?2:1;return `${f}형식 · ${r.map(k=>AB[k]).join(' + ')}`}
-function chunkHTML(a){return segs(a).map(x=>x[0]==='P'?`<span class="pl">${esc(x[1])}</span>`:`<span class="k ${x[0]}"><b>${esc(x[1])}</b><small>${LB[x[0]]}</small></span>`).join(' ')}
+function form(a){const r=segs(a).map(x=>x[0]).filter(k=>AB[k]);const h=k=>r.includes(k);const f=h('O')&&h('C')?5:h('I')?4:h('O')?3:h('C')?2:1;return `${f}형식 · ${r.map(k=>f===4&&k==='O'?'DO':AB[k]).join(' + ')}`}
+function chunkHTML(a){const four=/I\{/.test(a);return segs(a).map(x=>x[0]==='P'?`<span class="pl">${esc(x[1])}</span>`:`<span class="k ${x[0]}"><b>${esc(x[1])}</b><small>${four&&x[0]==='O'?'DO 직접목적어':(x[0]==='I'?'IO':x[0])+' '+LB[x[0]]}</small></span>`).join(' ')}
 
 /* ── 하루 화면 목록: 회차 r의 글 4편을 글 순서대로 3문장씩 ── */
 function screensOf(r){const out=[];(R[r]||[]).forEach(id=>{const n=P[id].s.length;for(let i=0;i<n;i+=PER)out.push({id,list:[...Array(Math.min(PER,n-i)).keys()].map(k=>[id,i+k])})});return out}
@@ -140,7 +140,7 @@ function homeHTML(){const ids=R[G.r];
   <div class="bar" style="margin-top:12px"><i style="width:${Math.round(G.scr/scs.length*100)}%"></i></div><div class="small">${G.scr} / ${scs.length} 화면</div>
   ${doneToday?`<div class="nat" style="margin-top:12px">오늘 몫을 다 했어요. 내일 이어서 해요 😊</div>`:`<button class="btn" id="go">${G.scr?'이어서 하기':'시작하기'}</button>`}</div>
   <div class="box"><div class="sub">한 화면에 세 문장이 나와요. 영어를 듣고 따라 읽은 다음, 섞인 뜻 블록을 <b>영어 순서대로</b> 눌러요.</div>
-  <div class="legend"><b style="color:#2f5fa3">파랑 주어</b> · <b style="color:#c0392b">빨강 동사</b> · <b style="color:#1e8449">초록 목적어</b> · <b style="color:#ca6f1e">주황 ~에게</b> · <b style="color:#7d3c98">보라 보어</b> · <b style="color:#5d6d6e">회색 점선 꾸밈</b></div></div>${navAdmin()}`}
+  <div class="legend"><b style="color:#2f5fa3">파랑 S 주어</b> · <b style="color:#c0392b">빨강 V 동사</b> · <b style="color:#1e8449">초록 O 목적어</b> · <b style="color:#ca6f1e">주황 IO 간접목적어</b> · <b style="color:#7d3c98">보라 C 보어</b> · <b style="color:#5d6d6e">회색 점선 M 수식어</b></div></div>${navAdmin()}`}
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
 function playHTML(){const scs=screensOf(G.r),id=S.sc.id;
   const head=`<div class="row"><h2 style="color:var(--b)">${SUBJ(id)} · ${esc(P[id].t)}</h2></div>
