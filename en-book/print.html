@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>영어 그림책 교재</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 영어 그림책 인쇄용 교재. 한 편 = 본문 1쪽 + 단어·문제 1쪽, 정답지는 따로(?ans=1). 앱과 같은 자료(club-en/data.js + p/글.js)로 만들어요. */
+@page{size:A4;margin:14mm 14mm 16mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Gowun Dodum',sans-serif;color:#1d2a44}
+.page{page-break-after:always;height:265mm;position:relative;overflow:hidden}
+.page:last-child{page-break-after:auto}
+.hd{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid #2f5fa3;padding-bottom:6px;margin-bottom:10px}
+.hd .no{font:400 15pt 'Do Hyeon';color:#fff;background:#2f5fa3;border-radius:6px;padding:1px 8px}
+.hd h1{font:400 20pt 'Do Hyeon';color:#2f5fa3;margin:0}
+.hd .k{margin-left:auto;font-size:9pt;color:#5d6b85}
+.two{display:flex;gap:8mm}
+.pics{width:52mm;display:flex;flex-direction:column;gap:3mm}
+.pics figure{margin:0;border:1px solid #d6dfee;border-radius:3mm;padding:1mm;text-align:center}
+.pics svg{width:100%;height:auto;display:block}
+.pics figcaption{font:400 8.5pt 'Do Hyeon';color:#5d6b85}
+.txt{flex:1;font-family:Georgia,serif;font-size:12.6pt;line-height:1.72}
+.txt .n{font:8pt 'Gowun Dodum';color:#a3aec2;display:inline-block;width:6mm}
+.txt .st{font-weight:700}
+.txt .sl{color:#a3aec2;padding:0 1px}
+.txt .ar{font-family:sans-serif;font-size:9pt;color:#2f8a5a}
+.legend{font-size:8.5pt;color:#5d6b85;margin-top:3mm}
+h2{font:400 15pt 'Do Hyeon';color:#2f5fa3;margin:4mm 0 2mm}
+table.w{width:100%;border-collapse:collapse;font-size:11pt}
+table.w td{border-bottom:1px solid #d6dfee;padding:2.4mm 2mm}
+table.w .en{font-family:Georgia,serif;font-size:13pt}
+table.w .sy b{color:#2f5fa3}
+.blank{border-bottom:1px solid #9aa6bd;width:40mm;display:inline-block;height:5mm}
+.q{margin:0 0 4mm;font-family:Georgia,serif;font-size:12.5pt}
+.q .o{margin-left:6mm;font-size:12pt}
+.note{border:1.5px dashed #2f5fa3;border-radius:3mm;padding:3mm 4mm;font-size:10pt;margin-top:4mm}
+.ko{font-size:10pt;line-height:1.7}
+.ko .en{font-family:Georgia,serif}
+.foot{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:8pt;color:#a3aec2}
+</style></head><body>
+<script src="../club-en/data.js"></script><script src="p/sci02.js"></script>
+<script>
+const ID=EB.id,PS=CE.P[ID];const plain=m=>m.replace(/[A-Z]\{([^}]*)\}/g,'$1');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its'.split(' '));
+function chunks(m){const re=/([A-Z])\{([^}]*)\}/g;const out=[];let last=0,r;while((r=re.exec(m))){const gap=m.slice(last,r.index);const mm=gap.match(/^([,.!?;:"]*)([\s\S]*)$/);if(out.length&&mm[1])out[out.length-1]+=mm[1];const pre=mm[2].trim();out.push((pre?pre+' ':'')+r[2]);last=re.lastIndex}if(out.length)out[out.length-1]+=m.slice(last).trim();return out}
+function mark(t,last){const toks=t.match(/[A-Za-z']+|[^A-Za-z']+/g)||[];return toks.map((k,j)=>{if(/^[A-Za-z']/.test(k))return FN.has(k.toLowerCase())?esc(k):'<span class="st">'+esc(k)+'</span>';let p=esc(k);if(/,/.test(k))p=p.replace(',',',<span class="ar">↗</span>');if(last&&j===toks.length-1&&/[.!?]/.test(k))p=p.replace(/([.!?])/,'$1<span class="ar">↘</span>');return p}).join('')}
+const sentHtml=m=>{const cs=chunks(m);return cs.map((c,i)=>mark(c,i===cs.length-1)).join('<span class="sl"> / </span>')};
+const no=ID.replace(/\D/g,'');const sub=ID.startsWith('sci')?'과학':'역사';
+const hd=(t)=>'<div class="hd"><span class="no">'+sub+' '+no+'</span><h1>'+esc(t)+'</h1><span class="k">영어 그림책</span></div>';
+const ans=new URLSearchParams(location.search).get('ans');
+const picKeys=['fall','moon','roll','bike'];
+let h='';
+if(!ans){
+h+='<div class="page">'+hd(PS.t)+'<div class="two"><div class="pics">'+picKeys.map(k=>'<figure>'+EB.pics[k].s+'<figcaption>'+esc(EB.pics[k].c)+'</figcaption></figure>').join('')+'</div><div class="txt">'+
+ PS.s.map((s,i)=>'<div><span class="n">'+(i+1)+'</span>'+sentHtml(s[0])+'</div>').join('')+
+ '<div class="legend">/ 덩어리로 끊어 읽어요 · <b>진한 낱말</b>은 세게 · ↗ 올려 · ↘ 내려 읽어요</div></div></div><div class="foot">영어 그림책 · '+sub+' '+no+'</div></div>';
+h+='<div class="page">'+hd('단어와 문제')+'<h2>① 단어 — 뜻을 써 보아요</h2><table class="w">'+EB.words.map(w=>'<tr><td class="en">'+esc(w.w)+'</td><td class="en sy">'+w.sy.map(x=>x===x.toUpperCase()?'<b>'+esc(x.toLowerCase())+'</b>':esc(x)).join(' · ')+'</td><td>뜻: <span class="blank"></span></td><td style="font-size:9pt;color:#5d6b85">'+w.s+'번 문장</td></tr>').join('')+'</table>'+
+ '<h2>② Reading Check</h2>'+EB.qs.map((q,i)=>'<div class="q">'+(i+1)+'. '+esc(q.q)+'<div class="o">'+q.o.map((o,j)=>'('+'abc'[j]+') '+esc(o)).join('<br>')+'</div></div>').join('')+
+ '<div class="note">③ 소리 내어 두 번 읽어요. 두 번째가 더 매끄러우면 □에 표시해요. &nbsp; 첫 번째 □ &nbsp; 두 번째 □</div><div class="foot">영어 그림책 · '+sub+' '+no+'</div></div>';
+}else{
+h+='<div class="page">'+hd(PS.t+' — 정답과 풀이')+'<h2>① 단어</h2><p class="ko">'+EB.words.map(w=>'<span class="en">'+esc(w.w)+'</span> '+esc(w.ko)).join(' · ')+'</p>'+
+ '<h2>② Reading Check</h2>'+EB.qs.map((q,i)=>'<p class="ko">'+(i+1)+'. ('+'abc'[q.a]+') <span class="en">'+esc(q.o[q.a])+'</span> — '+esc(q.r)+'</p>').join('')+
+ '<h2>우리말 풀이</h2><div class="ko">'+PS.s.map((s,i)=>(i+1)+'. '+esc(s[2])).join('<br>')+'</div><div class="foot">영어 그림책 정답지 · '+sub+' '+no+'</div></div>';
+}
+document.write(h);
+</script></body></html>
