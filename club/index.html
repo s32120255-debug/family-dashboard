@@ -268,7 +268,14 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 let G=load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}};
 function fresh(){return{done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{},fin:false}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(){if(TRY)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(window.cloudPush)window.cloudPush(G)}
+/* 📊 엄마 리포트용(12/3 「비문학 리포트가 없다」): 글을 끝내면 그날 한 것을 G.log에 한 줄로 남겨요. 리포트는 이것만 읽어요 */
+function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
+    bones:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{};return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null}}),
+    picks:(S.pk||[]).map(sx),say:S.say||'',sayN:S.sayN||0};
+  const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
 function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
@@ -283,7 +290,7 @@ function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say'
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
-function finish(){if(TRY){endTry();return}S.fin=true;newDay();G.day.n++;G.cur=null;save();draw();
+function finish(){if(TRY){endTry();return}S.fin=true;logDone();newDay();G.day.n++;G.cur=null;save();draw();
 }
 
 /* 하루 4편 = 과학 2 + 역사 2(엄마 12/3). 날이 바뀌면 과목마다 안 끝낸 앞 두 편을 오늘 글로 정해요 */
@@ -295,7 +302,8 @@ function home(){newDay();
   const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
     return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
       <div class="dh" style="font-size:26px;margin-top:6px;color:var(--ink)">${esc(p.title)}</div></button>`};
-  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div>`;
+  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
+  const cl=$('#cloudLogin');if(cl)cl.onclick=()=>window.cloudLogin&&window.cloudLogin();
   $('#toc').onclick=()=>{VIEW='toc';draw();scrollTo(0,0)};$('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
@@ -336,7 +344,7 @@ function bRead(){const R=S.read,re=()=>{save();draw()};
   const rg=$('#rgo');if(rg)rg.onclick=()=>{S.done[0]=true;goL(1)};
   document.querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>{const si=+el.dataset.si,B=P.bones[R.p];
     if(S.bone[R.p]!==undefined)return;   /* 엄마 12/3: 틀리면 힌트 없이 바로 정답+이유 */
-    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=1;R.wp=si;S.bone[R.p]=B.key[0]}re()})}
+    if(B.key.includes(si)){S.bone[R.p]=si;R.wp=null}else{S.bmiss[R.p]=1;(S.bwp=S.bwp||{})[R.p]=si;R.wp=si;S.bone[R.p]=B.key[0]}re()})}
 
 /* ③ 문단 요약: 본문 옆에 두고 문단 골라 내 말로 요약 → 소리 내어 읽기(엄마 12/3) */
 function lead(t){return t.split(' ').slice(0,2).join(' ')+' …'}
@@ -435,14 +443,59 @@ function vAdmin(){newDay();const pt=(P,id)=>{const [a,b]=id.split('.').map(Numbe
   const list=ALL.filter(p=>G.ps[p.id]);
   $('#app').innerHTML=backBar('관리자')+`<div class="box"><h2>한눈에</h2><div>🔬 과학 ${cnt('과학')} / 50 · 🏺 역사 ${cnt('역사')} / 50</div>
     <div style="margin-top:4px">오늘 글: ${G.day.list.map(id=>{const p=ALL.find(x=>x.id===id);return `${tag(p)}${G.ps[id]&&G.ps[id].fin?' ✓':''}`}).join(' · ')||'없음'}</div>
-    <div class="small" style="margin-top:4px">견본이라 기록은 이 기기 안에만 있어요.</div></div>
+    <div class="small" style="margin-top:4px">${window.cloudLine?window.cloudLine():''} 📊 하루 리포트 「📚 독서클럽」에서도 볼 수 있어요.</div></div>
     <div class="box"><h2>👀 미리 해보기</h2><div class="small">아무 글이나 처음부터 해 볼 수 있어요. 시훈이 기록에는 남지 않아요.</div>
     <div class="picks4" style="margin-top:10px">${ALL.map(p=>`<button class="pick" data-try="${p.id}"><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}</div><div class="dh" style="font-size:22px;margin-top:4px;color:var(--ink)">${esc(p.title)}</div></button>`).join('')}</div></div>
     ${list.length?list.map(rec).join(''):'<div class="box">아직 기록이 없어요.</div>'}`;
   document.querySelectorAll('table td').forEach(td=>{td.style.borderBottom='1px solid var(--line)';td.style.padding='4px 6px'});bindBack();
   document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>startTry(b.dataset.try))}
 
+window.clubState=()=>TRY?REAL:G;
+window.clubAdopt=o=>{if(TRY){REAL=o;return}G=o;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(!G.cur)draw()};
+window.clubRepaint=()=>{const c=$('#cloud');if(c){c.innerHTML=window.cloudLine();const b=$('#cloudLogin');if(b)b.onclick=()=>window.cloudLogin&&window.cloudLogin()}};
+window.__clubReady=true;window.dispatchEvent(new Event('club-ready'));
 draw();
+</script>
+<script type="module">
+/* ☁ 가족 Firebase에도 저장(엄마 12/3, 하루 리포트용): 이 기기(localStorage)는 그대로, 구글 로그인하면 서버 clubNote/{id}에도 같이.
+   📱 태블릿은 어떤 계정이든 시훈 기록(사고력 공책·개념 카드와 같은 방식, 공개 저장소라 계정은 해시 앞 16자리만). */
+const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+const SIHUN='83afd7e83abd2cf0',TABLET=Math.min(screen.width||0,screen.height||0)>=600;
+const C={state:'off',label:'',ref:null};
+window.cloudLine=()=>C.state==='on'?`☁ 기록이 이 기기와 가족 서버에 저장돼요(${C.label}).`
+  :C.state==='wait'?'☁ 가족 서버에 잇는 중…'
+  :C.state==='deny'?'☁ 이 구글 계정은 가족 목록에 없어서 이 기기에만 저장돼요.'
+  :C.state==='out'?'기록은 이 기기에만 있어요. <button class="nb" id="cloudLogin">☁ 구글 로그인</button>하면 엄마 리포트에도 보여요.'
+  :'기록은 이 기기에 저장돼요.';
+const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEventListener('club-ready',r,{once:true}));
+(async()=>{
+  if(!/^https?:/.test(location.protocol))return;
+  let A,U,F,cfg;
+  try{[A,U,F,cfg]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')])}catch(e){return}
+  const app=A.initializeApp(cfg.firebaseConfig),auth=U.getAuth(app),fs=F.getFirestore(app);
+  const dref=id=>F.doc(fs,'clubNote',id);
+  let T=null,busy=false,again=false,last='';
+  async function write(o){if(!C.ref)return;if(busy){again=true;return}busy=true;
+    try{const j=JSON.stringify(o);if(j===last)return;await F.setDoc(dref(C.ref),{j,_t:o._t||Date.now()});last=j}
+    catch(e){}finally{busy=false;if(again){again=false;write(window.clubState())}}}
+  window.cloudPush=(o,now)=>{if(!C.ref)return;clearTimeout(T);T=setTimeout(()=>write(o),now?0:1500)};
+  window.cloudLogin=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){}};
+  U.onAuthStateChanged(auth,async u=>{
+    await ready();
+    if(!u){C.state='out';C.ref=null;window.clubRepaint();return}
+    C.state='wait';window.clubRepaint();
+    const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
+    const id=(isS||TABLET)?'s-'+SIHUN:u.uid;
+    let remote=null;
+    try{const s=await F.getDoc(dref(id));if(s.exists())remote=JSON.parse(s.data().j||'null')}
+    catch(e){C.state=String(e.code||'').includes('permission')?'deny':'off';window.clubRepaint();return}
+    C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
+    const local=window.clubState();
+    if(remote&&(remote._t||0)>(local._t||0))window.clubAdopt(remote);else write(local);
+    window.clubRepaint();
+  });
+})();
 </script>
 </body>
 </html>
