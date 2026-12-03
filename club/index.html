@@ -268,7 +268,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 let G=load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}};
 function fresh(){return{done:{},read:{p:0,s:0,end:false},bone:{},bmiss:{},say:'',w3:['','',''],wd:{},fin:false}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function save(){if(TRY)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
 function setCur(id){P=ALL.find(p=>p.id===id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
@@ -283,7 +283,7 @@ function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say'
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
-function finish(){S.fin=true;newDay();G.day.n++;G.cur=null;save();draw();
+function finish(){if(TRY){endTry();return}S.fin=true;newDay();G.day.n++;G.cur=null;save();draw();
 }
 
 /* 하루 4편 = 과학 2 + 역사 2(엄마 12/3). 날이 바뀌면 과목마다 안 끝낸 앞 두 편을 오늘 글로 정해요 */
@@ -295,18 +295,19 @@ function home(){newDay();
   const card=id=>{const p=ALL.find(x=>x.id===id),st=G.ps[id]||{},prev=TRACK[p.subj][TRACK[p.subj].indexOf(p)-1],open=!prev||(G.ps[prev.id]&&G.ps[prev.id].fin);
     return `<button class="pick ${st.fin?'fin':''}" ${open?`data-go="${id}"`:'disabled'}><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}${st.fin?' · ✓ 다 했어요':''}</div>
       <div class="dh" style="font-size:26px;margin-top:6px;color:var(--ink)">${esc(p.title)}</div></button>`};
-  $('#app').innerHTML=`<div class="picks4">${G.day.list.map(card).join('')}</div>`;
+  $('#app').innerHTML=`<div class="nav" style="justify-content:flex-end"><button class="nb" id="toc">📋 목차</button><button class="nb" id="adm">🔒 관리자</button></div><div class="picks4" style="margin-top:24px">${G.day.list.map(card).join('')}</div>`;
+  $('#toc').onclick=()=>{VIEW='toc';draw();scrollTo(0,0)};$('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
 /* ───────── 화면 ───────── */
-function draw(){if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
-  let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
+function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if(VIEW==='admin'){vAdmin();return}if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
+  let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
   <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
   h+=st.k==='read'?vRead():st.k==='say'?vSay():st.k==='write'?vWrite():vWord(st.j);
   $('#app').innerHTML=h;
   document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
-  $('#home').onclick=()=>{G.cur=null;save();draw();scrollTo(0,0)};
+  $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
   if(st.k==='read')bRead();else if(st.k==='say')bSay();else if(st.k==='write')bWrite();else bWord(st.j)}
 
@@ -394,6 +395,52 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   /* 스스로 견주기를 누르면 바로 다음 한자어로(엄마 12/3 「다음 누르기 번거로움」) */
   document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
 }
+
+/* ───────── 📋 목차(엄마 12/3): 과학 50 · 역사 50 제목. 순서대로 가니까 눌러서 건너뛰지는 않아요 ───────── */
+let VIEW=null,ADM_OK=false,TRY=false,REAL=null;
+/* 👀 미리 해보기(엄마 12/3 「모두 다 넣자」): 아무 지문이나 처음부터. 저장을 막아 시훈이 기록엔 안 남아요 */
+function startTry(id){REAL=G;TRY=true;G=JSON.parse(JSON.stringify(REAL));G.ps[id]=fresh();G.cur=id;G.i=0;VIEW=null;setCur(id);draw();scrollTo(0,0)}
+function endTry(){G=REAL;REAL=null;TRY=false;P=null;S=null;VIEW='admin';draw();scrollTo(0,0)}
+const TOC={'과학':['과학이란 무엇인가?','중력과 마찰력의 협동','관성: 변하고 싶지 않아!','날계란과 삶은 계란을 구분할 수 있나요?','우리가 지구에서 튕겨 날아가지 않는 이유','건포도를 물에 넣으면 어떻게 될까요?','김치에 담긴 과학','냉장고에 넣으면 왜 오래 보존될까?','군고구마의 달콤한 비밀','부피 팽창과 수축','열 수축과 열 팽창','신비로운 상태변화의 세계','설탕의 변신','젖지 않는 얼음, 드라이아이스','물보다 소금물이 더 무겁다니!!','밀도가 만들어낸 현상','팝콘을 터지게 만드는 힘, 압력','맛있는 가마솥 밥의 비밀','탄성: 난 원래 이렇게 생겼어!','시간여행, 상상이 아닌 과학!','소리는 어떻게 귀에 들릴까?','달에 간 우주 비행사들이 이야기 나누는 방법','구름은 어떻게 하늘에 떠 있을까?','인간은 바다의 5%밖에 모른다','바다가 오르락내리락, 밀물과 썰물','지진은 왜 일어날까?','해저 화산과 해저 지형','번개와 천둥의 비밀!','지구의 하나뿐인 위성, 달','인공위성과 우주 쓰레기','달에는 왜 바람이 없을까요?','우주인의 배설물, 그 속 미생물은 어떻게 되었을까?','왜 지구에만 생명체가 있을까?','우리는 왜 화성에 가려고 할까요?','목성은 기체? 토성의 고리는 얼음과 돌?','VR로 달 탐험을?','입는 로봇, 웨어러블 로봇!','생물의 특징을 따라한 신기한 로봇들','나만의 특별한 비밀번호, 생체 정보','우리 몸의 설계도, 유전자','똑똑한 물건들의 대화','3D 프린터, 상상 속 물건을 현실로!','보고, 생각하고, 판단하는 자율주행 자동차','자율주행 자동차, 정말로 우리에게 이로울까요?','도로의 변신, 마법 같은 미래 도로','하늘에서 비를 부르는 과학, 인공 비 만들기','스마트하게 자라는 농작물, 스마트팜','보이지 않는 연결선, 블루투스','안녕, 나는 인공지능이야!','기술이 발전하면 마법이 된다!'],
+'역사':['옛날 사람들은 그 무거운 돌을 어떻게 옮겼을까?','천 년 전 금빛 취향, 신라 스타일','신라의 보물찾기: 천마총과 황남대총','광개토대왕릉비에 새겨진 위대한 발자국','삼국이 건넨 선물, 일본을 바꾸다','한강을 차지한 자, 전성기를 맞으리라','발해, 그 독특한 문화의 뿌리를 찾아서…','무왕과 문왕: 싸움으로 지키고, 학문으로 빛나다','왕이 된 진골, 신라의 운명을 바꾸다','고려에서 Corea로, Korea의 시작','서희, 칼 없이 전쟁에서 이기다','삼별초 이야기','고려에 드리워진 원나라의 그림자','공민왕의 용기: 고려를 되찾다!','불꽃으로 지킨 나라, 최무선의 화포 혁명','금속 활자의 탄생',"'직지', 세계 인쇄 역사를 뒤집다",'조선 - 새로운 500년의 시작','한양, 나라의 심장을 세우다','전국을 잇는 속보 시스템, 봉수제와 파발','백성을 가르치는 바른 소리 〈훈민정음〉','예의범절 대한민국','퇴계 이황, 지폐에 담긴 조선의 스승','조선의 비밀 수사관, 암행어사','임진왜란: 동아시아를 뒤흔든 전쟁','연전연승으로 바다를 지킨 이순신','광해군 - 폭군인가, 시대를 앞선 지도자인가?','공평한 세금제도 - 대동법의 시작','삼전도에서 무너진 조선의 얼굴','지도 한 장에 담긴 세상','백성들의 속마음, 탈춤과 판소리','가장 비극적인 왕자, 조선의 사도세자','백성을 위한 개혁과 논란 - 흥선대원군의 두 얼굴','조선을 잠근 문, 쇄국정책의 시작','삼면이 바다, 바다로 열린 우리 역사','조선 땅에 들어온 서양의 낯선 문물들','갓 쓴 사람과 모자 쓴 사람이 함께 걷던 거리, 정동','왕이 살던 곳에 서양식 건물이?','일본은 왜, 우리나라에 서울역을 지었을까?','국채 보상 운동, 위기일수록 더 빛나는 우리 민족','한글을 지킨 영웅: 주시경과 학자들','세 갈래 길 위에 선 조선 사람들','"대한독립 만세!" 전 국민이 외치던 그날','하늘과 땅을 달리는 대한민국의 교통 이야기','고통의 기록, 서대문 형무소 이야기','38선과 휴전선이 다른 것, 알고 계셨나요?','벌거숭이 민둥산을 푸르게 푸르게','이산가족의 눈물','스포츠를 통해 세계로 나아간 대한민국','대한민국의 성장은 멈추지 않는다']};
+function backBar(t){return `<div class="nav"><h1>📚 ${t}</h1><button class="nb" id="back">🏠 첫 화면</button></div>`}
+function bindBack(){$('#back').onclick=()=>{VIEW=null;draw();scrollTo(0,0)}}
+function stOf(sub,k){const p=TRACK[sub][k];if(!p)return['준비 중','#9aa6ba'];const st=G.ps[p.id];
+  if(st&&st.fin)return['✓ 다 했어요','var(--ok)'];if(G.day.list.includes(p.id))return['📖 오늘','var(--b)'];return['',''] }
+function vToc(){newDay();const col=sub=>{const n=TRACK[sub].filter(p=>G.ps[p.id]&&G.ps[p.id].fin).length;
+    return `<div class="box" style="flex:1;min-width:300px"><h2>${sub==='과학'?'🔬':'🏺'} ${sub} <span class="small">${n} / 50 다 했어요</span></h2>
+    ${TOC[sub].map((t,k)=>{const [l,c]=stOf(sub,k);return `<div style="display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)"><b class="dh" style="color:var(--b);min-width:28px">${String(k+1).padStart(2,'0')}</b><span style="flex:1;font-size:18px">${esc(t)}</span><span class="small" style="color:${c};white-space:nowrap">${l}</span></div>`}).join('')}</div>`};
+  $('#app').innerHTML=backBar('목차')+`<div class="small" style="margin-top:6px">과목마다 01번부터 순서대로 읽어요. 하루에 과학 2편 · 역사 2편.</div><div style="display:flex;gap:12px;flex-wrap:wrap">${col('과학')}${col('역사')}</div>`;bindBack()}
+
+/* ───────── 🔒 관리자(엄마 비밀번호, 다른 공부 앱과 같은 번호 · 코드엔 해시만) ───────── */
+const PIN_HASH='370612cd934c60f8871a708010e8d5a1bcc837354687ebf0d4611872eafe4af8';
+async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
+function vPin(){$('#app').innerHTML=backBar('관리자')+`<div class="box" style="max-width:420px"><h2>🔒 엄마 비밀번호</h2><input id="pin" type="password" inputmode="numeric" autocomplete="off" style="font-size:24px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;width:100%"><div id="pfb" class="small" style="margin-top:6px"></div><div class="right"><button class="btn" id="pgo">열기</button></div></div>`;bindBack();
+  const go=async()=>{if(await pinOk($('#pin').value)){ADM_OK=true;VIEW='admin';draw();scrollTo(0,0)}else $('#pfb').textContent='번호가 달라요.'};
+  $('#pgo').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pin').focus()}
+const SELF={same:'⭕ 거의 맞음',part:'🔺 반쯤',diff:'❌ 달랐음'};
+function vAdmin(){newDay();const pt=(P,id)=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
+  const rec=P=>{const S=G.ps[P.id];if(!S)return '';const np=P.paras.length;
+    const bones=P.paras.map((_,pi)=>S.bone[pi]==null?'—':S.bmiss[pi]?'❌':'⭕');
+    const words=P.words.map((W,j)=>{const d=S.wd[j];if(!d)return `<tr><td>${esc(W.w)}</td><td class="small">아직</td><td></td></tr>`;
+      return `<tr><td><b>${esc(W.w)}</b></td><td>${d.known?'<i>이건 알아요</i>':esc(d.guess||'')}</td><td style="white-space:nowrap">${d.self?SELF[d.self]:''}</td></tr>`}).join('');
+    return `<div class="box"><div class="nav" style="justify-content:space-between"><h2>${P.subj==='과학'?'🔬':'🏺'} ${tag(P)} · ${esc(P.title)}</h2><span class="pill">${S.fin?'✓ 다 했어요':'하는 중'}</span></div>
+      <div style="margin-top:6px"><b>① 뼈대</b> 문단마다 처음 누른 문장: ${bones.map((b,i)=>`${i+1}문단 ${b}`).join(' · ')} <span class="small">(맞힘 ${bones.filter(b=>b==='⭕').length} / ${np})</span></div>
+      <div style="margin-top:8px"><b>② 한자어</b> 내 생각 · 스스로 견주기</div>
+      <table style="width:100%;border-collapse:collapse;font-size:17px">${words}</table>
+      <div style="margin-top:8px"><b>③ 요약</b> 고른 문장 ${(S.pk||[]).length}개${S.sayN!=null?` · 설명한 문장 수 ${S.sayN}`:''}</div>
+      ${(S.pk||[]).map((id,k)=>`<div class="small">${k+1}. ${esc(pt(P,id))}</div>`).join('')}
+      ${S.say?`<div style="margin-top:6px;background:var(--y);border-radius:10px;padding:8px 12px">🎤 ${esc(S.say)}</div>`:''}</div>`};
+  const cnt=sub=>TRACK[sub].filter(p=>G.ps[p.id]&&G.ps[p.id].fin).length;
+  const list=ALL.filter(p=>G.ps[p.id]);
+  $('#app').innerHTML=backBar('관리자')+`<div class="box"><h2>한눈에</h2><div>🔬 과학 ${cnt('과학')} / 50 · 🏺 역사 ${cnt('역사')} / 50</div>
+    <div style="margin-top:4px">오늘 글: ${G.day.list.map(id=>{const p=ALL.find(x=>x.id===id);return `${tag(p)}${G.ps[id]&&G.ps[id].fin?' ✓':''}`}).join(' · ')||'없음'}</div>
+    <div class="small" style="margin-top:4px">견본이라 기록은 이 기기 안에만 있어요.</div></div>
+    <div class="box"><h2>👀 미리 해보기</h2><div class="small">아무 글이나 처음부터 해 볼 수 있어요. 시훈이 기록에는 남지 않아요.</div>
+    <div class="picks4" style="margin-top:10px">${ALL.map(p=>`<button class="pick" data-try="${p.id}"><div class="small">${p.subj==='과학'?'🔬':'🏺'} ${tag(p)}</div><div class="dh" style="font-size:22px;margin-top:4px;color:var(--ink)">${esc(p.title)}</div></button>`).join('')}</div></div>
+    ${list.length?list.map(rec).join(''):'<div class="box">아직 기록이 없어요.</div>'}`;
+  document.querySelectorAll('table td').forEach(td=>{td.style.borderBottom='1px solid var(--line)';td.style.padding='4px 6px'});bindBack();
+  document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>startTry(b.dataset.try))}
 
 draw();
 </script>
