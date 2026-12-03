@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}
+(function(){var V="5";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -111,10 +111,21 @@ function tap(bi){const it=S.items[S.cur];if(!it||it.done)return;const b=it.block
     if(it.got===it.ks.length)finishSentence(it);else draw()}
   else{it.mis++;b.bad=true;draw();setTimeout(()=>{b.bad=false;if(VIEW==='play')draw()},700)}}
 function finishSentence(it){it.done=true;it.ms=Math.min(60000,Date.now()-it.t0);
-  if(!S.redo){const d=day();d.n++;if(!it.mis)d.ok++;d.ms+=it.ms;if(!d.t0)d.t0=it.t0;d.t1=Date.now();if(it.mis)G.redo.push([it.id,it.i])}
+  if(!S.redo){if(EMB){EMB.n++;if(!it.mis)EMB.ok++;EMB.ms+=it.ms}const d=day();d.n++;if(!it.mis)d.ok++;d.ms+=it.ms;if(!d.t0)d.t0=it.t0;d.t1=Date.now();if(it.mis)G.redo.push([it.id,it.i])}
   save();draw();const wait=it.mis?3000:1500;clearTimeout(TIMER);
   TIMER=setTimeout(()=>{if(S.cur+1<S.items.length)activate(S.cur+1);else nextScreen()},wait)}
-function nextScreen(){
+/* 독서클럽 안(엄마 12/3 「합쳐 줘」): ?p=글id 이면 그 글 한 편만 풀고 독서클럽에 끝났다고 알려요 */
+const QS=new URLSearchParams(location.search),EMB_ID=QS.get('p'),EMB_TRY=QS.get('try')==='1';
+let EMB=null;
+function embStart(){EMB={id:EMB_ID,scs:(()=>{const n=P[EMB_ID].s.length,o=[];for(let i=0;i<n;i+=PER)o.push({id:EMB_ID,list:[...Array(Math.min(PER,n-i)).keys()].map(k=>[EMB_ID,i+k])});return o})(),k:0,n:0,ok:0,ms:0};
+  if(EMB_TRY){TRY=true;G=JSON.parse(JSON.stringify(G))}G.redo=G.redo.filter(x=>x[0]!==EMB_ID);VIEW='play';startScreen(EMB.scs[0],false)}
+function embNext(){const prevId=EMB_ID;if(!S.redo)EMB.k++;
+  const leftRedo=G.redo.filter(x=>x[0]===prevId);
+  if(EMB.k>=EMB.scs.length&&leftRedo.length){const part=leftRedo.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));save();startScreen({id:prevId,list:part},true);return}
+  if(EMB.k>=EMB.scs.length){G.ps=G.ps||{};G.ps[EMB_ID]=1;save();VIEW='embdone';S=null;draw();
+    try{parent.postMessage({clubEn:'done',id:EMB_ID,n:EMB.n,ok:EMB.ok,ms:EMB.ms},location.origin)}catch(e){}return}
+  save();startScreen(EMB.scs[EMB.k],false)}
+function nextScreen(){if(EMB){embNext();return}
   if(!S.redo){G.scr++;day().scr++}
   const scs=screensOf(G.r);const prevId=S.sc.id,nextSc=scs[G.scr];
   /* 글 한 편이 끝나면 그 글에서 틀린 문장을 한 번 더(3문장씩) */
@@ -126,10 +137,11 @@ function nextScreen(){
   startScreen(scs[G.scr],false)}
 
 /* ── 그리기 ── */
-function draw(){clearTimeout(window.__bt);const app=$('#app');const tb=TRY?`<div class="trybar">👀 미리 해 보기 중이에요. 기록이 남지 않아요. <button class="nb" id="tryx">끝내기</button></div>`:'';
+function draw(){clearTimeout(window.__bt);const app=$('#app');const tb=TRY&&!EMB?`<div class="trybar">👀 미리 해 보기 중이에요. 기록이 남지 않아요. <button class="nb" id="tryx">끝내기</button></div>`:'';
   if(VIEW==='home')app.innerHTML=tb+homeHTML();
   else if(VIEW==='play')app.innerHTML=tb+playHTML();
   else if(VIEW==='done')app.innerHTML=tb+doneHTML();
+  else if(VIEW==='embdone')app.innerHTML=`<div class="box" style="margin-top:30px;text-align:center"><div style="font-size:40px">✅</div><h2>영어로 다시 읽기 끝!</h2></div>`;
   else if(VIEW==='admin')app.innerHTML=adminHTML();
   bind()}
 function homeHTML(){const ids=R[G.r];
@@ -144,16 +156,16 @@ function homeHTML(){const ids=R[G.r];
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
 function playHTML(){const scs=screensOf(G.r),id=S.sc.id;
   const head=`<div class="row"><h2 style="color:var(--b)">${SUBJ(id)} · ${esc(P[id].t)}</h2></div>
-  <div class="bar"><i style="width:${Math.round(G.scr/scs.length*100)}%"></i></div><div class="small">${S.redo?'🔁 한 번 더 (아까 헷갈린 문장)':`${G.scr+1} / ${scs.length} 화면`}</div>`;
+  <div class="bar"><i style="width:${EMB?Math.round(EMB.k/EMB.scs.length*100):Math.round(G.scr/scs.length*100)}%"></i></div><div class="small">${S.redo?'🔁 한 번 더 (아까 헷갈린 문장)':EMB?`④ 영어로 다시 읽기 · ${EMB.k+1} / ${EMB.scs.length} 화면`:`${G.scr+1} / ${scs.length} 화면`}</div>`;
   const rows=S.items.map((it,j)=>{
     if(j>S.cur&&!it.done)return `<div class="sen wait">${esc(plain(it.a))}</div>`;
-    let h=`<div class="sen"><div>${chunkHTML(it.a)}</div>`;
+    let h=`<div class="sen"><div>${chunkHTML(it.a)}</div><div class="fm">${form(it.a)}</div>`;
     if(j===S.cur&&!it.done){
       h+=`<div class="row" style="margin-top:6px"><button class="nb" id="say">🔊 다시 듣기</button><button class="nb" id="slow">🐢 천천히</button></div>
       <div class="small" style="margin-top:8px">영어 순서대로 뜻 블록을 눌러요</div>
       <div class="slots">${it.ks.map((t,q)=>q<it.got?`<span class="slot k ${it.roles[q]}">${esc(t)}</span>`:`<span class="slot"></span>`).join('')}</div>
       <div class="blocks">${it.blocks.map((b,bi)=>b.used?'':`<button class="blk${b.bad?' bad':''}" data-b="${bi}">${esc(b.t)}</button>`).join('')}</div>`}
-    else h+=`<div class="slots">${it.ks.map((t,q)=>`<span class="slot k ${it.roles[q]}">${esc(t)}</span>`).join('')}</div><div class="nat">💬 ${esc(it.n)}</div><div class="fm">${form(it.a)}</div>`;
+    else h+=`<div class="slots">${it.ks.map((t,q)=>`<span class="slot k ${it.roles[q]}">${esc(t)}</span>`).join('')}</div><div class="nat">💬 ${esc(it.n)}</div>`;
     return h+'</div>'}).join('');
   return head+`<div class="box">${rows}</div>`}
 function doneHTML(){return `<div class="box" style="margin-top:40px;text-align:center"><div style="font-size:46px">🎉</div><h2>오늘 영어 독서클럽 끝!</h2><div class="sub" style="margin-top:6px">${G.scr===0?`${G.r}회차를 다 읽었어요. 내일은 ${G.r+1}회차예요.`:'내일 이어서 읽어요.'}</div><button class="btn ghost" id="home">처음 화면</button></div>`}
@@ -194,6 +206,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 
 window.startApp=(uid,label,d)=>{UID=uid;LABEL=label;G=Object.assign(fresh(),d||{});G.days=G.days||{};G.redo=G.redo||[];
   /* 하루가 바뀌면 그날 몫(화면 수)을 새로 세요 */
+  if(EMB_ID&&P[EMB_ID]){embStart();return}
   VIEW=location.hash==='#admin'?'admin':'home';draw()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#app').innerHTML='<div class="box" style="margin-top:60px;text-align:center"><div class="sub">여는 중…</div></div>';
@@ -209,7 +222,7 @@ const box=h=>{document.getElementById('app').innerHTML='<div class="box" style="
 function gate(err){box('<div style="font-size:48px">🇺🇸</div><h2 style="font-size:28px;color:var(--b)">비문학독서클럽(영어)</h2><div class="sub" style="margin:6px 0 4px">가족 구글 계정으로 들어와요</div><button class="btn" id="gl">구글로 로그인</button>'+(err?'<div class="sub" style="color:#b3261e;margin-top:10px">'+err+'</div>':''));
   document.getElementById('gl').onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){gate('로그인이 안 됐어요 ('+(e.code||e.message)+')')}}}
 onAuthStateChanged(auth,async u=>{
-  if(!u){gate();return}
+  if(!u){if(new URLSearchParams(location.search).get('p')){let d=null;try{d=JSON.parse(localStorage.getItem('clubEn:local')||'null')}catch(e){}window.startApp('local','이 기기',d);return}gate();return}
   const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
   const SIHUN='83afd7e83abd2cf0',TABLET=Math.min(screen.width||0,screen.height||0)>=600;
   const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
