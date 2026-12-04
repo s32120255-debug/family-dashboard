@@ -611,7 +611,11 @@ const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEv
     try{const e=await F.getDoc(F.doc(fs,'clubEn',id));if(e.exists()){const d=e.data();window.__enCloud={ps:d.ps||{},pp:d.pp||{}}}}catch(e){}
     C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
     const local=window.clubState();
-    if(remote&&(remote._t||0)>(local._t||0))window.clubAdopt(remote);else write(local);
+    /* 엄마 12/4 「기존 기록 그대로 가지?」: 덮어쓰지 않고 합쳐요(이 기기에만 있던 글·기록도 서버로) */
+    if(remote){const nw=(remote._t||0)>(local._t||0),A=nw?remote:local,B=nw?local:remote,M=JSON.parse(JSON.stringify(A));M.ps=M.ps||{};
+      for(const [id,st] of Object.entries(B.ps||{})){const a=M.ps[id];if(!a||(st.fin&&!a.fin)||(!a.fin&&!st.fin&&Object.keys(st.done||{}).length>Object.keys(a.done||{}).length))M.ps[id]=st}
+      const seen=new Set((M.log||[]).map(x=>x.id+'|'+x.at));M.log=(M.log||[]).concat((B.log||[]).filter(x=>!seen.has(x.id+'|'+x.at)));
+      M._t=Date.now();window.clubAdopt(M);write(M)}else write(local);
     gate();window.clubRepaint();
   });
 })();
