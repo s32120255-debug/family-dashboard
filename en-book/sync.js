@@ -54,7 +54,7 @@ async function startSync(u){
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
-  return (id[0]==='e'?'1단계 ':'2단계 ')+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+(x?' '+x.t:'')};
+  return (b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+(x?' '+x.t:'')};
 const wpmOf=lv=>Math.round(60*Math.pow(1.1,lv));
 const shell=h=>{document.getElementById('app').innerHTML='<div class="mom" style="max-width:980px;margin:24px auto;padding:22px;background:#fff;border:2px solid #dbe4f2;border-radius:18px">'+h+'</div>'};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
@@ -66,11 +66,11 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}
     if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(r.k==='pos'||r.k==='form'){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
   const prTxt=o=>{if(!o.pr.length)return '-';const L=Object.values(Object.fromEntries(o.pr.map(x=>[x.n,x])));const av=k=>{const v=L.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'-'};return L.length+'문장 · 발음 '+av('pron')+' (정확 '+av('acc')+' · 유창 '+av('flu')+' · 강세억양 '+av('pros')+')'};
-  const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id));const n1=[...doneIds].filter(x=>x[0]==='e').length,n2=doneIds.size-n1;
+  const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
   return '<div class="big-q" style="color:#2f5fa3">📚 영어 그림책 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
-   '<p>문제까지 한 글: 1단계 <b>'+n1+'</b>편 / 100 · 2단계 <b>'+n2+'</b>편 / 100</p>'+
+   '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'낱말':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'낱말)</p>'+
    '<p>낱말 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 낱말: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>뜯어보기 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 녹음</th></tr>'+
