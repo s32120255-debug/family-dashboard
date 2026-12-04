@@ -1,4 +1,4 @@
-/* 영어 그림책 견본(과학 02). 기록은 견본이라 이 기기에만 저장해요(enbook:v1). 정식판은 가족 Firebase로 옮겨요.
+/* 영어 그림책. 기록은 이 기기(enbook:v1)에 저장하고, 로그인돼 있으면 가족 Firebase(enBook)에도 올려요(sync.js).
    억양·강세 자동 판정(Azure 발음 평가)은 엄마가 가입하면 붙일 자리예요: assessSpeech() */
 const ID=EB.id;
 /* 새 글(EB.sents: 'en / 덩어리', 직독직해 gl, 해석 ko)이 있으면 그것을, 없으면 독서클럽 영어(CE)를 써요 */
@@ -22,10 +22,11 @@ const TOTAL_WORDS=SENT.reduce((a,s)=>a+nWords(plain(s.m)),0);
 /* 기록 */
 const KEY='enbook:v1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{lv:0,log:[]}}catch(e){return{lv:0,log:[]}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
-const DB=load();
+/* 가족 Firebase에도 저장(sync.js, 로그인돼 있을 때만). _t = 마지막으로 바뀐 때 */
+function save(){DB._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}try{window.__ebPush&&window.__ebPush()}catch(e){}}
+const DB=load();window.EBDB=DB;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function log(o){DB.log.push(Object.assign({d:today(),id:ID},o));
+function log(o){DB.log.push(Object.assign({d:today(),id:ID,t:Date.now()},o));
   if(o.w){/* 낱말별 기록: 나중에 망각곡선(간격 복습) 앱이 읽어요 */DB.wd=DB.wd||{};const r=DB.wd[o.w]=DB.wd[o.w]||{from:ID,first:today(),quiz:[],write:[]};r.last=today();
     if(o.k==='word')r.quiz.push([today(),o.first?1:0]);if(o.k==='write')r.write.push([today(),o.ok?1:0])}
   save()}
@@ -104,7 +105,7 @@ function leaveWrite(){WR.w=null;WR.msg=''}
 
 /* 이동 */
 function go(step,i){leaveWrite();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.koOn=false;S.bub='';F.result=null;render();window.scrollTo(0,0)}
-function next(){if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{S.step=6;render()}}}
+function next(){if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{log({k:'end'});S.step=6;render()}}}
 function prev(){const k=ORDER.indexOf(S.step);if(S.i>0)go(S.step,S.i-1);else if(k>0)go(ORDER[k-1],pages(ORDER[k-1])-1)}
 
 function navHtml(){return '<div class="nav"><button class="b" id="first">⏮ 처음</button><button class="b" id="prev">◀ 이전</button><button class="b p r" id="next">다음 ▶</button></div>'}
@@ -207,7 +208,7 @@ function momOpen(){stopFollow();hush();S.step=9;render()}
 function momHtml(){if(!S.mom)return '<div class="main"><div class="card center" style="flex:1"><div class="big-q">엄마 비밀번호</div><input class="pin" id="pin" type="password" inputmode="numeric"><div class="msg no" id="pinmsg"></div><div class="nav"><button class="b p" id="pinok">열기</button><button class="b" id="momx">닫기</button></div></div></div>';
   const rows=DB.log.slice().reverse();const byDay={};DB.log.forEach(r=>{const k=r.d+' '+r.id;(byDay[k]=byDay[k]||{f1:'',f2:'',w:[0,0],q:[0,0],a:[0,0],rec:0});if(r.k==='rec')byDay[k].rec++;const o=byDay[k];
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(r.k==='pos'||r.k==='form'){o.a[1]++;if(r.first)o.a[0]++}});
-  return '<div class="main mom"><div class="card side" style="flex:1"><div class="big-q">엄마 보기 · 영어 그림책 (견본, 이 기기 기록)</div>'+
+  return '<div class="main mom"><div class="card side" style="flex:1"><div class="big-q">엄마 보기 · 영어 그림책 (이 기기 기록 · 전체 기록은 목차 주소 끝에 #mom)</div>'+
     '<div class="lbl">낱말 기록(쳐서 쓰기·확인): '+Object.keys(DB.wd||{}).length+'개 낱말</div><div class="lbl">처음 혼자 읽은 빠르기: '+(DB.base?'분당 '+DB.base+'낱말':'아직 안 잼')+' <button class="b" id="rebase">다시 재기</button></div><div class="lbl">따라 읽기 빠르기 단계: '+DB.lv+' (분당 '+wpmOf(DB.lv)+'낱말) · 이 글 '+TOTAL_WORDS+'낱말 <button class="b" id="lvdn">느리게</button> <button class="b" id="lvup">빠르게</button></div>'+
     '<table><tr><th>날짜·글</th><th>따라 읽기 1차(분당 낱말)</th><th>한 번 더(분당 낱말)</th><th>단어 처음 맞힘</th><th>뜯어보기(품사·형식) 처음 맞힘</th><th>문제 처음 맞힘</th><th>전체 녹음</th></tr>'+
     Object.keys(byDay).reverse().map(k=>{const o=byDay[k];return '<tr><td>'+esc(k)+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table>'+
