@@ -11003,7 +11003,9 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
   render();
   // 엄마 11/27 리포트 한 곳으로: 리포트 탭의 「더 자세히」 → ./?adm=앱:화면 (엄마 비밀번호 연 상태일 때만)
   try{const q=new URLSearchParams(location.search).get('adm');if(q&&sessionStorage.getItem('hub:mom')==='1'){const [ap,v]=q.split(':');history.replaceState(null,'',location.pathname+location.hash);RET='admin';setTimeout(()=>openApp(ap,v),0)}}catch(e){}
-  setTimeout(()=>{if(VIEW==='home'&&!document.getElementById('hub').hidden)render()},2500);
+  // 👀 학습랩 「미리보기」(엄마 12/4 「리포트랑 미리보기로 다 넘겨서 해볼수있게」): ./?try=en|ko|m32|write → 엄마 비밀번호 → 관리자 「직접 해 보기」와 똑같이(기록 안 남음)
+  try{const q=new URLSearchParams(location.search).get('try');if(q&&/^(en|ko|m32|write)$/.test(q)){history.replaceState(null,'',location.pathname+location.hash);window.__tryGate=true;HUB.gate($h('#hub'),()=>{window.__tryGate=false;window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=q==='en'?'today':'';RET='admin';tryBar();openApp(q)})}}catch(e){}
+  setTimeout(()=>{if(VIEW==='home'&&!window.__tryGate&&!document.getElementById('hub').hidden)render()},2500);
 })();
 
 </script>

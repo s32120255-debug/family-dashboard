@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="27";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="28";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,6 +50,7 @@ h1{font-size:28px;color:var(--b)}h2{font-size:22px}
 .pl{font-size:20px;color:#5d6d6e;vertical-align:top;display:inline-block;margin-top:8px}
 .sen{border-top:1px solid var(--line);padding:12px 0}.sen:first-of-type{border-top:0}
 .sen.wait{color:#9aa6ba;font-size:19px}
+.ws{cursor:pointer;border-radius:6px;padding:1px 2px}.ws.on{background:#e9f0fb;color:#2f5fa3}
 .plist{display:flex;flex-direction:column;gap:4px;margin-top:8px}.pi{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;font-size:17px}.pi b{font-family:'Do Hyeon',sans-serif;font-weight:400;color:var(--b);min-width:26px}.pi .pt{flex:1}.pi.fin{background:#f3f8f5}.pi.fin .pt{color:var(--sub)}.pi.nx{border-color:var(--b);border-width:2px}.pi .mid{color:var(--b);font-size:14px}.pi .okc{font-size:14px}
 .blocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .blk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border:2px solid #9fb0c8;background:#fff;border-radius:10px;padding:8px 12px;font-size:19px;min-height:46px}
@@ -179,7 +180,8 @@ function showWhole(id,cont){WHOLE={id,cont};VIEW='whole';draw();scrollTo(0,0)}
 function wholeHTML(){const id=WHOLE.id;
   return `<div class="box"><h2 style="color:var(--b)">${SUBJ(id)} · ${esc(P[id].t)}</h2><div class="sub" style="margin-top:4px">다 풀었어요! 이번엔 글 전체를 영어로 읽어 봐요.</div>
   <div class="row" style="margin-top:8px"><button class="nb" id="wsay">🔊 전체 듣기</button><button class="nb" id="wstop">⏹ 멈추기</button></div>
-  <div class="whole">${P[id].s.map(x=>esc(plain(x[0]))).join(' ')}</div>
+  <div class="small" style="margin-top:6px">문장을 누르면 그 문장만 들려줘요.</div>
+  <div class="whole">${P[id].s.map((x,i)=>`<span class="ws" data-ws="${i}">${esc(plain(x[0]))}</span>`).join(' ')}</div>
   <button class="btn" id="wok">다 읽었어요</button></div>`}
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
 function playHTML(){const id=S.sc.id;
@@ -224,6 +226,7 @@ function adminHTML(){
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>playStart(b.dataset.pid,false));
   on('#rec',startRec);on('#recstop',()=>stopRec(false));on('#nx',goNext);
+  document.querySelectorAll('[data-ws]').forEach(el=>el.onclick=()=>{document.querySelectorAll('.ws.on').forEach(x=>x.classList.remove('on'));el.classList.add('on');say(plain(P[WHOLE.id].s[+el.dataset.ws][0]))});
   on('#wsay',()=>say(P[WHOLE.id].s.map(x=>plain(x[0])).join(' ')));on('#wstop',()=>{try{speechSynthesis.cancel()}catch(e){}});
   on('#wok',()=>{try{speechSynthesis.cancel()}catch(e){}const c=WHOLE.cont;WHOLE=null;VIEW='play';c()});
   on('#adm',()=>{VIEW='admin';draw()});on('#home',()=>{stopRec(true);VIEW='home';S=null;clearTimeout(TIMER);draw()});
