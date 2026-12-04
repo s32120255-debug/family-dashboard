@@ -218,7 +218,9 @@ const SCI02={id:'sci02',subj:'과학',no:2,title:'중력과 마찰력의 협동'
    why:'도울 협 + 한가지 동 → 서로 도와 한 가지 일을 함께 하는 것이에요. 글에서는 중력과 마찰력이 함께 우리를 돕는 것을 "협동"이라고 했어요.'}]};
 const HIS02={id:'his02',subj:'역사',no:2,title:'천 년 전 금빛 취향, 신라 스타일',
  /* ③ 새 요약(엄마 12/4): 🚫 절대 안 되는 보기 + 📝 요약 고르기 → 빈칸 한 낱말. 역사 02부터(과학 01·02, 역사 01은 이미 끝냄) */
- sum:{ox:[ /* 엄마 12/4: O/X 5개 + 절대 안 되는 보기 1개 */
+ sum:{split:{ /* 엄마 12/4: 중심 문장 쪼개기(주어·목적어·서술어) → 한 부분만 반대로 바꾼 문장에서 바뀐 곳 찾기(이항대립) */
+   parts:[['신라 사람들은','주어'],['황금을','목적어'],['아주 좋아했어요.','서술어']],flip:['신라 사람들은','황금을','아주 싫어했어요.'],fp:2,pair:['좋아했어요','싫어했어요']},
+  ox:[ /* 엄마 12/4: O/X 5개 + 절대 안 되는 보기 1개 */
    {t:'신라 사람들은 죽은 사람과 황금 보물을 함께 묻기도 했어요.',o:true,k:'0.4'},
    {t:'신라는 처음부터 혼자 힘으로 황금 기술을 만들었어요.',o:false,k:'1.2',why:'북쪽 지역의 발달한 금속 기술과 황금 문화를 "받아들여" 만들었어요.'},
    {t:'신라의 귀족은 금동이나 은으로 만든 장신구를 썼어요.',o:true,k:'2.3'},
@@ -287,9 +289,9 @@ function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.
 /* 📊 엄마 리포트용(12/3 「비문학 리포트가 없다」): 글을 끝내면 그날 한 것을 G.log에 한 줄로 남겨요. 리포트는 이것만 읽어요 */
 function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
-    bones:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
+    bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
     words:P.words.map((W,j)=>{const d=S.wd[j]||{};return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null}}),
-    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,a:S.sm.ox[i]})):null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
+    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:S.sm.sp.fl===P.sum.split.fp}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,a:S.sm.ox[i]})):null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
@@ -357,13 +359,14 @@ window.addEventListener('message',e=>{const m=e.data;if(e.origin!==location.orig
 
 /* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
 function vRead(){const R=S.read,np=P.paras.length;
+  if(R.p>=np&&P.sum)return `<div class="box"><h2>📖 다 읽었어요</h2><div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`;   /* 엄마 12/4: 뼈대 고르기는 애매해서 뺌(역사 02부터) */
   if(R.p>=np){return `<div class="box"><h2>🦴 이 글의 뼈대</h2><div class="sub">내가 찾은 문단마다 가장 중요한 문장이에요.</div>
     ${P.paras.map((pa,pi)=>`<div class="bone"><b class="no">${pi+1}</b><div>${esc(pa[S.bone[pi]])}</div></div>`).join('')}
     <div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`}
   const pa=P.paras[R.p];
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
   if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
-    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':'문단 끝 ✓'}</button></div>`}
+    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':P.sum?(R.p<np-1?'다음 문단 ▶':'다 읽었어요 ✓'):'문단 끝 ✓'}</button></div>`}
   else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got;
     h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
      <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
@@ -371,7 +374,7 @@ function vRead(){const R=S.read,np=P.paras.length;
      <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
   return h+'</div>'}
 function bRead(){const R=S.read,re=()=>{save();draw()};
-  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else R.end=true;re()};
+  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else if(P.sum){R.p++;R.s=0;scrollTo(0,0)}else R.end=true;re()};
   const rp=$('#rpara');if(rp&&nx)rp.onclick=()=>nx.onclick();   /* 엄마 12/3 「다음 누르기 번거로움」: 글을 눌러도 다음 문장 */
   const bk=$('#rback');if(bk)bk.onclick=()=>{if(R.s>0)R.s--;else if(R.p>0){R.p--;R.s=P.paras[R.p].length-1}re()};
   const r1=$('#rre1');if(r1)r1.onclick=()=>{R.end=false;R.s=0;R.wp=null;re()};
@@ -399,11 +402,19 @@ function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};const re=
   $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[SAY]=true;goL(SAY+1)}}
 /* ③ 새 요약(엄마 12/4, 수능 국어 독서처럼): 🚫 절대 안 되는 보기(글과 정반대인 말 → 부딪히는 문장 누르기 → 반대말 짝) → 📝 요약 3개 중 고르기(맞는 요약/예만/느낌만) → 빈칸 한 낱말 🎤. 틀리면 바로 정답+이유 */
 let SMIC=null;
-function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.ox?0:1,oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
+function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:Q.ox?0:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
   const tapOn=m.st===1&&m.a1!=null&&m.tap==null,oxk=m.st===0&&m.ox[m.oi]!=null?Q.ox[m.oi].k:null;
   const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id;return `<span class="s ${tapOn?'tapc':''}" data-tp="${id}" style="${oxk===id?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
-  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 절대 안 되는 보기</span><span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 요약 고르기</span></div>`;
-  if(m.st===0){const x=Q.ox[m.oi],a=m.ox[m.oi];R+=`<div class="small">${m.oi+1} / ${Q.ox.length}</div><div class="ask">${esc(x.t)}</div>
+  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 절대 안 되는 보기</span><span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 요약 고르기</span></div>`;
+  if(m.st===-1){const q=Q.split,sp=m.sp,RL=['주어','목적어','서술어'],TIP={'주어':'누가·무엇이 (~은/는/이/가)','목적어':'무엇을 (~을/를)','서술어':'어찌하다·어떠하다 (문장 끝)'};
+    R+=`<div class="sub">이 글의 중심 문장이에요.</div><div class="nav" style="margin-top:8px">${q.parts.map(([t,r],k)=>{const done=sp.i>RL.indexOf(r);return `<button class="opt2" data-spk="${k}" ${sp.i>=3?'disabled':''} style="font-size:24px;padding:12px 18px;${done?'background:#e2f3ea;border-color:var(--ok)':''}${sp.bad===k&&!done?';background:var(--nos)':''}">${esc(t)}${done?`<div class="small" style="color:var(--ok)">${r}</div>`:''}</button>`}).join('')}</div>`;
+    if(sp.i<3)R+=`<div class="ask" style="margin-top:12px">👆 <b>${RL[sp.i]}</b>는 어디예요? <span class="small">${TIP[RL[sp.i]]}</span></div>${sp.miss[sp.i-1]?`<div class="fb bad">초록이 ${RL[sp.i-1]}예요.</div>`:''}`;
+    else{R+=(sp.miss[2]?`<div class="fb bad">초록이 서술어예요.</div>`:'')+`<div class="ask" style="margin-top:14px">🔄 한 부분만 <b>반대로</b> 바꿨어요. 어디가 바뀌었어요?</div>
+      <div class="fb" style="background:var(--y);font-size:22px">${q.flip.map(esc).join(' ')}</div>
+      <div class="nav">${RL.map((r,k)=>`<button class="opt2" data-fl="${k}" ${sp.fl!=null?'disabled':''} style="${sp.fl!=null&&k===q.fp?'background:var(--ok);color:#fff;border-color:var(--ok)':sp.fl===k?'background:var(--nos)':''}">${r}</button>`).join('')}</div>`;
+      if(sp.fl!=null)R+=(sp.fl===q.fp?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">${RL[q.fp]}가 바뀌었어요.</div>`)+`<div class="ask" style="margin-top:10px">⚖ 반대말 짝</div><div class="cmp"><div class="cb ans"><div class="small">📖 글</div><div class="ct">${esc(q.pair[0])}</div></div><div class="cb" style="border-color:var(--no);background:var(--nos)"><div class="small">🔄 바꾼 문장</div><div class="ct">${esc(q.pair[1])}</div></div></div>
+        <div class="sub" style="margin-top:6px">이렇게 한 부분만 반대로 바꾸면 <b>글과 절대 안 맞는 말</b>이 돼요. 뒤에 나오는 「절대 안 되는 보기」도 이렇게 만들어져요.</div><div class="right"><button class="btn" id="spn">⭕❌ O/X →</button></div>`}}
+  else if(m.st===0){const x=Q.ox[m.oi],a=m.ox[m.oi];R+=`<div class="small">${m.oi+1} / ${Q.ox.length}</div><div class="ask">${esc(x.t)}</div>
     <div class="nav">${[[true,'⭕ 맞아요'],[false,'❌ 틀려요']].map(([v,l])=>`<button class="opt2" data-ox="${v?1:0}" ${a!=null?'disabled':''} style="font-size:24px;padding:12px 26px;${a!=null&&v===x.o?'background:var(--ok);color:#fff;border-color:var(--ok)':a!=null&&v===a?'background:var(--nos)':''}">${l}</button>`).join('')}</div>`;
     if(a!=null)R+=(a===x.o?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:`<div class="fb bad">정답은 ${x.o?'⭕':'❌'}예요.</div>`)+`<div class="fb" style="background:#f1f5fb">📖 초록 문장을 봐요.${x.why?' '+esc(x.why):''}</div><div class="right"><button class="btn" id="oxn">${m.oi<Q.ox.length-1?'다음 ▶':'🚫 절대 안 되는 보기 →'}</button></div>`}
   else if(m.st===1){const q=Q.q1;R+=`<div class="ask">🚫 윗글을 보면, 다음 중 <b>절대 안 되는</b> 말은?</div>`+q.opts.map((o,k)=>{const sel=m.a1!=null,c=sel&&k===q.ans?'right':sel&&k===m.a1?'wrong':'';return `<button class="opt ${c}" data-o1="${k}" ${sel?'disabled':''}>${'ⒶⒷⒸⒹ'[k]} ${esc(o)}</button>`}).join('');
@@ -418,6 +429,10 @@ function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.ox?0:1,oi:0,ox:[],a1:null,tap:n
       else R+=(m.sayOk?`<div class="fb" style="background:var(--oks)">✅ 「${esc(m.say)}」 맞아요! 이제 요약을 한 번 소리 내어 읽어 봐요.</div>`:`<div class="fb bad">🎤 「${esc(m.say)}」 → 정답은 <b>${esc(q.word)}</b>예요. ${q.where}</div>`)+`<div class="right"><button class="btn" id="smfin">다 했어요 ✓</button></div>`}}
   return `<div class="split">${L}${R}</div></div>`}
 function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
+  document.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{const sp=m.sp,q=Q.split,RL=['주어','목적어','서술어'],k=+b.dataset.spk;if(sp.i>=3)return;
+    if(q.parts[k][1]!==RL[sp.i]){sp.miss[sp.i]=1;sp.bad=k}else sp.bad=null;sp.i++;re()});
+  document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{m.sp.fl=+b.dataset.fl;re()});
+  const spn=$('#spn');if(spn)spn.onclick=()=>{m.st=0;re()};
   document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{m.ox[m.oi]=b.dataset.ox==='1';re()});
   const on=$('#oxn');if(on)on.onclick=()=>{if(m.oi<Q.ox.length-1)m.oi++;else m.st=1;re()};
   document.querySelectorAll('[data-o1]').forEach(b=>b.onclick=()=>{m.a1=+b.dataset.o1;re()});
