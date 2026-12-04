@@ -232,7 +232,7 @@ function dxStruct(i,R,full){const D=EB.dx[i],s=plain(SENT[i].m),toks=dxTok(s);if
 function dxSentHTML(i,o){const s=plain(SENT[i].m),toks=dxTok(s);o=o||{};
   return '<div class="sent en dxs">'+toks.map((t,k)=>{let c='tk';if(o.hl&&o.hl.includes(k))c+=' hl';if(o.vf&&o.vf.has(k))c+=' vf';if(o.hint&&o.hint.has(k))c+=' hint';if(o.no&&o.no.has(k))c+=' no';
     return '<span class="'+c+'"'+(o.tap?' data-tk="'+k+'"':'')+'>'+esc(t.raw)+'</span>'+(o.slash&&o.slash.has(k)?'<span class="sl"> / </span>':'')}).join(' ')+'</div>'}
-function dxVerbs(i){const D=EB.dx[i],s=plain(SENT[i].m),toks=dxTok(s);const g=[];D.c.forEach(c=>c.p.forEach(p=>{if(p.r==='V'&&!p.nf){const sp=dxSpan(s,toks,p.s,c.s).filter(t=>!DXADV.has(toks[t].w.toLowerCase()));g.push(sp)}}));return g}
+function dxVerbs(i){const D=EB.dx[i],s=plain(SENT[i].m),toks=dxTok(s);const g=[];D.c.forEach(c=>c.p.forEach(p=>{if(p.r==='V'&&!p.nf){const sp=dxSpan(s,toks,p.s,c.s).filter(t=>!DXADV.has(toks[t].w.toLowerCase()));if(sp.length)g.push(sp)}}));return g}
 function dxState(){if(!S.dx||S.dx.i!==S.i)S.dx={i:S.i,k:0,ci:0,R:{ev:false,parts:new Set(),np:new Set(),rel:new Set()},vf:new Set(),no:new Set(),wrong:0,sol:false};return S.dx}
 /* 지금 단계의 질문 만들기 */
 function dxQ(i,X,stp){const D=EB.dx[i],s=SENT[i],a=EB.an[i],sp=plain(s.m),toks=dxTok(sp);const seed=i+X.ci;
