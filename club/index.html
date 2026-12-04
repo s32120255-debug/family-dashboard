@@ -328,7 +328,8 @@ function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
   STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
-  if(window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
+  /* 12/4 엄마 「여기선 영어 빼자 그냥」: ④ 영어는 독서클럽에서 뺌(영어는 그림책 앱에서). 예전 기록은 리포트에 그대로 */
+  if(false&&window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
     /* 영어 앱에서 이미 끝낸 글이면 ④도 끝으로(엄마 12/3 「연동」) */
     if(enRec().ps[id]&&!TRY){const k=STEPS.length-1;if(!S.done[k]){S.done[k]=true;S.enApp=1}}}}
 const SAY=1+5,WRITE=SAY+1;
@@ -356,7 +357,7 @@ function home(){const col=sub=>{const pre=sub==='과학'?'sci':'his',ids=TOC[sub
     const n=ids.filter(id=>stOfId(id)[1]==='fin').length,nx=ids.find(id=>stOfId(id)[1]!=='fin');
     return `<div class="box" style="flex:1;min-width:300px"><div class="nav" style="justify-content:space-between"><h2>${sub==='과학'?'🔬':'🏺'} ${sub}</h2><span class="small">${n} / ${ids.length} 끝</span></div>
     <div class="plist">${ids.map((id,k)=>{const [l,c]=stOfId(id),has=ALL.some(p=>p.id===id);
-      return `<button class="pi ${c}${id===nx?' nx':''}" data-go="${id}"><b class="dh">${String(k+1).padStart(2,'0')}</b><span class="pt">${esc(TOC[sub][k])}${has?'':' <span class="small">· ④ 영어</span>'}</span><span class="small st2">${l}</span></button>`}).join('')}</div></div>`};
+      return `<button class="pi ${c}${id===nx?' nx':''}" data-go="${id}"><b class="dh">${String(k+1).padStart(2,'0')}</b><span class="pt">${esc(TOC[sub][k])}</span><span class="small st2">${l}</span></button>`}).join('')}</div></div>`};
   $('#app').innerHTML=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sp" style="flex:1"></span><button class="nb" id="adm">🔒 관리자</button></div>
   <div class="small" style="margin-top:6px">하고 싶은 글을 눌러요. 중간에 나가도 한 데까지 저장돼요.</div>
   <div style="display:flex;gap:12px;flex-wrap:wrap">${col('과학')}${col('역사')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
@@ -365,7 +366,7 @@ function home(){const col=sub=>{const pre=sub==='과학'?'sci':'his',ids=TOC[sub
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
 /* ───────── 화면 ───────── */
-function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if(VIEW==='admin'){vAdmin();return}if(!G.cur){home();return}setCur(G.cur);S.i=G.i;const st=STEPS[G.i];
+function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if(VIEW==='admin'){vAdmin();return}if(!G.cur){home();return}setCur(G.cur);if(G.i>=STEPS.length&&STEPS.length){if(S.done[STEPS.length-1]&&!S.fin){finish();return}G.i=STEPS.length-1}S.i=G.i;const st=STEPS[G.i];
   let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
   <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
