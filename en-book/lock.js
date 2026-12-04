@@ -25,15 +25,14 @@ async function login(next){
     document.getElementById('gl').onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
       try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}})}
 /* 단계(엄마 12/4): 1단계 = 독서클럽 쉬운 영어(id e…), 2단계 = 원문에 가까운 영어. 1단계 100편을 먼저 다 해요. */
-function toc(){const lvOf=x=>x.id[0]==='e'?1:2;let lv=1;try{lv=+localStorage.getItem('enbook:tocLv')||1}catch(e){}
+/* 단계 없이 한 줄(엄마 12/4 「그냥 단계 없애자」): 과학 50·역사 50. 1단계(e…) 글은 목차에서 뺌(주소로는 열림) */
+function toc(){const lvOf=x=>x.id[0]==='e'?1:2;const lv=2;
   const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+(TRYH?'#try':'')+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+'</b>'+x.t+'</a>'};
   const tab=(n,t)=>'<button data-lv="'+n+'" style="flex:1;font-size:18px;padding:10px 6px;border-radius:12px;border:2px solid #2f5fa3;font-family:\'Do Hyeon\',sans-serif;'+(lv===n?'background:#2f5fa3;color:#fff':'background:#fff;color:#2f5fa3')+'">'+t+'</button>';
   const L=LIST.filter(x=>lvOf(x)===lv),g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
   box((TRYH?'<div style="background:#fdf0e3;color:#a0522d;border-radius:10px;padding:6px 10px;margin-bottom:8px">👀 미리보기 · 기록이 남지 않아요 · <a href="./" style="color:#a0522d">끝내기</a></div>':'')+'<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 그림책</h2>'
-   +'<div style="display:flex;gap:8px;margin-bottom:6px">'+tab(1,'1단계 · 쉬운 글')+tab(2,'2단계 · 원문 글')+'</div>'
    +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
-   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
-  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('enbook:tocLv',b.dataset.lv)}catch(e){}toc()})}
+   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));}
 addEventListener('hashchange',()=>location.reload());
 const TRYH=location.hash==='#try';
 const PINH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
