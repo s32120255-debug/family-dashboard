@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="29";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="30";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -205,7 +205,7 @@ function wholeHTML(){const W=WHOLE,id=W.id,S_=P[id].s,N=S_.length,tb=`<h2 style=
   if(W.ph==='s'){const i=W.i,ref=plain(S_[i][0]),r=W.res[i];
     return `<div class="box">${tb}<div class="sub" style="margin-top:4px">다 풀었어요! 이제 한 문장씩 듣고 소리 내어 읽어요. <b>${i+1} / ${N}</b></div>
     <div class="bar" style="margin-top:6px"><i style="width:${Math.round(i/N*100)}%"></i></div>
-    <div class="whole" style="font-size:26px">${sentHTML(ref,r&&r.mk)}</div>
+    <div class="whole" style="font-size:26px">${sentHTML(ref,r&&r.mk)}<div class="nat" style="font-size:18px">💬 ${esc(S_[i][2]||'')}</div></div>
     <div class="small" style="margin-top:6px">굵은 낱말은 힘주어 읽어요. ↗ 올려 읽기 · ↘ 내려 읽기</div>
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="nb" id="wsay1">🔊 듣기</button><button class="nb" id="wslow">🐢 천천히</button>
     ${!SRC?'':W.listen?'<button class="nb recon" id="wsrx">⏹ 다 읽었어요</button>':`<button class="nb${r?'':' go'}" id="wsr">🎤 ${r?'다시 읽기':'읽기'}</button>`}
@@ -221,8 +221,9 @@ function wholeHTML(){const W=WHOLE,id=W.id,S_=P[id].s,N=S_.length,tb=`<h2 style=
   ${r?`<div class="small" style="margin-top:6px">알아들은 낱말 ${r.ok} / ${r.n}</div>`:''}
   ${!SRC?'<div class="small" style="margin-top:6px">이 기기는 음성 인식이 안 돼요. 소리 내어 읽고 「다 했어요」를 눌러요.</div>':''}
   <div class="small" style="margin-top:6px">문장을 누르면 그 문장만 들려줘요.</div>
-  <div class="whole">${ws.map((t,i)=>`<span class="ws" data-ws="${i}">${sentHTML(t,mks&&mks[i])}</span>`).join(' ')}</div>
+  <div class="whole">${ws.map((t,i)=>`<div style="margin-bottom:8px"><span class="ws" data-ws="${i}">${sentHTML(t,mks&&mks[i])}</span><div class="small" style="color:#6b5a2e">💬 ${esc(S_[i][2]||'')}</div></div>`).join('')}</div>
   ${r||!SRC?'<button class="btn" id="wok">다 했어요</button>':''}</div>`}
+/* 해석은 늘 같이 보여요(엄마 12/4 「전체 읽기에 해석도 같이, 한글은 안 읽어」) */
 /* 전체 읽기(엄마 12/4 「전체는 그냥 기본」, 「1로」 = 소리 파일은 저장 안 하고 인식 결과만): 이어서 듣다가 「다 읽었어요」 → 알아들은 낱말 수 */
 function srAll(){const W=WHOLE,ref=P[W.id].s.map(x=>plain(x[0])).join(' ');try{speechSynthesis.cancel()}catch(e){}srStop();
   const r=new SRC();r.lang='en-US';r.interimResults=false;r.continuous=true;let txt='',stop=false;
