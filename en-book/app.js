@@ -47,14 +47,18 @@ const S={step:0,i:0,tries:0,picked:[],koOn:false,bub:'',done:{}};
 const WN=EB.words.length;
 /* ③ 그림책은 같은 그림의 문장을 한 화면에(엄마 12/4 「같은 그림 문장은 한 방에, 좌우로」) */
 const GR=[];SENT.forEach((s,i)=>{const g=GR[GR.length-1];if(g&&EB.picOf[g[g.length-1]]===EB.picOf[i])g.push(i);else GR.push([i])});
-function pages(step){return step===0?WN*3:step===2?GR.length:step===7||step===8?SENT.length:step===3?EB.qs.length+1:1}
+/* 엄마 책 표지(EB.cover)가 있으면 ③ 그림책 첫 장 */
+const CV=EB.cover?1:0;
+function pages(step){return step===0?WN*3:step===2?GR.length+CV:step===7||step===8?SENT.length:step===3?EB.qs.length+1:1}
 
 /* 강세·억양 표시 */
 const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its when so if there would should our your my his her them from into than as while because without even just has have had'.split(' '));
 function auxIdx(sg){const o=new Set();sg.forEach((x,i)=>{if(x[0]!=='V')return;for(let j=i+1;j<sg.length;j++){const y=sg[j];if(y[0]==='V'){o.add(i);return}if(y[0]==='P'||!(y[0]==='S'||'MABDJR'.includes(y[0])))return}});return o}
 function segs(a){const o=[],re=/([SVOICMABDJR])\{([^}]*)\}/g;let m,last=0;while(m=re.exec(a)){const pre=a.slice(last,m.index).trim();if(pre)o.push(['P',pre]);o.push([m[1],m[2]]);last=re.lastIndex}const t=a.slice(last).trim();if(t)o.push(['P',t]);return o}
 function chunkHTML(a){const sg=segs(a),ax=auxIdx(sg);return sg.map((x,i)=>ax.has(i)?'<span class="k V"><b>'+esc(x[1])+'</b><small>조동사</small></span>':x[0]==='P'?'<span class="pl">'+esc(x[1])+'</span>':'<span class="k '+x[0]+'"><b>'+esc(x[1])+'</b><small>'+('ABDJR'.includes(x[0])?LB[x[0]]:x[0]+' '+(x[0]==='M'?mLabel(x[1]):LB[x[0]]))+'</small></span>').join(' ')}
-function segRoles(a){return segs(a).filter(x=>'SVOIC'.includes(x[0])).map(x=>x[0]+'('+x[1].split(' ').slice(0,3).join(' ')+(x[1].split(' ').length>3?'…':'')+')').join(' + ')}
+/* 뼈대는 S V I O C 순서로, 갈라진 동사(Have you ever leaned)는 V 하나로 합쳐요(엄마 12/4) */
+function segRoles(a){const sh=t=>t.split(' ').slice(0,3).join(' ')+(t.split(' ').length>3?'…':'');const by={};segs(a).forEach(x=>{if('SVOIC'.includes(x[0]))(by[x[0]]=by[x[0]]||[]).push(x[1])});
+  return 'SVIOC'.split('').filter(k=>by[k]).map(k=>k+'('+(k==='V'&&by.V.length>1?by.V.join(' … '):sh(by[k].join(' ')))+')').join(' + ')}
 function marked(m){const t=plain(m);let h='';const toks=t.match(/[A-Za-z']+|[^A-Za-z']+/g)||[];
   toks.forEach((k,j)=>{if(/^[A-Za-z']/.test(k)){const lw=k.toLowerCase();const w=EB.match[lw];let s=esc(k);
       if(!FN.has(lw))s='<span class="st">'+s+'</span>';if(w)s='<span class="wd" data-w="'+w+'">'+s+'</span>';h+=s}
@@ -192,8 +196,9 @@ function render(){const app=$('#app');
     else if(F.result==='miss')inner='<div class="center"><div class="big-q">괜찮아요.</div><p class="lbl">'+(S.step===1?'다음 글도 지금 빠르기로 해요.':'다음에 또 해 봐요.')+'</p><button class="b" id="fre">한 번 더 해 보기</button></div>';
     body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">'+(S.step===1?'소리를 들으면서 파란 밑줄을 따라 읽어요.':'아까 읽은 글이에요. 한 번 더 들으면서 밑줄을 따라 읽어요.')+'</div>'+inner+
       (F.result?'':'<div class="nav"><button class="b p" id="fgo">'+(F.on?'⏸ 멈추기':'▶ 시작')+'</button><button class="b" id="fsnd">'+(DB.snd===false?'🔈 소리 켜기':'🔊 소리 끄기')+'</button></div>')+navHtml()+'</div></div>'}
-  else if(S.step===2){const g=GR[S.i];const pic=EB.pics[EB.picOf[g[0]]];const fs=g.length>=4?26:g.length===3?29:g.length===2?32:36;S.ko=S.ko||{};
-    body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">'+(GR.length<SENT.length?'그림 '+(S.i+1)+' / '+GR.length+' · ':'')+'문장 '+(g[0]+1)+(g.length>1?'~'+(g[g.length-1]+1):'')+' / '+SENT.length+'</div>'+
+  else if(S.step===2&&CV&&S.i===0){body='<div class="main"><div class="card pic"><img class="gp cov" src="'+EB.cover.img+'" alt=""></div><div class="card side"><div class="pg">표지</div><div class="sent en" style="font-size:40px">'+esc(EB.cover.en)+'</div><div class="ko-line">'+esc(PS.t)+'</div><div class="rec"><button class="b" id="say">🔊 제목 듣기</button></div><div class="grow"></div>'+navHtml()+'</div></div>'}
+  else if(S.step===2){const g=GR[S.i-CV];const pic=EB.pics[EB.picOf[g[0]]];const fs=g.length>=4?26:g.length===3?29:g.length===2?32:36;S.ko=S.ko||{};
+    body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">'+(GR.length<SENT.length?'그림 '+(S.i-CV+1)+' / '+GR.length+' · ':'')+'문장 '+(g[0]+1)+(g.length>1?'~'+(g[g.length-1]+1):'')+' / '+SENT.length+'</div>'+
       '<div class="gsl">'+g.map(i=>{const s=SENT[i];return '<div class="gs">'+(g.length>1?'<div class="gsb"><button class="b sm" data-say="'+i+'" aria-label="듣기">🔊</button><button class="b sm" data-slow="'+i+'" aria-label="천천히">🐢</button></div>':'')+'<div><div class="sent en" data-sn="'+i+'" style="font-size:'+fs+'px;margin-top:0">'+marked(s.m)+'</div>'+
         (S.ko[i]?'<div class="ko-line">'+(s.gl?'<div style="color:var(--b);font-size:18px">'+esc(s.gl)+'</div>':'')+esc(s.ko)+'</div>':'')+'</div></div>'}).join('')+'</div>'+
       (S.bub?'<div><span class="bubble">'+esc(S.bub)+'</span></div>':'')+
@@ -236,7 +241,8 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#selfgo',()=>{SR.t0=Date.now();render()});on('#selfdone',selfDone);
   if(S.step===1||S.step===4){on('#fgo',()=>{if(F.on){stopFollow();render()}else startFollow();const b=$('#fgo');if(b)b.textContent=F.on?'⏸ 멈추기':'▶ 시작'});
     on('#fsnd',()=>{DB.snd=DB.snd===false;save();const b=$('#fsnd');if(b)b.textContent=DB.snd===false?'🔈 소리 켜기':'🔊 소리 끄기'});on('#fok',()=>followDone(true));on('#fmiss',()=>followDone(false));on('#fre',()=>{F.result=null;render();startFollow()})}
-  if(S.step===2){const t=GR[S.i].map(i=>plain(SENT[i].m)).join(' ');on('#say',()=>say(t));on('#slow',()=>say(t,.6));
+  if(S.step===2&&CV&&S.i===0){on('#say',()=>say(EB.cover.en,.85))}
+  else if(S.step===2){const t=GR[S.i-CV].map(i=>plain(SENT[i].m)).join(' ');on('#say',()=>say(t));on('#slow',()=>say(t,.6));
     document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(plain(SENT[+b.dataset.say].m)));document.querySelectorAll('[data-slow]').forEach(b=>b.onclick=()=>say(plain(SENT[+b.dataset.slow].m),.6));
     document.querySelectorAll('[data-sn]').forEach(d=>d.onclick=e=>{const wd=e.target.closest('.wd');if(wd){const w=EB.words.find(x=>x.w===wd.dataset.w);S.bub=w?w.w+' = '+w.ko:'';say(wd.textContent,.8)}else{const i=+d.dataset.sn;S.ko[i]=!S.ko[i]}render()})}
   if(S.step===5){on('#sayall',()=>say(SENT.map(x=>plain(x.m)).join(' ')));on('#hush',hush);on('#recall',()=>toggleRec('all'));on('#mineall',()=>playMine('all'));document.querySelectorAll('[data-si]').forEach(d=>d.onclick=()=>{const t=plain(SENT[+d.dataset.si].m);const mr=R.on&&R.mr&&R.mr.state==='recording'?R.mr:null;if(mr)mr.pause();say(t,.85,()=>{if(mr&&mr.state==='paused')mr.resume()})})}
