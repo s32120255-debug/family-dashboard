@@ -7,10 +7,10 @@ const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 /* 단계 번호(S.step)는 그대로 두고 보여 주는 순서만 ORDER로 정해요. 7 = ④ 문장 뜯어보기(엄마 12/3 「품사·형식 선택, 문법 분석, 직독직해」) */
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
-const STEPS=EB.an?['① 단어','듣기','표지','③ 독해 문제','눈으로 읽기','④ 전체 낭독','','② 직독직해·소리 내어 읽기','문장 읽기']:['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더','⑦ 전체 읽기','','','⑥ 문장 읽기'];
+const STEPS=EB.an?['② 단어','듣기','표지','④ 독해 문제','눈으로 읽기','⑤ 전체 낭독','','③ 직독직해·소리 내어 읽기','문장 읽기','','① 기본 낱말']:['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더','⑦ 전체 읽기','','','⑥ 문장 읽기'];
 /* 엄마 12/4 새 순서: 표지 → ① 단어 → ② 듣기 → ③ 문장 분석·직독직해(그림과 함께) → ④ 독해 문제 → ⑤ 한 번 더 눈으로(소리 없이) → ⑥ 문장 읽기(70점 넘어야 다음) → ⑦ 전체 낭독(녹음 없음) */
 /* 엄마 12/4 「빨리 읽기는 안 돼, 직독직해할 때 음성 분석까지, 모든 문장」: 듣기·눈으로 읽기·문장 읽기 단계를 빼고, 문장마다 분석 끝에 소리 내어 읽기(Azure) */
-const ORDER=EB.an?(EB.cover?[2]:[]).concat([0,7,3,5]):[0,1,2,3,4,8,5];
+const ORDER=EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,5]):[0,1,2,3,4,8,5];
 const PASS=70;
 const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'부사',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
 /* M(꾸미는 말)은 실제 모양대로(엄마 12/4 「정확한 영어 품사를 쓰자」): 한 낱말 = 부사, 접속사+주어+동사 = 부사절(as/after 등은 뒤에 동사가 있을 때만), 그 밖 여러 낱말 = 부사구(전치사구·to부정사) */
@@ -52,7 +52,7 @@ const WN=EB.words.length;
 const GR=[];SENT.forEach((s,i)=>{const g=GR[GR.length-1];if(g&&EB.picOf[g[g.length-1]]===EB.picOf[i])g.push(i);else GR.push([i])});
 /* 엄마 책 표지(EB.cover)가 있으면 ③ 그림책 첫 장 */
 const CV=EB.cover?1:0;
-function pages(step){return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
+function pages(step){if(step===10)return Math.max(1,bwList().length);return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
 
 /* 강세·억양 표시 */
 const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its when so if there would should our your my his her them from into than as while because without even just has have had'.split(' '));
@@ -161,6 +161,20 @@ function checkType(w){const v=norm($('#tin').value);if(!v)return;const ok=v===w.
     else{WR.miss++;WR.msg='정답은 '+esc(w.w)+' 예요. 한 번 더 가리고 쳐 봐요.';WR.msgOk=false}}
   render()}
 function leaveWrite(){WR.w=null;WR.msg=''}
+
+/* ① 기본 낱말(엄마 12/4 「when, thing 같은 것도 잘 몰라」「책마다 겹치는 걸 녹여 줘」): basic.js 목록에서 이 글에 나오는 낱말을 골라 뜻 고르기.
+   처음 본 낱말을 한 번에 맞히면 2점, 그 뒤엔 다른 날 맞힐 때마다 1점, 틀리면 0점. 3점이면 졸업. 졸업 못 한 낱말은 다음 글에 또 나오면 먼저 다시 물어요. 하루 한 번만 셈 */
+const BWMAX=8;let BW=null;
+function bwMap(){if(bwMap.m)return bwMap.m;const m={};(window.EB_BASIC||[]).forEach(([w,ko,f],r)=>{const o={w,ko,r};m[w]=o;(f||'').split(' ').forEach(x=>{if(x)m[x]=o})});return bwMap.m=m}
+function bwState(){const st={};(DB.log||[]).forEach(o=>{if(o.k!=='bw')return;const r=st[o.b]=st[o.b]||{c:0,n:0,days:{},last:''};if(r.days[o.d])return;r.days[o.d]=1;r.n++;r.last=o.d;if(o.ok)r.c+=r.n===1?2:1;else r.c=0});return st}
+function bwList(){if(BW)return BW;const m=bwMap(),st=bwState(),hard=new Set((EB.words||[]).map(x=>x.w.toLowerCase())),found=new Map();
+  SENT.forEach((x,si)=>{(plain(x.m).match(/[A-Za-z']+/g)||[]).forEach(t=>{const o=m[t.toLowerCase()];if(o&&!found.has(o.w)&&!hard.has(o.w))found.set(o.w,{w:o.w,ko:o.ko,r:o.r,si,tok:t})})});
+  const td=today(),c=[...found.values()].filter(o=>{const r=st[o.w];return !r||(r.c<3&&!r.days[td])});
+  const old=c.filter(o=>st[o.w]).sort((a,b)=>st[a.w].c-st[b.w].c||a.r-b.r),fresh=c.filter(o=>!st[o.w]).sort((a,b)=>a.r-b.r);
+  BW=old.concat(fresh).slice(0,BWMAX);return BW}
+function bwOpts(i){const L=bwList(),o=L[i],all=window.EB_BASIC||[];const out=[o.ko];let k=(o.r*7+i*13+5)%all.length;
+  while(out.length<3){const ko=all[k][1];if(!out.includes(ko)&&all[k][0]!==o.w)out.push(ko);k=(k+37)%all.length}
+  const r=(o.r+i)%3;return r===0?[out[1],out[0],out[2]]:r===1?[out[1],out[2],out[0]]:out}
 
 /* 이동 */
 function go(step,i){leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;render();window.scrollTo(0,0)}
@@ -357,6 +371,18 @@ function render(){const app=$('#app');
       (r?'<div class="score">'+(EB.an?(r.pron>=PASS?'✓ 통과 · ':'70점이 넘으면 통과 · '):'')+'발음 <b>'+sc(r.pron)+'</b>점 · 정확 '+sc(r.acc)+' · 유창 '+sc(r.flu)+' · 강세·억양 '+sc(r.pros)+'</div><div class="lbl" style="font-size:16px"><span class="wok">초록</span> 잘 읽었어요 · <span class="wmid">주황</span> 조금 더 · <span class="wno">빨강</span> 다시 들어 봐요 · ⏸ 끊지 말고 이어 읽어요</div>':'')+
       (PR.note?'<div class="msg no">'+esc(PR.note)+'</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 그림책 끝!</div><p class="lbl" style="margin-top:12px">'+['','한','두','세','네','다섯','여섯','일곱','여덟'][ORDER.filter(k=>k!==2).length]+' 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
+  else if(S.step===10){const L=bwList();
+    if(!L.length)body='<div class="main"><div class="card side" style="flex:1"><div class="pg">기본 낱말</div><div class="center"><div class="big-q">이 글의 기본 낱말은 이미 다 알아요.</div><p class="lbl">바로 단어로 넘어가요.</p></div><div class="grow"></div>'+navHtml()+'</div></div>';
+    else{const o=L[S.i],x=SENT[o.si],opts=bwOpts(S.i),solved=S.picked.includes(o.ko)||S.tries>=2,st=bwState()[o.w];
+      const sh=esc(plain(x.m)).replace(new RegExp('\\b'+o.tok+'\\b'),'<u class="tw">$&</u>');
+      body='<div class="main"><div class="card side" style="flex:1"><div class="pg">기본 낱말 '+(S.i+1)+' / '+L.length+'</div>'+
+        '<div class="lbl">여러 글에 자주 나오는 낱말이에요. 문장 속에서 무슨 뜻인지 골라요.</div>'+
+        '<div class="word en" style="font-size:52px;margin:4px 0">'+esc(o.tok.toLowerCase())+' <button class="b" id="bwsay" style="vertical-align:middle">🔊</button></div>'+
+        '<div class="sent en an" style="font-size:24px">'+sh+'</div>'+
+        '<div class="opts">'+opts.map(k=>{let c='opt';if(S.picked.includes(k))c+=k===o.ko?' ok':' no';else if(S.tries>=2&&k===o.ko)c+=' ok';return '<button class="'+c+'" data-o="'+esc(k)+'"'+(solved?' disabled':'')+'>'+esc(k)+'</button>'}).join('')+'</div>'+
+        (S.picked.includes(o.ko)?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">문장을 다시 읽고 골라 봐요.</div>':'')+
+        (solved?'<div class="why">'+(S.picked.includes(o.ko)?'':'정답은 <b>'+esc(o.ko)+'</b>예요. ')+'<b class="en">'+esc(o.w)+'</b> = '+esc(o.ko)+'<div style="margin-top:6px">'+esc(x.ko)+'</div>'+(S.tries===0?'':'<div class="lbl" style="font-size:16px;margin-top:4px">이 낱말은 다른 글에서 또 물어볼게요.</div>')+'</div>':'')+
+        '<div class="grow"></div>'+(solved||TRY?navHtml():'')+'</div></div>'}}
   else if(S.step===0&&S.i<WN*2&&S.i%2===1){const wi=(S.i-1)/2;const w=EB.words[wi];
     const ph=WR.w===w.w?WR.ph:0;const hide=ph>=1;
     body='<div class="main"><div class="card side" style="flex:1"><div class="pg">쳐서 쓰기 '+(wi+1)+' / '+WN+'</div><div class="word en" style="font-size:52px;margin:4px 0">'+(hide&&ph<2?'<span style="color:var(--fade)">'+'•'.repeat(w.w.length)+'</span>':esc(w.w))+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button> <span class="ko-big" style="font-size:26px">'+esc(w.ko)+'</span></div>'+
@@ -432,6 +458,9 @@ function render(){const app=$('#app');
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,0));
   on('#lock',momOpen);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
+  if(S.step===10&&bwList().length){const o=bwList()[S.i];on('#bwsay',()=>say(o.tok,.75));
+    document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
+      if(S.picked.length===1)log({k:'bw',b:o.w,ok:k===o.ko});if(k!==o.ko)S.tries++;render()})}
   if(S.step===0){const wi=S.i<WN*2?Math.floor(S.i/2):S.i-WN*2;const w=EB.words[wi];if(S.i<WN*2&&S.i%2===1)setupWrite(w);on('#sayw',()=>say(w.w,.8));on('#says',()=>say(plain(SENT[w.s-1].m)));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const j=+b.dataset.o;if(S.picked.includes(j))return;S.picked.push(j);
       if(j===wi){log({k:'word',w:w.w,first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'word',w:w.w,first:false})}render()})}
