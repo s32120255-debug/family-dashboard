@@ -574,17 +574,22 @@ draw();
 const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
 const SIHUN='83afd7e83abd2cf0',TABLET=Math.min(screen.width||0,screen.height||0)>=600;
 const C={state:'off',label:'',ref:null};
-window.cloudLine=()=>C.state==='on'?`☁ 기록이 이 기기와 가족 서버에 저장돼요(${C.label}).`
-  :C.state==='wait'?'☁ 가족 서버에 잇는 중…'
-  :C.state==='deny'?'☁ 이 구글 계정은 가족 목록에 없어서 이 기기에만 저장돼요.'
-  :C.state==='out'?'기록은 이 기기에만 있어요. <button class="nb" id="cloudLogin">☁ 구글 로그인</button>하면 엄마 리포트에도 보여요.'
-  :'기록은 이 기기에 저장돼요.';
+window.cloudLine=()=>C.state==='on'?`☁ 기록이 가족 서버에 저장돼요(${C.label}).`:'☁ 가족 서버에 잇는 중…';
+/* 엄마 12/4 「기기에만 남는 기능은 앞으로 금지」 → 가족 구글 로그인해야 열려요. 기록은 모두 가족 서버(clubNote)에 */
+function gate(){let g=document.getElementById('gate');if(C.state==='on'){if(g)g.remove();return}
+  if(!g){g=document.createElement('div');g.id='gate';g.style.cssText='position:fixed;inset:0;z-index:50;background:var(--bg,#f6f8fc);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(g)}
+  const t=C.state==='wait'?'<div class="small">가족 서버에 잇는 중…</div>'
+    :C.state==='deny'?`<h2>이 계정은 가족 목록에 없어요</h2><div class="small">${C.mail||''}</div><button class="btn" id="gl" style="margin-top:12px">다른 계정으로 로그인</button>`
+    :C.state==='err'?'<h2>가족 서버에 못 이었어요</h2><div class="small">인터넷을 확인하고 앱을 다시 열어 주세요.</div>'
+    :'<div class="small" style="margin:6px 0 12px">가족 구글 계정으로 들어와요</div><button class="btn" id="gl">구글로 로그인</button><div class="small" style="margin-top:14px">카카오톡 안 브라우저 말고 Chrome으로 열어 주세요.</div>';
+  g.innerHTML=`<div class="box" style="max-width:440px;width:100%;text-align:center"><div style="font-size:44px">📚</div><h1 style="margin:4px 0">비문학 독서클럽</h1>${t}</div>`;
+  const b=document.getElementById('gl');if(b)b.onclick=()=>window.cloudLogin()}
 const h16=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
 const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEventListener('club-ready',r,{once:true}));
 (async()=>{
-  if(!/^https?:/.test(location.protocol))return;
+  C.state='wait';await ready();gate();
   let A,U,F,cfg;
-  try{[A,U,F,cfg]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')])}catch(e){return}
+  try{[A,U,F,cfg]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')])}catch(e){C.state='err';gate();return}
   const app=A.initializeApp(cfg.firebaseConfig),auth=U.getAuth(app),fs=F.getFirestore(app);
   const dref=id=>F.doc(fs,'clubNote',id);
   let T=null,busy=false,again=false,last='';
@@ -592,22 +597,26 @@ const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEv
     try{const j=JSON.stringify(o);if(j===last)return;await F.setDoc(dref(C.ref),{j,_t:o._t||Date.now()});last=j}
     catch(e){}finally{busy=false;if(again){again=false;write(window.clubState())}}}
   window.cloudPush=(o,now)=>{if(!C.ref)return;clearTimeout(T);T=setTimeout(()=>write(o),now?0:1500)};
-  window.cloudLogin=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){}};
+  window.cloudLogin=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{if(auth.currentUser)await U.signOut(auth);await U.signInWithPopup(auth,p)}catch(e){}};
   U.onAuthStateChanged(auth,async u=>{
     await ready();
-    if(!u){C.state='out';C.ref=null;window.clubRepaint();return}
-    C.state='wait';window.clubRepaint();
+    if(!u){C.state='out';C.ref=null;gate();window.clubRepaint();return}
+    C.state='wait';C.mail=u.email||'';gate();window.clubRepaint();
     const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
     const id=(isS||TABLET)?'s-'+SIHUN:u.uid;
     let remote=null;
     try{const s=await F.getDoc(dref(id));if(s.exists())remote=JSON.parse(s.data().j||'null')}
-    catch(e){C.state=String(e.code||'').includes('permission')?'deny':'off';window.clubRepaint();return}
+    catch(e){C.state=String(e.code||'').includes('permission')?'deny':'err';gate();window.clubRepaint();return}
     /* 영어 앱 기록도 같이 읽어요(끝난 글 표시 연동, 엄마 12/3) */
     try{const e=await F.getDoc(F.doc(fs,'clubEn',id));if(e.exists()){const d=e.data();window.__enCloud={ps:d.ps||{},pp:d.pp||{}}}}catch(e){}
     C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
     const local=window.clubState();
-    if(remote&&(remote._t||0)>(local._t||0))window.clubAdopt(remote);else write(local);
-    window.clubRepaint();
+    /* 엄마 12/4 「기존 기록 그대로 가지?」: 덮어쓰지 않고 합쳐요(이 기기에만 있던 글·기록도 서버로) */
+    if(remote){const nw=(remote._t||0)>(local._t||0),A=nw?remote:local,B=nw?local:remote,M=JSON.parse(JSON.stringify(A));M.ps=M.ps||{};
+      for(const [id,st] of Object.entries(B.ps||{})){const a=M.ps[id];if(!a||(st.fin&&!a.fin)||(!a.fin&&!st.fin&&Object.keys(st.done||{}).length>Object.keys(a.done||{}).length))M.ps[id]=st}
+      const seen=new Set((M.log||[]).map(x=>x.id+'|'+x.at));M.log=(M.log||[]).concat((B.log||[]).filter(x=>!seen.has(x.id+'|'+x.at)));
+      M._t=Date.now();window.clubAdopt(M);write(M)}else write(local);
+    gate();window.clubRepaint();
   });
 })();
 </script>
