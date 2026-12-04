@@ -9,7 +9,9 @@ const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
 const STEPS=EB.an?['① 단어','② 따라 읽기','③ 그림책','⑤ 문제','⑥ 한 번 더','⑧ 전체 읽기','','④ 뜯어보기','⑦ 문장 읽기']:['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더','⑦ 전체 읽기','','','⑥ 문장 읽기'];
 const ORDER=EB.an?[0,1,2,7,3,4,8,5]:[0,1,2,3,4,8,5];
-const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'수식어',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
+const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'부사',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
+/* M(꾸미는 말)은 실제 모양대로(엄마 12/4 「정확한 영어 품사를 쓰자」): 한 낱말 = 부사, 접속사+주어+동사 = 부사절(as/after 등은 뒤에 동사가 있을 때만), 그 밖 여러 낱말 = 부사구(전치사구·to부정사) */
+const SUB1=/^(as if|when|while|because|if|although|though|unless|whenever|so that|even though|even if)\b/i,SUB2=/^(as|after|before|since|until|once)\s+(?!a\b|an\b|proof\b|one\b)(\S+)/i; const FIN=/(?<![-\w])(?!advanced\b)(\w+ed|freezes|passes|experience|met|is|are|was|were|am|became|becomes|began|begins|got|gets|grew|grows|went|goes|spread|spreads|walk|walks|starts|start|came|comes|had|has|have|made|makes|took|takes|could|can|will|would|did|does|do|ran|fell|falls|saw|sees|knew|knows|found|gave|left|felt|kept|held|stood|rose|won|lost|built|led|brought|thought|told|said|wrote|sent|fought|moves|move|lives|live|gets|turns|run|runs)(?![-\w])/i; function mLabel(t){const c=t.replace(/[,.!?;:"]/g,' ').trim(),w=c.split(/\s+/);if(w.length===1)return '부사';   if(w.length>=3&&SUB1.test(c)&&!/^because of\b/i.test(c))return '부사절';const m=c.match(SUB2);if(m&&!/ing$/i.test(m[2])&&FIN.test(c.slice(m[1].length)))return '부사절';return '부사구'}
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const plain=m=>m.replace(/ \/ /g,' ').replace(/[A-Z]\{([^}]*)\}/g,'$1');
@@ -43,13 +45,15 @@ function hush(){try{speechSynthesis.cancel()}catch(e){}}
 /* 상태 */
 const S={step:0,i:0,tries:0,picked:[],koOn:false,bub:'',done:{}};
 const WN=EB.words.length;
-function pages(step){return step===0?WN*3:step===2||step===7||step===8?SENT.length:step===3?EB.qs.length+1:1}
+/* ③ 그림책은 같은 그림의 문장을 한 화면에(엄마 12/4 「같은 그림 문장은 한 방에, 좌우로」) */
+const GR=[];SENT.forEach((s,i)=>{const g=GR[GR.length-1];if(g&&EB.picOf[g[g.length-1]]===EB.picOf[i])g.push(i);else GR.push([i])});
+function pages(step){return step===0?WN*3:step===2?GR.length:step===7||step===8?SENT.length:step===3?EB.qs.length+1:1}
 
 /* 강세·억양 표시 */
 const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its when so if there would should our your my his her them from into than as while because without even just has have had'.split(' '));
-function segs(a){const o=[],re=/([SVOICMABDJR])\{([^}]*)\}/g;let m,last=0;while(m=re.exec(a)){const pre=a.slice(last,m.index).trim();if(pre)o.push(['P',pre]);o.push([m[1],m[2]]);last=re.lastIndex}const t=a.slice(last).trim();if(t)o.push(['P',t]);return o}
 function auxIdx(sg){const o=new Set();sg.forEach((x,i)=>{if(x[0]!=='V')return;for(let j=i+1;j<sg.length;j++){const y=sg[j];if(y[0]==='V'){o.add(i);return}if(y[0]==='P'||!(y[0]==='S'||'MABDJR'.includes(y[0])))return}});return o}
-function chunkHTML(a){const sg=segs(a),ax=auxIdx(sg);return sg.map((x,i)=>ax.has(i)?'<span class="k V"><b>'+esc(x[1])+'</b><small>조동사</small></span>':x[0]==='P'?'<span class="pl">'+esc(x[1])+'</span>':'<span class="k '+x[0]+'"><b>'+esc(x[1])+'</b><small>'+x[0]+' '+LB[x[0]]+'</small></span>').join(' ')}
+function segs(a){const o=[],re=/([SVOICMABDJR])\{([^}]*)\}/g;let m,last=0;while(m=re.exec(a)){const pre=a.slice(last,m.index).trim();if(pre)o.push(['P',pre]);o.push([m[1],m[2]]);last=re.lastIndex}const t=a.slice(last).trim();if(t)o.push(['P',t]);return o}
+function chunkHTML(a){const sg=segs(a),ax=auxIdx(sg);return sg.map((x,i)=>ax.has(i)?'<span class="k V"><b>'+esc(x[1])+'</b><small>조동사</small></span>':x[0]==='P'?'<span class="pl">'+esc(x[1])+'</span>':'<span class="k '+x[0]+'"><b>'+esc(x[1])+'</b><small>'+('ABDJR'.includes(x[0])?LB[x[0]]:x[0]+' '+(x[0]==='M'?mLabel(x[1]):LB[x[0]]))+'</small></span>').join(' ')}
 function segRoles(a){return segs(a).filter(x=>'SVOIC'.includes(x[0])).map(x=>x[0]+'('+x[1].split(' ').slice(0,3).join(' ')+(x[1].split(' ').length>3?'…':'')+')').join(' + ')}
 function marked(m){const t=plain(m);let h='';const toks=t.match(/[A-Za-z']+|[^A-Za-z']+/g)||[];
   toks.forEach((k,j)=>{if(/^[A-Za-z']/.test(k)){const lw=k.toLowerCase();const w=EB.match[lw];let s=esc(k);
@@ -139,7 +143,7 @@ function checkType(w){const v=norm($('#tin').value);if(!v)return;const ok=v===w.
 function leaveWrite(){WR.w=null;WR.msg=''}
 
 /* 이동 */
-function go(step,i){leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.koOn=false;S.bub='';F.result=null;render();window.scrollTo(0,0)}
+function go(step,i){leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.koOn=false;S.ko={};S.bub='';F.result=null;render();window.scrollTo(0,0)}
 function next(){if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{log({k:'end'});S.step=6;render()}}}
 function prev(){const k=ORDER.indexOf(S.step);if(S.i>0)go(S.step,S.i-1);else if(k>0)go(ORDER[k-1],pages(ORDER[k-1])-1)}
 
@@ -188,11 +192,13 @@ function render(){const app=$('#app');
     else if(F.result==='miss')inner='<div class="center"><div class="big-q">괜찮아요.</div><p class="lbl">'+(S.step===1?'다음 글도 지금 빠르기로 해요.':'다음에 또 해 봐요.')+'</p><button class="b" id="fre">한 번 더 해 보기</button></div>';
     body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">'+(S.step===1?'소리를 들으면서 파란 밑줄을 따라 읽어요.':'아까 읽은 글이에요. 한 번 더 들으면서 밑줄을 따라 읽어요.')+'</div>'+inner+
       (F.result?'':'<div class="nav"><button class="b p" id="fgo">'+(F.on?'⏸ 멈추기':'▶ 시작')+'</button><button class="b" id="fsnd">'+(DB.snd===false?'🔈 소리 켜기':'🔊 소리 끄기')+'</button></div>')+navHtml()+'</div></div>'}
-  else if(S.step===2){const s=SENT[S.i];const pic=EB.pics[EB.picOf[S.i]];
-    body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">문장 '+(S.i+1)+' / '+SENT.length+'</div>'+
-      '<div class="sent en" id="sent">'+marked(s.m)+'</div><div class="ko-line" id="ko">'+(S.koOn?(s.gl?'<div style="color:var(--b);font-size:18px">'+esc(s.gl)+'</div>':'')+esc(s.ko):'')+'</div>'+(S.bub?'<div><span class="bubble">'+esc(S.bub)+'</span></div>':'')+
+  else if(S.step===2){const g=GR[S.i];const pic=EB.pics[EB.picOf[g[0]]];const fs=g.length>=4?26:g.length===3?29:g.length===2?32:36;S.ko=S.ko||{};
+    body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">'+(GR.length<SENT.length?'그림 '+(S.i+1)+' / '+GR.length+' · ':'')+'문장 '+(g[0]+1)+(g.length>1?'~'+(g[g.length-1]+1):'')+' / '+SENT.length+'</div>'+
+      '<div class="gsl">'+g.map(i=>{const s=SENT[i];return '<div class="gs">'+(g.length>1?'<div class="gsb"><button class="b sm" data-say="'+i+'" aria-label="듣기">🔊</button><button class="b sm" data-slow="'+i+'" aria-label="천천히">🐢</button></div>':'')+'<div><div class="sent en" data-sn="'+i+'" style="font-size:'+fs+'px;margin-top:0">'+marked(s.m)+'</div>'+
+        (S.ko[i]?'<div class="ko-line">'+(s.gl?'<div style="color:var(--b);font-size:18px">'+esc(s.gl)+'</div>':'')+esc(s.ko)+'</div>':'')+'</div></div>'}).join('')+'</div>'+
+      (S.bub?'<div><span class="bubble">'+esc(S.bub)+'</span></div>':'')+
       '<div class="hint">문장을 누르면 우리말이 나와요. 진한 낱말은 세게, ↗는 올리고 ↘는 내려 읽어요.</div>'+
-      '<div class="rec"><button class="b" id="say">🔊 듣기</button><button class="b" id="slow">🐢 천천히</button></div>'+
+      '<div class="rec"><button class="b" id="say">🔊 '+(g.length>1?'다 듣기':'듣기')+'</button><button class="b" id="slow">🐢 천천히</button></div>'+
       '<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===3&&S.i===EB.qs.length){const ps=[];SENT.forEach(s=>{(ps[s.p||0]=ps[s.p||0]||[]).push(s)});
     body='<div class="main"><div class="card side" style="flex:1"><div class="big-q">전체 해석</div><div class="lbl">내가 이해한 것과 맞는지 맞춰 봐요. 우리말 문장을 누르면 영어가 나와요.</div>'+
@@ -230,8 +236,9 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#selfgo',()=>{SR.t0=Date.now();render()});on('#selfdone',selfDone);
   if(S.step===1||S.step===4){on('#fgo',()=>{if(F.on){stopFollow();render()}else startFollow();const b=$('#fgo');if(b)b.textContent=F.on?'⏸ 멈추기':'▶ 시작'});
     on('#fsnd',()=>{DB.snd=DB.snd===false;save();const b=$('#fsnd');if(b)b.textContent=DB.snd===false?'🔈 소리 켜기':'🔊 소리 끄기'});on('#fok',()=>followDone(true));on('#fmiss',()=>followDone(false));on('#fre',()=>{F.result=null;render();startFollow()})}
-  if(S.step===2){const s=SENT[S.i];on('#say',()=>say(plain(s.m)));on('#slow',()=>say(plain(s.m),.6));
-    const sent=$('#sent');if(sent)sent.onclick=e=>{const wd=e.target.closest('.wd');if(wd){const w=EB.words.find(x=>x.w===wd.dataset.w);S.bub=w?w.w+' = '+w.ko:'';say(wd.textContent,.8)}else S.koOn=!S.koOn;render()}}
+  if(S.step===2){const t=GR[S.i].map(i=>plain(SENT[i].m)).join(' ');on('#say',()=>say(t));on('#slow',()=>say(t,.6));
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(plain(SENT[+b.dataset.say].m)));document.querySelectorAll('[data-slow]').forEach(b=>b.onclick=()=>say(plain(SENT[+b.dataset.slow].m),.6));
+    document.querySelectorAll('[data-sn]').forEach(d=>d.onclick=e=>{const wd=e.target.closest('.wd');if(wd){const w=EB.words.find(x=>x.w===wd.dataset.w);S.bub=w?w.w+' = '+w.ko:'';say(wd.textContent,.8)}else{const i=+d.dataset.sn;S.ko[i]=!S.ko[i]}render()})}
   if(S.step===5){on('#sayall',()=>say(SENT.map(x=>plain(x.m)).join(' ')));on('#hush',hush);on('#recall',()=>toggleRec('all'));on('#mineall',()=>playMine('all'));document.querySelectorAll('[data-si]').forEach(d=>d.onclick=()=>{const t=plain(SENT[+d.dataset.si].m);const mr=R.on&&R.mr&&R.mr.state==='recording'?R.mr:null;if(mr)mr.pause();say(t,.85,()=>{if(mr&&mr.state==='paused')mr.resume()})})}
   if(S.step===8){on('#say',()=>{if(!PR.on)say(plain(SENT[S.i].m),.85)});on('#prec',()=>{if(PR.on)pronStop();else if(!PR.wait)pronStart()})}
   if(S.step===3&&S.i===EB.qs.length){document.querySelectorAll('[data-wi]').forEach(d=>d.onclick=()=>{const s=SENT[+d.dataset.wi];S.bub=plain(s.m);say(S.bub,.85);render()})}
