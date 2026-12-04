@@ -13,7 +13,7 @@ const QP=new URLSearchParams(location.search).get('p');
 const LIST=window.EB_LIST||[];const ID=LIST.some(x=>x.id===QP)?QP:null;
 function load(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.appendChild(s)})}
 function run(src){const s=document.createElement('script');s.textContent=src;document.body.appendChild(s);
-  const a=document.createElement('script');a.src=APP+'?v='+(window.EB_ENC.v||1);document.body.appendChild(a)}
+  const a=document.createElement('script');a.src=APP+'?v='+(window.EB_V||1);document.body.appendChild(a)}
 async function viaLogin(){box('<div style="font-size:44px">📖</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:8px 0">영어 그림책</h2><div style="margin-bottom:14px">가족 구글 계정으로 한 번만 들어와요</div><button id="gl" style="font-size:20px;padding:12px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">구글로 로그인</button><div id="er" style="color:#b3261e;margin-top:12px"></div>');
   let M;try{M=await Promise.all([
     import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
@@ -36,7 +36,8 @@ function toc(){const lvOf=x=>x.id[0]==='e'?1:2;let lv=1;try{lv=+localStorage.get
    +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
    +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('enbook:tocLv',b.dataset.lv)}catch(e){}toc()})}
-if(!ID){toc();return}
+addEventListener('hashchange',()=>location.reload());
+if(!ID){if(location.hash==='#mom')return;/* 엄마 보기는 sync.js가 그려요 */toc();return}
 (async()=>{try{await load('p/art.js?v='+(window.EB_V||1));await load('p/'+ID+'.enc.js?v='+(window.EB_V||1))}catch(e){box('<div>글을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>');return}
 let k=null;try{k=localStorage.getItem('historyMap:key')}catch(e){}
   const src=k&&await openWith(k);if(src){run(src);return}viaLogin()})();
