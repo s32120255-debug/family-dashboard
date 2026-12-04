@@ -16,7 +16,11 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="31";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+/* 엄마 12/4 「영어 앱은 아예 없애고 독서클럽에서만」: 따로 열면(?p= 없이) 독서클럽으로 보내요. 독서클럽 ④ 영어(iframe ?p=글)로만 써요 */
+if(!new URLSearchParams(location.search).get('p'))location.replace('../club/');
+</script>
+<script>
+(function(){var V="32";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,7 +149,7 @@ function advance(){const id=EMB.id;
   /* 글 한 편이 끝나면 그 글에서 틀린 문장을 한 번 더(3문장씩) */
   const left=G.redo.filter(x=>x[0]===id);
   if(left.length){const part=left.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));keep();save();startScreen({id,list:part},true);return}
-  G.ps=G.ps||{};G.ps[id]=1;delete G.pp[id];save();S=null;
+  G.ps=G.ps||{};G.ps[id]=1;G.pd=G.pd||{};G.pd[id]=today();delete G.pp[id];save();S=null;   /* pd = 끝낸 날(리포트용) */
   showWhole(id,rd=>{if(EMB.emb){VIEW='embdone';draw();try{parent.postMessage({clubEn:'done',id,n:EMB.n,ok:EMB.ok,ms:EMB.ms,rd},location.origin)}catch(e){}}else{VIEW='done';draw()}})}
 function nextScreen(){if(!S.redo)EMB.k++;advance()}
 /* 예전 회차 기록 → 글별 기록으로 한 번만 옮겨요(끝낸 회차의 글 = 끝, 지금 회차는 푼 화면 수만큼 이어서) */

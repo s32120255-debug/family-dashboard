@@ -624,6 +624,25 @@ async function renderThinking(){
 }
 // 📚 비문학 독서클럽(엄마 12/3 「비문학 리포트가 없다」): clubNote/s-… 의 log(글 하나 끝낼 때마다 한 줄)
 async function clubLoad(){const s=await getDoc(doc(fs,'clubNote','s-'+KID16));if(!s.exists())return null;try{return JSON.parse(s.data().j||'null')}catch(e){return null}}
+/* ④ 영어(엄마 12/4 「영어 앱은 아예 없애고 독서클럽 리포트에 영어까지」): clubEn/s-… = 영어 직독직해 기록(days 날짜별 문장 수·첫 시도 정답·시간, ps 끝낸 글, pd 끝낸 날) */
+async function clubEnLoad(){try{const s=await getDoc(doc(fs,'clubEn','s-'+KID16));return s.exists()?s.data():null}catch(e){return null}}
+const enId=id=>(String(id).startsWith('sci')?'과학 ':'역사 ')+String(id).slice(3);
+const enJ=d=>{if(!d||!d.n)return null;const pct=d.ok/d.n,avg=d.ms/d.n/1000;return {pct,avg,pass:d.n>=30&&pct>=.9&&avg<=15}};
+function enDayLine(E,k,L){const d=E&&E.days&&E.days[k];const inClub=new Set((L||[]).filter(x=>x.en&&x.en.n).map(x=>x.id));
+  const only=Object.keys((E&&E.pd)||{}).filter(id=>E.pd[id]===k&&!inClub.has(id)).sort();
+  if(!(d&&d.n)&&!only.length)return '';const j=enJ(d);
+  return `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>🇺🇸 ④ 영어 (이날 전체)</b>${d&&d.n?` 직독직해 ${d.n}문장 · 첫 시도 정답 ${Math.round(j.pct*100)}% · 한 문장 평균 ${j.avg.toFixed(1)}초`:''}${only.length?`<div class="muted" style="font-size:14px">영어만 끝낸 글: ${only.map(enId).join(', ')}</div>`:''}</div>`}
+function enCard(E,L){if(!E)return '<div class="card"><h2>🇺🇸 ④ 영어</h2><p class="muted">아직 영어 기록이 없어요.</p></div>';
+  const ps=Object.keys(E.ps||{}),n=sub=>ps.filter(id=>id.startsWith(sub)).length;
+  const ks=Object.keys(E.days||{}).filter(k=>E.days[k].n).sort().reverse();let st=0;for(const k of ks){const j=enJ(E.days[k]);if(j&&j.pass)st++;else break}
+  const inClub=new Set((L||[]).filter(x=>x.en&&x.en.n).map(x=>x.id)),only=ps.filter(id=>!inClub.has(id)).sort((a,b)=>(a.slice(3)+a).localeCompare(b.slice(3)+b));
+  const rows=ks.slice(0,14).map(k=>{const d=E.days[k],j=enJ(d),min=d.t1&&d.t0?Math.round((d.t1-d.t0)/60000):0;
+    return `<tr><td>${md(k)}</td><td>${d.n}</td><td>${Math.round(j.pct*100)}%</td><td>${j.avg.toFixed(1)}초</td><td>${min}분</td><td>${j.pass?'✓':'✗'}</td></tr>`}).join('');
+  return `<div class="card"><h2>🇺🇸 ④ 영어 (직독직해)</h2><div class="row">${stat(n('sci')+' / 50','과학 영어 끝')}${stat(n('his')+' / 50','역사 영어 끝')}</div>
+  <p>${st>=3?'✅ 다음 단계로 올라가도 돼요 — 사흘 연속 기준을 채웠어요':`올라가기 기준: 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 하루 30문장 이상, 사흘 연속 (지금 ${st}일째)`}</p>
+  <table class="kot"><tr><th>날짜</th><th>문장</th><th>첫 시도 정답</th><th>한 문장 평균</th><th>걸린 시간</th><th>기준</th></tr>${rows||'<tr><td colspan="6">아직 기록이 없어요</td></tr>'}</table>
+  ${only.length?`<p class="muted" style="font-size:14px;margin-top:8px">영어만 끝낸 글(예전 영어 앱에서 한 것 포함, 글별 자세한 기록은 없어요): ${only.map(id=>enId(id)+(E.pd&&E.pd[id]?' ('+md(E.pd[id])+')':'')).join(', ')}</p>`:''}
+  <p class="muted" style="font-size:14px">첫 시도 정답 = 뜻 블록을 한 번도 틀리지 않고 순서대로 맞춘 문장. 글별 소리 내어 읽기 결과는 아래 날짜별 기록에 있어요.</p></div>`}
 const ckey=d=>{const [y,m,dd]=String(d).split('-').map(Number);return `${y}-${pad(m)}-${pad(dd)}`};
 const CSELF={same:'⭕ 거의 맞음',part:'🔺 반쯤',diff:'❌ 달랐음'};
 function old3(x){if(!(x.picks||[]).length&&!x.say)return '';return `<p style="margin:8px 0 2px"><b>③ 요약</b> 고른 문장 ${(x.picks||[]).length}개 · 설명한 문장 ${x.sayN||0}개</p>${(x.picks||[]).map((t,i)=>`<div class="muted" style="font-size:14px">${i+1}. ${esc(t)}</div>`).join('')}
@@ -651,29 +670,34 @@ function clubEn(x){const e=x.en;if(!e||!e.n)return '';const r=e.rd;let h=`<p sty
   return h}
 async function clubFill(k){const el=document.getElementById('clubbody');if(!el)return;
   let G=null;try{G=await clubLoad()}catch(e){el.innerHTML=`<p class="muted">기록을 못 불러왔어요 (${esc(e.code||e.message)})</p>`;return}
-  const L=((G&&G.log)||[]).filter(x=>ckey(x.d)===k);
-  el.innerHTML=L.length?`<div class="row">${stat(L.length+'편','끝낸 글')}${stat(L.filter(x=>x.subj==='과학').length+' · '+L.filter(x=>x.subj==='역사').length,'과학 · 역사')}</div>`+L.map(clubRec).join(''):`<p class="muted">${G?'이날 끝낸 글이 없어요.':'아직 서버에 기록이 없어요. 독서클럽 첫 화면 아래 「☁ 구글 로그인」을 한 번 누르면 그때부터 보여요.'}</p>`}
+  const L=((G&&G.log)||[]).filter(x=>ckey(x.d)===k);const E=await clubEnLoad(),eh=enDayLine(E,k,L);
+  el.innerHTML=(L.length?`<div class="row">${stat(L.length+'편','끝낸 글')}${stat(L.filter(x=>x.subj==='과학').length+' · '+L.filter(x=>x.subj==='역사').length,'과학 · 역사')}</div>`+L.map(clubRec).join(''):`<p class="muted">${G?'이날 끝낸 글이 없어요.':'아직 서버에 기록이 없어요.'}</p>`)+eh}
 async function renderClub(){
   M.innerHTML=labHead('📚 비문학 독서클럽 리포트')+'<div class="muted">불러오는 중…</div>';
   let G=null;try{G=await clubLoad()}catch(e){M.innerHTML=labHead('📚 비문학 독서클럽 리포트')+`<div class="card bad">기록을 못 불러왔어요 (${esc(e.code||e.message)})</div>`;return}
   let h=labHead('📚 비문학 독서클럽 리포트');
   if(!G){M.innerHTML=h+'<div class="card"><p class="muted">아직 서버에 기록이 없어요. 독서클럽 첫 화면 아래 「☁ 구글 로그인」을 한 번 누르면 그때부터 여기에 보여요.</p></div>'+labEnd();return}
   const L=(G.log||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)),n=sub=>L.filter(x=>x.subj===sub).length;
+  const E=await clubEnLoad();
   const bo=L.flatMap(x=>x.bones||[]),ws=L.flatMap(x=>x.words||[]);
   h+=`<div class="card"><h2>지금</h2><div class="row">${stat(n('과학')+' / 50','과학')}${stat(n('역사')+' / 50','역사')}${stat(bo.length?bo.filter(b=>b.ok).length+' / '+bo.length:'–','뼈대 문장 맞힘')}${stat(ws.filter(w=>w.self==='same').length+' / '+ws.length,'한자어 ⭕ 스스로')}</div></div>`;
+  h+=enCard(E,L);
   const D={};L.forEach(x=>(D[ckey(x.d)]=D[ckey(x.d)]||[]).push(x));
+  Object.keys((E&&E.days)||{}).forEach(k=>{if(E.days[k].n)D[ckey(k)]=D[ckey(k)]||[]});Object.values((E&&E.pd)||{}).forEach(k=>D[ckey(k)]=D[ckey(k)]||[]);
   h+=`<div class="card"><h2>📦 내보내기</h2><p class="muted" style="font-size:14px">파일은 Claude 채팅에 올리고, 글은 채팅이나 메모에 바로 붙여요.</p><div><button class="abtn" data-cx="7">최근 7일</button> <button class="abtn" data-cx="0">전체</button></div><div style="margin-top:8px"><button class="abtn" id="cxf">📄 파일로 받기</button> <button class="abtn" id="cxt">📋 글로 복사</button></div><div id="cxo" class="muted" style="margin-top:6px"></div></div>`;
-  h+=Object.keys(D).sort().reverse().map(k=>`<div class="card"><h2>${md(k)}</h2>${D[k].map(clubRec).join('')}</div>`).join('')||'<div class="card"><p class="muted">아직 끝낸 글이 없어요.</p></div>';
+  h+=Object.keys(D).sort().reverse().map(k=>`<div class="card"><h2>${md(k)}</h2>${D[k].map(clubRec).join('')}${enDayLine(E,k,D[k])}</div>`).join('')||'<div class="card"><p class="muted">아직 끝낸 글이 없어요.</p></div>';
   M.innerHTML=h+labEnd();
   /* 📦 독서클럽 리포트 내보내기(엄마 12/3): 기간 고르고 파일(JSON) 또는 글로 복사 */
   let days=7;const pickR=()=>{document.querySelectorAll('[data-cx]').forEach(b=>{b.style.outline=+b.dataset.cx===days?'2px solid var(--ink)':''})};pickR();
   document.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{days=+b.dataset.cx;pickR()});
   const sel=()=>{const fk=days?dkey(new Date(Date.now()-(days-1)*864e5)):'';return L.filter(x=>!fk||ckey(x.d)>=fk).slice().sort((a,b)=>(a.at||0)-(b.at||0))};
   const out=document.getElementById('cxo');
-  document.getElementById('cxf').onclick=()=>{const X=sel(),k=dkey(new Date());const blob=new Blob([JSON.stringify({app:'club-report-export',v:1,made:new Date().toISOString(),days:days||'all',log:X})],{type:'application/json'});
+  const enSel=()=>{if(!E)return null;const fk=days?dkey(new Date(Date.now()-(days-1)*864e5)):'';const dd={};Object.keys(E.days||{}).filter(k=>!fk||ckey(k)>=fk).forEach(k=>dd[k]=E.days[k]);return {days:dd,ps:E.ps||{},pd:E.pd||{}}};
+  const enTxt=()=>{const e=enSel();if(!e)return '';const ks=Object.keys(e.days).filter(k=>e.days[k].n).sort();if(!ks.length)return '';return '\n\n🇺🇸 ④ 영어 직독직해 (날짜별 전체)'+ks.map(k=>{const d=e.days[k],j=enJ(d);return `\n- ${k}: ${d.n}문장, 첫 시도 정답 ${Math.round(j.pct*100)}%, 한 문장 평균 ${j.avg.toFixed(1)}초`}).join('')+`\n영어 끝낸 글: 과학 ${Object.keys(e.ps).filter(x=>x.startsWith('sci')).length}/50, 역사 ${Object.keys(e.ps).filter(x=>x.startsWith('his')).length}/50`};
+  document.getElementById('cxf').onclick=()=>{const X=sel(),k=dkey(new Date());const blob=new Blob([JSON.stringify({app:'club-report-export',v:2,made:new Date().toISOString(),days:days||'all',log:X,en:enSel()})],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`독서클럽기록_${days?days+'일':'전체'}_${k}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     out.innerHTML=`✅ 파일을 받았어요 (글 ${X.length}편). 다운로드 폴더의 <b>독서클럽기록_…json</b>을 Claude에게 올려 주세요.`};
-  document.getElementById('cxt').onclick=async()=>{const t=clubText(sel());try{await navigator.clipboard.writeText(t);out.innerHTML='✅ 복사했어요. 채팅이나 메모에 붙여 넣으세요.'}catch(e){out.innerHTML='<textarea style="width:100%;height:220px">'+esc(t)+'</textarea><div>자동 복사가 안 돼서 여기 띄웠어요. 길게 눌러 모두 선택 → 복사해 주세요.</div>'}}}
+  document.getElementById('cxt').onclick=async()=>{const t=clubText(sel())+enTxt();try{await navigator.clipboard.writeText(t);out.innerHTML='✅ 복사했어요. 채팅이나 메모에 붙여 넣으세요.'}catch(e){out.innerHTML='<textarea style="width:100%;height:220px">'+esc(t)+'</textarea><div>자동 복사가 안 돼서 여기 띄웠어요. 길게 눌러 모두 선택 → 복사해 주세요.</div>'}}}
 function clubText(X){if(!X.length)return '독서클럽: 이 기간에 끝낸 글이 없어요.';const SF={same:'거의 맞음',part:'반쯤',diff:'달랐음'};
   return '📚 시훈 비문학 독서클럽 기록\n'+X.map(x=>{const bo=x.bones||[];
     return `\n■ ${x.d} · ${x.subj} ${pad(x.no)} 「${x.title}」`+(bo.length?`\n① 뼈대 ${bo.filter(b=>b.ok).length}/${bo.length} 맞힘`:'')+bo.map((b,i)=>b.ok?'':`\n  - ${i+1}문단 틀림: 고른 문장 「${b.pick||'?'}」 / 뼈대 「${b.key}」`).join('')
