@@ -1766,3 +1766,47 @@ exports.gbScan = onDocumentCreated(
     }
   }
 );
+
+// ===================================================================================
+// 🎯 영어 소리 내어 읽기 발음 평가(엄마 12/4 「한 문장은 강세랑 그런 거까지」, Azure 가입): 독서클럽 ④ 마지막 읽기 · 그림책 앱 같이 써요.
+// 앱이 sihun/data/pron/{id} 에 {at, ref(읽을 영어 문장), app, audio(base64 16kHz WAV, 30초 안)} 를 쓰면
+// Azure Speech 발음 평가(en-US, 정확·유창·완성·강세억양 prosody)로 점수를 매겨 같은 문서를 res 로 바꿔요. 소리는 남기지 않아요(엄마 「1로」).
+// 키 = Secret Manager AZURE_SPEECH_KEY(엄마가 넣음), 지역 koreacentral. 무료 F0: 한 달 5시간.
+// ===================================================================================
+const AZURE_SPEECH_KEY = defineSecret("AZURE_SPEECH_KEY");
+const PRON_LIMIT = 800; // 하루 문장 수 상한
+exports.pron = onDocumentCreated(
+  { document: "sihun/data/pron/{id}", region: "asia-northeast3", secrets: [AZURE_SPEECH_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 5 },
+  async (event) => {
+    const snap = event.data;
+    const req = unpackDoc(snap && snap.data());
+    if (!req || !req.audio || req.res) return;
+    const ref = String(req.ref || "").slice(0, 1000);
+    const done = (res) => snap.ref.set(packDoc({ at: req.at || "", ref, app: req.app || "", res: { ...res, atRes: Date.now() } }));
+    if ((await usedToday("pron", req.at)) > PRON_LIMIT) return done({ err: "limit" });
+    const pa = Buffer.from(JSON.stringify({ ReferenceText: ref, GradingSystem: "HundredMark", Granularity: "Word", Dimension: "Comprehensive", EnableMiscue: "True", EnableProsodyAssessment: "True" })).toString("base64");
+    try {
+      const r = await fetch("https://koreacentral.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed", {
+        method: "POST",
+        headers: { "Ocp-Apim-Subscription-Key": AZURE_SPEECH_KEY.value().trim(), "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000", Accept: "application/json", "Pronunciation-Assessment": pa },
+        body: Buffer.from(String(req.audio), "base64"),
+      });
+      if (!r.ok) { const t = (await r.text()).slice(0, 200); console.error("pron http", r.status, t); return done({ err: "http " + r.status }); }
+      const j = await r.json();
+      const b = (j.NBest || [])[0];
+      if (j.RecognitionStatus !== "Success" || !b) return done({ err: String(j.RecognitionStatus || "none") });
+      const pick = (o, k) => { const v = o[k] != null ? o[k] : (o.PronunciationAssessment || {})[k]; return v == null ? null : Math.round(v); };
+      const words = (b.Words || []).map((w) => {
+        const pr = (w.Feedback || {}).Prosody || {}, br = pr.Break || {}, it = pr.Intonation || {};
+        const brk = new Set((br.ErrorTypes || []).filter((x) => x && x !== "None"));
+        if (((br.UnexpectedBreak || {}).Confidence || 0) > 0.75) brk.add("UnexpectedBreak");
+        if (((br.MissingBreak || {}).Confidence || 0) > 0.75) brk.add("MissingBreak");
+        return { w: w.Word, acc: pick(w, "AccuracyScore"), err: (w.ErrorType || (w.PronunciationAssessment || {}).ErrorType || "None"), brk: [...brk], mono: (it.ErrorTypes || []).includes("Monotone") };
+      });
+      return done({ text: j.DisplayText || "", acc: pick(b, "AccuracyScore"), flu: pick(b, "FluencyScore"), comp: pick(b, "CompletenessScore"), pros: pick(b, "ProsodyScore"), pron: pick(b, "PronScore"), words });
+    } catch (e) {
+      console.error("pron", e && e.message);
+      return done({ err: String((e && e.message) || e).slice(0, 200) });
+    }
+  }
+);

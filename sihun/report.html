@@ -643,6 +643,9 @@ function clubRec(x){const bo=x.bones||[],ok=bo.filter(b=>b.ok).length;
 function clubEn(x){const e=x.en;if(!e||!e.n)return '';const r=e.rd;let h=`<p style="margin:8px 0 2px"><b>④ 영어</b> 직독직해 ${e.ok} / ${e.n}문장 한 번에 맞힘</p>`;
   if(r){const S=(r.s||[]).filter(Boolean),ok=S.reduce((a,b)=>a+b.ok,0),n=S.reduce((a,b)=>a+b.n,0);
     h+=`<div>🎤 한 문장씩 읽기 ${S.length}문장 · 알아들은 낱말 ${ok} / ${n}${n?` (${Math.round(ok/n*100)}%)`:''}</div>`+S.filter(s=>s.ok<s.n).map(s=>`<div class="muted" style="font-size:14px">⚠ ${s.ok}/${s.n} · 들린 말: ${esc(s.h||'')}</div>`).join('')
+      +(()=>{const A=S.filter(x=>x.acc!=null);if(!A.length)return '';const av=k=>{const v=A.filter(x=>x[k]!=null);return v.length?Math.round(v.reduce((a,b)=>a+b[k],0)/v.length):'–'};
+        return `<div>🎯 발음 점수(Azure, ${A.length}문장 평균) 정확 ${av('acc')} · 유창 ${av('flu')} · 강세·억양 ${av('pros')}</div>`+A.filter(x=>x.acc<80||(x.pros!=null&&x.pros<70)).map(x=>{let b=[];try{b=JSON.parse(x.bad||'[]')}catch(e){}
+          return `<div class="muted" style="font-size:14px">⚠ 정확 ${x.acc} · 강세·억양 ${x.pros??'–'}${b.length?' · '+b.map(q=>esc(q[0])+(q[2]&&q[2]!=='None'?'('+esc(q[2])+')':q[1]!=null&&q[1]<80?'('+q[1]+')':'')+(q[3]?'⏸':'')+(q[4]?'〰':'')).join(', '):''}</div>`}).join('')})()
       +(r.all?`<div>📖 전체 읽기 · 알아들은 낱말 ${r.all.ok} / ${r.all.n}</div>`:'')}
   return h}
 async function clubFill(k){const el=document.getElementById('clubbody');if(!el)return;

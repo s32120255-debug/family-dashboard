@@ -16,7 +16,7 @@
      → 자연스러운 해석 한 줄 + 형식은 보여 주기만 → 저절로 다음. 틀린 문장은 그 글이 끝나면 한 번 더.
      엄마 리포트(관리자): 첫 시도 정답 90% 이상 + 한 문장 평균 15초 이내, 사흘 연속이면 "올라가도 돼요". 시훈이 화면엔 시간이 안 보여요. -->
 <script>
-(function(){var V="30";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="31";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +55,7 @@ h1{font-size:28px;color:var(--b)}h2{font-size:22px}
 .blocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .blk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border:2px solid #9fb0c8;background:#fff;border-radius:10px;padding:8px 12px;font-size:19px;min-height:46px}
 .blk.bad{border-color:var(--no);background:var(--nos)}
-.stw{font-weight:800}.ar{color:#2f5fa3;font-size:.8em;margin:0 1px}.wok{color:var(--ok)}.wno{color:var(--no);text-decoration:underline}
+.stw{font-weight:800}.ar{color:#2f5fa3;font-size:.8em;margin:0 1px}.wok{color:var(--ok)}.wmid{color:#c77700;text-decoration:underline}.mono{text-decoration:underline wavy #8a6d00}.brk{color:var(--no);font-size:.7em;margin-right:2px}.wno{color:var(--no);text-decoration:underline}
 .whole{font-size:21px;line-height:1.75;margin-top:12px;padding:12px 14px;background:#f7f9fc;border-radius:12px}
 .nb.go{background:var(--b);color:#fff;border-color:var(--b)}.nb.recon{border-color:#c0392b;color:#c0392b}
 .nat{background:#fff8e6;border-radius:10px;padding:8px 10px;font-size:18px;margin-top:8px}
@@ -189,7 +189,7 @@ function lcsMark(ref,heard){const A=wds(ref),B=wds(heard),n=A.length,m=B.length,
   const out=new Array(n).fill(0);let x=0,y=0;while(x<n&&y<m){if(eq(A[x],B[y])){out[x]=1;x++;y++}else if(L[x+1][y]>=L[x][y+1])x++;else y++}return out}
 function sentHTML(t,mk){const toks=t.match(/[A-Za-z0-9’'‘]+|[^A-Za-z0-9’'‘]+/g)||[];let wi=0,h='';
   toks.forEach((k,j)=>{if(/^[A-Za-z0-9]/.test(k)){const lw=k.toLowerCase().replace(/[’‘]/g,"'");let e=esc(k);if(!FN.has(lw))e='<b class="stw">'+e+'</b>';
-      if(mk)e=`<span class="${mk[wi]?'wok':'wno'}">${e}</span>`;wi++;h+=e}
+      if(mk){const m=mk[wi];if(m&&typeof m==='object')e=`${m.brk?'<span class="brk" title="여기서 끊지 않기">⏸</span>':''}<span class="${m.c}${m.mono?' mono':''}">${e}</span>`;else e=`<span class="${m?'wok':'wno'}">${e}</span>`}wi++;h+=e}
     else{let q=esc(k);if(/,/.test(k))q=q.replace(',',',<span class="ar">↗</span>');if(/[.!?]/.test(k)&&j===toks.length-1)q=q.replace(/([.!?])/,'$1<span class="ar">↘</span>');h+=q}});return h}
 let WHOLE=null,SR=null;
 function showWhole(id,cont){WHOLE={id,cont,i:0,ph:'s',res:P[id].s.map(()=>null),rec:0,sec:0};VIEW='whole';draw();scrollTo(0,0)}
@@ -201,6 +201,33 @@ function srStart(){const W=WHOLE,i=W.i,ref=plain(P[W.id].s[i][0]);try{speechSynt
   const fin=()=>{if(SR!==r)return;SR=null;const h=alts[0]||'',mk=lcsMark(ref,h),old=W.res[i];
     W.res[i]={h,mk,ok:mk.reduce((a,b)=>a+b,0),n:mk.length,t:(old?old.t:0)+1};W.listen=false;draw()};
   r.onend=fin;r.onerror=()=>{};SR=r;W.listen=true;try{r.start()}catch(e){SR=null;W.listen=false}draw()}
+/* 🎯 발음 평가(엄마 12/4 「한 문장은 강세랑 그런 거까지」, Azure 가입): 16kHz WAV로 녹음 → 서버(pron 함수, Azure 발음 평가) → 정확·유창·강세억양 점수 + 낱말별.
+   소리는 서버가 점수 매긴 뒤 바로 지워요(엄마 「1로」 = 소리 파일 저장 안 함). 서버가 안 되면 이번엔 기기 음성 인식(낱말만)으로 돌아가요. */
+let PRON_OFF=false,WREC=null;
+async function wavStart(){const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  const ac=new (window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),buf=[];
+  pr.onaudioprocess=e=>buf.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(pr);pr.connect(ac.destination);
+  return {stop:async()=>{try{pr.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(t=>t.stop());const sr=ac.sampleRate;try{await ac.close()}catch(e){}
+    const n=buf.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of buf){all.set(b,o);o+=b.length}
+    const r=sr/16000,m=Math.floor(n/r),pcm=new Int16Array(m);for(let i=0;i<m;i++){const a=Math.floor(i*r),b=Math.min(n,Math.floor((i+1)*r));let s=0;for(let k=a;k<b;k++)s+=all[k];const v=Math.max(-1,Math.min(1,s/Math.max(1,b-a)));pcm[i]=v<0?v*32768:v*32767}
+    const hd=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)hd.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');hd.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');hd.setUint32(16,16,true);hd.setUint16(20,1,true);hd.setUint16(22,1,true);hd.setUint32(24,16000,true);hd.setUint32(28,32000,true);hd.setUint16(32,2,true);hd.setUint16(34,16,true);w(36,'data');hd.setUint32(40,m*2,true);
+    const bytes=new Uint8Array(44+m*2);bytes.set(new Uint8Array(hd.buffer),0);bytes.set(new Uint8Array(pcm.buffer),44);let bin='';for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+    return {b64:btoa(bin),sec:m/16000}}}}
+function pronMarks(ref,res){const A=wds(ref),W=(res.words||[]).filter(x=>x.err!=='Insertion');
+  const one=x=>{const c=x.err==='Omission'||x.acc==null||x.acc<60||x.err==='Mispronunciation'?'wno':x.acc<80?'wmid':'wok';return {c,brk:(x.brk||[]).includes('UnexpectedBreak'),mono:!!x.mono,ok:c!=='wno'}};
+  if(W.length===A.length)return W.map(one);
+  const B=W.map(x=>String(x.w||'').toLowerCase().replace(/[^a-z0-9']/g,'')),mk=A.map(()=>({c:'wno',ok:false}));let y=0;
+  A.forEach((a,i)=>{const k=B.indexOf(a,y);if(k>=0&&k-y<4){mk[i]=one(W[k]);y=k+1}});return mk}
+async function pronStart(){const W=WHOLE,i=W.i,ref=plain(P[W.id].s[i][0]);try{speechSynthesis.cancel()}catch(e){}srStop();W.note='';
+  try{const r=await wavStart();WREC={r,cap:setTimeout(()=>pronStop(),15000)};W.listen=true;draw()}catch(e){PRON_OFF=true;W.note='마이크를 쓸 수 없어요.';draw()}}
+async function pronStop(){const W=WHOLE,R=WREC;if(!R)return;WREC=null;clearTimeout(R.cap);const i=W.i,ref=plain(P[W.id].s[i][0]);W.listen=false;W.wait=true;draw();
+  let res={err:'rec'};try{const a=await R.r.stop();if(a.sec<0.5)res={err:'short'};else res=window.__pron?await window.__pron(a.b64,ref):{err:'off'}}catch(e){}
+  if(WHOLE!==W)return;W.wait=false;
+  if(res.err){if(res.err==='short'){W.note='소리가 너무 짧아요. 🎤 다시 읽어 봐요.'}else{PRON_OFF=true;W.note='지금은 발음 점수를 못 받아요. 🎤 한 번 더 읽어 주세요. (이번엔 낱말만 봐요)'}draw();return}
+  const mk=pronMarks(ref,res),old=W.res[i];
+  W.res[i]={h:res.text||'',mk,ok:mk.filter(m=>m.ok).length,n:mk.length,t:(old?old.t:0)+1,acc:res.acc,flu:res.flu,pros:res.pros,pron:res.pron,
+    bad:(res.words||[]).filter(x=>x.err!=='None'||x.mono||(x.brk||[]).length||(x.acc!=null&&x.acc<80)).slice(0,12).map(x=>[x.w,x.acc,x.err,(x.brk||[]).join('+'),x.mono?1:0])};draw()}
 function wholeHTML(){const W=WHOLE,id=W.id,S_=P[id].s,N=S_.length,tb=`<h2 style="color:var(--b)">${SUBJ(id)} · ${esc(P[id].t)}</h2>`;
   if(W.ph==='s'){const i=W.i,ref=plain(S_[i][0]),r=W.res[i];
     return `<div class="box">${tb}<div class="sub" style="margin-top:4px">다 풀었어요! 이제 한 문장씩 듣고 소리 내어 읽어요. <b>${i+1} / ${N}</b></div>
@@ -208,11 +235,12 @@ function wholeHTML(){const W=WHOLE,id=W.id,S_=P[id].s,N=S_.length,tb=`<h2 style=
     <div class="whole" style="font-size:26px">${sentHTML(ref,r&&r.mk)}<div class="nat" style="font-size:18px">💬 ${esc(S_[i][2]||'')}</div></div>
     <div class="small" style="margin-top:6px">굵은 낱말은 힘주어 읽어요. ↗ 올려 읽기 · ↘ 내려 읽기</div>
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="nb" id="wsay1">🔊 듣기</button><button class="nb" id="wslow">🐢 천천히</button>
-    ${!SRC?'':W.listen?'<button class="nb recon" id="wsrx">⏹ 다 읽었어요</button>':`<button class="nb${r?'':' go'}" id="wsr">🎤 ${r?'다시 읽기':'읽기'}</button>`}
-    ${r||!SRC?`<button class="nb go" id="wnx">${i+1<N?'다음 문장 ▶':'전체 읽기로 ▶'}</button>`:''}</div>
+    ${W.wait?'<button class="nb" disabled>🎯 점수 매기는 중…</button>':!SRC&&PRON_OFF?'':W.listen?'<button class="nb recon" id="wsrx">⏹ 다 읽었어요</button>':`<button class="nb${r?'':' go'}" id="wsr">🎤 ${r?'다시 읽기':'읽기'}</button>`}
+    ${r||(!SRC&&PRON_OFF)?`<button class="nb go" id="wnx">${i+1<N?'다음 문장 ▶':'전체 읽기로 ▶'}</button>`:''}</div>
     ${W.listen?'<div class="small" style="margin-top:6px">🔴 듣고 있어요. 문장을 소리 내어 읽어요.</div>':''}
-    ${r?`<div class="small" style="margin-top:6px">${r.ok===r.n?'✅ 낱말을 모두 알아들었어요.':`알아들은 낱말 ${r.ok} / ${r.n} · 빨간 낱말을 또박또박 다시 읽어 봐요.`}</div>`:''}
-    ${!SRC?'<div class="small" style="margin-top:6px">이 기기는 음성 인식이 안 돼요. 소리 내어 읽고 「다음」을 눌러요.</div>':''}</div>`}
+    ${W.note?`<div class="small" style="margin-top:6px">${W.note}</div>`:''}
+    ${r&&r.acc!=null?`<div style="margin-top:8px;font-size:18px">🎯 정확 <b>${r.acc}</b> · 유창 <b>${r.flu??'–'}</b> · 강세·억양 <b>${r.pros??'–'}</b></div><div class="small">초록 잘했어요 · 주황 조금 달라요 · 빨강 다시 · ⏸ 여기서 끊지 않기 · 〰 높낮이 없이 밋밋해요</div>`:r?`<div class="small" style="margin-top:6px">${r.ok===r.n?'✅ 낱말을 모두 알아들었어요.':`알아들은 낱말 ${r.ok} / ${r.n} · 빨간 낱말을 또박또박 다시 읽어 봐요.`}</div>`:''}
+    ${!SRC&&PRON_OFF?'<div class="small" style="margin-top:6px">이 기기는 음성 인식이 안 돼요. 소리 내어 읽고 「다음」을 눌러요.</div>':''}</div>`}
   const r=W.all,ws=S_.map(x=>plain(x[0])),mks=r?(()=>{const all=lcsMark(ws.join(' '),r.h);let o=0;return ws.map(t=>{const n=wds(t).length,m=all.slice(o,o+n);o+=n;return m})})():null;
   return `<div class="box">${tb}<div class="sub" style="margin-top:4px">마지막! 글 전체를 처음부터 끝까지 한 번 소리 내어 읽어요.</div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="nb" id="wsay">🔊 전체 듣기</button><button class="nb" id="wstop">⏹ 멈추기</button>
@@ -232,7 +260,7 @@ function srAll(){const W=WHOLE,ref=P[W.id].s.map(x=>plain(x[0])).join(' ');try{s
     SR=null;const mk=lcsMark(ref,txt);W.all={h:txt.trim(),ok:mk.reduce((a,b)=>a+b,0),n:mk.length};W.listen=false;draw()};
   r.onerror=()=>{};r.__stop=()=>{stop=true;try{r.stop()}catch(e){}};SR=r;W.listen=true;try{r.start()}catch(e){SR=null;W.listen=false}draw()}
 function wDone(){const W=WHOLE;try{speechSynthesis.cancel()}catch(e){}srStop();
-  const rd={d:today(),s:W.res.map(r=>r?{ok:r.ok,n:r.n,t:r.t,h:r.ok<r.n?r.h.slice(0,160):''}:null),all:W.all?{ok:W.all.ok,n:W.all.n}:null};
+  const rd={d:today(),s:W.res.map(r=>r?{ok:r.ok,n:r.n,t:r.t,h:r.ok<r.n?r.h.slice(0,160):'',...(r.acc!=null?{acc:r.acc,flu:r.flu,pros:r.pros,pron:r.pron,bad:JSON.stringify(r.bad||[])}:{})}:null),all:W.all?{ok:W.all.ok,n:W.all.n}:null};
   if(!TRY){G.rd=G.rd||{};G.rd[W.id]=rd;save()}
   const c=W.cont;WHOLE=null;VIEW='play';c(rd)}
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
@@ -279,9 +307,9 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#wsay',()=>say(P[WHOLE.id].s.map(x=>plain(x[0])).join(' ')));on('#wstop',()=>{try{speechSynthesis.cancel()}catch(e){}});
   on('#wok',wDone);on('#wsa',srAll);
   on('#wsay1',()=>{srStop();WHOLE.listen=false;say(plain(P[WHOLE.id].s[WHOLE.i][0]))});on('#wslow',()=>{srStop();WHOLE.listen=false;say(plain(P[WHOLE.id].s[WHOLE.i][0]),.6)});
-  on('#wsr',srStart);on('#wsrx',()=>{const r=SR;if(r){if(r.__stop)r.__stop();else try{r.stop()}catch(e){}}});
-  on('#wnx',()=>{srStop();WHOLE.listen=false;try{speechSynthesis.cancel()}catch(e){}if(WHOLE.i+1<WHOLE.res.length)WHOLE.i++;else WHOLE.ph='a';draw();scrollTo(0,0)});
-  on('#adm',()=>{VIEW='admin';draw()});on('#home',()=>{stopRec(true);srStop();VIEW='home';S=null;clearTimeout(TIMER);draw()});
+  on('#wsr',()=>{if(!PRON_OFF&&window.__pron&&navigator.mediaDevices)pronStart();else srStart()});on('#wsrx',()=>{if(WREC){pronStop();return}const r=SR;if(r){if(r.__stop)r.__stop();else try{r.stop()}catch(e){}}});
+  on('#wnx',()=>{srStop();if(WREC){const R=WREC;WREC=null;clearTimeout(R.cap);R.r.stop().catch(()=>{})}WHOLE.note='';WHOLE.listen=false;try{speechSynthesis.cancel()}catch(e){}if(WHOLE.i+1<WHOLE.res.length)WHOLE.i++;else WHOLE.ph='a';draw();scrollTo(0,0)});
+  on('#adm',()=>{VIEW='admin';draw()});on('#home',()=>{stopRec(true);srStop();if(WREC){const R=WREC;WREC=null;clearTimeout(R.cap);R.r.stop().catch(()=>{})}VIEW='home';S=null;clearTimeout(TIMER);draw()});
   on('#say',()=>say(plain(S.items[S.cur].a)));on('#slow',()=>say(plain(S.items[S.cur].a),.6));
   on('#pwok',async()=>{if(await momPw($('#pw').value)){ADM=true;draw()}else $('#pwmsg').textContent='비밀번호가 달라요'});
   const pw=$('#pw');if(pw)pw.onkeydown=e=>{if(e.key==='Enter')$('#pwok').click()};
@@ -309,7 +337,7 @@ $('#app').innerHTML='<div class="box" style="margin-top:60px;text-align:center">
 /* 구글 로그인 + 기록 서버 저장 (가족 대시보드 Firebase). 태블릿은 어떤 계정이든 시훈 기록. 공개 저장소라 계정은 적지 않고 해시 앞 16자리만 */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "../config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const box=h=>{document.getElementById('app').innerHTML='<div class="box" style="margin-top:50px;text-align:center">'+h+'</div>'};
@@ -328,6 +356,11 @@ onAuthStateChanged(auth,async u=>{
   const d=(local&&(!remote||(local._t||0)>(remote._t||0)))?local:(remote||null);
   /* Firestore는 배열 안 배열을 못 받아요(redo=[[글,번호]]) → 그대로 보내면 setDoc이 바로 오류를 던져 화면이 멈췄어요(엄마 12/3 「잘못 누르면 마지막 블록이 안 눌려」). 서버에는 "글|번호" 글자로 */
   window.__save=D=>{try{const o=JSON.parse(JSON.stringify(D));o.redo=(o.redo||[]).map(x=>Array.isArray(x)?x[0]+'|'+x[1]:x);setDoc(ref,o).catch(()=>{})}catch(e){}};
+  /* 🎯 발음 평가: sihun/data/pron/{날짜-임의} 에 {at,ref,app,audio} → 서버 pron 함수가 같은 문서에 res(점수)를 채우고 소리는 지워요 */
+  window.__pron=(audio,refText)=>new Promise(async res=>{const d0=new Date(),at=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+    const r=doc(db,'sihun/data/pron/'+at+'-'+Math.random().toString(36).slice(2,10));try{await setDoc(r,{at,ref:refText,app:'club',audio})}catch(e){return res({err:'save'})}
+    let off=()=>{};const t=setTimeout(()=>{off();res({err:'timeout'})},40000);
+    off=onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
   window.startApp(id,label,d);
 });
 </script>
