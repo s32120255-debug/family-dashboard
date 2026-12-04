@@ -26,8 +26,16 @@ async function viaLogin(){box('<div style="font-size:44px">📖</div><h2 style="
   let done=false;onAuthStateChanged(auth,u=>{if(u&&!done){done=true;tryKey()}});
   document.getElementById('gl').onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
     try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}}
-function toc(){const g=k=>LIST.filter(x=>x.id.startsWith(k));const row=x=>'<a href="?p='+x.id+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(x.id.startsWith('sci')?'과학 ':'역사 ')+x.id.replace(/\D/g,'')+'</b>'+x.t+'</a>';
-  box('<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 그림책</h2>'+(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:6px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''))}
+/* 단계(엄마 12/4): 1단계 = 독서클럽 쉬운 영어(id e…), 2단계 = 원문에 가까운 영어. 1단계 100편을 먼저 다 해요. */
+function toc(){const lvOf=x=>x.id[0]==='e'?1:2;let lv=1;try{lv=+localStorage.getItem('enbook:tocLv')||1}catch(e){}
+  const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+'</b>'+x.t+'</a>'};
+  const tab=(n,t)=>'<button data-lv="'+n+'" style="flex:1;font-size:18px;padding:10px 6px;border-radius:12px;border:2px solid #2f5fa3;font-family:\'Do Hyeon\',sans-serif;'+(lv===n?'background:#2f5fa3;color:#fff':'background:#fff;color:#2f5fa3')+'">'+t+'</button>';
+  const L=LIST.filter(x=>lvOf(x)===lv),g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
+  box('<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 그림책</h2>'
+   +'<div style="display:flex;gap:8px;margin-bottom:6px">'+tab(1,'1단계 · 쉬운 글')+tab(2,'2단계 · 원문 글')+'</div>'
+   +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
+   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
+  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('enbook:tocLv',b.dataset.lv)}catch(e){}toc()})}
 if(!ID){toc();return}
 (async()=>{try{await load('p/art.js?v='+(window.EB_V||1));await load('p/'+ID+'.enc.js?v='+(window.EB_V||1))}catch(e){box('<div>글을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>');return}
 let k=null;try{k=localStorage.getItem('historyMap:key')}catch(e){}
