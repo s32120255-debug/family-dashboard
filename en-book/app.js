@@ -199,7 +199,8 @@ function dxSpan(s,toks,txt,within){if(!txt||txt[0]==='(')return[];let st=-1;if(w
 function dxRot(arr,k){const n=arr.length;return arr.map((_,i)=>arr[(i+k)%n])}
 function dxOpts(ans,others,seed){const o=[ans];for(const x of others){if(o.length>=3)break;if(x&&!o.includes(x))o.push(x)}return dxRot(o,seed%o.length)}
 /* 문장 하나의 단계 목록 — 엄마 12/4 「GPT 스타일」: 상자마다 뜻(직독직해)이 보이는 4단계 → 직독직해 → 혼자 해석 */
-function dxSteps(i){const D=EB.dx[i],s=SENT[i],st=[];const ec=chunks(s.m),gc=(s.gl||'').split(' / ');
+function dxSteps(i){return bSteps(i)}
+function dxStepsOld(i){const D=EB.dx[i],s=SENT[i],st=[];const ec=chunks(s.m),gc=(s.gl||'').split(' / ');
   if(D.c.length>1)st.push({t:'g1'});
   st.push({t:'g2'});
   D.c.filter(c=>c.t==='sub').sort((a,b)=>plain(s.m).indexOf(a.s)-plain(s.m).indexOf(b.s)).forEach(c=>st.push({t:'g3',c}));
@@ -265,7 +266,137 @@ function dxQ(i,X,stp){const D=EB.dx[i],s=SENT[i],a=EB.an[i],sp=plain(s.m),toks=d
   if(stp.t==='pos'){return{t:'확인: <b class="en">'+esc(a.w)+'</b> 는 무슨 품사일까요? (품사 = 낱말의 종류, 성분 = 문장 속 역할)',o:a.o.slice().sort(),ans:a.a,why:a.why,key:'pos',hl:dxSpan(sp,toks,a.w)}}
   return null}
 function dxSubN(i,stp){const D=EB.dx[i];if(stp.t==='ev'){return D.c.filter(c=>c.k).length+(D.c.some(c=>c.t==='sub')?1:0)}if(stp.t==='np')return 1+stp.n.m.length;if(stp.t==='gl')return chunks(SENT[i].m).length;if(stp.t==='role')return segs(EB.an[i].mk).filter(x=>x[0]!=='P').length;if(stp.t==='cut')return chunks(SENT[i].m).length;return 1}
+/* ③ 블록 엔진(엄마 12/4 「직독직해와 문장성분을 하나로: 작은 블록부터 조립」).
+   한 문장: 읽고 떠올리기 → 절 나누기(새 절이 시작하는 낱말 누르기) → 절마다 [블록 뜻 잇기 → 블록 역할 찾기 → 꾸밈 관계] →
+   큰 덩어리로 묶어 읽기(직독직해) → 종속절이 전체에서 하는 일(중첩 상자) → 직독직해 한눈에(직독직해 ≠ 자연스러운 번역) → 혼자 읽기(해설은 필요할 때만).
+   답은 처음부터 보이지 않고, 맞힐 때마다 상자에 뜻·역할이 채워져요. 틀리면 어디를 잘못 봤는지 알려 줘요.
+   쉬운 문장(d1)은 짧게, 어려운 문장(d3)은 명사 덩어리 속까지. 여러 번 처음에 맞히면(DB.mast) 설명을 줄이고 짧은 절은 뜻 잇기를 건너뛰어요. */
+const BX=new Set(['pre','split','blk','sr','mod','np','gl','rel2','whole','gl2','tr']);
+const BQ={S:'누가·무엇이',V:'어떻게 한다·어떤 상태다',O:'무엇을·누구를',C:'무엇이다·어떤 상태다 (채움)',I:'누구에게',M:'언제·어디서·어떻게 (꾸밈)'};
+const BN={pre:'읽고 떠올리기',split:'절 나누기',blk:'블록 뜻 잇기',sr:'블록 역할 찾기',mod:'꾸밈 관계',np:'덩어리 속 보기',gl:'큰 덩어리로 직독직해',rel2:'종속절이 하는 일',whole:'전체 문장 구조',gl2:'직독직해 한눈에',tr:'혼자 읽기'};
+function bOrd(i){const sp=plain(SENT[i].m);return EB.dx[i].c.slice().sort((a,b)=>sp.indexOf(a.s)-sp.indexOf(b.s))}
+/* 절 하나의 블록: 접속사 + 성분(숨은 주어 먼저), 문장 순서 */
+function bBlocks(i,c){const sp=plain(SENT[i].m),base=sp.indexOf(c.s),out=[];
+  if(c.k)out.push({en:c.k.w,ko:c.k.m,r:'K',e:c.k.e||'',at:base-0.5});
+  c.p.forEach(p=>out.push({en:p.s,ko:p.ko||'',r:p.r,nf:p.nf,imp:p.imp,e:p.e||'',tg:p.tg,p,at:p.imp?-1:sp.indexOf(p.s,base)}));
+  return out.sort((a,b)=>a.at-b.at)}
+function bKey(i,c){return EB.dx[i].c.indexOf(c)}
+/* 메뉴: 어떤 블록을 묻는지 */
+function bQz(b){return !b.imp}
+function bSteps(i){const D=EB.dx[i],s=SENT[i],st=[],d=D.d;const ec=chunks(s.m),gc=(s.gl||'').split(' / ');
+  st.push({t:'pre'});
+  if(D.c.length>1)st.push({t:'split'});
+  bOrd(i).forEach(c=>{const B=bBlocks(i,c);const short=B.filter(bQz).length<=2&&dxKnow('blk');
+    if(!short)st.push({t:'blk',c});st.push({t:'sr',c});
+    if(d>=2)c.p.filter(p=>p.r==='M'&&p.tg&&!p.imp).forEach(p=>st.push({t:'mod',c,p}))});
+  if(d>=3)D.np.forEach(n=>st.push({t:'np',n}));
+  if(s.gl&&gc.length===ec.length)st.push({t:'gl'});
+  bOrd(i).filter(c=>c.t==='sub'&&DXKIND[c.kind]).forEach(c=>st.push({t:'rel2',c}));
+  if(D.c.length>1)st.push({t:'whole'});
+  if(s.gl&&gc.length===ec.length)st.push({t:'gl2'});
+  st.push({t:'tr'});
+  return st}
+/* 상자 하나 */
+function bBox(b,sh,cur){const showM=sh.m,showR=sh.r;const cls='k '+(showR?(b.r==='K'?'K':b.r):'U')+(b.imp?' imp':'')+(cur?' cur':'');
+  const lab=b.r==='K'?'이어 주는 말 · 접속사':b.imp?'숨은 주어 · S':(b.nf&&b.r==='V'?'동사 모양(진짜 동사 아님) · V':(b.r==='M'&&b.tg?b.tg+' 꾸밈':BQ[b.r])+' · '+b.r);
+  return '<span class="'+cls+'"><b class="en">'+esc(b.en)+'</b><span class="ko">'+(showM?esc(b.ko):'&nbsp;')+'</span><small>'+(showR?esc(lab):'&nbsp;')+'</small></span>'}
+/* 절 판: 지금까지 밝힌 뜻·역할만 */
+function bBoard(i,c,X,curIdx){const ci=bKey(i,c),B=bBlocks(i,c);
+  return '<div class="kk">'+B.map((b,bi)=>bBox(b,{m:b.imp||X.bm.has(ci+':'+bi),r:b.imp||X.br.has(ci+':'+bi)},bi===curIdx)).join('')+'</div>'}
+function bClab(c){return c.t==='main'?'주절 (중심 사건)':c.t==='co'?'대등절 (같은 무게로 이어짐)':'종속절'}
+/* 중첩 구조: 주절 상자 안에 성분, 종속절은 점선 큰 상자(안: 절 속 역할 / 밖: 전체 문장 속 역할) */
+function bOuter(c){const k=DXKIND[c.kind]||['',''];return c.kind==='목적어'?'O · '+k[1]:c.kind==='보어'?'C · '+k[1]:c.kind==='명사꾸밈'?'명사 꾸밈 · '+k[1]:'M · '+(k[1]||'종속절')}
+function bNest(i,X,full){const sp=plain(SENT[i].m);return '<div class="bnest">'+bOrd(i).map(c=>{const ci=bKey(i,c),B=bBlocks(i,c);
+  const inner='<div class="kk">'+B.map((b,bi)=>bBox(b,{m:full||b.imp||X.bm.has(ci+':'+bi),r:full||b.imp||X.br.has(ci+':'+bi)},false)).join('')+'</div>';
+  if(c.t!=='sub')return '<div class="bcl"><div class="dxlab">'+esc(bClab(c))+'</div>'+inner+'</div>';
+  const shown=full||X.rel.has(ci);
+  return '<div class="bcl sub"><div class="dxlab">절 속: 주어·동사가 따로 있어요</div>'+inner+'<div class="bout">'+(shown?'전체 문장에서 이 절 통째로 → <b>'+esc(bOuter(c))+'</b>'+(c.ko?' · '+esc(c.ko):''):'전체 문장에서 이 절이 하는 일 → <b>?</b>')+'</div></div>'}).join('')+'</div>'}
+/* 역할 문제의 틀린 이유: 고른 것과 맞는 것을 비교 */
+function bRoleWhy(b,pick,c){const V=(c.p.find(x=>x.r==='V'&&!x.imp)||{}).s||'동사',Sx=(c.p.find(x=>x.r==='S')||{}).s||'주어';
+  const why={S:'「'+b.en+'」은 동사 「'+V+'」 앞에서 그 일을 하는 쪽(누가·무엇이)이에요.',V:'「'+b.en+'」은 움직임이나 상태(~하다, ~이다, ~되다)를 말해요. 이 절의 중심 낱말이에요.',
+    O:'「'+b.en+'」은 동사 「'+V+'」가 하는 일을 받는 쪽(무엇을·누구를)이에요.',C:'「'+b.en+'」은 「'+Sx+'」가 무엇인지·어떤 상태인지 채워 줘요. '+Sx+' = '+b.en+' 처럼 같은 것을 가리켜요.',
+    I:'「'+b.en+'」은 「누구에게」 주는지 알려 줘요.',M:'「'+b.en+'」은 빼도 뼈대가 남아요. 언제·어디서·어떻게·왜를 더해 주는 꾸밈 말이에요.'}[b.r];
+  const pair={'O>C':'목적어(O)는 동사가 하는 일을 받는 것이고, 보어(C)는 주어와 같은 것·상태예요.','C>O':'보어(C)는 주어와 같은 것·상태이고, 목적어(O)는 동사가 하는 일을 받는 다른 것이에요.',
+    'S>O':'주어(S)는 일을 하는 쪽, 목적어(O)는 일을 받는 쪽이에요. 동사 앞뒤 자리를 봐요.','O>S':'주어(S)는 일을 하는 쪽, 목적어(O)는 일을 받는 쪽이에요. 동사 앞뒤 자리를 봐요.',
+    'M>C':'꾸밈 말(M)은 빼도 문장이 되지만, 보어(C)를 빼면 「~이다/~되다」 뒤가 비어서 뜻이 끝나지 않아요.','C>M':'꾸밈 말(M)은 빼도 문장이 되지만, 보어(C)를 빼면 「~이다/~되다」 뒤가 비어서 뜻이 끝나지 않아요.',
+    'M>O':'목적어(O)는 빼면 「무엇을?」이 비어요. 꾸밈 말(M)은 빼도 뼈대가 남아요.','O>M':'목적어(O)는 빼면 「무엇을?」이 비어요. 꾸밈 말(M)은 빼도 뼈대가 남아요.'}[pick+'>'+b.r]||'';
+  return why+(pair?' '+pair:'')+(b.e?' '+b.e:'')}
+function bState(X){if(!X.bm){X.bm=new Set();X.br=new Set();X.rel=new Set();X.sf=new Set();X.j=0;X.help=false}}
+/* 큰 화면: 왼쪽 그림+문장, 오른쪽 학습 */
+function bBody(i,X,ST,stp){bState(X);const D=EB.dx[i],pic=EB.pics[EB.picOf[i]],sp=plain(SENT[i].m),toks=dxTok(sp);
+  const head='<div class="pg">문장 '+(i+1)+' / '+SENT.length+' · '+BN[stp.t]+' ('+(X.k+1)+' / '+ST.length+')</div>';
+  let left='',mid='';const know=k=>dxKnow(k);
+  const nextBtn=(t)=>'<div class="nav"><button class="b" id="say">🔊</button><button class="b p r" id="dxnext">'+(t||'다음 ▶')+'</button></div>';
+  const optsHtml=(o,ans,en)=>{const solved=S.picked.includes(ans)||S.tries>=2;return '<div class="opts'+(o.some(x=>x.length>24)?'':' row')+'">'+o.map(x=>{let c='opt'+(en?' en':'');if(S.picked.includes(x))c+=x===ans?' ok':' no';else if(S.tries>=2&&x===ans)c+=' ok';return '<button class="'+c+'" data-o="'+esc(x)+'"'+(solved?' disabled':'')+'>'+esc(x)+'</button>'}).join('')+'</div>'};
+  let sentO={};
+  if(stp.t==='pre'){mid='<div class="lbl">그림을 보고 왼쪽 문장을 처음부터 끝까지 한 번 읽어요. 어떤 일이 일어나는 장면인지 머릿속으로 떠올려 봐요.</div>'+(D.v.length?'<div class="lbl" style="margin-top:6px">먼저 알아 둘 말</div><div class="dxvoc">'+D.v.map(v=>'<span><b class="en">'+esc(v.w)+'</b> '+esc(v.m)+'</span>').join('')+'</div>':'')+nextBtn('떠올렸어요 ▶')}
+  else if(stp.t==='split'){const O=bOrd(i),tg=O.slice(1).map(c=>dxSpan(sp,toks,c.s)[0]).filter(x=>x!==undefined);const all=tg.every(t=>X.sf.has(t));
+    const hint=new Set();if(X.wrong>=3)tg.filter(t=>!X.sf.has(t)).forEach(t=>hint.add(t));
+    sentO={tap:!all,slash:new Set([...X.sf].map(t=>t-1)),no:X.no,hint};
+    mid=(know('split')?'<div class="lbl">새 절이 시작하는 낱말을 모두 눌러요.</div>':'<div class="lbl">절은 「누가 + 어떻게 한다」가 한 묶음으로 들어 있는 사건이에요. 이 문장에는 절이 <b>'+O.length+'개</b> 있어요. 왼쪽 문장에서 <b>새 절이 시작하는 낱말</b>을 눌러 봐요. When, because, and, but, that 같은 이어 주는 말이나 새 주어가 나오는 곳이에요.</div>')+
+      '<div class="q">찾은 곳 '+[...X.sf].filter(t=>tg.includes(t)).length+' / '+tg.length+'</div>'+(X.msg?'<div class="msg '+(X.msgOk?'ok':'no')+'">'+esc(X.msg)+'</div>':'')+
+      (all?'<div class="dxvl">'+O.map(c=>'<div class="vr U"><b class="en">'+esc(c.s)+'</b><small>'+esc(bClab(c))+'</small></div>').join('')+'</div>'+nextBtn():'')}
+  else if(stp.t==='blk'){const c=stp.c,ci=bKey(i,c),B=bBlocks(i,c),Q=B.map((b,bi)=>bi).filter(bi=>bQz(B[bi]));const cur=Q.find(bi=>!X.bm.has(ci+':'+bi));sentO={hl:dxSpan(sp,toks,c.s)};
+    if(cur===undefined){mid='<div class="lbl">'+esc(bClab(c))+' · 영어 순서 그대로 뜻이 이어졌어요.</div><div class="dxst">'+bBoard(i,c,X,-1)+'</div><div class="why">'+esc(B.filter(b=>b.ko).map(b=>b.ko).join(' / '))+'</div>'+nextBtn()}
+    else{const b=B[cur];const pool=Q.filter(bi=>!X.bm.has(ci+':'+bi)).map(bi=>B[bi].ko);
+      const extra=[].concat(...EB.dx[i].c.filter(z=>z!==c).map(z=>z.p.map(p=>p.ko))).filter(x=>x&&!pool.includes(x));if(pool.length<3)extra.slice(0,3-pool.length).forEach(x=>pool.push(x));
+      const o=dxRot([...new Set(pool)].sort(),i+cur);X.q={ans:b.ko,key:'blk',blk:1};
+      mid=(know('blk')?'':'<div class="lbl">'+esc(bClab(c))+'을 작은 블록으로 나눴어요. 영어 순서 그대로, 앞 블록부터 뜻을 골라 붙여요. 우리말 순서로 바꾸지 않아요.</div>')+
+        '<div class="dxst">'+bBoard(i,c,X,cur)+'</div><div class="q"><b class="en">'+esc(b.en)+'</b> 의 뜻은?</div>'+optsHtml(o,b.ko);
+      const lw=S.picked.filter(x=>x!==b.ko).slice(-1)[0];
+      if(lw&&!S.picked.includes(b.ko)&&S.tries<2){const ow=B.find(z=>z.ko===lw);mid+='<div class="msg no">'+(ow?'「'+esc(lw)+'」는 <b class="en">'+esc(ow.en)+'</b> 의 뜻이에요. 지금은 <b class="en">'+esc(b.en)+'</b> 차례예요.':'「'+esc(lw)+'」는 이 절에 없는 뜻이에요.')+' '+esc({K:'이어 주는 말은 두 절을 어떤 관계로 잇는지 알려 줘요.',V:'움직임이나 상태(~하다, ~이다)를 말하는 블록이에요.',S:'일을 하는 쪽(~이, ~가, ~은)이에요.',O:'일을 받는 쪽(~을, ~를)이에요.',C:'주어가 무엇인지·어떤 상태인지예요.',M:'언제·어디서·어떻게를 더해 주는 말이에요.',I:'누구에게예요.'}[b.r]||'')+'</div>'}
+      if(S.picked.includes(b.ko)||S.tries>=2)mid+='<div class="why">'+(S.picked.includes(b.ko)?'맞아요. ':'정답은 「'+esc(b.ko)+'」예요. ')+'<b class="en">'+esc(b.en)+'</b> = '+esc(b.ko)+'</div><div class="nav"><button class="b p r" id="bnext">다음 블록 ▶</button></div>'}}
+  else if(stp.t==='sr'){const c=stp.c,ci=bKey(i,c),B=bBlocks(i,c);B.forEach((b,bi)=>X.bm.add(ci+':'+bi));B.forEach((b,bi)=>{if(b.r==='K')X.br.add(ci+':'+bi)});
+    const Q=B.map((b,bi)=>bi).filter(bi=>bQz(B[bi])&&B[bi].r!=='K');const cur=Q.find(bi=>!X.br.has(ci+':'+bi));sentO={hl:dxSpan(sp,toks,c.s)};
+    if(cur===undefined){const has=r=>c.p.some(p=>p.r===r&&!p.nf);const form=c.p.filter(p=>p.r!=='M'&&p.r!=='K'&&!p.nf).map(p=>p.r);
+      mid='<div class="lbl">'+esc(bClab(c))+'의 뼈대: <b class="en">'+esc([...new Set(form)].join(' + '))+'</b>'+(has('M')?' (M은 꾸밈)':'')+'</div><div class="dxst">'+bBoard(i,c,X,-1)+'</div>'+
+        c.p.filter(p=>p.e&&!p.imp).map(p=>'<div class="dxnp"><b class="en">'+esc(p.s)+'</b> : '+esc(p.e)+'</div>').join('')+(c.t==='sub'?'<div class="why">이 절 안에도 주어와 동사가 따로 있어요. 하지만 '+esc(c.k?c.k.w:'앞의 말')+' 때문에 혼자서는 끝나지 않고, 다른 절에 붙어요.</div>':'')+nextBtn()}
+    else{const b=B[cur];const roles=['S','V','O','C','M'].concat(c.p.some(p=>p.r==='I')?['I']:[]);const lab=r=>know('sr')?r+' ('+BQ[r]+')':BQ[r]+' ('+r+')';const o=roles.map(lab);const ans=lab(b.r);X.q={ans,key:'sr',blk:1};
+      mid=(know('sr')?'':'<div class="lbl">뜻을 보고 블록이 이 절에서 하는 일을 골라요. 「누가·무엇이」가 주어(S), 「어떻게 한다·어떤 상태다」가 동사(V)예요.</div>')+'<div class="dxst">'+bBoard(i,c,X,cur)+'</div><div class="q"><b class="en">'+esc(b.en)+'</b> ('+esc(b.ko)+') 는 이 절에서 무슨 일을 할까요?</div>'+optsHtml(o,ans);
+      const lw=S.picked.filter(x=>x!==ans).slice(-1)[0];const pr=lw?roles.find(r=>lab(r)===lw):'';
+      if(lw&&!S.picked.includes(ans)&&S.tries<2)mid+='<div class="msg no">'+esc(pr?({S:'주어(S)라면 동사 앞에서 그 일을 하는 쪽이어야 해요.',V:'동사(V)라면 「~하다, ~이다」로 움직임·상태를 말해야 해요.',O:'목적어(O)라면 동사가 하는 일을 받는 쪽이어야 해요.',C:'보어(C)라면 주어와 같은 것·상태여야 해요.',M:'꾸밈(M)이라면 빼도 뼈대가 남아야 해요.',I:'「누구에게」여야 해요.'}[pr]):'')+' 다시 생각해 봐요.</div>';
+      if(S.picked.includes(ans)||S.tries>=2)mid+='<div class="why">'+(S.picked.includes(ans)?'맞아요. ':'정답은 <b>'+esc(ans)+'</b>예요. ')+esc(bRoleWhy(b,pr,c))+'</div><div class="nav"><button class="b p r" id="bnext">다음 블록 ▶</button></div>'}}
+  else if(stp.t==='mod'||stp.t==='np'){const q=dxQ(i,X,stp.t==='mod'?{t:'part',c:stp.c,p:stp.p}:stp);X.q=q;sentO={hl:q.hl||[]};const c=stp.c||bOrd(i).find(z=>z.t==='main');
+    mid=(stp.t==='mod'&&!know('M')?'<div class="lbl">꾸밈 말은 다른 말에 붙어서 뜻을 더해 줘요. 무엇에 붙는지 찾아요.</div>':'')+(c?'<div class="dxst">'+bBoard(i,c,X,-1)+'</div>':'')+'<div class="q">'+q.t+'</div>'+optsHtml(q.o,q.ans,q.en);
+    if(S.tries===1&&!S.picked.includes(q.ans))mid+='<div class="msg no">다시 생각해 봐요. '+esc(q.hint||'꾸밈 말은 보통 가까이 있는 말에 붙어요. -ly 말과 「언제·어디서·어떻게」는 동사를, 형용사는 명사를 꾸며요.')+'</div>';
+    if(S.picked.includes(q.ans)||S.tries>=2)mid+='<div class="why">'+(S.picked.includes(q.ans)?'맞아요. ':'정답은 <b class="en">'+esc(q.ans)+'</b>예요. ')+esc(q.why||'')+'</div>'+nextBtn()}
+  else if(stp.t==='gl'){const q=dxQ(i,X,stp);X.q=q;const ec=chunks(SENT[i].m),gc=SENT[i].gl.split(' / ');
+    mid=(know('gl')?'':'<div class="lbl">작은 블록을 큰 덩어리로 묶었어요. 앞에서부터 덩어리마다 뜻을 붙여 읽어요.</div>')+'<div class="jj">'+ec.map((c,k)=>k<X.ci?'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>':k===X.ci?'<span class="jb cur"><b class="en">'+esc(c)+'</b><small>?</small></span>':'<span class="jf en">'+esc(c)+'</span>').join('')+'</div><div class="q">'+q.t+'</div>'+optsHtml(q.o,q.ans);
+    if(S.tries===1&&!S.picked.includes(q.ans))mid+='<div class="msg no">다시 생각해 봐요. 앞에서 붙인 작은 블록들의 뜻을 이어 보면 돼요.</div>';
+    if(S.picked.includes(q.ans)||S.tries>=2)mid+='<div class="why">'+(S.picked.includes(q.ans)?'맞아요.':'정답은 「'+esc(q.ans)+'」예요.')+'</div><div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+  else if(stp.t==='rel2'){const c=stp.c,ci=bKey(i,c),q=dxQ(i,X,{t:'rel',c});X.q=q;sentO={hl:dxSpan(sp,toks,c.s)};const solved=S.picked.includes(q.ans)||S.tries>=2;if(solved)X.rel.add(ci);
+    mid='<div class="lbl">이 절 속에는 주어·동사가 있었어요. 이제 이 절을 <b>통째로 한 블록</b>으로 보고, 전체 문장에서 무슨 일을 하는지 골라요.</div>'+bNest(i,X,false)+'<div class="q"><b class="en">'+esc(c.s)+'</b> 는 전체 문장에서 무슨 일을 할까요?</div>'+optsHtml(q.o,q.ans);
+    if(S.tries===1&&!S.picked.includes(q.ans))mid+='<div class="msg no">다시 생각해 봐요. '+esc(c.k?'「'+c.k.w+'」('+c.k.m+')가 어떤 관계로 잇는지 봐요.':'이 절이 어느 말 뒤에 붙어 있는지 봐요.')+'</div>';
+    if(solved)mid+='<div class="why">'+(S.picked.includes(q.ans)?'맞아요. ':'정답은 「'+esc(q.ans)+'」예요. ')+esc(q.why)+' 절 속 역할(S·V·O…)과 절 전체의 역할('+esc(bOuter(c))+')은 따로예요.</div>'+nextBtn()}
+  else if(stp.t==='whole'){mid='<div class="lbl">전체 문장 구조가 완성됐어요. 큰 상자(절) 안에 작은 블록이 들어 있어요.</div>'+bNest(i,X,true)+nextBtn()}
+  else if(stp.t==='gl2'){const ec=chunks(SENT[i].m),gc=SENT[i].gl.split(' / ');
+    mid='<div class="lbl">영어 순서대로 읽은 뜻(직독직해)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div><div class="lbl" style="margin-top:10px">우리말답게 바꾼 번역(자연스러운 해석)</div><div class="why">'+esc(SENT[i].ko)+'</div>'+nextBtn()}
+  else if(stp.t==='tr'){const q=dxQ(i,X,stp);X.q=q;
+    mid='<div class="lbl">이제 도움 없이 왼쪽 문장만 보고 읽어요. 뜻을 머릿속으로 먼저 만들고, 맞는 해석을 골라요.</div><div class="q">이 문장의 뜻은?</div>'+optsHtml(q.o,q.ans);
+    const lw=S.picked.filter(x=>x!==q.ans).slice(-1)[0];
+    if(S.tries===1&&!S.picked.includes(q.ans))mid+='<div class="msg no">'+esc((q.wrongWhy&&q.wrongWhy[lw])||'다시 생각해 봐요.')+'</div>';
+    if(S.picked.includes(q.ans)||S.tries>=2)mid+='<div class="why">'+(S.picked.includes(q.ans)?'맞아요. 혼자 읽었어요.':'정답은 「'+esc(q.ans)+'」예요. '+esc((q.wrongWhy&&q.wrongWhy[lw])||''))+'</div>'+nextBtn('문장 끝 ▶');
+    mid+='<div class="nav"><button class="b" id="bhelp">'+(X.help?'해설 닫기':'🔎 해설 열기')+'</button></div>'+(X.help?bNest(i,X,true):'')}
+  left=dxSentHTML(i,sentO);
+  return '<div class="main"><div class="card pic">'+pic.s+left+'</div><div class="card side scr">'+head+mid+'<div class="grow"></div>'+(TRY?navHtml():'')+'</div></div>'}
+function bBind(i,X,stp){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  on('#say',()=>say(plain(SENT[i].m)));on('#dxnext',dxAdvance);on('#bhelp',()=>{X.help=!X.help;render()});
+  on('#bnext',()=>{if(X.pend){X.pend.set.add(X.pend.key);X.pend=null}S.tries=0;S.picked=[];render()});
+  if(stp.t==='split'){const sp=plain(SENT[i].m),toks=dxTok(sp),O=bOrd(i),tg=O.slice(1).map(c=>dxSpan(sp,toks,c.s)[0]).filter(x=>x!==undefined);
+    document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.tk;if(tg.includes(k)){X.sf.add(k);const c=O.find(c=>dxSpan(sp,toks,c.s)[0]===k);X.msg='맞아요. 여기서 새 절이 시작돼요: '+c.s;X.msgOk=true;
+        if(tg.every(t=>X.sf.has(t))){log({k:'dx',n:i+1,s:'split',first:X.wrong===0});dxBump('split',X.wrong===0)}}
+      else{X.wrong++;X.no.add(k);X.msg='「'+toks[k].w+'」에서는 나뉘지 않아요. 그 앞뒤가 같은 「누가 + 어떻게 한다」 묶음이에요. 이어 주는 말(When, and, because, that…)이나 새 주어가 나오는 낱말을 찾아봐요.';X.msgOk=false}render()});return}
+  if(X.q&&(stp.t==='blk'||stp.t==='sr')){const q=X.q,c=stp.c,ci=bKey(i,c),B=bBlocks(i,c);
+    document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(S.picked.includes(o))return;S.picked.push(o);
+      const cur=B.map((b,bi)=>bi).filter(bi=>bQz(B[bi])&&(stp.t==='blk'||B[bi].r!=='K')).find(bi=>!(stp.t==='blk'?X.bm:X.br).has(ci+':'+bi));
+      const set=stp.t==='blk'?X.bm:X.br;
+      if(o===q.ans){set.add(ci+':'+cur);log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(q.key,S.tries===0);S.picked=[];S.tries=0;X.pend=null}
+      else{S.tries++;if(S.tries>=2){X.pend={set,key:ci+':'+cur};log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()});return}
+  if(X.q){const q=X.q;document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(S.picked.includes(o))return;S.picked.push(o);
+    if(o===q.ans){log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(stp.t==='mod'?'M':q.key,S.tries===0);if(q.fast&&S.tries===0){dxAdvance();return}}else{S.tries++;if(S.tries>=2){log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()})}}
 function dxBody(){const i=S.i,D=EB.dx[i],X=dxState(),ST=dxSteps(i),stp=ST[X.k],done=X.k>=ST.length,pic=EB.pics[EB.picOf[i]],sp=plain(SENT[i].m),toks=dxTok(sp);
+  if(!done&&BX.has(stp.t))return bBody(i,X,ST,stp);
+  if(done){bState(X);return '<div class="main"><div class="card pic">'+pic.s+dxSentHTML(i)+'</div><div class="card side scr"><div class="pg">문장 '+(i+1)+' / '+SENT.length+' · 끝</div><div class="lbl">이 문장의 구조와 뜻</div>'+bNest(i,X,true)+'<div class="why">'+esc(SENT[i].ko)+'</div><div class="rec"><button class="b" id="say">🔊 듣기</button></div><div class="grow"></div>'+navHtml()+'</div></div>'}
   const head='<div class="pg">문장 해부 '+(i+1)+' / '+SENT.length+(done?'':' · '+DXN[stp.t]+' ('+(X.k+1)+' / '+ST.length+')')+'</div>';
   let mid='',sent='',struct='';
   if(done){sent=dxSentHTML(i);struct='<div class="lbl" style="margin-top:6px">문장 구조</div>'+dxStruct(i,X.R,true);
@@ -318,6 +449,7 @@ function dxAdvance(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];
     if(X.ci<dxSubN(i,stp)-1&&['ev','np','gl','role','cut'].includes(stp.t)){X.ci++}else{X.k++;X.ci=0;X.seen=false;X.msg='';X.wrong=0;if(stp.t==='cut')dxBump('cut',true)}}
   S.tries=0;S.picked=[];render()}
 function dxBind(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  if(stp&&BX.has(stp.t)){bBind(i,X,stp);return}
   on('#say',()=>say(plain(SENT[i].m)));on('#dxnext',dxAdvance);on('#dxseen',()=>{X.seen=true;render()});
   if(stp&&stp.t==='cut'){on('#dxsay',()=>say(chunks(SENT[i].m)[X.ci],.85))}
   if(stp&&stp.t==='voc')on('#dxsayw',()=>say(stp.v.w.replace(' ~',''),.8));
