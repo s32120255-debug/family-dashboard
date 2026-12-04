@@ -5,8 +5,8 @@ for(const f of fs.readdirSync(__dirname+'/src').filter(f=>/^d\d+\.txt$/.test(f))
   for(let l of fs.readFileSync(__dirname+'/src/'+f,'utf8').split('\n')){if(!l.trim())continue;
     if(l[0]=='#'){const[id,t]=l.slice(1).split('|');cur=P[id]={t,s:[]};ids.push(id);continue}
     const para=l.startsWith('¶');if(para)l=l.slice(1);   /* ¶ = 새 문단 시작(GPT 영어 12/4) */
-    const[a,k,n]=l.split('|');const ch=[...a.matchAll(/([SVOICM])\{([^}]*)\}/g)];const ks=k.split(' / ');
-    const rest=a.replace(/([SVOICM])\{([^}]*)\}/g,'').replace(/[\s.,?!"]/g,'');
+    const[a,k,n]=l.split('|');const ch=[...a.matchAll(/([SVOICMABDJR])\{([^}]*)\}/g)];const ks=k.split(' / ');
+    const rest=a.replace(/([SVOICMABDJR])\{([^}]*)\}/g,'').replace(/[\s.,?!"]/g,'');
     if(ch.length!==ks.length||!n||(rest&&!/^(There|and|But|but|Or)+$/.test(rest))){err++;console.log('ERR',f,a,ch.length,ks.length,rest)}
     cur.s.push(para?[a,k,n,1]:[a,k,n])}
   R.push(ids)}
@@ -19,7 +19,7 @@ for(const f of fs.readdirSync(__dirname+'/src').filter(f=>/^g\d+\.txt$/.test(f))
   for(let l of fs.readFileSync(__dirname+'/src/'+f,'utf8').split('\n')){if(!l.trim())continue;
     if(l[0]=='#'){const[id,t]=l.slice(1).split('|');c=G[id]={t,s:[]};continue}
     const para=l.startsWith('¶');if(para)l=l.slice(1);const[a,k,n]=l.split('|');
-    const ch=[...a.matchAll(/([SVOICM])\{([^}]*)\}/g)];if(ch.length!==k.split(' / ').length||!n){e2++;console.log('ERR g',f,a)}
+    const ch=[...a.matchAll(/([SVOICMABDJR])\{([^}]*)\}/g)];if(ch.length!==k.split(' / ').length||!n){e2++;console.log('ERR g',f,a)}
     c.s.push(para?[a,k,n,1]:[a,k,n])}
 fs.writeFileSync(__dirname+'/data-g.js','/* 독서클럽 ④ 영어: GPT로 다시 쓴 영어(원문 충실) + 직독직해 덩어리. src/g*.txt 에서 build.js 로 만들어요 */\nwindow.CEG={P:'+JSON.stringify(G)+'};\n');
 console.log('gpt passages',Object.keys(G).join(','),'errors',e2)}
