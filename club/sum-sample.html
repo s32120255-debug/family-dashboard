@@ -84,9 +84,10 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 </head>
 <body><div id="app" style="max-width:1100px;margin:0 auto;padding:16px"></div>
 <script>
-/* 🧪 요약 새 단계 견본(엄마 12/3, 과학 01만, 실제 앱엔 아직 안 넣음). 수능 국어 독서처럼:
-   문단마다 ① 열쇠말 고르기 → ② 뼈대 문장 다시 보기 → ③ 역할 고르기 → ④ 글 가리고 한 줄 말하기(이 문단은 ○○가 ○○라고 말해요) → 본보기와 스스로 견주기
-   끝에서 구조도 + 내 줄을 이어 붙인 요약 → 구조도만 보고 한 번에 말하기 → 💭 내 생각은 따로 */
+/* 🧪 견본 2(엄마 12/4, 과학 01만, 실제 앱엔 아직 안 넣음)
+   ① 절대 안 되는 보기: 4개 중 글과 정반대인 것 고르기(이항대립·부정) → 글에서 그 말과 부딪히는 문장 누르기
+   ② 힘 덜 드는 요약: 요약 3개 중 하나 고르기(맞는 요약 / 예만 / 느낌만) → 빈칸 한 낱말만 🎤로 말하기
+   틀리면 바로 정답+이유(엄마 12/3) */
 const P={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
  ['우리는 매일 아침 눈을 뜨는 순간부터 밤에 잠들기까지 수많은 신기한 일들과 함께 생활하고 있어요.',
   '하지만 대부분의 사람들은 이런 일들이 과학과 관련되어 있다는 사실을 깨닫지 못한 채 지나쳐요.',
@@ -118,69 +119,47 @@ const P={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:
    hint:'비행기, 전화, 약, 전기는 모두 무엇을 보여 주는 예일까?'},
   {key:[0,2],why:'"과학을 공부한다는 것은 세상을 이해하는 방법을 배우는 것"이 이 문단의 중심이고, 셋째 문장(과학은 재미있고 신기한 학문)도 중심 생각으로 볼 수 있어요. 마지막 문장은 인사말이에요.',
    hint:'마지막 "떠나볼까요?"는 중심 생각일까, 인사말일까? 남은 문장 중에서 골라 봐요.'}]};
-const K=[ /* 문단마다: 열쇠말 보기(0=정답), 역할(0=정답), 본보기 한 줄. 틀린 보기는 미끼 문장(질문·예·도입)에서 */
- {kw:['과학이 무엇인지','우리가 매일 겪는 신기한 일','과학자들이 던지는 질문'],kwWhy:'"그렇다면 과학이란 무엇일까요?" 하고 묻고 바로 답해요. 앞의 신기한 일은 질문을 꺼내려는 도입이에요.',
-  role:['뜻','예','마무리'],roleWhy:'과학이 무엇인지 풀어 말해요 → 뜻',
-  line:'이 문단은 과학이 주변 현상을 살펴보고 이유와 규칙을 알아내는 학문이라고 말해요.'},
- {kw:['과학에서 가장 중요한 것','하늘이 파란 까닭','물이 흐르는 까닭'],kwWhy:'물·하늘·겨울 질문은 "관찰하고 궁금해하기"를 보여 주는 예예요. 예는 열쇠말이 아니에요.',
-  role:['특징','예','뜻'],roleWhy:'과학의 "가장 중요한 특징"을 말해요 → 특징',
-  line:'이 문단은 과학의 가장 중요한 특징이 관찰하고 궁금해하는 것이라고 말해요.'},
- {kw:['과학이 가진 힘','비행기를 만든 방법','전화와 인터넷'],kwWhy:'비행기·전화·약·전기는 "미래를 만들어가는 힘"을 보여 주는 예예요.',
-  role:['하는 일','뜻','마무리'],roleWhy:'과학이 무슨 일을 해 왔는지(쓸모·힘)를 말해요 → 하는 일',
-  line:'이 문단은 과학이 비행기·전화·약처럼 미래를 만들어 가는 힘이라고 말해요.'},
- {kw:['과학을 배우면 좋은 점','과학 여행 떠나기','어려운 과학 문제'],kwWhy:'"떠나볼까요?"는 인사말이에요. 과학을 공부하면 무엇을 얻는지가 중심이에요.',
-  role:['마무리','예','특징'],roleWhy:'글 전체를 정리하며 과학을 배우자고 말해요 → 마무리',
-  line:'이 문단은 과학을 배우면 세상을 이해하고 문제를 푸는 힘을 기를 수 있다고 말해요.'}];
-const ROLE_TIP={'뜻':'무엇인지 풀어 말함','특징':'무엇이 중요한지·어떤지','예':'보기를 들어 보여 줌','하는 일':'쓸모·힘·한 일','마무리':'정리하고 맺음'};
+
+const Q1={ask:'윗글을 보면, 다음 중 <b>절대 안 되는</b> 말은?',
+  opts:['과학은 우리 주변에서 일어나는 일의 이유와 규칙을 찾아요.','과학자들은 실험과 관찰로 답을 찾아요.','과학은 일상과 상관없는 어려운 학문이라서 실험실에서만 만날 수 있어요.','과학 덕분에 멀리 있는 사람과도 이야기할 수 있어요.'],
+  ans:2,keys:['3.2'],
+  pair:[['어렵다 · 일상과 상관없다','어렵고 복잡한 것이 아니다 · 일상 속에서 찾을 수 있다']],
+  why:'글은 과학이 "어렵고 복잡한 것이 아니라, 우리가 매일 경험하는 일상 속에서 찾을 수 있는" 학문이라고 했어요. 보기는 그 반대말로 바꿔 놓았어요.'};
+const Q2={ask:'이 글을 가장 잘 줄인 것은?',
+  opts:[['과학은 주변 현상을 관찰하고 궁금해하며 규칙을 찾는 학문이고, 미래를 만드는 힘이에요.','ok'],['비행기, 전화, 약, 전기는 모두 과학자들이 만든 거예요.','예만 모았어요. 예는 중심 생각을 보여 주는 재료예요.'],['과학에 대해 알려 주는 좋은 글이에요.','내 느낌이에요. 요약에는 글이 한 말만 넣어요.']],
+  blank:['과학은 주변 현상을 ',' 하고 궁금해하며 규칙을 찾는 학문이고, 미래를 만드는 힘이에요.'],word:'관찰'};
+const st={a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null,step:1};
+const ORD=[1,2,0]; /* 요약 보기 순서 */
 const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const st={p:0,a:P.paras.map(()=>({kw:null,kwMiss:0,role:null,roleMiss:0,line:'',said:false,self:null,peek:0})),end:false,all:'',my:'',allDone:false};
-const ord=(n,p)=>[...Array(n).keys()].sort((a,b)=>((a*7+p*3)%5)-((b*7+p*3)%5)); /* 보기 순서 섞기(고정) */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let RC=null;
-function mic(get,put){if(!SR)return;if(RC){try{RC.stop()}catch(e){}return}const r=new SR();r.lang='ko-KR';r.continuous=true;r.interimResults=true;const base=get();let fin='';RC=r;
-  r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=e.results[i][0].transcript;else t+=e.results[i][0].transcript}put((base?base+' ':'')+fin+t)};
-  r.onend=()=>{RC=null;put((base?base+' ':'')+fin,true)};try{r.start();draw()}catch(e){RC=null}}
-function micBtn(id){return SR?`<button class="btn" id="${id}" style="${RC?'background:var(--no)':''}">${RC?'■ 다 말했어요':'🎤 말하기'}</button>`:''}
-function draw(){let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>과학 01</b> · ${esc(P.title)} · <span class="pill">🧪 ③ 요약 새 방식 견본</span></span></div>
-  <div class="steps">${P.paras.map((_,i)=>`<span class="st ${!st.end&&i===st.p?'on':st.a[i].self?'done':''}">${st.a[i].self?'✓ ':''}${i+1}문단</span>`).join('')}<span class="st ${st.end?'on':''}">🗺 구조도·요약</span></div>`;
-  h+=st.end?vEnd():vPara();$('#app').innerHTML=h;bind()}
-function vPara(){const i=st.p,A=st.a[i],Q=K[i],pa=P.paras[i],key=P.bones[i].key[0];
-  const hide=A.role!=null&&!A.peek;
-  let L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${i+1}문단 ${hide?'· 지금은 글을 가렸어요':''}</div>${hide?`<div class="small" style="padding:30px 0;text-align:center">글을 가렸어요. 열쇠말과 뼈대만 보고 말해 봐요.<br><button class="nb" id="peek" style="margin-top:10px">👀 글 잠깐 보기</button></div>`:`<p class="para sm">${pa.map((t,si)=>`<span class="s" style="${si===key?'background:#e2f3ea;border-bottom:2px solid var(--ok)':''}">${esc(t)}</span>`).join(' ')}</p>${A.role!=null?`<button class="nb" id="hide">🙈 다시 가리기</button>`:''}`}</div>`;
-  let R=`<div class="box wr"><div class="small">🦴 내가 찾은 뼈대 문장</div><div class="fb" style="background:#e2f3ea;margin-top:4px">${esc(pa[key])}</div>`;
-  /* ① 열쇠말 */
-  R+=`<div class="ask" style="margin-top:14px">🔑 이 문단은 무엇에 대해 말해요?</div><div class="nav">${ord(3,i).map(k=>`<button class="opt2 ${A.kw===k?(k===0?'on':''):''}" data-kw="${k}" ${A.kw===0?'disabled':''} style="${A.kwMiss&&A.kwBad===k?'background:var(--nos)':''}${A.kw===0&&k===0?';background:var(--ok);color:#fff;border-color:var(--ok)':''}">${esc(Q.kw[k])}</button>`).join('')}</div>`;
-  if(A.kw===0)R+=A.kwMiss?`<div class="fb" style="background:#f1f5fb">💡 ${esc(Q.kwWhy)}</div>`:`<div class="small" style="color:var(--ok)">✅ 맞아요</div>`;
-  /* ② 역할 */
-  if(A.kw===0){R+=`<div class="ask" style="margin-top:14px">🧩 이 문단은 글에서 무슨 일을 해요?</div><div class="nav">${ord(3,i+1).map(k=>`<button class="opt2" data-rl="${k}" ${A.role!=null?'disabled':''} style="${A.role!=null&&k===0?'background:var(--ok);color:#fff;border-color:var(--ok)':''}${A.roleBad===k&&A.role!=null&&k!==0?';background:var(--nos)':''}">${esc(Q.role[k])} <span class="small" style="${A.role!=null&&k===0?'color:#fff':''}">${ROLE_TIP[Q.role[k]]}</span></button>`).join('')}</div>`;
-    if(A.role!=null)R+=A.roleMiss?`<div class="fb" style="background:#f1f5fb">💡 ${esc(Q.roleWhy)}</div>`:`<div class="small" style="color:var(--ok)">✅ 맞아요</div>`}
-  /* ③ 한 줄 말하기 */
-  if(A.role!=null){R+=`<div class="ask" style="margin-top:14px">🗣 글을 가리고 한 줄로 말해요</div>
-    <div class="fb" style="background:var(--y)">“이 문단은 <b>${esc(Q.kw[0])}</b>에 대해, <b>___</b>라고 말해요.”</div>`;
-    if(!A.said)R+=`<div class="nav" style="margin-top:8px">${micBtn('m1')}</div><textarea id="ln" rows="2" placeholder="🎤 이 문단은 …라고 말해요.">${esc(A.line)}</textarea><div id="fb"></div><div class="right"><button class="btn" id="said">말했어요 → 본보기 보기</button></div>`;
-    else R+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 한 줄</div><div class="ct">${esc(A.line)}</div></div><div class="cb ans"><div class="small">📖 본보기</div><div class="ct">${esc(Q.line)}</div></div></div>
-      <div class="ask" style="margin-top:10px">내 한 줄이 본보기와 어땠어요?</div><div class="nav">${[['same','⭕ 거의 같아요'],['part','🔺 반쯤'],['diff','❌ 달랐어요']].map(([k,l])=>`<button class="opt2 ${A.self===k?'on':''}" data-sf="${k}">${l}</button>`).join('')}</div>`}
-  R+=`</div>`;
-  return `<div class="split">${L}${R}</div>`}
-function vEnd(){const lines=st.a.map(a=>a.line.trim()).filter(Boolean);
-  let h=`<div class="box"><h2>🗺 이 글의 구조도</h2><div class="sub">문단마다 역할과 열쇠말이에요.</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:10px">${K.map((q,i)=>`<div style="flex:1;min-width:180px;border:2px solid var(--b);border-radius:14px;padding:10px 12px;background:#fff"><div class="small">${i+1}문단 · <b style="color:var(--b)">${q.role[0]}</b></div><div class="dh" style="font-size:21px;margin-top:4px">${esc(q.kw[0])}</div></div>`).join('<div class="dh" style="align-self:center;color:var(--b)">→</div>')}</div></div>
-  <div class="box"><h2>📝 내가 말한 문단별 한 줄</h2>${st.a.map((a,i)=>`<div class="bone"><b class="no">${i+1}</b><div>${esc(a.line)}</div></div>`).join('')}</div>
-  <div class="box"><h2>🗣 구조도만 보고 한 번에 이어 말하기</h2><div class="sub">위의 한 줄들에서 「이 문단은 …라고 말해요」를 빼고 이어 말하면 요약이 돼요.<br>“이 글은 ○○에 대한 글이에요. 먼저 … 그리고 … 마지막으로 …”</div>
-   <div class="nav" style="margin-top:8px">${micBtn('m2')}</div><textarea id="all" rows="4" placeholder="🎤 이 글은 …에 대한 글이에요.">${esc(st.all)}</textarea>
-  </div>
-  <div class="box" style="border-style:dashed"><h2>💭 내 생각 (따로)</h2><div class="sub">"재미있다·좋은 글 같다" 같은 내 생각은 요약에 넣지 않고 여기에 말해요.</div>
-   <textarea id="my" rows="2" placeholder="🎤 나는 …라고 생각해요. 왜냐하면 …">${esc(st.my)}</textarea>
-   <div class="right"><button class="btn" id="fin">다 했어요 ✓</button></div><div id="fb"></div></div>`;
-  return h}
-function bind(){const i=st.p,A=st.a[i];
-  document.querySelectorAll('[data-kw]').forEach(b=>b.onclick=()=>{const k=+b.dataset.kw;if(k===0)A.kw=0;else{A.kwMiss=1;A.kwBad=k;A.kw=0}draw()});
-  document.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{const k=+b.dataset.rl;A.role=0;if(k!==0){A.roleMiss=1;A.roleBad=k}draw()});
-  const pk=$('#peek');if(pk)pk.onclick=()=>{A.peek=1;A.peeked=(A.peeked||0)+1;draw()};const hd=$('#hide');if(hd)hd.onclick=()=>{A.peek=0;draw()};
-  const ln=$('#ln');if(ln){ln.oninput=()=>A.line=ln.value;
-    const m=$('#m1');if(m)m.onclick=()=>{A.line=ln.value;mic(()=>A.line,(t,e)=>{A.line=t;const x=$('#ln');if(x)x.value=t;if(e)draw()})};
-    $('#said').onclick=()=>{A.line=ln.value.trim();if(RC)return;if(A.line.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤 한 줄로 먼저 말해 봐요.</div>';return}A.said=true;draw()}}
-  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{A.self=b.dataset.sf;if(i<P.paras.length-1)st.p++;else st.end=true;draw();scrollTo(0,0)});
-  const al=$('#all');if(al){al.oninput=()=>st.all=al.value;const m=$('#m2');if(m)m.onclick=()=>{st.all=al.value;mic(()=>st.all,(t,e)=>{st.all=t;const x=$('#all');if(x)x.value=t;if(e)draw()})};
-    const my=$('#my');my.oninput=()=>st.my=my.value;$('#fin').onclick=()=>{$('#fb').innerHTML='<div class="fb" style="background:var(--oks)">✅ 견본이라 기록은 남지 않아요.</div>'}}}
+function mic(){if(!SR)return;if(RC){try{RC.stop()}catch(e){}return}const r=new SR();r.lang='ko-KR';r.interimResults=true;let fin='';RC=r;
+  r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=e.results[i][0].transcript;else t+=e.results[i][0].transcript}st.say=(fin+t).trim();const x=$('#sv');if(x)x.textContent=st.say||'…'};
+  r.onend=()=>{RC=null;st.say=fin.trim()||st.say;check()};try{r.start();draw()}catch(e){RC=null}}
+function check(){if(!st.say){draw();return}st.sayOk=st.say.replace(/\s/g,'').includes(Q2.word);draw()}
+function draw(){let h=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>과학 01</b> · ${esc(P.title)} · <span class="pill">🧪 견본: 절대 안 되는 보기 + 쉬운 요약</span></span></div>
+  <div class="steps"><span class="st ${st.step===1?'on':'done'}">${st.step>1?'✓ ':''}🚫 절대 안 되는 보기</span><span class="st ${st.step===2?'on':''}">📝 요약 고르기</span></div>`;
+  const tapOn=st.step===1&&st.a1!=null&&st.tap==null;
+  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=st.tap!=null&&Q1.keys.includes(id),bad=st.tapBad===id;return `<span class="s ${tapOn?'tapc':''}" data-tp="${id}" style="${hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  let R='<div class="box wr">';
+  if(st.step===1){R+=`<div class="ask">🚫 ${Q1.ask}</div>`+Q1.opts.map((o,k)=>{const sel=st.a1!=null,c=sel&&k===Q1.ans?'right':sel&&k===st.a1?'wrong':'';return `<button class="opt ${c}" data-o1="${k}" ${sel?'disabled':''}>${'ⒶⒷⒸⒹ'[k]} ${esc(o)}</button>`}).join('');
+    if(st.a1!=null){R+=st.a1===Q1.ans?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 이 말이 글과 정반대예요.</div>`:`<div class="fb bad">초록 보기가 정답이에요. 나머지 셋은 글에 나오는 말이에요.</div>`;
+      if(st.tap==null)R+=`<div class="ask" style="margin-top:12px">👈 글에서 이 보기와 <b>부딪히는 문장</b>을 눌러요.</div><div id="fb"></div>`;
+      else R+=(st.tapMiss?`<div class="fb bad">초록 문장이 부딪히는 문장이에요.</div>`:`<div class="small" style="color:var(--ok);margin-top:6px">✅ 찾았어요!</div>`)+`<div class="ask" style="margin-top:12px">⚖ 반대말 짝</div><div class="cmp"><div class="cb" style="border-color:var(--no);background:var(--nos)"><div class="small">🚫 보기</div><div class="ct">${esc(Q1.pair[0][0])}</div></div><div class="cb ans"><div class="small">📖 글</div><div class="ct">${esc(Q1.pair[0][1])}</div></div></div>
+        <div class="fb" style="background:#f1f5fb">💡 ${esc(Q1.why)}</div><div class="right"><button class="btn" id="go2">📝 요약 고르기 →</button></div>`}}
+  else{R+=`<div class="ask">📝 ${Q2.ask}</div>`+ORD.map(k=>{const sel=st.a2!=null,c=sel&&k===0?'right':sel&&k===st.a2?'wrong':'';return `<button class="opt ${c}" data-o2="${k}" ${sel?'disabled':''}>${esc(Q2.opts[k][0])}</button>`}).join('');
+    if(st.a2!=null){R+=st.a2===0?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 글의 중심 생각을 모았어요.</div>`:`<div class="fb bad">${esc(Q2.opts[st.a2][1])} 초록 요약이 정답이에요.</div>`;
+      R+=`<div class="ask" style="margin-top:14px">🗣 빈칸에 들어갈 낱말 하나만 말해요</div>
+       <div class="fb" style="background:var(--y);font-size:20px">${esc(Q2.blank[0])}<b style="display:inline-block;min-width:70px;border-bottom:2px solid var(--ink);text-align:center">${st.sayOk?Q2.word:'?'}</b>${esc(Q2.blank[1])}</div>`;
+      if(st.sayOk==null)R+=`<div class="nav" style="margin-top:10px;align-items:center">${SR?`<button class="btn" id="mic" style="${RC?'background:var(--no)':''}">${RC?'■ 다 말했어요':'🎤 말하기'}</button>`:''}<span class="ct" id="sv">${esc(st.say)}</span></div>`;
+      else R+=st.sayOk?`<div class="fb" style="background:var(--oks)">✅ 「${esc(st.say)}」 맞아요! 이제 요약을 한 번 소리 내어 읽어 봐요.</div>`:`<div class="fb bad">🎤 「${esc(st.say)}」 → 정답은 <b>${Q2.word}</b>예요. 2문단 "과학의 가장 중요한 특징은 <b>관찰</b>하고 궁금해하는 것"에 있어요.</div>`;
+      if(st.sayOk!=null)R+=`<div class="right"><button class="btn" id="fin">다 했어요 ✓</button></div><div id="fb2"></div>`}}
+  R+='</div>';
+  $('#app').innerHTML=h+`<div class="split">${L}${R}</div>`;bind()}
+function bind(){document.querySelectorAll('[data-o1]').forEach(b=>b.onclick=()=>{st.a1=+b.dataset.o1;draw()});
+  document.querySelectorAll('[data-tp]').forEach(el=>el.onclick=()=>{if(!(st.step===1&&st.a1!=null&&st.tap==null))return;const id=el.dataset.tp;
+    if(Q1.keys.includes(id))st.tap=id;else{st.tapMiss++;st.tapBad=id;st.tap=Q1.keys[0]}draw()});
+  const g=$('#go2');if(g)g.onclick=()=>{st.step=2;draw();scrollTo(0,0)};
+  document.querySelectorAll('[data-o2]').forEach(b=>b.onclick=()=>{st.a2=+b.dataset.o2;draw()});
+  const m=$('#mic');if(m)m.onclick=mic;const f=$('#fin');if(f)f.onclick=()=>{$('#fb2').innerHTML='<div class="fb" style="background:var(--oks)">✅ 견본이라 기록은 남지 않아요.</div>'}}
 draw();
 </script></body></html>
