@@ -70,6 +70,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 .opt.right{background:var(--oks);border-color:var(--ok)}
 .opt.wrong{background:var(--nos);border-color:var(--no);opacity:.7}
 .cmp{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.cb{flex:1;min-width:260px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.cb.ans{border-color:var(--ok);background:var(--oks)}.ct{font-size:21px;margin-top:4px}
+.kt{display:inline-block;padding:4px 6px;margin:2px;border-radius:8px;border:1.5px dashed var(--line);background:#fff;cursor:pointer}.kt.key{background:#fff3c4;border:2px solid #b8860b;font-weight:700}.kt.kpk{outline:2px solid var(--b)}
 .opt2{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;font-size:19px}.opt2.on{background:var(--b);color:#fff;border-color:var(--b)}
 .split{display:flex;gap:12px;align-items:flex-start}.split .wl{flex:1.1;margin-top:12px;max-height:78vh;overflow:auto}.split .wr{flex:1}
 @media (max-width:760px){.split{flex-direction:column}.split .wl{max-height:none}}
@@ -91,6 +92,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <body>
 <div id="app"></div>
 <script src="../club-en/data.js?v=23"></script>
+<script src="pass.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -291,7 +293,10 @@ const HIS06={"id": "his06", "subj": "역사", "no": 6, "title": "한강을 차�
 const GRADE={'重':'5급','力':'준5급','物':'5급','件':'4급','地':'6급','球':'준4급','子':'8급','協':'4급','同':'준5급','黃':'5급','金':'8급','外':'7급','國':'5급','細':'준3급','工':'준5급','階':'3급','層':'3급','王':'준5급','族':'준4급','一':'8급','土':'8급','時':'5급','代':'5급','道':'5급','所':'5급','器':'4급','具':'4급','望':'4급','科':'5급','學':'5급','問':'5급','現':'준4급','實':'준4급','驗':'준3급','探':'준3급','究':'준3급','象':'3급','性':'5급','質':'4급','法':'준4급','則':'4급','出':'7급','發':'준4급','內':'7급','部':'5급','鷄':'3급','卵':'3급','方':'준5급','原':'5급','理':'5급','安':'5급','定':'준4급','回':'4급','轉':'3급','自':'준5급','公':'준4급','速':'준4급','體':'준4급','感':'준4급','停':'4급','止':'준4급','度':'준4급','念':'4급','分':'5급','類':'4급','有':'5급','益':'준3급','段':'3급','接':'준3급','純':'준3급','交':'5급','流':'준4급','秘':'3급','密':'준3급','服':'준4급','戰':'준4급','爭':'4급','遺':'준3급','石':'6급','後':'5급','孫':'준4급','三':'8급','競':'4급','直':'5급','傳':'4급','達':'준3급','域':'3급','富':'4급','强':'5급','烈':'준3급','放':'5급','心':'6급','勝':'준4급','者':'준4급'};
 
 /* ───────── 과학·역사 두 줄(엄마 12/3): 과목마다 순서대로, 어느 과목을 할지는 지문마다 첫 화면에서 골라요 ───────── */
-const TRACK={'과학':[SCI01,SCI02,SCI03,SCI04,SCI05,SCI06,SCI07],'역사':[HIS01,HIS02,HIS03,HIS04,HIS05,HIS06]};   /* 나머지 지문은 엄마 OK 뒤에 채워요(엄마 12/4 「괜찮다 하면 다 그 방식」) */
+const TRACK={'과학':[SCI01,SCI02,SCI03,SCI04,SCI05,SCI06,SCI07],'역사':[HIS01,HIS02,HIS03,HIS04,HIS05,HIS06]};
+/* 나머지 과학 08~50 · 역사 07~50 (엄마 12/4 「100편 다 만들자」): pass.js의 CLUBX. 급수도 거기 같이 */
+(window.CLUBX||[]).forEach(p=>{TRACK[p.subj].push(p);Object.assign(GRADE,p.grades||{})});
+TRACK['과학'].sort((a,b)=>a.no-b.no);TRACK['역사'].sort((a,b)=>a.no-b.no);
 const ALL=[...TRACK['과학'],...TRACK['역사']];
 const KEY='club:v5';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -305,7 +310,7 @@ function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.
 function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
     bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
-    words:P.words.map((W,j)=>{const d=S.wd[j]||{};return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null}}),
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{};const K=keyOf(j);let kr=null;if(K&&!d.known&&d.kt!=null){const [a,b]=keySpan(W,K);kr={key:K.key,pick:d.kt==='all'?'다 있었어요':W.m.split(' ')[+d.kt]||'',ok:d.kt!=='all'&&+d.kt>=a&&+d.kt<b,has:keyHas(d.guess,K)}}return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,key:kr}}),
     picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:S.sm.sp.fl===P.sum.split.fp}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rel:P.rel&&S.sm.rel&&S.sm.rel.t?(()=>{const [a,b]=P.rel[P.rel.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[S.sm.rel.sg]||'').replace(/[,.?!]/g,'');return {t:P.rel.t,pick:S.sm.rel.t,ok:S.sm.rel.t===P.rel.t,sig:P.rel.sig,sgOk:w===P.rel.sig}})():null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
@@ -497,6 +502,11 @@ function recToggle(k,get,put){if(RC){try{RC.r.stop()}catch(e){}return}
   r.onerror=e=>{if(e.error==='not-allowed')alert('마이크를 쓸 수 없어요. 자판으로 적어 주세요.')};
   r.onend=()=>{RC=null;put((base?base+' ':'')+fin,true)};
   try{r.start();draw()}catch(e){RC=null}}
+/* 🔑 핵심 낱말(엄마 12/4): 사전적 뜻을 본 뒤, 내 생각에 없던 말을 하나 누르기. 열쇠는 pass.js CLUBK[글-번호]={w,key,ks} */
+function keyOf(j){const K=window.CLUBK&&CLUBK[P.id+'-'+(j+1)];return K&&K.w===P.words[j].w?K:null}
+function keySpan(W,K){const t=W.m.split(' '),k=K.key.split(' ');for(let i=0;i<t.length;i++)if(k.every((x,q)=>t[i+q]===x))return [i,i+k.length];return [-1,-1]}
+const bat=t=>{t=String(t).replace(/[^가-힣]+$/,'');const c=t.charCodeAt(t.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0},kI=t=>`「${esc(t)}」${bat(t)?'이':'가'}`,kE=t=>`「${esc(t)}」${bat(t)?'이에요':'예요'}`;
+const keyHas=(g,K)=>{const x=String(g||'').replace(/\s/g,'');return K.ks.some(s=>x.includes(s.replace(/\s/g,'')))};
 function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess:'',shown:false,self:null,tr:{}};const show=d.shown&&d.self;
   const fs=d.found?P.paras[+d.found.split('.')[0]][+d.found.split('.')[1]]:'';
   let r=`<div class="nav" style="justify-content:space-between"><h2>🀄 한자어 ${j+1} / ${P.words.length}</h2></div>
@@ -514,7 +524,13 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
    else r+=`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 사전적 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
     <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
     <div class="ask" style="margin-top:12px">내 생각이 사전적 뜻과 어땠어요?</div>
-    <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`}
+    <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`
+   +(()=>{const K=keyOf(j);if(!d.self||d.known||!K)return '';const [a,b]=keySpan(W,K),T=W.m.split(' '),done=d.kt!=null,inK=i=>i>=a&&i<b;
+     let f='';if(done){f=d.kt==='all'?(keyHas(d.guess,K)?`⭕ 좋아요. 핵심 ${kI(K.key)} 내 생각에 들어 있었어요.`:`💡 핵심은 ${kE(K.key)}. 내 생각에 이 뜻이 들어 있었는지 다시 견줘 봐요. 없었다면 다음엔 이 말까지 넣어 봐요.`)
+       :inK(+d.kt)?`⭕ 맞아요. ${kI(K.key)} 이 낱말의 핵심이에요.`:`💡 핵심은 ${kE(K.key)}. 내 생각에 이 말이 있었나 다시 봐요.`}
+     return `<div class="ask" style="margin-top:14px">🔑 사전적 뜻에서 <b>내 생각에 없던 말</b>을 하나 눌러요.</div>
+     <div style="font-size:22px;margin:6px 0">${T.map((t,i)=>`<span class="kt ${done&&inK(i)?'key':''} ${done&&String(i)===String(d.kt)?'kpk':''}" data-kt="${i}">${esc(t)}</span>`).join(' ')}</div>
+     ${done?`<div class="fb" style="background:#f1f5fb">${f}</div><div class="right"><button class="btn" id="knx">다음 ▶</button></div>`:`<div class="right"><button class="btn ghost" id="kall">다 있었어요</button></div>`}`})()}
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   return h}
 function bWord(j){const W=P.words[j],d=S.wd[j];
@@ -525,7 +541,10 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   const gr=$('#grec');if(gr)gr.onclick=()=>{if(g)d.guess=g.value;recToggle(P.id+':'+j,()=>d.guess,(t,end)=>{d.guess=t;const x=$('#gs');if(x)x.value=t;save();if(end)draw()})};
   const gk=$('#gknow');if(gk)gk.onclick=()=>{d.known=true;d.shown=true;save();draw()};
   /* 스스로 견주기를 누르면 바로 다음 한자어로(엄마 12/3 「다음 누르기 번거로움」) */
-  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{if(d.kt!=null)return;d.self=b.dataset.sf;if(!d.known&&keyOf(j)){save();draw();return}S.done[1+j]=true;save();goL(2+j)});
+  document.querySelectorAll('[data-kt]').forEach(el=>el.onclick=()=>{if(d.kt!=null)return;d.kt=el.dataset.kt;save();draw()});
+  const ka=$('#kall');if(ka)ka.onclick=()=>{d.kt='all';save();draw()};
+  const kn=$('#knx');if(kn)kn.onclick=()=>{S.done[1+j]=true;save();goL(2+j)};
 }
 
 /* ───────── 📋 목차(엄마 12/3): 과학 50 · 역사 50 제목. 순서대로 가니까 눌러서 건너뛰지는 않아요 ───────── */
@@ -612,6 +631,8 @@ const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEv
     try{const j=JSON.stringify(o);if(j===last)return;await F.setDoc(dref(C.ref),{j,_t:o._t||Date.now()});last=j}
     catch(e){}finally{busy=false;if(again){again=false;write(window.clubState())}}}
   window.cloudPush=(o,now)=>{if(!C.ref)return;clearTimeout(T);T=setTimeout(()=>write(o),now?0:1500)};
+  /* 엄마 12/4 「자동 저장은 꼭」: 앱을 닫거나 다른 화면으로 가면 기다리지 않고 바로 올려요 */
+  const flush=()=>{if(T&&C.ref){clearTimeout(T);T=null;write(window.clubState())}};addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
   window.cloudLogin=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{if(auth.currentUser)await U.signOut(auth);await U.signInWithPopup(auth,p)}catch(e){}};
   U.onAuthStateChanged(auth,async u=>{
     await ready();
