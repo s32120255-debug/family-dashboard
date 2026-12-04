@@ -178,10 +178,10 @@ function anext(){const a=EB.an[S.i],s=SENT[S.i];const n=S.ph===0?chunks(s.m).len
 const DXADV=new Set('also usually not never sometimes often always still just ever gradually quickly slowly really'.split(' '));
 const DXQL={S:'누가? 무엇이?',V:'한다? 된다?',O:'무엇을?',C:'어떤 상태? 무엇?',I:'누구에게?',M:'어떻게? 언제? 어디서?'};
 function dxVlist(i){const D=EB.dx[i],s=plain(SENT[i].m);const rows=[];const mains=D.c.filter(c=>c.t!=='sub');
-  mains.forEach(c=>c.p.forEach(p=>{if(p.imp)return;rows.push({s:p.s,at:s.indexOf(p.s,s.indexOf(c.s)),r:p.r,lab:p.r+' · '+DXRN[p.r].replace('꾸며 주는 말(수식어)','꾸며 주는 말')+(p.r==='M'&&p.tg?' (→ '+p.tg+')':'')})}));
-  D.c.filter(c=>c.t==='sub').forEach(c=>{if(rows.some(r=>r.s.includes(c.s)))return;const kk=DXKIND[c.kind]||['',c.kind];rows.push({s:c.s,at:s.indexOf(c.s),r:'M',lab:'M · '+(kk[1]||'종속절')})});
+  mains.forEach(c=>c.p.forEach(p=>{if(p.imp)return;rows.push({s:p.s,ko:p.ko||'',at:s.indexOf(p.s,s.indexOf(c.s)),r:p.r,lab:p.r+' · '+DXRN[p.r].replace('꾸며 주는 말(수식어)','꾸며 주는 말')+(p.r==='M'&&p.tg?' (→ '+p.tg+')':'')})}));
+  D.c.filter(c=>c.t==='sub').forEach(c=>{if(rows.some(r=>r.s.includes(c.s)))return;const kk=DXKIND[c.kind]||['',c.kind];rows.push({s:c.s,ko:c.ko||'',at:s.indexOf(c.s),r:'M',lab:'M · '+(kk[1]||'종속절')})});
   rows.sort((a,b)=>a.at-b.at);
-  return '<div class="dxvl">'+rows.map(r=>'<div class="vr '+r.r+'"><b class="en">'+esc(r.s.replace(/[,.?!]$/,''))+'</b><small>'+esc(r.lab)+'</small></div>').join('')+'</div>'}
+  return '<div class="dxvl">'+rows.map(r=>'<div class="vr '+r.r+'"><b class="en">'+esc(r.s.replace(/[,.?!]$/,''))+'</b>'+(r.ko?'<span class="ko">'+esc(r.ko)+'</span>':'')+'<small>'+esc(r.lab)+'</small></div>').join('')+'</div>'}
 const DXRN={S:'주어',V:'동사',O:'목적어',C:'보어',I:'간접목적어',M:'꾸며 주는 말(수식어)'};
 const DXKIND={시간:['주절의 사건이 언제 일어나는지 알려 줘요','시간의 부사절'],이유:['주절의 사건이 왜 일어나는지 알려 줘요','이유의 부사절'],조건:['만약 ~라면 하고 조건을 알려 줘요','조건의 부사절'],
   명사꾸밈:['앞에 있는 명사를 꾸며 줘요','명사를 꾸미는 절(형용사절)'],보어:['be동사 뒤에서 주어가 무엇인지 채워 줘요','보어 자리의 명사절'],목적어:['동사의 목적어(무엇을) 자리에 들어가요','목적어 자리의 명사절'],대조:['주절과 반대되거나 비교되는 내용을 알려 줘요','대조의 부사절'],비례:['주절과 함께 "~할수록" 늘어나는 정도를 알려 줘요','비례의 부사절'],결과:['앞의 정도(so ~) 때문에 생기는 결과를 알려 줘요','결과의 부사절'],모양:['주절이 "어떤 모습으로" 보이는지 알려 줘요','모양(방법)의 부사절']};
@@ -198,21 +198,27 @@ function dxTok(s){const t=[];const re=/\S+/g;let m;while(m=re.exec(s)){const w=m
 function dxSpan(s,toks,txt,within){if(!txt||txt[0]==='(')return[];let st=-1;if(within){const wi=s.indexOf(within);if(wi>=0){const j=s.indexOf(txt,wi);if(j>=0&&j<wi+within.length)st=j}}if(st<0)st=s.indexOf(txt);if(st<0)return[];const e=st+txt.length;return toks.map((t,i)=>t.a<e&&t.b>st?i:-1).filter(i=>i>=0)}
 function dxRot(arr,k){const n=arr.length;return arr.map((_,i)=>arr[(i+k)%n])}
 function dxOpts(ans,others,seed){const o=[ans];for(const x of others){if(o.length>=3)break;if(x&&!o.includes(x))o.push(x)}return dxRot(o,seed%o.length)}
-/* 문장 하나의 단계 목록 */
-function dxSteps(i){const D=EB.dx[i],s=SENT[i],st=[],d=D.d;const ec=chunks(s.m),gc=(s.gl||'').split(' / ');
-  if(d>=3)D.v.forEach(v=>st.push({t:'voc',v}));
-  st.push({t:'cut'});st.push({t:'verb'});
-  const ord=D.c.filter(c=>c.t==='main').concat(D.c.filter(c=>c.t==='co'),D.c.filter(c=>c.t==='sub'));
-  if(D.c.length>1)st.push({t:'ev'});
-  if(d>=2)ord.forEach(c=>c.p.forEach(p=>{if(p.r!=='V'&&!(p.nf))st.push({t:'part',c,p})}));
-  if(d>=3)D.np.forEach(n=>st.push({t:'np',n}));
-  if(d>=2)D.c.filter(c=>c.t==='sub'&&DXKIND[c.kind]).forEach(c=>st.push({t:'rel',c}));
-  if(d>=2)st.push({t:'tree'});
-  if(s.gl&&gc.length===ec.length)st.push({t:'gl'});
+/* 문장 하나의 단계 목록 — 엄마 12/4 「GPT 스타일」: 상자마다 뜻(직독직해)이 보이는 4단계 → 직독직해 → 혼자 해석 */
+function dxSteps(i){const D=EB.dx[i],s=SENT[i],st=[];const ec=chunks(s.m),gc=(s.gl||'').split(' / ');
+  if(D.c.length>1)st.push({t:'g1'});
+  st.push({t:'g2'});
+  D.c.filter(c=>c.t==='sub').sort((a,b)=>plain(s.m).indexOf(a.s)-plain(s.m).indexOf(b.s)).forEach(c=>st.push({t:'g3',c}));
+  st.push({t:'g4'});
+  if(s.gl&&gc.length===ec.length)st.push({t:'gl2'});
   st.push({t:'tr'});
-  if(d>=2){st.push({t:'role'});st.push({t:'form'});st.push({t:'pos'})}
   return st}
-const DXN={voc:'낱말 뜻',cut:'끊어 읽기',verb:'동사 찾기',ev:'사건 나누기',part:'문장 성분',np:'덩어리 속 보기',rel:'절의 역할',tree:'구조 한눈에',gl:'직독직해',tr:'혼자 해석',role:'확인: 뼈대',form:'확인: 형식',pos:'확인: 품사'};
+const DXN={g1:'문장 속 사건 나누기',g2:'중심 문장의 뼈대 찾기',g3:'종속절 속 보기',g4:'전체 문장 구조 확인하기',gl2:'직독직해',tr:'혼자 해석',voc:'낱말 뜻',cut:'끊어 읽기',verb:'동사 찾기',ev:'사건 나누기',part:'문장 성분',np:'덩어리 속 보기',rel:'절의 역할',tree:'구조 한눈에',gl:'직독직해',role:'확인: 뼈대',form:'확인: 형식',pos:'확인: 품사'};
+function dxClab(c){return c.t==='main'?'주절 (중심 사건)':c.t==='co'?'대등절 (같은 무게로 이어짐)':((DXKIND[c.kind]||['',''])[1]||'종속절')}
+/* 상자 하나: 영어 / 뜻 / 질문·성분 */
+function dxBox(en,ko,lab,r,x){return '<span class="k '+r+(x||'')+'"><b class="en">'+esc(en)+'</b>'+(ko?'<span class="ko">'+esc(ko)+'</span>':'')+'<small>'+esc(lab)+'</small></span>'}
+/* 절 하나를 성분 상자로 */
+function dxClauseBoxes(i,c){const sp=plain(SENT[i].m),base=sp.indexOf(c.s);let h='';
+  if(c.k)h+=dxBox(c.k.w,c.k.m,'접속사','K');
+  const ps=c.p.map(p=>({p,at:p.imp?-1:sp.indexOf(p.s,base)})).sort((a,b)=>a.at-b.at);
+  ps.forEach(({p})=>{const lab=p.imp?'숨은 주어 · S':(p.r==='M'&&p.tg?p.tg+' 꾸밈':DXQL[p.r])+' · '+p.r;h+=dxBox(p.s,p.ko||'',lab,p.r,p.imp?' imp':'')});
+  return '<div class="kk">'+h+'</div>'}
+function dxVoc(D){return D.v.length?'<div class="dxvoc">'+D.v.map(v=>'<span><b class="en">'+esc(v.w)+'</b> '+esc(v.m)+'</span>').join('')+'</div>':''}
+function dxNotes(c){return c.p.filter(p=>p.e&&!p.imp).map(p=>'<div class="dxnp"><b class="en">'+esc(p.s)+'</b> : '+esc(p.e)+'</div>').join('')}
 /* 구조 그림: 지금까지 밝힌 것만 */
 function dxStruct(i,R,full){const D=EB.dx[i],s=plain(SENT[i].m),toks=dxTok(s);if(!R.ev&&D.c.length>1&&!full)return '';
   const rows=D.c.slice().sort((a,b)=>s.indexOf(a.s)-s.indexOf(b.s)).map(c=>{const ci=D.c.indexOf(c);const sp=dxSpan(s,toks,c.s);const own=new Array(toks.length).fill(null);
@@ -275,6 +281,22 @@ function dxBody(){const i=S.i,D=EB.dx[i],X=dxState(),ST=dxSteps(i),stp=ST[X.k],d
     mid=(dxKnow('verb')?'<div class="lbl">동사를 모두 눌러요.</div>':'<div class="lbl">동사는 움직임이나 상태를 말하는 낱말이에요(~하다, ~이다, ~되다). 사건 하나에 동사가 하나씩 있어요. 문장에서 <b>동사를 모두</b> 눌러 봐요.</div>')+
       '<div class="q">찾은 동사 '+found+' / '+(all?G.length:'?')+'</div>'+(X.msg?'<div class="msg '+(X.msgOk?'ok':'no')+'">'+esc(X.msg)+'</div>':'')+
       (all?'<div class="why">동사가 '+G.length+'개 → 사건이 '+G.length+'개예요. '+(G.length>1?'이제 사건을 하나씩 나눠 봐요.':'사건이 하나인 문장이에요.')+'</div><div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>':'')}
+  else if(stp.t==='g1'){const ord=D.c.slice().sort((a,b)=>sp.indexOf(a.s)-sp.indexOf(b.s)),m=D.c.find(c=>c.t==='main'),hasSub=D.c.some(c=>c.t==='sub');
+    sent=dxSentHTML(i);
+    mid='<div class="lbl">문장 속 사건을 나눠요. 동사 하나에 사건 하나예요.</div><div class="dxvl">'+ord.map(c=>'<div class="vr M"><b class="en">'+esc(c.s)+'</b>'+(c.ko?'<span class="ko">'+esc(c.ko)+'</span>':'')+'<small>'+esc(c===m||!hasSub?'':dxClab(c))+'</small></div>').join('')+'</div>'+dxVoc(D);
+    if(hasSub){const o=dxOpts(m.s,D.c.filter(c=>c!==m).map(c=>c.s),i);const solved=S.picked.includes(m.s)||S.tries>=2;X.q={ans:m.s,key:'main'};
+      mid+='<div class="q">사건 중 무엇이 중심 내용(주절)일까요?</div><div class="opts">'+o.map(x=>{let c='opt en';if(S.picked.includes(x))c+=x===m.s?' ok':' no';else if(S.tries>=2&&x===m.s)c+=' ok';return '<button class="'+c+'" data-o="'+esc(x)+'"'+(solved?' disabled':'')+'>'+esc(x)+'</button>'}).join('')+'</div>';
+      if(S.tries===1&&!solved)mid+='<div class="msg no">다시 생각해 봐요. When, because, as, if 같은 말이 붙은 쪽은 혼자서는 이야기가 끝나지 않아요.</div>';
+      if(solved)mid+='<div class="why">'+(S.picked.includes(m.s)?'맞았어요. ':'정답은 <b class="en">'+esc(m.s)+'</b>예요. ')+'접속사가 붙은 쪽은 종속절, 붙지 않은 쪽이 주절(중심 사건)이에요.</div><div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+    else mid+='<div class="why">and, but, so 는 두 사건을 같은 무게로 이어요. 둘 다 중심 사건이에요.</div><div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+  else if(stp.t==='g2'){sent=dxSentHTML(i);const ms=D.c.filter(c=>c.t!=='sub').sort((a,b)=>sp.indexOf(a.s)-sp.indexOf(b.s));
+    mid='<div class="lbl">중심 문장의 뼈대를 찾아요. 상자마다 뜻을 보면서 읽어요.</div>'+(D.c.length>1?'':dxVoc(D))+ms.map(c=>'<div class="dxst">'+(ms.length>1?'<div class="dxlab">'+esc(dxClab(c))+'</div>':'')+dxClauseBoxes(i,c)+'</div>'+dxNotes(c)).join('')+'<div class="nav"><button class="b" id="say">🔊</button><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+  else if(stp.t==='g3'){const c=stp.c,kk=DXKIND[c.kind]||['',''];sent=dxSentHTML(i,{hl:dxSpan(sp,toks,c.s)});const rs=[...new Set(c.p.filter(p=>!p.nf).map(p=>DXRN[p.r].replace('꾸며 주는 말(수식어)','꾸며 주는 말')))];
+    mid='<div class="lbl">'+esc(kk[1]||'종속절')+' 속도 나눠 봐요.</div><div class="dxst">'+dxClauseBoxes(i,c)+'</div>'+dxNotes(c)+
+      '<div class="why">이 안에도 '+esc(rs.join(', '))+'가 있어요. 그런데 전체 문장에서는 '+esc(kk[0]||'주절을 도와줘요')+'.</div><div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+  else if(stp.t==='g4'){sent=dxSentHTML(i);mid='<div class="lbl">전체 문장 구조를 한 줄씩 확인해요.</div>'+dxVlist(i)+'<div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
+  else if(stp.t==='gl2'){const ec=chunks(SENT[i].m),gc=SENT[i].gl.split(' / ');sent=dxSentHTML(i);
+    mid='<div class="lbl">앞에서부터 덩어리마다 뜻을 붙여 읽어요(직독직해).</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div><div class="why">'+esc(SENT[i].ko)+'</div><div class="nav"><button class="b" id="say">🔊</button><button class="b p r" id="dxnext">다음 ▶</button></div>'}
   else if(stp.t==='tree'){sent=dxSentHTML(i);struct=dxStruct(i,X.R,true);const vs=[].concat(...D.c.map(c=>c.p.filter(p=>p.r==='V'&&p.e).map(p=>'<div class="dxnp"><b class="en">'+esc(p.s)+'</b> : '+esc(p.e)+'</div>')));
     struct='';mid='<div class="lbl">전체 문장 구조를 한 줄씩 확인해요.</div>'+dxVlist(i)+vs.join('')+'<div class="nav"><button class="b p r" id="dxnext">다음 ▶</button></div>'}
   else{const q=dxQ(i,X,stp);X.q=q;const R=X.R;
@@ -303,6 +325,7 @@ function dxBind(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];const on=(s,
     if(g){g.forEach(t=>X.vf.add(t));X.msg='맞아요. '+w+' = 동사예요.';X.msgOk=true;if(G.every(g=>g.some(t=>X.vf.has(t)))){log({k:'dx',n:i+1,s:'verb',first:X.wrong===0});dxBump('verb',X.wrong===0)}}
     else{X.wrong++;X.no.add(k);const D=EB.dx[i];const prev=k>0?toks[k-1].w.toLowerCase():'';
       X.msg=D.x[w]?D.x[w]:prev==='to'?'to가 붙은 '+w+'는 문장의 진짜 동사가 아니에요(~하기, ~하려고).':/ing$/.test(w)?w+'는 -ing 꼴이에요. 앞에 is/are 같은 be동사가 없으면 문장의 진짜 동사가 아니에요.':'「'+w+'」를 「~하다/~이다」로 바꿔 보면 어색해요. '+w+'는 이름(명사)이나 꾸며 주는 말이에요. 「누가 무엇을 한다」에서 「한다」에 해당하는 낱말을 찾아봐요.';X.msgOk=false}render()})}
+  if(stp&&stp.t==='g1'&&X.q&&X.q.key==='main'){const q=X.q;document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(S.picked.includes(o))return;S.picked.push(o);if(o===q.ans){log({k:'dx',n:i+1,s:'g1',first:S.tries===0});dxBump('main',S.tries===0)}else S.tries++;render()});return}
   if(stp&&X.q&&!X.q.info&&!(stp.t==='voc'&&!X.seen)){const q=X.q;document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(S.picked.includes(o))return;S.picked.push(o);
     if(o===q.ans){log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(q.key,S.tries===0);if(q.fast&&S.tries===0){dxAdvance();return}}else{S.tries++;if(S.tries>=2){log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()})}}
 
