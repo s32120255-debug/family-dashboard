@@ -20,7 +20,7 @@
 if(!new URLSearchParams(location.search).get('p'))location.replace('../club/');
 </script>
 <script>
-(function(){var V="32";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
+(function(){var V="33";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("cev")===String(j.v))return;sessionStorage.setItem("cev",String(j.v))}catch(e){}var q=new URLSearchParams(location.search);q.set("v",j.v);location.replace(location.pathname+"?"+q)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,7 +149,8 @@ function advance(){const id=EMB.id;
   /* 글 한 편이 끝나면 그 글에서 틀린 문장을 한 번 더(3문장씩) */
   const left=G.redo.filter(x=>x[0]===id);
   if(left.length){const part=left.slice(0,PER);G.redo=G.redo.filter(x=>!part.includes(x));keep();save();startScreen({id,list:part},true);return}
-  G.ps=G.ps||{};G.ps[id]=1;G.pd=G.pd||{};G.pd[id]=today();delete G.pp[id];save();S=null;   /* pd = 끝낸 날(리포트용) */
+  /* 엄마 12/4 「자동 저장은 꼭」: 마지막 소리 내어 읽기 중에 나가도 그 문장부터 이어서. 끝(ps)은 읽기까지 마친 뒤에 */
+  G.pp[id]={k:EMB.scs.length,n:EMB.n,ok:EMB.ok,ms:EMB.ms,wr:(G.pp[id]&&G.pp[id].wr)||''};save();S=null;
   showWhole(id,rd=>{if(EMB.emb){VIEW='embdone';draw();try{parent.postMessage({clubEn:'done',id,n:EMB.n,ok:EMB.ok,ms:EMB.ms,rd},location.origin)}catch(e){}}else{VIEW='done';draw()}})}
 function nextScreen(){if(!S.redo)EMB.k++;advance()}
 /* 예전 회차 기록 → 글별 기록으로 한 번만 옮겨요(끝낸 회차의 글 = 끝, 지금 회차는 푼 화면 수만큼 이어서) */
@@ -163,6 +164,7 @@ function draw(){clearTimeout(window.__bt);const app=$('#app');const tb=TRY&&!EMB
   if(VIEW==='home')app.innerHTML=tb+homeHTML();
   else if(VIEW==='play')app.innerHTML=tb+playHTML();
   else if(VIEW==='done')app.innerHTML=tb+doneHTML();
+  if(VIEW==='whole')wKeep();
   else if(VIEW==='whole')app.innerHTML=tb+wholeHTML();
   else if(VIEW==='embdone')app.innerHTML=`<div class="box" style="margin-top:30px;text-align:center"><div style="font-size:40px">✅</div><h2>영어로 다시 읽기 끝!</h2></div>`;
   else if(VIEW==='admin')app.innerHTML=adminHTML();
@@ -196,7 +198,11 @@ function sentHTML(t,mk){const toks=t.match(/[A-Za-z0-9’'‘]+|[^A-Za-z0-9’'�
       if(mk){const m=mk[wi];if(m&&typeof m==='object')e=`${m.brk?'<span class="brk" title="여기서 끊지 않기">⏸</span>':''}<span class="${m.c}${m.mono?' mono':''}">${e}</span>`;else e=`<span class="${m?'wok':'wno'}">${e}</span>`}wi++;h+=e}
     else{let q=esc(k);if(/,/.test(k))q=q.replace(',',',<span class="ar">↗</span>');if(/[.!?]/.test(k)&&j===toks.length-1)q=q.replace(/([.!?])/,'$1<span class="ar">↘</span>');h+=q}});return h}
 let WHOLE=null,SR=null;
-function showWhole(id,cont){WHOLE={id,cont,i:0,ph:'s',res:P[id].s.map(()=>null),rec:0,sec:0};VIEW='whole';draw();scrollTo(0,0)}
+function showWhole(id,cont){WHOLE={id,cont,i:0,ph:'s',res:P[id].s.map(()=>null),rec:0,sec:0};
+  try{const w=G.pp&&G.pp[id]&&G.pp[id].wr?JSON.parse(G.pp[id].wr):null;if(w&&!TRY){WHOLE.i=Math.min(w.i||0,WHOLE.res.length-1);WHOLE.ph=w.ph||'s';(w.res||[]).forEach((r,k)=>{if(k<WHOLE.res.length)WHOLE.res[k]=r});WHOLE.all=w.all||null}}catch(e){}
+  VIEW='whole';draw();scrollTo(0,0)}
+/* 읽기 상태는 글자(JSON)로 저장해요(Firestore는 배열 안 배열을 못 받음) */
+function wKeep(){const W=WHOLE;if(TRY||!W||!G.pp||!G.pp[W.id])return;const wr=JSON.stringify({i:W.i,ph:W.ph,res:W.res,all:W.all||null});if(G.pp[W.id].wr===wr)return;G.pp[W.id].wr=wr;save()}
 function srStop(){const r=SR;SR=null;if(r){r.onresult=r.onend=r.onerror=null;try{r.abort()}catch(e){}}}
 function srStart(){const W=WHOLE,i=W.i,ref=plain(P[W.id].s[i][0]);try{speechSynthesis.cancel()}catch(e){}srStop();
   const r=new SRC();r.lang='en-US';r.interimResults=false;r.continuous=true;r.maxAlternatives=3;let alts=[''];
@@ -265,7 +271,7 @@ function srAll(){const W=WHOLE,ref=P[W.id].s.map(x=>plain(x[0])).join(' ');try{s
   r.onerror=()=>{};r.__stop=()=>{stop=true;try{r.stop()}catch(e){}};SR=r;W.listen=true;try{r.start()}catch(e){SR=null;W.listen=false}draw()}
 function wDone(){const W=WHOLE;try{speechSynthesis.cancel()}catch(e){}srStop();
   const rd={d:today(),s:W.res.map(r=>r?{ok:r.ok,n:r.n,t:r.t,h:r.ok<r.n?r.h.slice(0,160):'',...(r.acc!=null?{acc:r.acc,flu:r.flu,pros:r.pros,pron:r.pron,bad:JSON.stringify(r.bad||[])}:{})}:null),all:W.all?{ok:W.all.ok,n:W.all.n}:null};
-  if(!TRY){G.rd=G.rd||{};G.rd[W.id]=rd;save()}
+  if(!TRY){G.rd=G.rd||{};G.rd[W.id]=rd;G.ps=G.ps||{};G.ps[W.id]=1;G.pd=G.pd||{};G.pd[W.id]=today();if(G.pp)delete G.pp[W.id];save()}
   const c=W.cont;WHOLE=null;VIEW='play';c(rd)}
 function navAdmin(){return `<div style="margin-top:22px;text-align:right"><button class="nb" id="adm">🔒 관리자</button></div>`}
 function playHTML(){const id=S.sc.id;
