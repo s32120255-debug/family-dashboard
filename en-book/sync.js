@@ -64,7 +64,7 @@ function pinPage(){shell('<div style="text-align:center"><div class="big-q">엄�
 function report(D,src){const log=D.log||[],wd=wdOf(log);
   const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0,pr:[]};
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}
-    if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(['pos','form','role','glc'].includes(r.k)){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec'||r.k==='read')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
+    if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(['pos','form','role','glc','dx'].includes(r.k)){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec'||r.k==='read')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
   const prTxt=o=>{if(!o.pr.length)return '-';const L=Object.values(Object.fromEntries(o.pr.map(x=>[x.n,x])));const av=k=>{const v=L.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'-'};return L.length+'문장 · 발음 '+av('pron')+' (정확 '+av('acc')+' · 유창 '+av('flu')+' · 강세억양 '+av('pros')+')'};
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
