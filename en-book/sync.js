@@ -5,7 +5,7 @@
 /* Firebase는 나중에 불러와요: 인터넷이 안 돼도 엄마 보기(이 기기 기록)와 공부는 그대로 돼요 */
 let doc,getDoc,setDoc,collection,getDocs,GoogleAuthProvider,signInWithPopup,auth,db;
 const FB=Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),import('../config.js')])
-  .then(([A,U,F,C])=>{const app=A.initializeApp(C.firebaseConfig);auth=U.getAuth(app);db=F.getFirestore(app);({GoogleAuthProvider,signInWithPopup}=U);({doc,getDoc,setDoc,collection,getDocs}=F);return U}).catch(()=>null);
+  .then(([A,U,F,C])=>{const app=A.getApps().length?A.getApp():A.initializeApp(C.firebaseConfig);auth=U.getAuth(app);db=F.getFirestore(app);({GoogleAuthProvider,signInWithPopup}=U);({doc,getDoc,setDoc,collection,getDocs}=F);return U}).catch(()=>null);
 const KEY='enbook:v1',SIHUN='83afd7e83abd2cf0';
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -71,12 +71,9 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
 let momUser=null;
 async function momPage(){if(sessionStorage.getItem('enbook:mom')!=='1'){pinPage();return}
-  if(!momUser){shell(report(readLocal(),'이 기기 기록만 보여요. 구글로 로그인하면 시훈이가 공부한 모든 기기 기록이 보여요.'));
-    const lg=document.getElementById('lg');lg.innerHTML='<button id="gl" style="font-size:18px;padding:10px 22px;border-radius:12px;background:#2f5fa3;color:#fff">구글로 로그인</button> <span id="er" style="color:#b5452b"></span>';
-    document.getElementById('gl').onclick=async()=>{if(!auth){document.getElementById('er').textContent='인터넷 연결을 확인해 주세요.';return}const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}};return}
+  if(!momUser)return;/* 로그인은 lock.js가 먼저 받아요 */
   shell('<p>기록을 불러오는 중이에요…</p>');
   try{const r=await readRemote('s-'+SIHUN);shell(report(r,'시훈 기록(가족 서버, 모든 기기 합친 것)'))}
-  catch(e){shell(report(readLocal(),'서버 기록을 못 읽었어요('+esc(e.code||'')+'). 이 기기 기록만 보여요.'))}}
+  catch(e){shell('<p>서버 기록을 못 읽었어요('+esc(e.code||'')+'). 인터넷을 확인하고 다시 열어 주세요.</p>')}}
 
-if(IS_MOM)momPage();
 FB.then(U=>{if(!U)return;U.onAuthStateChanged(auth,u=>{if(IS_MOM){if(u&&!momUser){momUser=u;momPage()}return}if(u&&!ME&&!IS_TRY)startSync(u)})});
