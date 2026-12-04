@@ -3641,7 +3641,7 @@ function vFam(){FAM[PID]={core:S,day:D()};const P=PROFILES.filter(p=>FAM[p.id]&&
    ${ids.length?`<div class="card" style="padding:8px"><table class="fam-t"><tr><th></th>${P.map(p=>`<th>${p.icon}</th>`).join("")}</tr>${rows}</table></div><p class="small muted" style="text-align:center">숫자는 지금 단계 / 전체 단계다냥. 같은 길을 각자 걸어간다옹.</p>`:`<div class="notice">아직 푼 것이 없다냥. 한 세트 풀고 오면 여기에 보인다옹.</div>`}
    ${miss.length?`<p class="small muted" style="text-align:center">${miss.join(", ")}${miss.length>1?"는":JO[PROFILES.find(p=>p.name===miss[0]).id].eun} 아직 시작 전이거나, 로그인하면 보인다냥.</p>`:""}
    <button class="nb" style="align-self:center" data-act="fam">새로 보기</button></div>`}
-/* 구글 로그인 + 가족 저장소(Firestore). 로그인 안 해도 앱은 그대로 됨 */
+/* 구글 로그인 + 가족 저장소(Firestore). 엄마 12/4부터 로그인해야 시작(기기에만 저장 금지) */
 let FB=null,FBU=null,FBMSG="",FBBUSY=false,FBASK=false,FBDENY=false,FBOFF=false,FBWAIT=false;
 const fbCan=()=>/^https?:/.test(location.protocol)&&!(window.claude&&window.claude.use);
 const KAUTH="sihun-app-auth",authGet=()=>{try{const a=JSON.parse(localStorage.getItem(KAUTH)||"null");return a&&PROFILES.some(p=>p.id===a.pid)?a:null}catch(e){return null}},authSet=v=>{try{if(v)localStorage.setItem(KAUTH,JSON.stringify(v));else localStorage.removeItem(KAUTH)}catch(e){}};
@@ -3672,7 +3672,7 @@ async function fbLogin(){if(!FB){FBMSG="인터넷에 이어지면 다시 눌러 
 async function fbLogout(){if(!FB)return;try{if(DB){clearTimeout(flushT);await flush()}await FB.U.signOut(FB.auth)}catch(e){}}
 function fbHTML(){if(!fbCan())return "";
   if(FBU)return `<p class="small muted">☁ ${DB?(TABLET?"태블릿이라 시훈이 기록으로 저장되고 있어요":"기록이 구글 계정에 저장되고 있어요"):FBMSG?esc(FBMSG):"계정 저장소에 잇는 중…"} · ${esc(FBU.email||"")} <button class="nb" data-act="fbout">로그아웃</button></p>`;
-  return `<p class="small muted">${FBOFF?"인터넷이 안 돼서 지금은 이 기기에만 저장돼요.":"로그인이 안 되어 있어요."}</p>`}
+  return `<p class="small muted">${FBOFF?"인터넷이 안 돼서 지금은 저장이 안 돼요. 이어지면 다시 열어 주세요.":"로그인이 안 되어 있어요."}</p>`}
 
 async function switchTo(pid){
   if(DB){clearTimeout(flushT);await flush()}
@@ -3705,7 +3705,10 @@ const bar=(title,right="",nh)=>`${PREVIEW?'<div class="pv">미리 보기 · 기�
 /* 누가 하나 */
 function vWho(){const pick=act=>PROFILES.map(p=>`<button class="next" style="align-items:center" data-act="${act}" data-arg="${p.id}"><span class="v">${p.icon} ${p.name}</span></button>`).join(""),
     wrap=h=>`<div class="page" style="justify-content:center;gap:14px">${h}</div>`,c=t=>`<p class="small muted" style="text-align:center">${t}</p>`,H=t=>`<p style="text-align:center;font-family:var(--f-disp);font-size:30px;margin:0;color:var(--blue)">스피드 연산</p><h1 style="text-align:center">${t}</h1>`;
-  if(!fbCan()||FBOFF)return wrap(H("누가 할 거냥?")+pick("who")+c("기록은 사람마다 따로 남아요."+(FBOFF?" 인터넷이 안 돼서 지금은 이 기기에만 저장돼요.":"")));
+  /* 🔒 엄마 12/4 「기기에만 남는 기능은 앞으로 금지」: 구글 로그인 없이 이 기기에만 저장하며 시작하는 길을 없앰(대화창 안 db가 있을 때만 그대로) */
+  if(!fbCan()&&window.claude&&window.claude.use)return wrap(H("누가 할 거냥?")+pick("who")+c("기록은 사람마다 따로 남아요."));
+  if(!fbCan())return wrap(H("웹 주소로 열어 줘냥")+c("기록은 가족 서버에 저장돼야 해서, 웹 주소에서 구글 로그인하고 시작한다냥."));
+  if(FBOFF)return wrap(H("인터넷이 안 이어졌다냥")+c("기록은 가족 서버에 저장돼야 해서, 인터넷이 이어지면 앱을 다시 열어 줘냥.")+`<button class="bigbtn" data-act="fbretry">다시 해 보기</button>`);
   if(FBWAIT)return wrap(H("잠깐만 기다린다냥…"));
   if(!FBU)return wrap(H("로그인하고 시작한다냥")+`<button class="bigbtn" data-act="fbin" ${FBBUSY?"disabled":""}>${FBBUSY?"로그인 창을 여는 중…":"구글로 로그인"}</button>`+c(FBMSG?esc(FBMSG):"시훈, 엄마, 아빠가 각자 자기 구글 계정으로 들어온다냥. 기록은 사람마다 따로 남는다옹."));
   if(FBDENY)return wrap(H("이 계정은 아직 못 들어온다냥")+c(esc(FBMSG)+"<br>"+esc(FBU.email||""))+`<button class="bigbtn" data-act="fbout">다른 계정으로</button>`);
@@ -4454,6 +4457,7 @@ const ACT={
   pvnext:()=>{stopClock();nextQ()},
   pvback:()=>{modal=null;go("intro")},
   who:pid=>{switchTo(pid)},
+  fbretry:()=>{location.reload()},
   pin:()=>{modal=()=>`<div class="veil"><div class="sheet"><h3>관리자 비밀번호</h3><input id="pinin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><p class="small muted" id="pinmsg"></p><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="mclose2">닫기</button><button class="bigbtn" style="flex:1" data-act="pinok">열기</button></div></div></div>`;render();setTimeout(()=>{const i=$("#pinin");if(i)i.focus()},50)},
   pinok:()=>{const v=($("#pinin")||{}).value||"";let h=2166136261;for(const ch of "sihun-math:"+v){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
     if(h===2289997098){modal=null;MSG="";go("parent")}else{const m=$("#pinmsg");if(m)m.textContent="번호가 달라요.";const i=$("#pinin");if(i){i.value="";i.focus()}}},

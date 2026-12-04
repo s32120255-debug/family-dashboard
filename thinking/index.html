@@ -1504,6 +1504,7 @@ window.thinkState = () => S;
 window.thinkMeta = () => { const u = {}; Object.values(SUNIT).forEach(x => { u[x.id] = (x.no ? x.no + ' ' : '') + x.name; }); const r = {}; ((BANK.test && BANK.test.blocked_reasons) || []).forEach(x => { r[x.code] = x.kid; }); EXTRA_REASONS.forEach(x => { if (!r[x.code]) r[x.code] = x.kid; }); return { units: u, reasons: r, kinds: KIND_NAME }; };
 window.thinkAdopt = async (o) => {
   if (!o || o.resetTag !== RESET_TAG) return false;
+  try { await Store.put('kv', 'state-before-cloud-' + Date.now(), JSON.parse(JSON.stringify(S))); } catch (e) { } // 서버 것으로 바꾸기 전 이 기기 기록을 따로 보관(엄마 12/4 「기존 기록 그대로」)
   S = Object.assign(DEFAULT_STATE(), o); S.sessions = (S.sessions || []).filter(x => !x.preview);
   S.settings = Object.assign(DEFAULT_STATE().settings, S.settings || {}); stratState();
   await Store.put('kv', 'state', S); if (App.view === 'home') render(); return true;
