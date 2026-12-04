@@ -204,10 +204,10 @@ function dxSteps(i){const D=EB.dx[i],s=SENT[i],st=[];const ec=chunks(s.m),gc=(s.
   st.push({t:'g2'});
   D.c.filter(c=>c.t==='sub').sort((a,b)=>plain(s.m).indexOf(a.s)-plain(s.m).indexOf(b.s)).forEach(c=>st.push({t:'g3',c}));
   st.push({t:'g4'});
-  if(s.gl&&gc.length===ec.length)st.push({t:'gl2'});
+  if(s.gl&&gc.length===ec.length){st.push({t:'gl'});st.push({t:'gl2'})}
   st.push({t:'tr'});
   return st}
-const DXN={g1:'문장 속 사건 나누기',g2:'중심 문장의 뼈대 찾기',g3:'종속절 속 보기',g4:'전체 문장 구조 확인하기',gl2:'직독직해',tr:'혼자 해석',voc:'낱말 뜻',cut:'끊어 읽기',verb:'동사 찾기',ev:'사건 나누기',part:'문장 성분',np:'덩어리 속 보기',rel:'절의 역할',tree:'구조 한눈에',gl:'직독직해',role:'확인: 뼈대',form:'확인: 형식',pos:'확인: 품사'};
+const DXN={g1:'문장 속 사건 나누기',g2:'중심 문장의 뼈대 찾기',g3:'종속절 속 보기',g4:'전체 문장 구조 확인하기',gl2:'직독직해 한눈에',tr:'혼자 해석',voc:'낱말 뜻',cut:'끊어 읽기',verb:'동사 찾기',ev:'사건 나누기',part:'문장 성분',np:'덩어리 속 보기',rel:'절의 역할',tree:'구조 한눈에',gl:'직독직해',role:'확인: 뼈대',form:'확인: 형식',pos:'확인: 품사'};
 function dxClab(c){return c.t==='main'?'주절 (중심 사건)':c.t==='co'?'대등절 (같은 무게로 이어짐)':((DXKIND[c.kind]||['',''])[1]||'종속절')}
 /* 상자 하나: 영어 / 뜻 / 질문·성분 */
 function dxBox(en,ko,lab,r,x){return '<span class="k '+r+(x||'')+'"><b class="en">'+esc(en)+'</b>'+(ko?'<span class="ko">'+esc(ko)+'</span>':'')+'<small>'+esc(lab)+'</small></span>'}
