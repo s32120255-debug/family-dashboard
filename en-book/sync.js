@@ -1,7 +1,7 @@
 /* 영어 그림책 기록을 가족 Firebase에 저장하고(엄마 12/4 학습랩 「거기도 리포트해놔」), #mom 으로 전체 기록을 보여 줘요.
    저장: enBook/{id} = {lv, base, _t}, enBook/{id}/days/{날짜} = {log:[그날 기록]}.
    id: 시훈 계정이나 태블릿이면 s-(시훈 해시 앞 16자리), 아니면 로그인한 계정 uid. 공개 저장소라 계정 이름은 적지 않아요.
-   로그인이 안 돼 있으면 이 기기에만 저장돼요(예전과 같음). 낱말 기록(wd)은 기록(log)에서 다시 만들어요. */
+   로그인이 안 돼 있으면 이 기기에만 저장돼요(예전과 같음). 단어 기록(wd)은 기록(log)에서 다시 만들어요. */
 /* Firebase는 나중에 불러와요: 인터넷이 안 돼도 엄마 보기(이 기기 기록)와 공부는 그대로 돼요 */
 let doc,getDoc,setDoc,collection,getDocs,onSnapshot,GoogleAuthProvider,signInWithPopup,auth,db;
 const FB=Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),import('../config.js')])
@@ -71,16 +71,16 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
   const ks=Object.keys(rows).sort().reverse();
   return '<div class="big-q" style="color:#2f5fa3">📚 영어 그림책 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
    '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
-   '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'낱말':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'낱말)</p>'+
-   bwTxt(log)+'<p>낱말 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 낱말: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
+   '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
+   bwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>직독직해·구문 분석 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 낭독</th></tr>'+
    ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
-   (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 낱말 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
+   (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 단어 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
-/* 기본 낱말: app.js bwState와 같은 셈(처음 한 번에 맞히면 2, 다른 날 맞히면 +1, 틀리면 0, 3이면 졸업) */
+/* 기본 단어: app.js bwState와 같은 셈(처음 한 번에 맞히면 2, 다른 날 맞히면 +1, 틀리면 0, 3이면 졸업) */
 function bwTxt(log){const st={};log.forEach(o=>{if(o.k!=='bw')return;const r=st[o.b]=st[o.b]||{c:0,n:0,days:{},miss:0};if(r.days[o.d])return;r.days[o.d]=1;r.n++;if(o.ok)r.c+=r.n===1?2:1;else{r.c=0;r.miss++}});
-  const E=Object.entries(st);if(!E.length)return '<p>기본 낱말: 아직 기록 없음</p>';const done=E.filter(x=>x[1].c>=3),learn=E.filter(x=>x[1].c<3).sort((a,b)=>b[1].miss-a[1].miss);
-  return '<p>기본 낱말(여러 글에 자주 나오는 말): 물어본 '+E.length+'개 · 졸업 '+done.length+'개 · 익히는 중 '+learn.length+'개'+(learn.length?'<br><span style="font-size:15px">익히는 중: '+learn.slice(0,40).map(x=>esc(x[0])+(x[1].miss?'('+x[1].miss+')':'')).join(', ')+'</span>':'')+'</p>'}
+  const E=Object.entries(st);if(!E.length)return '<p>기본 단어: 아직 기록 없음</p>';const done=E.filter(x=>x[1].c>=3),learn=E.filter(x=>x[1].c<3).sort((a,b)=>b[1].miss-a[1].miss);
+  return '<p>기본 단어(여러 글에 자주 나오는 말): 물어본 '+E.length+'개 · 졸업 '+done.length+'개 · 익히는 중 '+learn.length+'개'+(learn.length?'<br><span style="font-size:15px">익히는 중: '+learn.slice(0,40).map(x=>esc(x[0])+(x[1].miss?'('+x[1].miss+')':'')).join(', ')+'</span>':'')+'</p>'}
 let momUser=null;
 async function momPage(){if(sessionStorage.getItem('enbook:mom')!=='1'){pinPage();return}
   if(!momUser)return;/* 로그인은 lock.js가 먼저 받아요 */
