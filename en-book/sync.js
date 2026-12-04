@@ -3,9 +3,9 @@
    id: 시훈 계정이나 태블릿이면 s-(시훈 해시 앞 16자리), 아니면 로그인한 계정 uid. 공개 저장소라 계정 이름은 적지 않아요.
    로그인이 안 돼 있으면 이 기기에만 저장돼요(예전과 같음). 낱말 기록(wd)은 기록(log)에서 다시 만들어요. */
 /* Firebase는 나중에 불러와요: 인터넷이 안 돼도 엄마 보기(이 기기 기록)와 공부는 그대로 돼요 */
-let doc,getDoc,setDoc,collection,getDocs,GoogleAuthProvider,signInWithPopup,auth,db;
+let doc,getDoc,setDoc,collection,getDocs,onSnapshot,GoogleAuthProvider,signInWithPopup,auth,db;
 const FB=Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),import('../config.js')])
-  .then(([A,U,F,C])=>{const app=A.getApps().length?A.getApp():A.initializeApp(C.firebaseConfig);auth=U.getAuth(app);db=F.getFirestore(app);({GoogleAuthProvider,signInWithPopup}=U);({doc,getDoc,setDoc,collection,getDocs}=F);return U}).catch(()=>null);
+  .then(([A,U,F,C])=>{const app=A.getApps().length?A.getApp():A.initializeApp(C.firebaseConfig);auth=U.getAuth(app);db=F.getFirestore(app);({GoogleAuthProvider,signInWithPopup}=U);({doc,getDoc,setDoc,collection,getDocs,onSnapshot}=F);return U}).catch(()=>null);
 const KEY='enbook:v1',SIHUN='83afd7e83abd2cf0';
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -26,7 +26,7 @@ const IS_TRY=location.hash==='#try';
 const IS_MOM=!new URLSearchParams(location.search).get('p')&&location.hash==='#mom';
 
 /* ── 공부하는 기기: 합치고, 바뀔 때마다 올려요 ── */
-let ME=null,pushed=new Map(),timer=null;
+let CUR=null,ME=null,pushed=new Map(),timer=null;
 function apply(m){const D=window.EBDB;const tgt=D||readLocal();
   tgt.log.splice?tgt.log.splice(0,tgt.log.length,...m.log):(tgt.log=m.log);tgt.wd=wdOf(tgt.log);
   if((m._t||0)>(tgt._t||0)){tgt.lv=m.lv;if(m.base==null)delete tgt.base;else tgt.base=m.base;tgt._t=m._t}
@@ -35,6 +35,13 @@ async function push(){if(!ME)return;const D=window.EBDB||readLocal();
   try{await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:D._t||0});
     const by={};D.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
     for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;await setDoc(doc(db,'enBook',ME,'days',d),{log:by[d]});pushed.set(d,by[d].length)}}catch(e){}}
+/* 🎤 문장 읽기 점수(엄마 12/4 「녹음은 그림책앱에서」): 독서클럽과 같은 서버 pron 함수(Azure 발음 평가).
+   sihun/data/pron/{날짜-임의} 에 {at,ref,app,audio} → 서버가 같은 문서에 res(점수)를 채우고 소리는 지워요(소리 파일 저장 안 함) */
+window.__pron=(audio,refText)=>new Promise(async res=>{const U=await FB;if(!U||!CUR)return res({err:'off'});
+  const d0=new Date(),at=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+  const r=doc(db,'sihun/data/pron/'+at+'-'+Math.random().toString(36).slice(2,10));try{await setDoc(r,{at,ref:refText,app:'enbook',audio})}catch(e){return res({err:'save'})}
+  let off=()=>{};const t=setTimeout(()=>{off();res({err:'timeout'})},40000);
+  off=onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
 window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(push,1500)};
 async function startSync(u){
   const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
@@ -55,9 +62,10 @@ function pinPage(){shell('<div style="text-align:center"><div class="big-q">엄�
   const p=document.getElementById('pin');p.focus();const go=async()=>{if(await pinOk(p.value)){sessionStorage.setItem('enbook:mom','1');momPage()}else document.getElementById('pm').textContent='번호가 달라요.'};
   document.getElementById('pk').onclick=go;p.onkeydown=e=>{if(e.key==='Enter')go()}}
 function report(D,src){const log=D.log||[],wd=wdOf(log);
-  const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0};
+  const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0,pr:[]};
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}
-    if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(r.k==='pos'||r.k==='form'){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec')o.rec++;if(r.k==='end')o.end=1});
+    if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(r.k==='pos'||r.k==='form'){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
+  const prTxt=o=>{if(!o.pr.length)return '-';const L=Object.values(Object.fromEntries(o.pr.map(x=>[x.n,x])));const av=k=>{const v=L.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'-'};return L.length+'문장 · 발음 '+av('pron')+' (정확 '+av('acc')+' · 유창 '+av('flu')+' · 강세억양 '+av('pros')+')'};
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id));const n1=[...doneIds].filter(x=>x[0]==='e').length,n2=doneIds.size-n1;
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
@@ -65,9 +73,9 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
    '<p>문제까지 한 글: 1단계 <b>'+n1+'</b>편 / 100 · 2단계 <b>'+n2+'</b>편 / 100</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'낱말':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'낱말)</p>'+
    '<p>낱말 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 낱말: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
-   '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>뜯어보기 처음 맞힘</th><th>문제 처음 맞힘</th><th>녹음</th></tr>'+
-   ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
-   (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 낱말 수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
+   '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>뜯어보기 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 녹음</th></tr>'+
+   ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
+   (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 낱말 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
 let momUser=null;
 async function momPage(){if(sessionStorage.getItem('enbook:mom')!=='1'){pinPage();return}
@@ -76,4 +84,4 @@ async function momPage(){if(sessionStorage.getItem('enbook:mom')!=='1'){pinPage(
   try{const r=await readRemote('s-'+SIHUN);shell(report(r,'시훈 기록(가족 서버, 모든 기기 합친 것)'))}
   catch(e){shell('<p>서버 기록을 못 읽었어요('+esc(e.code||'')+'). 인터넷을 확인하고 다시 열어 주세요.</p>')}}
 
-FB.then(U=>{if(!U)return;U.onAuthStateChanged(auth,u=>{if(IS_MOM){if(u&&!momUser){momUser=u;momPage()}return}if(u&&!ME&&!IS_TRY)startSync(u)})});
+FB.then(U=>{if(!U)return;U.onAuthStateChanged(auth,u=>{CUR=u||null;if(IS_MOM){if(u&&!momUser){momUser=u;momPage()}return}if(u&&!ME&&!IS_TRY)startSync(u)})});
