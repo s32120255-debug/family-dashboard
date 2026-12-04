@@ -638,7 +638,13 @@ function clubRec(x){const bo=x.bones||[],ok=bo.filter(b=>b.ok).length;
   return `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>${x.subj==='과학'?'🔬':'🏺'} ${esc(x.subj)} ${pad(x.no)} · ${esc(x.title)}</b>
   ${bo.length?`<p style="margin:6px 0 2px"><b>① 뼈대 문장</b> ${ok} / ${bo.length} 맞힘</p>`:''}${bo.map((b,i)=>b.ok?'':`<div class="muted" style="font-size:14px">${i+1}문단 ❌ 고른 문장: ${esc(b.pick||'?')}<br>&nbsp;&nbsp;→ 뼈대: ${esc(b.key)}</div>`).join('')}
   <p style="margin:8px 0 2px"><b>② 한자어</b> 내 생각 · 스스로 견주기</p><table class="kot"><tr><th>낱말</th><th>시훈이 생각</th><th>사전적 뜻</th><th>스스로</th></tr>${(x.words||[]).map(w=>`<tr><td><b>${esc(w.w)}</b></td><td>${w.known?'<i>이건 알아요</i>':esc(w.guess)}</td><td class="muted">${esc(w.m)}</td><td>${CSELF[w.self]||''}</td></tr>`).join('')}</table>
-  ${x.sm?clubSm(x.sm):old3(x)}</div>`}
+  ${x.sm?clubSm(x.sm):old3(x)}${clubEn(x)}</div>`}
+/* ④ 영어 + ⑤ 소리 내어 읽기(엄마 12/4): 한 문장씩·전체 음성 인식(알아들은 낱말 수, 소리 파일은 저장 안 함). 강세·억양 점수는 Azure 연결 뒤 */
+function clubEn(x){const e=x.en;if(!e||!e.n)return '';const r=e.rd;let h=`<p style="margin:8px 0 2px"><b>④ 영어</b> 직독직해 ${e.ok} / ${e.n}문장 한 번에 맞힘</p>`;
+  if(r){const S=(r.s||[]).filter(Boolean),ok=S.reduce((a,b)=>a+b.ok,0),n=S.reduce((a,b)=>a+b.n,0);
+    h+=`<div>🎤 한 문장씩 읽기 ${S.length}문장 · 알아들은 낱말 ${ok} / ${n}${n?` (${Math.round(ok/n*100)}%)`:''}</div>`+S.filter(s=>s.ok<s.n).map(s=>`<div class="muted" style="font-size:14px">⚠ ${s.ok}/${s.n} · 들린 말: ${esc(s.h||'')}</div>`).join('')
+      +(r.all?`<div>📖 전체 읽기 · 알아들은 낱말 ${r.all.ok} / ${r.all.n}</div>`:'')}
+  return h}
 async function clubFill(k){const el=document.getElementById('clubbody');if(!el)return;
   let G=null;try{G=await clubLoad()}catch(e){el.innerHTML=`<p class="muted">기록을 못 불러왔어요 (${esc(e.code||e.message)})</p>`;return}
   const L=((G&&G.log)||[]).filter(x=>ckey(x.d)===k);
@@ -669,7 +675,7 @@ function clubText(X){if(!X.length)return '독서클럽: 이 기간에 끝낸 글
     return `\n■ ${x.d} · ${x.subj} ${pad(x.no)} 「${x.title}」`+(bo.length?`\n① 뼈대 ${bo.filter(b=>b.ok).length}/${bo.length} 맞힘`:'')+bo.map((b,i)=>b.ok?'':`\n  - ${i+1}문단 틀림: 고른 문장 「${b.pick||'?'}」 / 뼈대 「${b.key}」`).join('')
     +((x.words||[]).length?`\n② 한자어`:'')+(x.words||[]).map(w=>`\n  - ${w.w}: ${w.known?'(이건 알아요)':'「'+(w.guess||'')+'」'} → 사전적 뜻 「${w.m}」, 스스로 ${SF[w.self]||'-'}`).join('')
     +(x.sm?(()=>{const m=x.sm,ox=m.ox||[];return (m.split?`\n③ 문장 쪼개기 ${m.split.ok}/3, 바뀐 곳 ${m.split.flip?'맞음':'틀림'}`:'')+`\n③ 요약: O/X ${ox.filter(o=>o.a===o.o).length}/${ox.length}`+ox.filter(o=>o.a!==o.o).map(o=>`\n  - 틀림 「${o.t}」 정답 ${o.o?'O':'X'}`).join('')+`\n  절대 안 되는 보기 ${m.no?'맞음':'틀림(「'+m.noPick+'」)'}, 부딪히는 문장 ${m.tap?'맞음':'틀림'}\n  요약 고르기 ${m.sum?'맞음':'틀림(「'+m.sumPick+'」)'}\n  빈칸 낱말 「${m.word}」 ${m.wordOk?'맞음':'→ '+m.ans}`})():'')+((x.picks||[]).length||x.say?`\n③ 요약: 고른 문장 ${(x.picks||[]).length}개, 설명한 문장 ${x.sayN||0}개`:'')+(x.picks||[]).map((t,i)=>`\n  ${i+1}. ${t}`).join('')+(x.say?`\n  🎤 ${x.say}`:'')
-    +(x.en&&x.en.n?`\n④ 영어: ${x.en.ok}/${x.en.n}문장 한 번에 맞힘`:'')}).join('\n')}
+    +(x.en&&x.en.n?`\n④ 영어: ${x.en.ok}/${x.en.n}문장 한 번에 맞힘`+(x.en.rd?(()=>{const S=(x.en.rd.s||[]).filter(Boolean);return `\n⑤ 한 문장씩 읽기: 알아들은 낱말 ${S.reduce((a,b)=>a+b.ok,0)}/${S.reduce((a,b)=>a+b.n,0)}`+(x.en.rd.all?` · 전체 읽기 ${x.en.rd.all.ok}/${x.en.rd.all.n}`:'')})():''):'')}).join('\n')}
 const XTAB={speed:renderSpeed,calc:renderCalc,concept:renderConcept,thinking:renderThinking,club:renderClub,code:renderCode};
 async function render(){
   if(RSUB==='teach') return renderTeach();
