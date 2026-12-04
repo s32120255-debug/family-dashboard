@@ -21,10 +21,12 @@ const TOTAL_WORDS=SENT.reduce((a,s)=>a+nWords(plain(s.m)),0);
 
 /* 기록 */
 const KEY='enbook:v1';
+/* 👀 미리보기(엄마 12/4 「리포트랑 미리보기로 다 넘겨서 해볼수있게」): 주소 끝 #try + 엄마 번호. 기록을 남기지 않고, 모든 단계·쪽을 넘길 수 있어요 */
+const TRY=location.hash==='#try'&&sessionStorage.getItem('enbook:try')==='1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{lv:0,log:[]}}catch(e){return{lv:0,log:[]}}}
 /* 가족 Firebase에도 저장(sync.js, 로그인돼 있을 때만). _t = 마지막으로 바뀐 때 */
-function save(){DB._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}try{window.__ebPush&&window.__ebPush()}catch(e){}}
-const DB=load();window.EBDB=DB;
+function save(){if(TRY)return;DB._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}try{window.__ebPush&&window.__ebPush()}catch(e){}}
+const DB=load();if(!TRY)window.EBDB=DB;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function log(o){DB.log.push(Object.assign({d:today(),id:ID,t:Date.now()},o));
   if(o.w){/* 낱말별 기록: 나중에 망각곡선(간격 복습) 앱이 읽어요 */DB.wd=DB.wd||{};const r=DB.wd[o.w]=DB.wd[o.w]||{from:ID,first:today(),quiz:[],write:[]};r.last=today();
@@ -112,7 +114,7 @@ function navHtml(){return '<div class="nav"><button class="b" id="first">⏮ 처
 function pickOpts(i){const a=(i+3)%WN,b=(i+5)%WN;const r=i%3;return r===0?[a,i,b]:r===1?[a,b,i]:[i,a,b]}
 
 function render(){const app=$('#app');
-  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+ORDER.map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div><a class="lock" href="./" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
+  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+ORDER.map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
   else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 소리 내어 읽고 녹음해요. 모르는 문장은 눌러서 듣고 따라 해요(듣는 동안 녹음은 잠깐 멈춰요).</div>'+
@@ -171,7 +173,7 @@ function render(){const app=$('#app');
         '<div class="why"><b>'+a.f+'형식</b> · '+esc(a.gr)+'</div>'+
         '<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl||'')+'</div><div class="ko-line">'+esc(s.ko)+'</div>'+
         '<div class="rec"><button class="b" id="say">🔊 듣기</button></div>':'')+
-      '<div class="grow"></div>'+(done?navHtml():'')+'</div></div>'}
+      '<div class="grow"></div>'+(done||TRY?navHtml():'')+'</div></div>'}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
     body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="q en">'+esc(q.q)+'</div>'+
       '<div class="opts">'+q.o.map((o,j)=>{let c='opt en';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(S.tries>=2&&j===q.a)c+=' ok';return '<button class="'+c+'" data-q="'+j+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+

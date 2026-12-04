@@ -22,6 +22,7 @@ function wdOf(log){const wd={};log.forEach(o=>{if(!o.w)return;const r=wd[o.w]=wd
 async function readRemote(id){const m=await getDoc(doc(db,'enBook',id));const ds=await getDocs(collection(db,'enBook',id,'days'));
   let log=[];ds.forEach(d=>{log=log.concat((d.data().log)||[])});const mm=m.exists()?m.data():{};return{lv:mm.lv||0,base:mm.base,_t:mm._t||0,log}}
 
+const IS_TRY=location.hash==='#try';
 const IS_MOM=!new URLSearchParams(location.search).get('p')&&location.hash==='#mom';
 
 /* ── 공부하는 기기: 합치고, 바뀔 때마다 올려요 ── */
@@ -34,7 +35,7 @@ async function push(){if(!ME)return;const D=window.EBDB||readLocal();
   try{await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:D._t||0});
     const by={};D.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
     for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;await setDoc(doc(db,'enBook',ME,'days',d),{log:by[d]});pushed.set(d,by[d].length)}}catch(e){}}
-window.__ebPush=()=>{clearTimeout(timer);timer=setTimeout(push,1500)};
+window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(push,1500)};
 async function startSync(u){
   const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
   const TABLET=Math.min(screen.width||0,screen.height||0)>=600;
@@ -78,4 +79,4 @@ async function momPage(){if(sessionStorage.getItem('enbook:mom')!=='1'){pinPage(
   catch(e){shell(report(readLocal(),'서버 기록을 못 읽었어요('+esc(e.code||'')+'). 이 기기 기록만 보여요.'))}}
 
 if(IS_MOM)momPage();
-FB.then(U=>{if(!U)return;U.onAuthStateChanged(auth,u=>{if(IS_MOM){if(u&&!momUser){momUser=u;momPage()}return}if(u&&!ME)startSync(u)})});
+FB.then(U=>{if(!U)return;U.onAuthStateChanged(auth,u=>{if(IS_MOM){if(u&&!momUser){momUser=u;momPage()}return}if(u&&!ME&&!IS_TRY)startSync(u)})});
