@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="24";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="25";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +87,7 @@ details.ctry[open]>summary::before{content:'▾ '}
 <body>
 <div id="nav"></div>
 <div id="app"></div>
-<script src="data.enc.js?v=24"></script>
+<script src="data.enc.js?v=25"></script>
 <script>
 /* 🌏 세계 랜선 투어 — 나라별 유적지·박물관을 작품 하나하나의 사연으로 걷기 (엄마 12/1)
    한 곳 = 입구(이야기·코스·걷는 음악) → 정거장마다(사진 → 가이드 이야기 → 신화·역사 연결 → 🎹 피아노 영상 → 🎤 혼자 설명하기 → 왜?)
@@ -179,11 +179,12 @@ function show(){micStop();
   const n=P.stops.length;if(STEP===0)entrance();else if(STEP<=n)stop(STEP-1);else if(STEP===n+1)activity();else ending()}
 /* 세계사 생각 지도의 시대 이름(권 번호 대신 보여 줘요). 누르면 그 시대 지도로 바로 가요. */
 const ERA=["", "원시 사회", "메소포타미아", "고대 이집트", "인더스 문명", "고대 중국", "고대 인도와 아프리카", "고대 오리엔트", "고대 그리스", "로마 공화정", "로마 제국", "한나라 ~ 당나라", "이슬람 세계와 굽타 왕조", "중세 유럽", "십자군 전쟁", "송나라", "몽골 제국", "오스만 제국과 무굴 제국", "르네상스", "종교 개혁과 대항해 시대", "산업 혁명", "시민 혁명", "국민 국가와 미국 남북 전쟁", "나폴레옹 시대", "아편 전쟁", "중국 혁명과 인도 독립 운동", "제국주의와 제1차 세계 대전", "러시아 혁명과 미국의 성장", "세계 경제 공황", "제2차 세계 대전", "냉전", "첨단 과학 시대", "냉전의 끝", "중국 개방과 유럽 연합", "정보화 시대"];
-const volBtn=(v,note)=>`<a class="btn ghost" style="text-decoration:none;font-size:18px;padding:10px" href="../history/#vol=${v}" target="_blank" rel="noopener">🌍 ${esc(ERA[v]||'세계사 지도')} 지도로 가기${note?' · '+esc(note):''}</a>`;
+const TI={geo:'🗺 지리',pol:'🏛 정치와 법',eco:'💰 경제',rel:'🙏 종교',phi:'💭 철학',sci:'🔬 과학과 수학',cul:'🎭 문화',myth:'🐉 신화'};
+const volBtn=(v,note,lk)=>`<a class="btn ghost" style="text-decoration:none;font-size:18px;padding:10px" href="../history/#${lk?'lens='+lk+'&':''}vol=${v}" target="_blank" rel="noopener">${lk&&TI[lk]?TI[lk]+' 지도 · ':'🌍 '}${esc(ERA[v]||'세계사 지도')}${note?' · '+esc(note):''} ▶</a>`;
 
 function entrance(){const p=P;
   $('#app').innerHTML=pvBar()+`<h1>${p.kind==='박물관'?'🏛':'🗺'} ${esc(p.name)} 랜선 투어</h1><span class="tag">${esc(p.country)} · ${esc(p.city)}</span><span class="tag">${esc(p.kind)}</span>
-  <div class="wrap" style="margin-top:12px"><div><div class="box story" style="margin-top:0"><h2 style="color:var(--b);margin-bottom:8px">가이드 이야기: ${esc(p.introH)}</h2>${p.intro.map(t=>`<p>${esc(t)}</p>`).join('')}${volBtn(p.vol)}</div>${mapCard(p)}</div>
+  <div class="wrap" style="margin-top:12px"><div><div class="box story" style="margin-top:0"><h2 style="color:var(--b);margin-bottom:8px">가이드 이야기: ${esc(p.introH)}</h2>${p.intro.map(t=>`<p>${esc(t)}</p>`).join('')}${volBtn(p.vol,null,p.lens)}</div>${mapCard(p)}</div>
   <div><h2>오늘의 코스 · ${p.stops.length}곳</h2><div class="grid2" style="margin-top:8px">${p.stops.map((s,i)=>`<button class="stopc ${S.stops[i]?'done':''}" data-go="${i}"><img src="${esc(s.img.u)}" alt=""><div><div class="dh">${i+1}. ${esc(s.n)}</div><div class="sub">${esc(s.from)}</div></div></button>`).join('')}</div>
   ${p.walk?musicCard(p.walk,'걷는 음악'):''}</div></div>
   <button class="btn" id="go">투어 시작 ▶</button>`;
@@ -193,7 +194,7 @@ function stop(i){const s=P.stops[i];
   $('#app').innerHTML=pvBar()+`<div class="sub">${esc(P.name)} · 정거장 ${i+1}/${P.stops.length}</div><h1>${i+1}. ${esc(s.n)}</h1><span class="tag">${esc(s.from)}</span><span class="tag">${esc(s.when)}</span>
   <div class="wrap" style="margin-top:12px"><div><img class="photo" src="${esc(s.img.u)}" alt="${esc(s.n)}"><div class="src">사진: <a class="link" style="font-size:13px" href="${esc(s.img.p)}" target="_blank" rel="noopener">위키미디어 공용</a>${s.img.by?' · '+esc(s.img.by):''} · ${esc(s.img.l)}</div></div>
   <div><div class="box story" style="margin-top:0"><h2 style="color:var(--b);margin-bottom:8px">🗣 가이드 이야기</h2>${s.story.map(t=>`<p>${esc(t)}</p>`).join('')}</div>
-  <div class="card"><div class="h">${esc(s.link.h)}</div>${esc(s.link.t)}</div>${musicCard(s.music)}${volBtn(s.vol,s.volNote)}</div></div>
+  <div class="card"><div class="h">${esc(s.link.h)}</div>${esc(s.link.t)}</div>${musicCard(s.music)}${volBtn(s.vol,s.volNote,s.lens)}</div></div>
   <div class="box"><div class="q">🎤 ${esc(s.Q)}</div><div class="sub" style="margin-top:6px">처음부터 끝까지 시훈이 말로 설명해 볼래요? "그래서", "왜냐하면"으로 이어 가면 좋아요.</div><div id="talk"></div></div>`;
   talk(i)}
 /* 말하기 칸만 다시 그려요(듣고 있던 음악이 끊기지 않게) */
