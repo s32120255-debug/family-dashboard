@@ -1,5 +1,5 @@
 /* 영어 구문 독해 목차(만든 글만). EB_V를 올리면 새 글을 다시 받아요. EB_MOM = 엄마 그림책(그림책 앱에 나오는 책) */
-window.EB_V=115;
+window.EB_V=116;
 window.EB_LIST=[
  {id:'sci01',t:'과학이란 무엇인가?'},
  {id:'sci02',t:'중력과 마찰력의 협동'},
@@ -202,4 +202,4 @@ window.EB_LIST=[
  {id:'ehis50',t:'대한민국의 성장은 멈추지 않는다'},
  {id:'his50',t:'대한민국의 성장은 멈추지 않는다'}
 ];
-window.EB_MOM=["sci01", "sci02", "sci03", "sci04", "sci05", "sci06", "sci07", "sci08", "sci09", "sci10", "sci11", "sci12", "sci13", "sci14", "sci15", "sci16", "sci17", "sci18", "sci19", "sci20", "sci21", "sci22", "sci23", "sci24", "sci25", "sci26", "sci27", "sci28"];
+window.EB_MOM=["sci01", "sci02", "sci03", "sci04", "sci05", "sci06", "sci07", "sci08", "sci09", "sci10", "sci11", "sci12", "sci13", "sci14", "sci15", "sci16", "sci17", "sci18", "sci19", "sci20", "sci21", "sci22", "sci23", "sci24", "sci25", "sci26", "sci27", "sci28", "sci29"];
