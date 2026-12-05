@@ -82,5 +82,5 @@ ES.hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
 ES.shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* 책 순서(목차) */
 ES.order=()=>(window.EB_LIST||[]).map(x=>x.id).filter(id=>!/^e/.test(id));
-ES.titleOf=id=>{const x=(window.EB_LIST||[]).find(y=>y.id===id);return (id.startsWith('sci')?'과학 ':'역사 ')+parseInt(id.replace(/\D/g,''),10)+(x?' · '+x.t:'')};
+ES.titleOf=id=>{const x=(window.EB_LIST||[]).find(y=>y.id===id),b=id.replace(/^e/,'');return (b.startsWith('sci')?'과학 ':'역사 ')+parseInt(b.replace(/\D/g,''),10)+(id!==b?' 쉬운 판':'')+(x?' · '+x.t:'')};
 })();
