@@ -1,6 +1,11 @@
 /* 영어 그림책. 기록은 이 기기(enbook:v1)에 저장하고, 로그인돼 있으면 가족 Firebase(enBook)에도 올려요(sync.js).
    ⑦ 문장 읽기 = 문장마다 듣고 소리 내어 읽으면 Azure 발음 평가 점수(sync.js __pron, 독서클럽에서 옮겨 옴, 엄마 12/4) */
 const ID=EB.id;
+/* 엄마 12/5 「형식은 아직 몰라, 주어 동사만 선택」: 쉬운 판(e…)은 ③에서 덩어리 뜻 → 주어·동사 고르기만(형식·품사 없음) */
+const EASY=/^e/.test(ID);
+function easyKK(i){const sg=segs(EB.an[i].mk),E=easyQ(i);return sg.map(y=>{const g=E.find(z=>z.ans===y[1]);return g?'<span class="k '+g.r+'"><b>'+esc(y[1])+'</b><small>'+(g.r==='S'?'S 주어':'V 동사')+'</small></span>':'<span class="pl">'+esc(y[1])+'</span>'}).join(' ')}
+function easyQ(i){const sg=segs(EB.an[i].mk),t=sg.filter(x=>x[0]!=='P').map(x=>x[1]),o=[...new Set(t)],q=[];const s=sg.find(x=>x[0]==='S'),v=sg.find(x=>x[0]==='V');
+  if(s)q.push({r:'S',ans:s[1],o});if(v)q.push({r:'V',ans:v[1],o:o.filter(x=>x===v[1]||!sg.some(y=>y[0]==='V'&&y[1]===x))});return q}
 /* 새 글(EB.sents: 'en / 덩어리', 직독직해 gl, 해석 ko)이 있으면 그것을, 없으면 독서클럽 영어(CE)를 써요 */
 const PS=EB.sents?{t:EB.title}:CE.P[ID];
 const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x=>({m:x[0],ko:x[2]}));
@@ -10,7 +15,10 @@ const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de
 const STEPS=EB.an?['② 단어','듣기','표지','④ 독해 문제','눈으로 읽기','전체 낭독','','③ 직독직해·구문 분석','⑤ 전체 낭독','','① 기본 단어']:['① 단어','② 따라 읽기','③ 그림책','④ 문제','⑤ 한 번 더','⑦ 전체 읽기','','','⑥ 문장 읽기'];
 /* 엄마 12/4 새 순서: 표지 → ① 단어 → ② 듣기 → ③ 문장 분석·직독직해(그림과 함께) → ④ 독해 문제 → ⑤ 한 번 더 눈으로(소리 없이) → ⑥ 문장 읽기(70점 넘어야 다음) → ⑦ 전체 낭독(녹음 없음) */
 /* 엄마 12/4 「빨리 읽기는 안 돼, 직독직해할 때 음성 분석까지, 모든 문장」: 듣기·눈으로 읽기·문장 읽기 단계를 빼고, 문장마다 분석 끝에 소리 내어 읽기(Azure) */
-const ORDER=EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
+/* 엄마 12/5 쉬운 판: 표지 → ① 단어(기본+책 단어 한 탭) → ② 전체 듣기 → ③ 직독직해(덩어리 뜻 → 주어·동사 → 나머지 역할·형식 보기) → ④ 독해 문제 → ⑤ 전체 낭독 */
+const ORDER=EASY?(EB.cover?[2]:[]).concat([10,0,11,7,3,8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
+if(EASY){STEPS[10]='① 단어';STEPS[0]='① 단어';STEPS[11]='② 전체 듣기';STEPS[7]='③ 직독직해';STEPS[3]='④ 독해 문제';STEPS[8]='⑤ 전체 낭독'}
+const CHIPS=ORDER.filter(k=>!(EASY&&k===0));const chipOn=k=>k===S.step||(EASY&&k===10&&S.step===0);
 const PASS=70;
 const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'부사',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
 /* M(꾸미는 말)은 실제 모양대로(엄마 12/4 「정확한 영어 품사를 쓰자」): 한 단어 = 부사, 접속사+주어+동사 = 부사절(as/after 등은 뒤에 동사가 있을 때만), 그 밖 여러 단어 = 부사구(전치사구·to부정사) */
@@ -55,6 +63,10 @@ const GR=[];SENT.forEach((s,i)=>{const g=GR[GR.length-1];if(g&&EB.picOf[g[g.leng
 /* 엄마 책 표지(EB.cover)가 있으면 ③ 그림책 첫 장 */
 const CV=EB.cover?1:0;
 function pages(step){if(step===10)return Math.max(1,bwList().length);return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
+/* ② 전체 듣기(쉬운 판): 글 전체를 원어민 소리로 이어 듣기, 지금 문장 칠함, 문장 누르면 그 문장만 */
+const LS={on:false,k:-1};
+function lsPlay(k){if(k>=SENT.length){LS.on=false;LS.k=-1;S.done[11]=true;log({k:'listen'});render();return}LS.on=true;LS.k=k;render();say(plain(SENT[k].m),.9,()=>{if(LS.on&&LS.k===k)lsPlay(k+1)})}
+function lsStop(){LS.on=false;hush();render()}
 
 /* 강세·억양 표시 */
 const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its when so if there would should our your my his her them from into than as while because without even just has have had'.split(' '));
@@ -186,7 +198,7 @@ function lastPg(st){if(TRY)return 0;const r=(DB.at||{})[ID];const v=r&&r.p&&r.p[
 function resumeAt(){const r=(DB.at||{})[ID];if(!r||!ORDER.includes(r.s))return false;S.done={};(r.d||[]).forEach(k=>S.done[k]=true);S.step=r.s;S.i=Math.max(0,Math.min(r.i||0,pages(r.s)-1));return true}
 function restart(){if(!confirm('이 책을 표지부터 다시 할까요? (기록은 그대로 남아요)'))return;S.done={};if(DB.at)delete DB.at[ID];go(ORDER[0],0)}
 window.__ebResume=()=>{if(S.moved||S.step===9)return;if(resumeAt())render()};
-function go(step,i){S.moved=true;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;render();keepAt();window.scrollTo(0,0)}
+function go(step,i){S.moved=true;LS.on=false;LS.k=-1;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;render();keepAt();window.scrollTo(0,0)}
 function passBlock(){if(!EB.an||TRY||S.step!==8)return false;const r=PR.res[S.i];if(r&&r.pron>=PASS)return false;if(PR.srvErr)return false;
   PR.note=r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음 문장으로 가요. 🔊로 다시 듣고 읽어 봐요.':'먼저 🎤를 눌러 소리 내어 읽어요. '+PASS+'점이 넘으면 다음 문장으로 가요.';render();return true}
 function next(){if(passBlock())return;if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{log({k:'end'});S.step=6;render();keepAt()}}}
@@ -204,10 +216,11 @@ function glOpts(i,ci){const g=k=>(SENT[k]&&SENT[k].gl||'').split(' / ').filter(B
   const pool=own.slice(ci+1).concat(own.slice(0,ci)).concat(g(i+1),g(i-1),g(i+2),g(i-2));for(const x of pool){if(out.length>=2)break;if(x!==ans&&!out.includes(x))out.push(x)}
   const r=(i+ci)%3;out.splice(r,0,ans);return out}
 function anAns(){const a=EB.an[S.i],s=SENT[S.i];if(S.ph===0)return s.gl.split(' / ')[S.ci];
+  if(S.ph===1&&EASY)return easyQ(S.i)[S.ci].ans;
   if(S.ph===1){const sg=segs(a.mk),ax=auxIdx(sg),ri=sg.map((x,i)=>x[0]==='P'?-1:i).filter(i=>i>=0);return RL[roleOf(sg,ax,ri[S.ci])]}
   return S.ph===2?a.f+'형식':a.a}
-function anext(){const a=EB.an[S.i],s=SENT[S.i];const n=S.ph===0?chunks(s.m).length:S.ph===1?segs(a.mk).filter(x=>x[0]!=='P').length:0;
-  if(S.ph<2&&S.ci<n-1)S.ci++;else{S.ph++;S.ci=0}S.tries=0;S.picked=[];render()}
+function anext(){const a=EB.an[S.i],s=SENT[S.i];const n=S.ph===0?chunks(s.m).length:S.ph===1&&EASY?easyQ(S.i).length:S.ph===1?segs(a.mk).filter(x=>x[0]!=='P').length:0;
+  if(S.ph<2&&S.ci<n-1)S.ci++;else{S.ph++;S.ci=0;if(EASY&&S.ph===2)S.ph=4}S.tries=0;S.picked=[];render()}
 
 /* ③ 문장 해부(엄마 12/4 「문장 구조 자체를 배우는 과정이 먼저」): EB.dx[문장]이 있으면 이 엔진.
    순서: 어휘 → 끊어 읽기 → 동사 찾기 → 사건 나누기(접속사·주절) → 절마다 성분(의미 질문 먼저, 용어는 나중) → 명사구 속(중심 단어·꾸밈) → 절의 역할 → 구조 그림 → 직독직해 → 도움 없이 해석 → 확인(뼈대·형식·품사).
@@ -367,7 +380,7 @@ function dxBind(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];const on=(s,
     if(o===q.ans){log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(q.key,S.tries===0);if(q.fast&&S.tries===0){dxAdvance();return}}else{S.tries++;if(S.tries>=2){log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()})}}
 
 function render(){const app=$('#app');
-  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+ORDER.map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
+  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+CHIPS.map(k=>'<button class="chip'+(chipOn(k)?' on':(S.done[k]&&(!EASY||k!==10||S.done[0]))?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
   else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 처음부터 끝까지 소리 내어 읽어요. 모르는 문장은 눌러서 듣고 따라 읽어요. 다 읽으면 「다 읽었어요」를 눌러요.</div>'+
@@ -377,7 +390,12 @@ function render(){const app=$('#app');
     /* ⑤ 전체 낭독 = 문장 클리닉(엄마 12/4 「3에서는 빼고 문장 녹음 클리닉은 5 전체 낭독에서」): 문장마다 🔊 → 🎤 → 점수 → 틀린 단어 눌러 듣고 다시 */
     body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">전체 낭독 · 문장 '+(S.i+1)+' / '+SENT.length+'</div>'+
       '<div class="sent en" style="font-size:26px">'+marked(SENT[S.i].m)+'</div>'+readBlock(S.i)+'<div class="grow"></div>'+navHtml()+'</div></div>'}
-  else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 구문 독해 끝!</div><p class="lbl" style="margin-top:12px">'+['','한','두','세','네','다섯','여섯','일곱','여덟'][ORDER.filter(k=>k!==2).length]+' 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
+  else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 구문 독해 끝!</div><p class="lbl" style="margin-top:12px">'+['','한','두','세','네','다섯','여섯','일곱','여덟'][CHIPS.filter(k=>k!==2).length]+' 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
+  else if(S.step===11){const cur=LS.k>=0?LS.k:0,pic=EB.pics[EB.picOf[cur]];let last=null,t='';
+    SENT.forEach((x,k)=>{const pg=EB.picOf[k];if(last!==null&&pg!==last)t+='</p><p class="en ls">';last=pg;t+='<span data-ls="'+k+'" class="'+(k===LS.k?'lsc':'')+'">'+esc(plain(x.m))+'</span> '});
+    body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">전체 듣기</div><div class="lbl">먼저 글 전체를 귀로 들어요. 눈으로 글자를 따라가요. 문장을 누르면 그 문장만 들려요.</div>'+
+      '<div class="rec"><button class="b'+(LS.on?' on':' p')+'" id="lsgo">'+(LS.on?'⏸ 멈추기':S.done[11]?'▶ 한 번 더 듣기':'▶ 처음부터 듣기')+'</button></div><p class="en ls">'+t+'</p>'+
+      (S.done[11]?'<div class="msg ok">다 들었어요 ✓</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===10){const L=bwList();
     if(!L.length)body='<div class="main"><div class="card side" style="flex:1"><div class="pg">기본 단어</div><div class="center"><div class="big-q">이 글의 기본 단어는 이미 다 알아요.</div><p class="lbl">바로 단어로 넘어가요.</p></div><div class="grow"></div>'+navHtml()+'</div></div>';
     else{const o=L[S.i],x=SENT[o.si],opts=bwOpts(S.i),solved=S.picked.includes(o.ko)||S.tries>=2,st=bwState()[o.w];
@@ -435,16 +453,19 @@ function render(){const app=$('#app');
     /* ③ 순서(엄마 12/4 「직독직해 먼저, 뼈대 직접 고르기」): 0 직독직해 덩어리 뜻 → 1 뼈대 역할 → 2 형식 → 3 품사 → 4 다 보기 */
     const ec=chunks(s.m),gc=(s.gl||'').split(' / '),glOk=!!s.gl&&gc.length===ec.length;if(S.ph===0&&!glOk)S.ph=1;
     const sg=segs(a.mk),ax=auxIdx(sg),ri=sg.map((x,i)=>x[0]==='P'?-1:i).filter(i=>i>=0);
+    if(EASY&&S.ph===1&&!easyQ(S.i).length)S.ph=4;
     const pic=EB.pics[EB.picOf[S.i]];const ph=S.ph,done=ph===4;let q=null,top='';
     if(ph===0){const o=glOpts(S.i,S.ci);q={t:'<b class="en">'+esc(ec[S.ci])+'</b> 는 무슨 뜻일까요?',o,ans:gc[S.ci],why:''};
       top='<div class="lbl">앞에서부터 덩어리로 뜻을 잡아요 ('+(S.ci+1)+' / '+ec.length+')</div><div class="jj">'+ec.map((c,k)=>k<S.ci?'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>':k===S.ci?'<span class="jb cur"><b class="en">'+esc(c)+'</b><small>?</small></span>':'<span class="jf en">'+esc(c)+'</span>').join('')+'</div>'}
+    else if(ph===1&&EASY){const E=easyQ(S.i),x=E[S.ci],got=E.slice(0,S.ci);q={t:x.r==='S'?'<b>주어</b>(누가? 무엇이?)는 어느 덩어리일까요?':'<b>동사</b>(~한다? ~이다?)는 어느 덩어리일까요?',o:x.o,ans:x.ans,why:x.r==='S'?'주어 = 문장의 주인공이에요(~은/는/이/가).':'동사 = 움직임이나 상태를 말해요(~한다/~이다).'};
+      top='<div class="lbl">문장의 뼈대: 주어와 동사를 찾아요 ('+(S.ci+1)+' / '+E.length+')</div><div class="kk">'+sg.map(y=>{const g=got.find(z=>z.ans===y[1]);return g?'<span class="k '+g.r+'"><b>'+esc(y[1])+'</b><small>'+(g.r==='S'?'S 주어':'V 동사')+'</small></span>':'<span class="pl">'+esc(y[1])+'</span>'}).join(' ')+'</div>'}
     else if(ph===1){const si=ri[S.ci],r=roleOf(sg,ax,si);q={t:'<b class="en">'+esc(sg[si][1])+'</b> 는 문장에서 무슨 역할일까요?',o:RO.filter(x=>x!=='I'||ri.some(j=>sg[j][0]==='I')).map(x=>RL[x]),ans:RL[r],why:RW[r]};
       top='<div class="lbl">문장의 뼈대를 찾아요 ('+(S.ci+1)+' / '+ri.length+')</div><div class="kk">'+sg.map((x,i)=>x[0]==='P'?'<span class="pl">'+esc(x[1])+'</span>':ri.indexOf(i)<S.ci?segHTML(sg,ax,i):i===si?'<span class="k cur"><b>'+esc(x[1])+'</b><small>?</small></span>':'<span class="pl">'+esc(x[1])+'</span>').join(' ')+'</div>'}
     else if(ph===2){q={t:'이 문장의 뼈대는 몇 형식일까요?',o:opF.map(x=>x+'형식'),ans:a.f+'형식',why:'뼈대 = '+segRoles(a.mk)};top='<div class="kk">'+chunkHTML(a.mk)+'</div>'}
     else if(ph===3){const sh=plain(s.m).replace(new RegExp('\\b'+a.w.replace(/ /g,'\\s')+'\\b'),'\u0001$&\u0002');
       q={t:'밑줄 친 <b class="en">'+esc(a.w)+'</b>는 무슨 품사일까요?',o:a.o.slice().sort(),ans:a.a,why:a.why};top='<div class="sent en an">'+esc(sh).replace('\u0001','<u class="tw">').replace('\u0002','</u>')+'</div>'}
-    const solved=q&&(S.picked.includes(q.ans)||S.tries>=2),last=ph<2&&S.ci>=(ph===0?ec.length:ri.length)-1;
-    const nxt=ph<2&&!last?'다음 덩어리 ▶':ph===0?'뼈대 찾기 ▶':ph===1?'형식 고르기 ▶':ph===2?'품사 고르기 ▶':'다 보기 ▶';
+    const solved=q&&(S.picked.includes(q.ans)||S.tries>=2),last=ph<2&&S.ci>=(ph===0?ec.length:EASY?easyQ(S.i).length:ri.length)-1;
+    const nxt=ph<2&&!last?(EASY&&ph===1?'동사 찾기 ▶':'다음 덩어리 ▶'):ph===0?(EASY?'주어·동사 찾기 ▶':'뼈대 찾기 ▶'):ph===1?(EASY?'다 보기 ▶':'형식 고르기 ▶'):ph===2?'품사 고르기 ▶':'다 보기 ▶';
     body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">직독직해·구문 분석 '+(S.i+1)+' / '+SENT.length+'</div>'+
       (done?'':'<div class="sent en" style="font-size:24px;color:var(--fade)">'+esc(plain(s.m))+'</div>'+top+'<div class="q">'+q.t+'</div><div class="opts row">'+q.o.map(o=>{let c='opt';if(S.picked.includes(o))c+=o===q.ans?' ok':' no';else if(S.tries>=2&&o===q.ans)c+=' ok';return '<button class="'+c+'" data-o="'+esc(o)+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
         (S.tries===1&&!S.picked.includes(q.ans)?'<div class="msg no">다시 골라 봐요.</div>':'')+
@@ -465,6 +486,7 @@ function render(){const app=$('#app');
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
   on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
+  if(S.step===11){on('#lsgo',()=>{if(LS.on)lsStop();else lsPlay(0)});document.querySelectorAll('[data-ls]').forEach(d=>d.onclick=()=>{LS.on=false;LS.k=+d.dataset.ls;render();say(plain(SENT[LS.k].m),.9)})}
   if(S.step===10&&bwList().length){const o=bwList()[S.i];on('#bwsay',()=>say(o.tok,.75));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
       if(S.picked.length===1)log({k:'bw',b:o.w,ok:k===o.ko});if(k!==o.ko)S.tries++;render()})}
