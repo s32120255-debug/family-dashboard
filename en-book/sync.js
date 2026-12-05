@@ -20,7 +20,7 @@ function mergeLogs(a,b){const ca=new Map(),cb=new Map(),k=x=>JSON.stringify(x);
 function wdOf(log){const wd={};log.forEach(o=>{if(!o.w)return;const r=wd[o.w]=wd[o.w]||{from:o.id,first:o.d,quiz:[],write:[]};r.last=o.d;
   if(o.k==='word')r.quiz.push([o.d,o.first?1:0]);if(o.k==='write')r.write.push([o.d,o.ok?1:0])});return wd}
 async function readRemote(id){const m=await getDoc(doc(db,'enBook',id));const ds=await getDocs(collection(db,'enBook',id,'days'));
-  let log=[];ds.forEach(d=>{log=log.concat((d.data().log)||[])});const mm=m.exists()?m.data():{};return{lv:mm.lv||0,base:mm.base,_t:mm._t||0,log}}
+  let log=[];ds.forEach(d=>{log=log.concat((d.data().log)||[])});const mm=m.exists()?m.data():{};let at={};try{at=mm.at?JSON.parse(mm.at):{}}catch(e){}return{lv:mm.lv||0,base:mm.base,_t:mm._t||0,log,at}}
 
 const IS_TRY=location.hash==='#try';
 const IS_MOM=!new URLSearchParams(location.search).get('p')&&location.hash==='#mom';
@@ -30,9 +30,11 @@ let CUR=null,ME=null,pushed=new Map(),timer=null;
 function apply(m){const D=window.EBDB;const tgt=D||readLocal();
   tgt.log.splice?tgt.log.splice(0,tgt.log.length,...m.log):(tgt.log=m.log);tgt.wd=wdOf(tgt.log);
   if((m._t||0)>(tgt._t||0)){tgt.lv=m.lv;if(m.base==null)delete tgt.base;else tgt.base=m.base;tgt._t=m._t}
+  /* 이어 하기 자리: 책마다 더 나중에 바뀐 쪽을 써요 */
+  if(m.at){tgt.at=tgt.at||{};Object.keys(m.at).forEach(k=>{if(!tgt.at[k]||(m.at[k].t||0)>(tgt.at[k].t||0))tgt.at[k]=m.at[k]})}
   try{localStorage.setItem(KEY,JSON.stringify(tgt))}catch(e){}}
 async function push(){if(!ME)return;const D=window.EBDB||readLocal();
-  try{await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:D._t||0});
+  try{await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:D._t||0,at:JSON.stringify(D.at||{})});
     const by={};D.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
     for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;await setDoc(doc(db,'enBook',ME,'days',d),{log:by[d]});pushed.set(d,by[d].length)}}catch(e){}}
 /* 🎤 문장 읽기 점수(엄마 12/4 「녹음은 그림책앱에서」): 독서클럽과 같은 서버 pron 함수(Azure 발음 평가).
@@ -50,7 +52,7 @@ async function startSync(u){
   let r;try{r=await readRemote(id)}catch(e){return}
   ME=id;const L=window.EBDB||readLocal();
   const by={};r.log.forEach(x=>{by[x.d]=(by[x.d]||0)+1});Object.keys(by).forEach(d=>pushed.set(d,by[d]));
-  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t});push()}
+  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}push()}
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
