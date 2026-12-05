@@ -21,7 +21,7 @@ async function login(next){
   const [A,{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged},{getFirestore,doc,getDoc},{firebaseConfig}]=M;
   const app=A.getApps().length?A.getApp():A.initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
   let done=false;onAuthStateChanged(auth,u=>{if(u&&!done){done=true;next({db,doc,getDoc});return}if(u||done)return;
-    box('<div style="font-size:44px">📖</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:8px 0">영어 그림책</h2><div style="margin-bottom:14px">가족 구글 계정으로 들어와요</div><button id="gl" style="font-size:20px;padding:12px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">구글로 로그인</button><div id="er" style="color:#b3261e;margin-top:12px"></div>');
+    box('<div style="font-size:44px">📖</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:8px 0">영어 구문 독해</h2><div style="margin-bottom:14px">가족 구글 계정으로 들어와요</div><button id="gl" style="font-size:20px;padding:12px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">구글로 로그인</button><div id="er" style="color:#b3261e;margin-top:12px"></div>');
     document.getElementById('gl').onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
       try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}})}
 /* 단계(엄마 12/4): 1단계 = 독서클럽 쉬운 영어(id e…), 2단계 = 원문에 가까운 영어. 1단계 100편을 먼저 다 해요. */
@@ -38,7 +38,7 @@ const TRYH=location.hash==='#try';
 const PINH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PINH}catch(e){return false}}
 /* 👀 미리보기(#try): 엄마 번호를 넣으면 이 탭에서만 기록 없이 아무 책·아무 단계나 해 봐요 */
-function tryGate(next){box('<div style="font-size:40px">👀</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:26px;margin:6px 0">영어 그림책 미리보기</h2><div style="margin-bottom:10px">엄마 비밀번호</div><input id="tp" type="password" inputmode="numeric" style="font-size:26px;padding:8px;border-radius:12px;border:1.5px solid #d6dfee;width:200px;text-align:center"><div id="tm" style="color:#b3261e;min-height:24px"></div><button id="tk" style="font-size:20px;padding:10px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">열기</button>');
+function tryGate(next){box('<div style="font-size:40px">👀</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:26px;margin:6px 0">영어 구문 독해 미리보기</h2><div style="margin-bottom:10px">엄마 비밀번호</div><input id="tp" type="password" inputmode="numeric" style="font-size:26px;padding:8px;border-radius:12px;border:1.5px solid #d6dfee;width:200px;text-align:center"><div id="tm" style="color:#b3261e;min-height:24px"></div><button id="tk" style="font-size:20px;padding:10px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">열기</button>');
   const p=document.getElementById('tp');p.focus();const go=async()=>{if(await pinOk(p.value)){sessionStorage.setItem('enbook:try','1');next()}else document.getElementById('tm').textContent='번호가 달라요.'};
   document.getElementById('tk').onclick=go;p.onkeydown=e=>{if(e.key==='Enter')go()}}
 const tryOk=()=>{try{return sessionStorage.getItem('enbook:try')==='1'}catch(e){return false}};

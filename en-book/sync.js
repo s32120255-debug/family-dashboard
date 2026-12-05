@@ -71,7 +71,7 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
-  return '<div class="big-q" style="color:#2f5fa3">📚 영어 그림책 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
+  return '<div class="big-q" style="color:#2f5fa3">📚 영어 구문 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
    '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
    bwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
