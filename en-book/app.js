@@ -180,7 +180,9 @@ function bwOpts(i){const L=bwList(),o=L[i],all=window.EB_BASIC||[];const out=[o.
 
 /* 이동 */
 /* 이어 하기(엄마 12/5 「자동저장」): 책마다 마지막 단계·쪽을 DB.at[ID]에 저장(가족 서버에도). 다시 열면 거기서 이어서 */
-function keepAt(){if(TRY||S.step===9)return;DB.at=DB.at||{};if(S.step===6){delete DB.at[ID]}else DB.at[ID]={s:S.step,i:S.i,d:Object.keys(S.done).filter(k=>S.done[k]).map(Number),t:Date.now()};save()}
+function keepAt(){if(TRY||S.step===9)return;DB.at=DB.at||{};if(S.step===6){delete DB.at[ID]}else {const old=DB.at[ID]||{};const pp=Object.assign({},old.p||{});pp[S.step]=S.i;DB.at[ID]={s:S.step,i:S.i,d:Object.keys(S.done).filter(k=>S.done[k]).map(Number),p:pp,t:Date.now()}}save()}
+/* 엄마 12/5 「직독직해 하다가 독해 퀴즈 누르니 처음부터」: 단계 단추를 누르면 그 단계에서 마지막으로 보던 쪽으로 */
+function lastPg(st){if(TRY)return 0;const r=(DB.at||{})[ID];const v=r&&r.p&&r.p[st];return v>0?Math.min(v,pages(st)-1):0}
 function resumeAt(){const r=(DB.at||{})[ID];if(!r||!ORDER.includes(r.s))return false;S.done={};(r.d||[]).forEach(k=>S.done[k]=true);S.step=r.s;S.i=Math.max(0,Math.min(r.i||0,pages(r.s)-1));return true}
 function restart(){if(!confirm('이 책을 표지부터 다시 할까요? (기록은 그대로 남아요)'))return;S.done={};if(DB.at)delete DB.at[ID];go(ORDER[0],0)}
 window.__ebResume=()=>{if(S.moved||S.step===9)return;if(resumeAt())render()};
@@ -461,7 +463,7 @@ function render(){const app=$('#app');
   app.innerHTML=head+body;bind();if(S.step===1||S.step===4)drawFollow()}
 
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,0));
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
   on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
   if(S.step===10&&bwList().length){const o=bwList()[S.i];on('#bwsay',()=>say(o.tok,.75));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
