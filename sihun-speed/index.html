@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="44";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="45";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -134,6 +134,8 @@ body,body *{font-size-adjust:.56}@media (min-width:700px){body,body *{font-size-
 .hint{text-align:center;color:var(--sub);font-size:14px;margin-top:6px}
 .adt{width:100%;border-collapse:collapse;margin-top:6px}.adt td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top;font-size:16px}
 .stlist{margin:8px 0 0;padding:0;list-style:none;font-size:15px}.stlist li{padding:5px 2px;border-bottom:1px solid var(--line);color:var(--sub)}.stlist li.now{color:var(--en);font-weight:800}.stlist li.ok{color:#1d6e40}
+.pwok{color:#1d6e40}.pwmid{color:#b26a00;text-decoration:underline;cursor:pointer}.pwno{color:#b23a1d;text-decoration:underline;cursor:pointer}.pbrk{color:#b23a1d;font-size:.6em;margin-right:2px}
+.pscore{text-align:center;font:400 22px 'Do Hyeon';color:var(--ink);margin-top:8px}.pscore b{color:var(--en);font-size:30px}
 .heard .bad{color:#b23a1d;font-weight:800;text-decoration:underline;text-underline-offset:4px}.heard .miss{display:inline-block;width:1.8em;border-bottom:3px solid #b23a1d;margin:0 2px}.heard .extra{color:#b23a1d;text-decoration:line-through}
 .err{background:#fdecea;color:#7a2318;border-radius:16px;padding:14px;margin-top:14px;font-size:17px}
 </style>
@@ -306,12 +308,13 @@ async function micOpen(){if(MIC)return MIC;
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const ctx=new (window.AudioContext||window.webkitAudioContext)();try{await ctx.resume()}catch(e){}
   const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);
-  MIC={stream,ctx,an,buf:new Float32Array(an.fftSize),floor:0.004};return MIC}
+  MIC={stream,ctx,an,src,buf:new Float32Array(an.fftSize),floor:0.004};return MIC}
 function micClose(){if(!MIC)return;try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.ctx.close()}catch(e){}MIC=null}
 function rms(){if(!MIC)return 0;MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];return Math.sqrt(s/MIC.buf.length)}
 
 // 서버 받아쓰기(시훈 공부방과 같은 stt). 서버를 미리 깨워 둠.
-function warm(){if(!DB)return;const id='warm-'+Date.now().toString(36);DB.set('stt/'+id,{warm:1,at:today()}).then(()=>setTimeout(()=>DB.del('stt/'+id),20000)).catch(()=>{})}
+function warm(){if(!DB)return;const id='warm-'+Date.now().toString(36);DB.set('stt/'+id,{warm:1,at:today()}).then(()=>setTimeout(()=>DB.del('stt/'+id),20000)).catch(()=>{});
+  DB.set('pron/'+id,{warm:1}).then(()=>setTimeout(()=>DB.del('pron/'+id),20000)).catch(()=>{})}
 function b64(blob){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=()=>res('');fr.readAsDataURL(blob)})}
 // 엄마 11/28 「맞게 해도 인식이 잘 안 돼」: 서버가 받아쓴 후보(최대 3개) 중 가장 잘 맞는 것으로 채점(채점 기준은 그대로)
 let STT_ALTS=[];
@@ -324,20 +327,59 @@ async function stt(blob,sec,target){STT_ALTS=[];
   return await new Promise(res=>{let un=null,fin=false;const end=t=>{if(fin)return;fin=true;try{un&&un()}catch(e){}DB.del('stt/'+id);res(t)};
     un=DB.watch('stt/'+id,d=>{if(d&&d.res){STT_ALTS=d.res.alts||[];end(d.res.text||'')}});setTimeout(()=>end(''),25000)})}
 
+// 🎯 발음 점수(엄마 12/5 「스피드영어에 그 음성점수」, 카드에서 「70점 넘어야 다음 문장」): 그림책 앱과 같은 서버 pron(Azure 발음 평가).
+//   같은 녹음 하나로: ① 받아쓰기(stt)로 내용 채점(정답 하나, 그대로) → ② 맞으면 그 소리로 발음 점수. 70점이 넘어야 다음 문장.
+//   70점이 안 되면 정답 문장을 보고 다시 읽기(빨간 단어는 눌러 듣기). 3번 읽어도 안 되면 「넘어가기」(엄마 원칙: 못 해도 넘어갈 수 있게).
+//   소리는 서버에서 점수만 남기고 지워요. 점수 서버가 안 되면 막지 않고 지금처럼 넘어가요.
+const PASS=70,PTRY_MAX=3;
+// 녹음을 16kHz WAV로(서버 문서 1MB 한도 때문에 앞 15초까지, 그림책 앱과 같음)
+function toWav(bufs,sr){const n=bufs.reduce((a,b)=>a+b.length,0);if(!n)return null;const all=new Float32Array(n);let o=0;for(const b of bufs){all.set(b,o);o+=b.length}
+  const r=sr/16000,m=Math.min(Math.floor(n/r),16000*15),pcm=new Int16Array(m);for(let i=0;i<m;i++){const a=Math.floor(i*r),b=Math.min(n,Math.floor((i+1)*r));let t=0;for(let k=a;k<b;k++)t+=all[k];const v=Math.max(-1,Math.min(1,t/Math.max(1,b-a)));pcm[i]=v<0?v*32768:v*32767}
+  const hd=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)hd.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');hd.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');hd.setUint32(16,16,true);hd.setUint16(20,1,true);hd.setUint16(22,1,true);hd.setUint32(24,16000,true);hd.setUint32(28,32000,true);hd.setUint16(32,2,true);hd.setUint16(34,16,true);w(36,'data');hd.setUint32(40,m*2,true);
+  const bytes=new Uint8Array(44+m*2);bytes.set(new Uint8Array(hd.buffer),0);bytes.set(new Uint8Array(pcm.buffer),44);let bin='';for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  return {b64:btoa(bin),sec:m/16000}}
+async function pron(wav,ref){
+  if(MOCK){await new Promise(r=>setTimeout(r,300));return window.__mockPron?window.__mockPron(ref,wav):{pron:88,acc:90,flu:92,pros:80,words:[]}}
+  if(!DB)return {err:'off'};if(!wav||wav.sec<0.5)return {err:'short'};
+  const id=today()+'-sp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await DB.set('pron/'+id,{at:today(),ref,app:'speed',audio:wav.b64})}catch(e){return {err:'save'}}
+  return await new Promise(res=>{let un=null,fin=false;const end=x=>{if(fin)return;fin=true;try{un&&un()}catch(e){}res(x)};
+    un=DB.watch('pron/'+id,d=>{if(d&&d.res)end(d.res)});setTimeout(()=>end({err:'timeout'}),40000)})}
+// 줄임말 문장(I'm)을 풀어서(I am) 말해도 맞으니, 점수 기준 문장도 들린 대로 맞춰요
+function refFor(it,heard){const en=String(it.en||'').replace(/[’‘]/g,"'");if(!/[a-z]'[a-z]/i.test(en))return en;
+  const h=String(heard||'').toLowerCase().replace(/[’‘]/g,"'");if(/[a-z]'(m|re|s|t|ll|ve|d)\b/.test(h))return en;
+  let x=en;CONTR.forEach(([r,v])=>{x=x.replace(new RegExp(r.source,'gi'),m=>m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase()?v[0].toUpperCase()+v.slice(1):v)});return x}
+// 단어마다 색: 초록 잘함 · 주황 조금 더 · 빨강 다시 들어 보기(⏸ = 끊지 말고 이어서)
+const pwds=t=>(String(t).toLowerCase().replace(/[’‘]/g,"'").match(/[a-z0-9']+/g)||[]);
+function pronMarks(ref,res){const A=pwds(ref),W=(res.words||[]).filter(x=>x.err!=='Insertion');
+  const one=x=>({c:x.err==='Omission'||x.acc==null||x.acc<60||x.err==='Mispronunciation'?'pwno':x.acc<80?'pwmid':'pwok',brk:(x.brk||[]).includes('UnexpectedBreak')});
+  if(!W.length)return A.map(()=>({c:'pwok'})); // 단어별 결과가 없으면 색 없이
+  if(W.length===A.length)return W.map(one);
+  const B=W.map(x=>String(x.w||'').toLowerCase().replace(/[^a-z0-9']/g,'')),mk=A.map(()=>({c:'pwno'}));let y=0;
+  A.forEach((a,i)=>{const k=B.indexOf(a,y);if(k>=0&&k-y<4){mk[i]=one(W[k]);y=k+1}});return mk}
+function pronHTML(r){let h='',wi=0;(String(r.ref).match(/[A-Za-z0-9'’]+|[^A-Za-z0-9'’]+/g)||[]).forEach(k=>{if(/^[A-Za-z0-9'’]/.test(k)){const m=r.mk[wi++]||{c:'pwno'};
+    h+=(m.brk?'<span class="pbrk">⏸</span>':'')+`<span class="${m.c}"${m.c!=='pwok'?` data-act="pword" data-w="${esc(k)}"`:''}>${esc(k)}</span>`}else h+=esc(k)});return h}
+const weakOf=r=>{const A=(String(r.ref).match(/[A-Za-z0-9'’]+/g)||[]);return A.filter((w,i)=>r.mk[i]&&r.mk[i].c==='pwno').map(w=>w.toLowerCase()).slice(0,6)};
+const psc=x=>x==null?'-':Math.round(x);
+function scoreLine(r){return `<div class="pscore">${r.pron>=PASS?'✅ 통과 · ':''}발음 <b>${psc(r.pron)}</b>점<div class="sub" style="font-size:16px">정확 ${psc(r.acc)} · 유창 ${psc(r.flu)} · 강세·억양 ${psc(r.pros)}${r.pron>=PASS?'':' · '+PASS+'점이 넘으면 다음 문장'}</div></div>`}
 // 녹음 한 번(엄마 11/26): 시훈이가 생각하고 🎤 를 눌러 시작 → 다 말하면 ⏹ 를 눌러 끝. 자동으로 끊지 않아요.
 // (서버 받아쓰기가 한 번에 60초까지라 55초가 되면 그때만 저절로 멈춰요.) 멈춘 뒤 한 번만 받아 적어 정답과 비교해요.
 let REC=null;
 function recStart(ui){if(REC)return;const R={chunks:[],t0:Date.now(),timer:null,mr:null};REC=R;
   if(MIC){let mr;try{mr=new MediaRecorder(MIC.stream,{mimeType:MIME,audioBitsPerSecond:32000})}catch(e){try{mr=new MediaRecorder(MIC.stream)}catch(e2){mr=null}}
-    if(mr){mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};mr.start(200);R.mr=mr}}
+    if(mr){mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};mr.start(200);R.mr=mr}
+    // 발음 점수용 16kHz WAV도 같이 모아요(같은 녹음)
+    if(MIC.src&&MIC.ctx.createScriptProcessor){try{const pr=MIC.ctx.createScriptProcessor(4096,1,1);R.pcm=[];R.sr=MIC.ctx.sampleRate;pr.onaudioprocess=e=>{if(R.pcm&&R.pcm.length<400)R.pcm.push(new Float32Array(e.inputBuffer.getChannelData(0)))};MIC.src.connect(pr);pr.connect(MIC.ctx.destination);R.pr=pr}catch(e){R.pr=null}}}
   R.timer=setInterval(()=>{const r=rms(),thr=Math.max(0.012,(MIC?MIC.floor:0.004)*3.5);if(MIC&&r<thr*0.8)MIC.floor=MIC.floor*0.97+r*0.03;
     ui.level(Math.min(1,r/(thr*4)),r>thr);const s=Math.floor((Date.now()-R.t0)/1000);ui.clock(s);if(Date.now()-R.t0>REC_MAX){ACT.stop();return}
     // 엄마 11/27 「녹음 시작만 누르기」: 말을 시작한 뒤 1.3초 조용하면 저절로 끝(⏹ 안 눌러도 됨)
     const now=Date.now();if(r>thr){if(!R.loud)R.loud=0;R.loud++;if(R.loud>=3)R.spoke=true;R.last=now}else if(R.spoke&&now-R.last>1300&&now-R.t0>900){ACT.stop()}},60)}
-function recStop(){const R=REC;REC=null;if(!R)return Promise.resolve(null);clearInterval(R.timer);
-  return new Promise(res=>{const done=()=>res({blob:R.chunks.length?new Blob(R.chunks,{type:MIME||'audio/webm'}):null,sec:Math.round((Date.now()-R.t0)/1000)});
+function pcmOff(R){if(R.pr){try{MIC&&MIC.src.disconnect(R.pr);R.pr.disconnect()}catch(e){}R.pr=null}}
+function recStop(){const R=REC;REC=null;if(!R)return Promise.resolve(null);clearInterval(R.timer);pcmOff(R);
+  return new Promise(res=>{const done=()=>{let wav=null;try{wav=R.pcm&&R.pcm.length?toWav(R.pcm,R.sr):null}catch(e){}res({blob:R.chunks.length?new Blob(R.chunks,{type:MIME||'audio/webm'}):null,wav,sec:Math.round((Date.now()-R.t0)/1000)})};
     if(R.mr&&R.mr.state!=='inactive'){R.mr.onstop=done;try{R.mr.stop()}catch(e){done()}}else done()})}
-function recCancel(){const R=REC;REC=null;if(!R)return;clearInterval(R.timer);try{R.mr&&R.mr.state!=='inactive'&&R.mr.stop()}catch(e){}}
+function recCancel(){const R=REC;REC=null;if(!R)return;clearInterval(R.timer);pcmOff(R);try{R.mr&&R.mr.state!=='inactive'&&R.mr.stop()}catch(e){}}
 
 // ---------- 화면 ----------
 function render(){const a=$('#app');
@@ -380,6 +422,8 @@ function homeHTML(){const d=ST.days[today()];
   if(!TRY)h+=stagesHTML()+(ADMIN?`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`:'')+`<button class="link" data-act="try">👀 미리 해 보기(엄마)</button>`;
   h+=installHTML();
   return h}
+// 🎯 그날 발음: 점수 받은 문장 평균 · 70점 넘은 문장 수
+function pronDay(d){const P=(d&&d.items||[]).filter(x=>x.pron!=null);if(!P.length)return null;return {avg:Math.round(P.reduce((a,x)=>a+x.pron,0)/P.length),ok:P.filter(x=>x.pron>=PASS).length,n:P.length}}
 function resultCard(d,date){const prev=lastDay(date);const avg=x=>{const o=(x.items||[]).map(i=>i.onset).filter(v=>v!=null);return o.length?o.reduce((a,b)=>a+b,0)/o.length:null};
   const a1=avg(d),a0=prev?avg(prev):null;const diff=prev?prev.ms-d.ms:0;
   let h=`<div class="card" style="text-align:center"><div style="font-size:54px">${d.up?'🎉':'✅'}</div><h2 style="font:400 28px 'Jua';margin:4px 0">오늘 ${(d.items||[]).filter(x=>x.k!=='r').length}문장 끝!</h2>
@@ -388,6 +432,7 @@ function resultCard(d,date){const prev=lastDay(date);const avg=x=>{const o=(x.it
   if(prev&&diff>=1000)h+=`<p class="good" style="font-weight:800;font-size:19px">지난번보다 ${fmt(diff)} 빨라졌어요! ⚡</p>`;
   if(d.u&&UKEY[d.u]){if(d.sn)h+=`<p style="font-size:18px">지금 작은 단계(${esc(uName(UKEY[d.u]))}) 막힘 없이 <b>${d.sc} / ${d.sn}</b></p>`;h+=`<p class="sub" style="font-size:16px">단계는 엄마가 올려 줘요.</p>`}
   else if(d.sn!=null)h+=`<p style="font-size:18px">${d.stage}단계 새 문장 막힘 없이 <b>${d.sc} / ${d.sn}</b></p>`;
+  {const P=pronDay(d),P0=prev&&pronDay(prev);if(P)h+=`<p style="font-size:18px">🎯 발음 평균 <b>${P.avg}점</b>${P0?` <span class="sub">(지난번 ${P0.avg}점)</span>`:''} · ${PASS}점 넘은 문장 ${P.ok} / ${P.n}</p>`}
   return h+'</div>'}
 // 오늘 같이 한 사람 결과 나란히(엄마 11/26)
 function vsHTML(){if(TRY)return '';const me=ST.days[today()];if(!me||!me.end)return '';
@@ -401,13 +446,13 @@ function vsHTML(){if(TRY)return '';const me=ST.days[today()];if(!me||!me.end)ret
   return h+'</div>'}
 // 📥 기록 내려받기(엑셀에서 열리는 CSV)
 const KIND={n:'지금 작은 단계',p:'앞 작은 단계',a:'다시',v:'다지기',r:'한 번 더',z:'짝'};
-function csv(key){const who=key&&key!==WHO?(OTHERS.find(o=>o.id===key)||{}).st:ST;if(!who)return;const ST_=who;const rows=[['날짜','단계','단어 바퀴','오늘 걸린 시간(초)','통과','종류','문장','한국어','처음에 맞음','생각 시간(초)','막힘 없이','문장 미리 들음','들린 말','넘어감']];
+function csv(key){const who=key&&key!==WHO?(OTHERS.find(o=>o.id===key)||{}).st:ST;if(!who)return;const ST_=who;const rows=[['날짜','단계','단어 바퀴','오늘 걸린 시간(초)','통과','종류','문장','한국어','처음에 맞음','생각 시간(초)','막힘 없이','문장 미리 들음','들린 말','넘어감','발음 점수','정확','유창','강세·억양','발음 읽은 횟수','다시 들어 볼 단어']];
   Object.keys(ST_.days).sort().forEach(k=>{const d=ST_.days[k];(d.items||[]).forEach(r=>{const it=r.en?r:(IT(r.id)||{});
-    rows.push([k,d.stage,LAPS[d.lap||1]||'',Math.round(d.ms/1000),d.up?'다음 단계':d.passed?'통과':'',KIND[r.k]||'',it.en||r.id,it.ko||'',r.ok1?'O':'',r.onset!=null?(r.onset/1000).toFixed(1):'',r.clean?'O':'',r.peek?'O':'',r.heard||'',r.skip==='quiet'?'안 들림':r.skip?'넘어감':''])})});
+    rows.push([k,d.stage,LAPS[d.lap||1]||'',Math.round(d.ms/1000),d.up?'다음 단계':d.passed?'통과':'',KIND[r.k]||'',it.en||r.id,it.ko||'',r.ok1?'O':'',r.onset!=null?(r.onset/1000).toFixed(1):'',r.clean?'O':'',r.peek?'O':'',r.heard||'',r.skip==='quiet'?'안 들림':r.skip?'넘어감':r.pskip?'발음 넘어감':'',r.pron!=null?r.pron:'',r.pa!=null?r.pa:'',r.pf!=null?r.pf:'',r.pp!=null?r.pp:'',r.pt||'',(r.pw||[]).join(' ')])})});
   const t='﻿'+rows.map(r=>r.map(x=>{x=String(x==null?'':x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=`speed-english_${(key||WHO).replace(/^u-/,'').replace(/_[a-z0-9]+_com$/,'').replace(/[^a-zA-Z0-9_-]/g,'')}_${today()}.csv` /* 한글 파일 이름은 일부 기기에서 'download'로 바뀌어서 영어로 */;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function endHTML(){const d=RUN.day;let h=resultCard(d,RUN.date)+vsHTML();
-  h+=`<div class="card"><b>🔊 내 목소리 · 정답 소리</b><table>${RUN.res.map((r,i)=>r?`<tr><td>${r.clean?'':'<span class="sub">🔁 </span>'}${esc(r.en)}<div class="sub" style="font-size:13px">${esc(r.ko)}</div></td><td style="white-space:nowrap">${RUN.blobs[i]?`<button class="play" data-act="mine" data-i="${i}">내 목소리</button>`:''}<button class="play" data-act="ans" data-i="${i}">정답</button></td></tr>`:'').join('')}</table><p class="sub" style="margin:8px 0 0">🔁 = 막혔던 문장</p></div>
+  h+=`<div class="card"><b>🔊 내 목소리 · 정답 소리</b><table>${RUN.res.map((r,i)=>r?`<tr><td>${r.clean?'':'<span class="sub">🔁 </span>'}${esc(r.en)}<div class="sub" style="font-size:13px">${esc(r.ko)}${r.pron!=null?` · 🎯 발음 <b style="color:var(--ink)">${r.pron}</b>${r.pw?' · 다시 들어 볼 단어: '+r.pw.map(esc).join(', '):''}`:''}</div></td><td style="white-space:nowrap">${RUN.blobs[i]?`<button class="play" data-act="mine" data-i="${i}">내 목소리</button>`:''}<button class="play" data-act="ans" data-i="${i}">정답</button></td></tr>`:'').join('')}</table><p class="sub" style="margin:8px 0 0">🔁 = 막혔던 문장</p></div>
   <button class="fin" data-act="home">끝 ✓</button>`;return h}
 // 📊 기록 탭(엄마 11/26 「기록 볼 수 있는 탭 따로」): 아이디마다 지금 단계, 올라가는 기준과 얼마나 왔는지, 날짜별 기록, 엑셀 내려받기
 function tabsHTML(on){return `<div class="tabs"><button class="${on==='home'?'on':''}" data-act="home">⚡ 말하기</button><button class="${on==='log'?'on':''}" data-act="log">📊 기록</button></div>`}
@@ -473,12 +518,14 @@ function calHTML(st,key){const days=st.days||{},base=new Date();base.setDate(1);
   const sk=CALSEL[key],d=sk&&days[sk];
   if(d){const o=(d.items||[]).map(i=>i.onset).filter(v=>v!=null),a=o.length?o.reduce((x,y)=>x+y,0)/o.length:null;
     h+=`<div class="daydet"><b>${sk.slice(5).replace('-','/')} · ${d.stage}단계${d.lap?' · '+LAPS[d.lap]:''}${d.up?' · 🎉 다음 단계':d.passed?' · 통과':''}${d.back?' · 되돌아감':''}</b><div class="sub">걸린 시간 ${fmt(d.ms)} · 생각 시간 평균 ${a!=null?sec1(a):'-'} · 막힘 없이 ${d.clean}/${d.n||(d.items||[]).length}</div>
-      <table><tr><th>문장</th><th>처음에</th><th>생각</th><th>들린 말</th></tr>${(d.items||[]).map(r=>{const it=r.en?r:(IT(r.id)||{});return `<tr><td>${esc(it.en||'')}</td><td>${r.skip==='quiet'?'안 들림':r.clean?'막힘 없이':r.ok1?'맞음(늦음)':'다시'}</td><td>${r.onset!=null?sec1(r.onset):'-'}</td><td>${esc(r.heard||'')}</td></tr>`}).join('')}</table></div>`}
+      ${(()=>{const P=pronDay(d);return P?`<div class="sub">🎯 발음 평균 ${P.avg}점 · ${PASS}점 넘은 문장 ${P.ok}/${P.n}</div>`:''})()}<table><tr><th>문장</th><th>처음에</th><th>생각</th><th>발음</th><th>들린 말</th></tr>${(d.items||[]).map(r=>{const it=r.en?r:(IT(r.id)||{});return `<tr><td>${esc(it.en||'')}</td><td>${r.skip==='quiet'?'안 들림':r.clean?'막힘 없이':r.ok1?'맞음(늦음)':'다시'}</td><td>${r.onset!=null?sec1(r.onset):'-'}</td><td>${r.pron!=null?r.pron+(r.pskip?' (넘어감)':'')+(r.pw?'<div class="sub" style="font-size:13px">'+r.pw.map(esc).join(', ')+'</div>':''):'-'}</td><td>${esc(r.heard||'')}</td></tr>`}).join('')}</table></div>`}
   return h}
 function personCard(st,name,key,me){const v2=st.v===2,stage=st.stage||1;
   let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">👤 ${esc(name)}${me?' <span class="sub">(나)</span>':''}</b>${ADMIN?`<button class="light" style="margin:0" data-act="csv" data-k="${esc(key)}">📥 엑셀</button>`:''}</div>`;
   if(v2&&TK){const uu=unitOfKey(st.u);h+=`<div class="sub" style="margin-top:6px">지금 <b style="color:var(--ink)">${stage}단계 · ${esc(stName(stage))}${uu?' · 작은 단계 '+esc(uName(uu)):''}</b> · ${LAPS[st.lap||1]}</div>`}
   h+=calHTML(st,key);
+  {const c={},from=new Date(Date.now()-14*864e5).toISOString().slice(0,10);Object.keys(st.days||{}).filter(k=>k>=from).forEach(k=>(st.days[k].items||[]).forEach(r=>(r.pw||[]).forEach(w=>c[w]=(c[w]||0)+1)));
+    const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,12);if(top.length)h+=`<div class="sub" style="margin-top:10px">🎯 최근 2주 발음이 약했던 단어: ${top.map(([w,n])=>`<b style="color:var(--ink)">${esc(w)}</b>${n>1?' '+n+'번':''}`).join(' · ')}</div>`}
   return h+'</div>'}
 function logHTML(){let h=tabsHTML('log')+`<h1>📊 기록</h1>`;
   h+=personCard(ST,USER.name,WHO,true);
@@ -501,7 +548,7 @@ function drillHTML(){const R=RUN,it=IT(R.ids[R.i]),ph=R.ph,fol=ph[0]==='f',k=R.k
   {const bs=pastBases(it.en);if(bs.length)h+=`<div class="sub" style="text-align:center;font-size:17px;margin-top:-2px">동사원형: <b style="color:var(--ink)">${bs.map(esc).join(' · ')}</b></div>`}
   const pre=ph==='ready'||ph==='retry'||ph==='quiet';
   if(pre&&(it.w||[]).length)h+=`<div class="wchips">${it.w.map((c,j)=>`<button class="wchip" data-act="word" data-j="${j}">${esc(c[0])}${R.wopen[j]?`<b>${esc(c[1])}</b>`:''}</button>`).join('')}</div>`;
-  if(fol||ph==='model'||ph==='good')h+=`<div class="answer">${esc(it.en)}</div>`;
+  if(fol||(ph==='model'&&!(R.ok&&R.pres))||ph==='good')h+=`<div class="answer">${esc(it.en)}</div>`;
   if(R.msg&&(ph==='ready'||ph==='fready'))h+=`<div class="heard">${R.msg}</div>`;
   const skip=R.fails?`<button class="link" data-act="skip">${fol?'다음 문장으로 →':'넘어가기 →'}</button>`:'';
   if(ph==='ready'||ph==='fready'){
@@ -512,14 +559,23 @@ function drillHTML(){const R=RUN,it=IT(R.ids[R.i]),ph=R.ph,fol=ph[0]==='f',k=R.k
   else if(ph==='rec'||ph==='frec'){
     h+=`<div class="state">🔴 듣고 있어요 <span id="clk">0:00</span></div><div class="meter" id="mt"><b></b></div><button class="fin" data-act="stop">다 말했어 ⏹</button>`}
   else if(ph==='think'||ph==='fthink'){h+=`<div class="state"><span class="spin">⏳</span> 듣고 있어요…</div>`}
-  else if(ph==='model'){h+=`${R.ok?`<div class="okbox">👍 맞아요!</div>`:''}<div class="state">🔊 들어 봐요</div>`;
+  else if(ph==='model'){h+=`${R.ok?`<div class="okbox">👍 맞아요!</div>`:''}${R.ok&&R.pres?`<div class="answer" style="font-size:26px">${pronHTML(R.pres)}</div>`+scoreLine(R.pres):''}<div class="state">🔊 들어 봐요</div>`;
     if(!R.ok&&R.heard)h+=`<div class="heard">이렇게 들렸어요: <b>“${esc(R.heard)}”</b></div>`;
     if(!R.ok&&R.heardModel)h+=`<div class="row"><button class="light" data-act="again">🔊 한 번 더 듣기</button></div><button class="fin" data-act="nextq">다음 ▶</button>`}
+  else if(ph==='pthink'){h+=`<div class="okbox">👍 맞아요!</div><div class="state"><span class="spin">⏳</span> 발음 점수 매기는 중…</div>`}
+  else if(ph==='pron'||ph==='prec'){const r=R.pres;
+    h+=`<div class="okbox" style="background:var(--en-soft);color:var(--en)">👍 문장은 맞아요! 이제 발음 ${PASS}점 넘기기</div>`;
+    h+=`<div class="answer" style="font-size:26px">${r?pronHTML(r):esc(it.en)}</div>`+(r?scoreLine(r):'');
+    if(R.pmsg)h+=`<div class="heard">${R.pmsg}</div>`;
+    if(ph==='prec')h+=`<div class="state">🔴 듣고 있어요 <span id="clk">0:00</span></div><div class="meter" id="mt"><b></b></div><button class="fin" data-act="stop">다 읽었어 ⏹</button>`;
+    else{if(r&&r.mk.some(m=>m.c!=='pwok'))h+=`<p class="hint">밑줄 친 단어를 누르면 그 단어만 들어요. <span class="pwmid">주황</span> 조금 더 · <span class="pwno">빨강</span> 다시 들어 봐요${r.mk.some(m=>m.brk)?' · ⏸ 끊지 말고 이어서':''}</p>`;
+      h+=`<button class="big" data-act="rec" style="max-width:340px;margin:12px auto 0">🎤 다시 읽기</button><div class="row"><button class="light" data-act="again">🔊 정답 듣기</button></div>`;
+      if(R.ptries>=PTRY_MAX)h+=`<div class="row"><button class="link" data-act="pskip">넘어가기 →</button></div>`}}
   else if(ph==='retry'){h+=`<div class="heard" style="font-size:22px">${R.diff}</div>${R.tip?`<p class="hint" style="color:#6b3d10;font-size:17px">💡 ${esc(R.tip)}</p>`:''}<p class="hint">빨간 곳을 고쳐서 다시 말해요 · ${R.tries} / ${TRY_MAX}</p><button class="big" data-act="resay" style="max-width:340px;margin:12px auto 0">🎤 다시 말하기</button>`}
   else if(ph==='quiet'){h+=`<div class="heard">🙉 잘 안 들렸어요. 조금 더 크게 말해 줄래요?</div><button class="big" data-act="resay" style="max-width:340px;margin:12px auto 0">🎤 다시 말하기</button><div class="row">${skip}</div>`}
   else if(ph==='good'){h+=`<div class="okbox">👍</div>`}
   // 👀 미리 해 보기(엄마 11/27 「그냥 넘겨 볼 수 있게」): 말 안 해도 정답 보고 넘김. 기록 안 남음. 엄마 11/27 「넘어간 문장은 다시 못 돌아가게」 → ◀ 이전 없음(앞으로만)
-  if(TRY&&!['rec','frec','think','fthink','good'].includes(ph))h+=`<div class="sub" style="text-align:center;margin-top:14px">정답: <b style="color:var(--ink)">${esc(it.en)}</b></div><div class="row"><button class="light" data-act="tryNext">넘기기 ▶</button></div>`;
+  if(TRY&&!['rec','frec','think','fthink','good','prec','pthink'].includes(ph))h+=`<div class="sub" style="text-align:center;margin-top:14px">정답: <b style="color:var(--ink)">${esc(it.en)}</b></div><div class="row"><button class="light" data-act="tryNext">넘기기 ▶</button></div>`;
   return h}
 const UI={level(x,talk){const m=$('#mt');if(!m)return;m.classList.toggle('talk',!!talk);m.firstChild.style.width=Math.round(x*100)+'%'},
   clock(s){const e=$('#clk');if(e)e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
@@ -544,14 +600,17 @@ const ACT={
     if(!ids.length){alert('문장을 만들지 못했어요. 앱을 닫았다가 다시 열어 주세요.');return}
     RUN={date:today(),stage,u:uk,lap,ids,kinds,i,res,ms,t:Date.now(),blobs:[],day:null};keepCur();
     V={view:'drill',tryU:V.tryU,tryLap:V.tryLap};runItem()},
-  rec(){const R=RUN;if(R.ph!=='ready'&&R.ph!=='fready')return;try{speechSynthesis.cancel()}catch(e){}
+  rec(){const R=RUN;if(R.ph!=='ready'&&R.ph!=='fready'&&R.ph!=='pron')return;try{speechSynthesis.cancel()}catch(e){}
     if(R.ph==='ready'&&R.think==null)R.think=Date.now()-R.shown; // 생각 시간 = 한글이 나온 뒤 🎤 누를 때까지(첫 번째만)
-    R.ph=R.ph==='ready'?'rec':'frec';render();recStart(UI)},
-  async stop(){const R=RUN;if(R.ph!=='rec'&&R.ph!=='frec')return;const fol=R.ph==='frec';R.ph=fol?'fthink':'think';render();
-    const r=await recStop();if(R!==RUN||R.quit)return;const it=IT(R.ids[R.i]);
+    R.ph=R.ph==='ready'?'rec':R.ph==='pron'?'prec':'frec';render();recStart(UI)},
+  async stop(){const R=RUN;if(R.ph==='prec'){R.ph='pthink';render();const r=await recStop();if(R!==RUN||R.quit)return;scoreIt(r&&r.wav,String(IT(R.ids[R.i]).en||''));return}
+    if(R.ph!=='rec'&&R.ph!=='frec')return;const fol=R.ph==='frec';R.ph=fol?'fthink':'think';render();
+    const r=await recStop();if(R!==RUN||R.quit)return;const it=IT(R.ids[R.i]);R.wav=r&&r.wav;
     let h='';if(r&&(r.blob||MOCK)){try{h=await stt(r.blob,r.sec,it.en);h=bestHeard(it,h)}catch(e){}}if(R!==RUN||R.quit)return;
     const v=judgeAll(it,h);if(!fol&&r&&r.blob)R.blobs[R.i]=r.blob;judged(v,h,fol)},
   again(){const it=IT(RUN.ids[RUN.i]);speak(it.en)},
+  pword(b){const R=RUN;if(!R||R.ph!=='pron')return;speak(b.dataset.w,.75)},
+  pskip(){const R=RUN;if(!R||R.ph!=='pron'||R.ptries<PTRY_MAX)return;R.pskip=true;try{speechSynthesis.cancel()}catch(e){}next()},
   // 낱말 듣기(엄마 11/27 「단어 따로 문장 따로」): 말하기 전에 눌러 그 영어 낱말 소리 + 조용히 글자. 막힘 없이에는 영향 없음
   word(b){const R=RUN,it=IT(R.ids[R.i]),c=it&&it.w&&it.w[+b.dataset.j];if(!c)return;R.wopen[+b.dataset.j]=true;R.words=(R.words||0)+1;render();speak(c[1],.8)},
   // 문장 듣기: 들은 뒤 말하면 맞아도 「막힘 없이」로는 안 셈(내일 다시)
@@ -601,11 +660,11 @@ function resumeClock(){if(RUN&&!RUN.t)RUN.t=Date.now()}
 document.addEventListener('visibilitychange',()=>{if(V.view!=='drill')return;if(document.visibilityState==='hidden')pauseClock();else resumeClock()});
 
 function keepCur(){const R=RUN;if(TRY||!R)return;ST.cur={v:3,date:R.date,stage:R.stage,u:R.u,lap:R.lap,ids:R.ids,kinds:R.kinds,i:R.i,res:R.res,ms:R.ms+(R.t?Date.now()-R.t:0)};save()}
-function runItem(){const R=RUN;if(R.i>=R.ids.length){finishDay();return}Object.assign(R,{ph:'ready',wopen:{},peek:false,words:0,tries:0,quiet:0,fails:0,ftries:0,ok:false,msg:'',think:null,heard:'',first:null,follow:false,skipped:null,shown:Date.now()});render()}
+function runItem(){const R=RUN;if(R.i>=R.ids.length){finishDay();return}Object.assign(R,{ph:'ready',wopen:{},peek:false,words:0,tries:0,quiet:0,fails:0,ftries:0,ok:false,msg:'',think:null,heard:'',first:null,follow:false,skipped:null,shown:Date.now(),pres:null,pbest:null,ptries:0,pskip:false,pmsg:'',perr:false});render()}
 // 받아 적은 말 판정: 맞음 → 정답 듣고 따라 말하기 / 틀림 → 한 번 더(두 번째도 틀리면 정답 듣기) / 안 들림 → 다시 녹음(틀림 아님)
 async function judged(v,h,fol){const R=RUN,it=IT(R.ids[R.i]);const ok=v==='exact'||v==='fuzzy';
   if(!fol){
-    if(ok){if(R.first==null)R.first=true;R.heard=h;R.ok=true;toModel();return}
+    if(ok){if(R.first==null)R.first=true;R.heard=h;R.ok=true;if(R.wav||MOCK){scoreIt(R.wav,refFor(it,h));return}toModel();return}
     // 엄마 11/27: 틀리면 다시 녹음 없이 바로 정답 소리 → 정답 보고 「다음 ▶」
     // 엄마 11/27 「잘못 인식되면 넘어가지 말고 다시, 틀린 부분만」: 정답은 안 보여 주고 들린 말에서 틀린 곳만 빨갛게 → 다시 말하기.
     // 안 들림은 틀림 아님(다시 녹음, 3번 안 들리면 넘어가기). 틀림 3번이면 그때 정답 소리 + 「다음 ▶」.
@@ -664,10 +723,19 @@ function diffHTML(it,heard){const H=words(heard);let best=null;[it.en].concat(it
   const ops=best.ops.slice();while(ops.length&&ops[0][0]==='extra')ops.shift();while(ops.length&&ops[ops.length-1][0]==='extra')ops.pop();
   const tip=hintOf(ops);R0TIP=tip;
   return ops.map(([k,w])=>k==='ok'?esc(w):k==='sub'?`<span class="bad">${esc(w)}</span>`:k==='miss'?'<span class="miss"></span>':`<span class="extra">${esc(w)}</span>`).join(' ')}
+// 🎯 발음 점수 받기 → 70점 넘으면 정답 소리 듣고 다음 / 아니면 정답 보고 다시 읽기
+async function scoreIt(wav,ref){const R=RUN;R.ph='pthink';render();const res=await pron(wav,ref);if(R!==RUN||R.quit)return;
+  if(res.err==='short'||res.err==='NoMatch'||res.err==='InitialSilenceTimeout'){R.ptries++;R.pmsg='🙉 잘 안 들렸어요. 문장을 보고 또박또박 끝까지 읽어 봐요.';R.ph='pron';render();return}
+  if(res.err){R.perr=true;R.pmsg='';toModel();return} // 점수 서버가 안 되면 막지 않아요
+  R.ptries++;const r=Object.assign({},res,{ref});r.mk=pronMarks(ref,r);R.pres=r;R.pmsg='';
+  if(R.pbest==null||(r.pron||0)>=(R.pbest.pron||0))R.pbest={pron:psc(r.pron),acc:psc(r.acc),flu:psc(r.flu),pros:psc(r.pros),weak:weakOf(r)};
+  if((r.pron||0)>=PASS){toModel();return}
+  const first=R.ph!=='pron'&&R.ptries===1;R.ph='pron';render();if(first){await speak(String(IT(R.ids[R.i]).en||''));}}
 async function toModel(){const R=RUN,it=IT(R.ids[R.i]);R.ph='model';R.msg='';R.fails=0;R.heardModel=false;render();await speak(it.en);if(R!==RUN||R.quit)return;
   if(R.ok){setTimeout(()=>{if(R===RUN&&!R.quit&&R.ph==='model')next()},1200)}else{R.heardModel=true;render()}}
 function next(){const R=RUN;const ok1=R.first===true,it=IT(R.ids[R.i])||{};
   R.res[R.i]={id:R.ids[R.i],k:R.kinds[R.i],en:it.en||'',ko:it.ko||'',ok1,onset:R.think,clean:ok1&&!R.peek&&R.think!=null&&R.think<=FAST_MS,peek:R.peek||undefined,words:R.words||undefined,heard:(R.heard||'').slice(0,80),follow:!!R.follow,skip:R.skipped||undefined};
+  if(R.pbest)Object.assign(R.res[R.i],{pron:R.pbest.pron,pa:R.pbest.acc,pf:R.pbest.flu,pp:R.pbest.pros,pw:R.pbest.weak.length?R.pbest.weak:undefined,pt:R.ptries,pskip:R.pskip||undefined});
   R.i++;keepCur();
   if(R.i<R.ids.length){runItem();return}
   finishDay()}
