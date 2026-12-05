@@ -93,6 +93,10 @@ async function home(){const due=dueKeys();const nb=nextBook();let d=null;if(nb)d
     h+=testDue()?'<div class="nav"><button class="b p" id="test">📝 오늘의 시험 ▶</button><span class="lbl">90점 넘으면 통과</span></div>':full?'<div class="msg ok">오늘 새 단어는 다 했어요 ✓ 내일 이어서 해요.</div>':'<div class="nav"><button class="b p" id="go"'+(!revDone&&!TRY?' disabled':'')+'>'+(S0?'이어서 ▶':'시작 ▶')+'</button>'+(!revDone&&!TRY?'<span class="lbl">복습을 먼저 끝내요</span>':'')+'</div>'}
   const ready=ES.order().filter(id=>ST.books[id]&&ST.books[id].wd&&!ST.books[id].rd);
   if(ready.length)h+='<div class="msg ok" style="margin-top:18px">📖 단어를 다 외운 책이 있어요: '+ready.map(id=>esc(ES.titleOf(id))).join(', ')+' → <a href="../en-read/?p='+ready[0]+(TRY?'#try':'')+'">독서앱에서 읽기</a></div>';
+  /* 엄마 12/5 「단어 독해앱도 목차로」: 책 목차 — 누르면 그 책 단어로 */
+  const ids=ES.order().filter(id=>(window.WD_LIST||[]).includes(id));
+  h+='<h2 style="font:400 26px \'Do Hyeon\';color:var(--b);margin:22px 0 6px">📚 책 목차</h2><div class="lbl">책을 누르면 그 책 단어를 외워요.</div><div class="toc">'+ids.map(id=>{const b=ST.books[id]||{},nm=esc(ES.titleOf(id)),st=(b.wd?'<span class="tk">단어 ✓</span>':'')+(b.rd?'<span class="tk">읽음 ✓</span>':'');
+    return b.wd?'<div class="ti done'+(id===nb?' cur':'')+'"><span>'+nm+'</span>'+st+'</div>':'<a class="ti'+(id===nb?' cur':'')+'" href="?p='+id+(TRY?'#try':'')+'"><span>'+nm+'</span>'+(id===nb?'<span class="tk now">지금</span>':'')+'</a>'}).join('')+'</div>';
   h+='<div class="grow"></div><div class="lbl" style="margin-top:20px">단어는 매일(복습 + 새 단어 '+DAILY+'개) · 단어를 다 외운 책은 📖 독서앱에서 읽어요(주 2번쯤)</div></div></div>';
   $('#app').innerHTML=h;
   const r=$('#rev');if(r)r.onclick=startRev;const ts=$('#test');if(ts)ts.onclick=()=>startTest();const g=$('#go');if(g)g.onclick=()=>startLearn(nb)}
