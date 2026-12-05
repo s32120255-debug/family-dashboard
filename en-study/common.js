@@ -28,8 +28,8 @@ ES.login=(title)=>new Promise(async res=>{
   const [A,U,Fs,C]=M;const app=A.getApps().length?A.getApp():A.initializeApp(C.firebaseConfig),auth=U.getAuth(app),db=Fs.getFirestore(app);
   F={db,doc:Fs.doc,getDoc:Fs.getDoc,setDoc:Fs.setDoc,collection:Fs.collection,getDocs:Fs.getDocs,onSnapshot:Fs.onSnapshot};
   let done=false;U.onAuthStateChanged(auth,async u=>{if(u&&!done){done=true;
-      const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;const TABLET=Math.min(screen.width||0,screen.height||0)>=600;
-      ME=(isS||TABLET)?'s-'+SIHUN:u.uid;res(u);return}
+      /* 엄마 12/5: 단어는 폰, 독서는 태블릿 → 어느 기기·계정으로 들어와도 시훈 기록(엄마 확인은 👀 미리보기, 기록 안 남음) */
+      ME='s-'+SIHUN;res(u);return}
     if(u||done)return;
     ES.box('<div style="font-size:44px">📖</div><h2>'+ES.esc(title)+'</h2><div style="margin-bottom:14px">가족 구글 계정으로 들어와요</div><button class="b p" id="gl">구글로 로그인</button><div id="er" class="msg no"></div>');
     document.getElementById('gl').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}})});
