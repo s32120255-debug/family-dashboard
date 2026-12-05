@@ -171,8 +171,10 @@ function home(){const tb=todayBook();let h=head('영어 독서')+'<div class="ma
   else if(!tb)h+='<div class="lbl">읽을 책이 아직 준비 중이에요.</div>';
   else{const ok=wordsDone(tb)||TRY;h+='<div class="lbl">오늘 읽을 책</div><div style="font:400 30px \'Do Hyeon\';color:var(--b)">'+esc(ES.titleOf(tb))+'</div>'+
     (ok?'<div class="nav"><a class="b p" style="text-decoration:none" href="?p='+tb+(TRY?'#try':'')+'">'+(ST.rd[tb]?'이어서 ▶':'읽기 시작 ▶')+'</a></div>':lockMsg(tb))}
-  const done=Object.keys(ST.books).filter(readDone);
-  if(done.length)h+='<div class="lbl" style="margin-top:24px">다 읽은 책: '+done.map(id=>'<a href="?p='+id+'">'+esc(ES.titleOf(id))+'</a>').join(' · ')+'</div>';
+  /* 엄마 12/5 「단어 독해앱도 목차로」: 책 목차 — 단어 다 외운 책만 열림(🔒), 요일 규칙은 그대로 */
+  const ids=ES.order().filter(hasDeck);
+  h+='<h2 style="font:400 26px \'Do Hyeon\';color:var(--b);margin:22px 0 6px">📚 책 목차</h2><div class="lbl">단어를 다 외운 책을 눌러 읽어요. 🔒 책은 단어앱에서 단어를 먼저 외워요.</div><div class="toc">'+ids.map(id=>{const nm=esc(ES.titleOf(id)),op=wordsDone(id)||TRY,st=(wordsDone(id)?'<span class="tk">단어 ✓</span>':'')+(readDone(id)?'<span class="tk">읽음 ✓</span>':ST.rd[id]?'<span class="tk now">읽는 중</span>':'');
+    return op?'<a class="ti'+(id===tb?' cur':'')+'" href="?p='+id+(TRY?'#try':'')+'"><span>'+nm+'</span>'+st+'</a>':'<div class="ti lock"><span>🔒 '+nm+'</span></div>'}).join('')+'</div>';
   h+='<div class="grow"></div><div class="lbl" style="margin-top:20px">단어는 매일 📝 단어앱에서 · 단어를 다 외운 책을 여기서 읽어요(주 2번쯤)</div></div></div>';$('#app').innerHTML=h}
 const lockMsg=id=>'<div class="msg no" style="margin-top:12px">🔒 이 책 단어를 먼저 외워야 열려요.</div><div class="nav"><a class="b p" style="text-decoration:none" href="../en-word/?p='+id+'">📝 단어앱으로</a></div>';
 
