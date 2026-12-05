@@ -26,13 +26,20 @@ async function login(next){
       try{await signInWithPopup(auth,p)}catch(e){document.getElementById('er').textContent='로그인이 안 됐어요 ('+(e.code||e.message)+')'}}})}
 /* 단계(엄마 12/4): 1단계 = 독서클럽 쉬운 영어(id e…), 2단계 = 원문에 가까운 영어. 1단계 100편을 먼저 다 해요. */
 /* 단계 없이 한 줄(엄마 12/4 「그냥 단계 없애자」): 과학 50·역사 50. 1단계(e…) 글은 목차에서 뺌(주소로는 열림) */
-function toc(){const lvOf=x=>x.id[0]==='e'?1:2;const lv=2;
-  const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+(TRYH?'#try':'')+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+'</b>'+x.t+'</a>'};
+/* 엄마 12/5 「1단계 100편을 다 하고 2단계로」: 1단계 = 쉬운 판(e…, AR 1~2점대), 2단계 = 원래 판. 2단계는 1단계 100편을 다 끝내야 열려요(👀 미리보기는 열림) */
+function toc(){let D={};try{D=JSON.parse(localStorage.getItem('enbook:v1'))||{}}catch(e){}
+  const done=new Set((D.log||[]).filter(r=>r.k==='end').map(r=>r.id));
+  const L1=LIST.filter(x=>x.id[0]==='e'),L2=LIST.filter(x=>x.id[0]!=='e'),n1=L1.filter(x=>done.has(x.id)).length,open2=TRYH||(L1.length>0&&n1>=L1.length);
+  let lv=1;try{lv=+(sessionStorage.getItem('enbook:lv')||1)}catch(e){}if(lv===2&&!open2)lv=1;
+  const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+(TRYH?'#try':'')+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px'+(done.has(x.id)?';background:#f3f7f1':'')+'"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+'</b>'+x.t+(done.has(x.id)?' <span style="color:#2d6a2d">✓</span>':'')+'</a>'};
   const tab=(n,t)=>'<button data-lv="'+n+'" style="flex:1;font-size:18px;padding:10px 6px;border-radius:12px;border:2px solid #2f5fa3;font-family:\'Do Hyeon\',sans-serif;'+(lv===n?'background:#2f5fa3;color:#fff':'background:#fff;color:#2f5fa3')+'">'+t+'</button>';
-  const L=LIST.filter(x=>lvOf(x)===lv),g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
-  box((TRYH?'<div style="background:#fdf0e3;color:#a0522d;border-radius:10px;padding:6px 10px;margin-bottom:8px">👀 미리보기 · 기록이 남지 않아요 · <a href="./" style="color:#a0522d">끝내기</a></div>':'')+'<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 그림책</h2>'
+  const L=lv===1?L1:L2,g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
+  box((TRYH?'<div style="background:#fdf0e3;color:#a0522d;border-radius:10px;padding:6px 10px;margin-bottom:8px">👀 미리보기 · 기록이 남지 않아요 · <a href="./" style="color:#a0522d">끝내기</a></div>':'')+'<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">영어 구문 독해</h2>'
+   +'<div style="display:flex;gap:8px;margin-bottom:6px">'+tab(1,'1단계 · 쉬운 판')+tab(2,(open2?'':'🔒 ')+'2단계 · 원래 판')+'</div>'
+   +(lv===1?'<div style="color:#5d6b85;font-size:16px">1단계 100편을 다 하면 2단계가 열려요 ('+n1+' / '+L1.length+')</div>':'')
    +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
-   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));}
+   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
+  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;if(n===2&&!open2){alert('1단계 100편을 다 끝내면 열려요.');return}try{sessionStorage.setItem('enbook:lv',n)}catch(e){}toc()})}
 addEventListener('hashchange',()=>location.reload());
 const TRYH=location.hash==='#try';
 const PINH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
