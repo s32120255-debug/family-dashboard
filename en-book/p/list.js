@@ -1,5 +1,5 @@
 /* 영어 구문 독해 목차(만든 글만). EB_V를 올리면 새 글을 다시 받아요. EB_MOM = 엄마 그림책(그림책 앱에 나오는 책) */
-window.EB_V=134;
+window.EB_V=135;
 window.EB_LIST=[
  {id:'sci01',t:'과학이란 무엇인가?'},
  {id:'sci02',t:'중력과 마찰력의 협동'},
@@ -202,5 +202,5 @@ window.EB_LIST=[
  {id:'ehis50',t:'대한민국의 성장은 멈추지 않는다'},
  {id:'his50',t:'대한민국의 성장은 멈추지 않는다'}
 ];
-window.EB_MOM=["sci01", "sci02", "sci03", "sci04", "sci05", "sci06", "sci07", "sci08", "sci09", "sci10", "sci11", "sci12", "sci13", "sci14", "sci15", "sci16", "sci17", "sci18", "sci19", "sci20", "sci21", "sci22", "sci23", "sci24", "sci25", "sci26", "sci27", "sci28", "sci29", "sci30", "sci31", "sci32", "sci33", "sci34", "sci35", "sci36", "sci37", "sci38", "sci39", "sci40"];
-window.EB_EASY=["esci01", "esci02", "esci03", "esci04", "esci05", "esci06", "esci07", "esci08", "esci09", "esci10", "esci11", "esci12", "esci13", "esci14", "esci15", "esci16", "esci17", "esci18", "esci19", "esci20", "esci21", "esci22", "esci23", "esci24", "esci25", "esci26", "esci27", "esci28", "esci29", "esci30", "esci31", "esci32", "esci33", "esci34", "esci35", "esci36", "esci37", "esci38", "esci39", "esci40"];
+window.EB_MOM=["sci01", "sci02", "sci03", "sci04", "sci05", "sci06", "sci07", "sci08", "sci09", "sci10", "sci11", "sci12", "sci13", "sci14", "sci15", "sci16", "sci17", "sci18", "sci19", "sci20", "sci21", "sci22", "sci23", "sci24", "sci25", "sci26", "sci27", "sci28", "sci29", "sci30", "sci31", "sci32", "sci33", "sci34", "sci35", "sci36", "sci37", "sci38", "sci39", "sci40", "sci41"];
+window.EB_EASY=["esci01", "esci02", "esci03", "esci04", "esci05", "esci06", "esci07", "esci08", "esci09", "esci10", "esci11", "esci12", "esci13", "esci14", "esci15", "esci16", "esci17", "esci18", "esci19", "esci20", "esci21", "esci22", "esci23", "esci24", "esci25", "esci26", "esci27", "esci28", "esci29", "esci30", "esci31", "esci32", "esci33", "esci34", "esci35", "esci36", "esci37", "esci38", "esci39", "esci40", "esci41"];
