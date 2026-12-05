@@ -31,6 +31,8 @@ async function openBook(id){
   QS=(EB.qs||[]).map(q=>Object.assign({},q));
   /* 가리키는 말 문제(엄마 12/5): 앞쪽(본문 순서) 다음에 넣어요 */
   ((WD&&WD.rq)||[]).forEach(r=>QS.push({t:'가리키는 말',ref:r,q:'',o:r.o,a:r.a,r:r.r}));
+  const at=q=>q.ref?q.ref.n:(+((String(q.r||'').match(/(\d+)\s*(?:~\s*\d+)?\s*번/)||[])[1])||0);
+  QS=QS.map((q,k)=>({q,k,n:at(q)})).sort((x,y)=>(x.n||99)-(y.n||99)||x.k-y.k).map(x=>x.q);
   return true}
 
 /* ── 상태 ── */
@@ -75,20 +77,28 @@ function glOpts(i,ci){const own=SENT[i].gl.split(' / '),ans=own[ci];const pool=[
   for(let n=0;n<near.length&&out.length<3;n++){const g=near[(seed+n*5)%near.length];if(!out.includes(g))out.push(g)}
   for(const g of pool){if(out.length>=3)break;if(!out.includes(g))out.push(g)}
   const r=(i+ci)%3;return r===0?out:r===1?[out[1],out[0],out[2]]:[out[1],out[2],out[0]]}
-function jjView(){const i=S.i,s=SENT[i],ec=s.m.split(' / '),gc=s.gl.split(' / '),all=S.ci>=ec.length;
+/* 엄마 12/5 「직독직해와 해석의 차이를 알려 줘」: ① 시작할 때 한 장(처음 3권은 저절로, 그 뒤엔 ❓ 단추) */
+function introView(){const s=SENT[0],ec=s.m.split(' / '),gc=s.gl.split(' / ');
+  return '<div class="card"><div style="font:400 28px \'Do Hyeon\';color:var(--b)">직독직해와 해석은 어떻게 달라요?</div><div class="sent en" style="margin-top:10px">'+esc(plain(s.m))+'</div>'+
+  '<div style="margin-top:14px;font:400 22px \'Do Hyeon\'">① 직독직해 = 영어 순서 그대로, 덩어리마다 뜻</div><div class="jj">'+ec.map((e,k)=>'<span class="jb"><span class="en">'+esc(e)+'</span><small>'+esc(gc[k]||'')+'</small></span>').join('')+'</div>'+
+  '<div style="margin-top:10px;font:400 22px \'Do Hyeon\'">② 해석 = 다 이해한 뒤, 우리말 순서로 자연스럽게</div><div class="ko">'+esc(s.ko)+'</div>'+
+  '<div class="lbl" style="margin-top:14px;font-size:19px">왜 직독직해를 할까요? 영어는 앞에서부터 바로바로 알아들어야 빨리 읽고 들을 수 있어요. 뒤로 돌아가서 우리말 순서로 바꾸면 느려져요. 그래서 먼저 직독직해로 영어 순서대로 이해하고, 마지막에 해석으로 뜻을 정리해요.</div>'+
+  '<div class="grow"></div><div class="nav"><button class="b p r" id="introok">알겠어요, 시작 ▶</button></div></div>'}
+function jjView(){if(S.s===1&&S.i===0&&S.intro==null)S.intro=!TRY&&(ST.sess.jjIntro||0)<3||TRY;if(S.intro)return introView();
+  const i=S.i,s=SENT[i],ec=s.m.split(' / '),gc=s.gl.split(' / '),all=S.ci>=ec.length;
   let h=picOf(i)+'<div class="card"><div class="lbl">'+(i+1)+'번 문장 · 덩어리마다 뜻을 골라요</div>';
-  h+='<div class="sent en" style="margin-top:6px">'+underline(i,plain(s.m))+'</div><div class="nav" style="margin-top:6px"><button class="b sm" id="say">🔊 듣기</button></div>';
+  h+='<div class="sent en" style="margin-top:6px">'+underline(i,plain(s.m))+'</div><div class="nav" style="margin-top:6px"><button class="b sm" id="say">🔊 듣기</button><button class="b sm r" id="why" title="직독직해와 해석의 차이">❓ 직독직해가 뭐예요?</button></div>';
   h+='<div class="jj">'+ec.map((e,k)=>'<span class="jb'+(k===S.ci?' cur':'')+'"><span class="en">'+underline(i,e)+'</span><small>'+(k<S.ci?esc(gc[k]):'')+'</small></span>').join('')+'</div>';
   if(!all){const o=glOpts(i,S.ci);h+='<div class="lbl"><b class="en">'+esc(ec[S.ci])+'</b> 의 뜻은?</div><div class="opts">'+o.map((g,k)=>'<button class="opt'+(S.gw[k]?' no':'')+'" data-o="'+k+'"'+(S.gw[k]?' disabled':'')+'>'+esc(g)+'</button>').join('')+'</div>'+
     (S.miss>=2?'<div class="msg no">정답: <b>'+esc(gc[S.ci])+'</b></div>':'')+'<div class="grow"></div>'+navH(false)}
-  else h+=(S.koOn?'<div class="ko">'+esc(s.ko)+'</div>':'<div class="nav"><button class="b" id="ko">해석 보기</button></div>')+'<div class="grow"></div>'+navH(true);
+  else h+='<div class="lbl" style="margin-top:6px">자연스러운 해석</div><div class="ko">'+esc(s.ko)+'</div><div class="grow"></div>'+navH(true);
   return h+'</div>'}
 function bindJJ(){const i=S.i,gc=SENT[i].gl.split(' / ');const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#say',()=>ES.say(plain(SENT[i].m)));on('#ko',()=>{S.koOn=true;ES.log({k:'rjj',b:ID,n:i+1});render()});
+  on('#say',()=>ES.say(plain(SENT[i].m)));on('#why',()=>{S.intro=true;render()});on('#introok',()=>{S.intro=false;if(!TRY){ST.sess.jjIntro=(ST.sess.jjIntro||0)+1;ES.save()}render()});if(S.intro)return;
   if(S.ci===0&&!S.miss&&!Object.keys(S.gw).length)S.first=0;
   document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=glOpts(i,S.ci),k=+b.dataset.o,ok=o[k]===gc[S.ci];
     ES.log({k:'rgl',b:ID,n:i+1,c:S.ci,ok:ok?1:0,f:S.miss||Object.keys(S.gw).length?0:1});
-    if(ok){S.ci++;S.miss=0;S.gw={};if(S.ci>=gc.length)ES.say(plain(SENT[i].m));render()}else{S.gw[k]=1;S.miss++;render()}})}
+    if(ok){S.ci++;S.miss=0;S.gw={};if(S.ci>=gc.length){ES.say(plain(SENT[i].m));ES.log({k:'rjj',b:ID,n:i+1})}render()}else{S.gw[k]=1;S.miss++;render()}})}
 
 /* ② 소리 내어 읽기: 🔊 → 🎤 → 점수(70점 넘으면 통과, 서버 안 되면 그냥 통과) */
 const PR={on:false,wait:false,rec:null,note:'',srv:false};
@@ -105,7 +115,7 @@ async function wavStart(){const st=await navigator.mediaDevices.getUserMedia({au
 const wds=t=>(String(t).toLowerCase().replace(/[’‘]/g,"'").match(/[a-z0-9']+/g)||[]);
 const refOf=i=>plain(SENT[i].m).replace(/[’‘]/g,"'");
 function marks(ref,res){const A=wds(ref),W=(res.words||[]).filter(x=>x.err!=='Insertion');
-  const one=x=>({c:x.err==='Omission'||x.acc==null||x.acc<60||x.err==='Mispronunciation'?'wno':x.acc<80?'wmid':'wok'});
+  const one=x=>({c:x.err==='Omission'||x.acc==null||x.acc<60||x.err==='Mispronunciation'?'wno':x.acc<80?'wmid':'wok',brk:(x.brk||[]).includes('UnexpectedBreak'),mono:!!x.mono});
   if(W.length===A.length)return W.map(one);const B=W.map(x=>String(x.w||'').toLowerCase().replace(/[^a-z0-9']/g,'')),mk=A.map(()=>({c:'wno'}));let y=0;
   A.forEach((a,i)=>{const k=B.indexOf(a,y);if(k>=0&&k-y<4){mk[i]=one(W[k]);y=k+1}});return mk}
 const sc=x=>x==null?'-':Math.round(x);
@@ -117,27 +127,36 @@ async function recStop(){const R0=PR.rec;if(!R0)return;PR.rec=null;clearTimeout(
   else{S.pr[i]=Object.assign({},res,{mk:marks(ref,res)});const rn=x=>x==null?null:Math.round(x);ES.log({k:'rpron',b:ID,n:i+1,sec:Math.round(sec*10)/10,w:wds(ref).length,pron:rn(res.pron),acc:rn(res.acc),flu:rn(res.flu),pros:rn(res.pros)})}
   if(S.s===2&&S.i===i)render()}
 function cancelRec(){const R0=PR.rec;PR.rec=null;PR.on=false;PR.wait=false;PR.note='';PR.srv=false;if(R0){clearTimeout(R0.cap);R0.r.stop().catch(()=>{})}}
-function recView(){const i=S.i,r=S.pr[i];let h='',wi=0;
-  (plain(SENT[i].m).match(/[A-Za-z0-9'’]+|[^A-Za-z0-9'’]+/g)||[]).forEach(k=>{if(/^[A-Za-z0-9'’]/.test(k)){const m=r?(r.mk[wi]||{c:'wno'}):null;wi++;h+=m?'<span class="'+m.c+'"'+(m.c!=='wok'?' data-pw="'+esc(k)+'" style="cursor:pointer"':'')+'>'+esc(k)+'</span>':esc(k)}else h+=esc(k)});
+/* 엄마 12/5 「강세랑 억양 표시도」: 강세 = 내용어 굵게, 억양 = 쉼표 ↗, 끝 ↘(예/아니오 질문은 ↗). 점수 뒤엔 ⏸ 어색하게 끊음, 물결 = 너무 밋밋함 */
+const FN=new Set('a an the and but or of to for on in at by with toward around we they it us you he she i is are was were am be do does did can could will these this that those their its when so if there would should our your my his her them from into than as while because without even just has have had'.split(' '));
+const WH=/^(what|why|how|when|where|who|which|whose)\b/i;
+function recView(){const i=S.i,r=S.pr[i];let h='',wi=0;const txt=plain(SENT[i].m),toks=txt.match(/[A-Za-z0-9'’]+|[^A-Za-z0-9'’]+/g)||[];
+  toks.forEach((k,j)=>{if(/^[A-Za-z0-9'’]/.test(k)){const m=r?(r.mk[wi]||{c:'wno'}):null;wi++;let w=esc(k);if(!FN.has(k.toLowerCase().replace(/’/g,"'")))w='<b class="stz">'+w+'</b>';
+      h+=m?(m.brk?'<span class="brk">⏸</span>':'')+'<span class="'+m.c+(m.mono?' mono':'')+'"'+(m.c!=='wok'?' data-pw="'+esc(k)+'" style="cursor:pointer"':'')+'>'+w+'</span>':w}
+    else{let p=esc(k);if(/,/.test(k))p=p.replace(',',',<span class="ar">↗</span>');if(/[.!?]/.test(k)&&j===toks.length-1)p=p.replace(/([.!?])/,(x)=>x+'<span class="ar">'+(x==='?'&&!WH.test(txt)?'↗':'↘')+'</span>');h+=p}});
   const pass=TRY||PR.srv||(r&&r.pron>=PASS);
-  return picOf(i)+'<div class="card"><div class="lbl">'+(i+1)+'번 문장 · 🔊로 듣고 🎤를 눌러 소리 내어 읽어요. 다 읽으면 ⏹</div><div class="sent en" style="margin-top:8px">'+h+'</div><div class="ko" style="font-size:18px">'+esc(SENT[i].ko)+'</div>'+
+  return picOf(i)+'<div class="card"><div class="lbl">'+(i+1)+'번 문장 · 🔊로 듣고 🎤를 눌러 소리 내어 읽어요. 다 읽으면 ⏹</div><div class="sent en" style="margin-top:8px">'+h+'</div><div class="lbl" style="font-size:16px"><b class="stz">굵은 단어</b>는 세게 · <span class="ar">↗</span> 올려 읽기 · <span class="ar">↘</span> 내려 읽기</div><div class="ko" style="font-size:18px">'+esc(SENT[i].ko)+'</div>'+
     '<div class="rec"><button class="b" id="say">🔊 듣기</button><button class="b'+(PR.on?' on':' p')+'" id="rec"'+(PR.wait?' disabled':'')+'>'+(PR.on?'⏹ 다 읽었어요':PR.wait?'점수 매기는 중…':r?'🎤 다시 읽기':'🎤 읽기')+'</button></div>'+
-    (r?'<div class="score">'+(r.pron>=PASS?'✓ 통과 · ':PASS+'점 넘으면 통과 · ')+'점수 <b>'+sc(r.pron)+'</b>점</div><div class="lbl" style="font-size:16px"><span class="wok">초록</span> 잘 읽었어요 · <span class="wmid">주황</span> 조금 더 · <span class="wno">빨강</span> 눌러서 다시 들어 봐요</div>':'')+
+    (r?'<div class="score">'+(r.pron>=PASS?'✓ 통과 · ':PASS+'점 넘으면 통과 · ')+'점수 <b>'+sc(r.pron)+'</b>점</div><div class="lbl" style="font-size:18px">정확도 <b>'+sc(r.acc)+'</b> · 유창성 <b>'+sc(r.flu)+'</b> · 강세·억양 <b>'+sc(r.pros)+'</b>'+(r.comp!=null?' · 빠짐없이 <b>'+sc(r.comp)+'</b>':'')+'</div><div class="lbl" style="font-size:16px"><span class="wok">초록</span> 잘 읽었어요 · <span class="wmid">주황</span> 조금 더 · <span class="wno">빨강</span> 눌러서 다시 들어 봐요 · ⏸ 끊지 말고 이어 읽기 · <span class="mono">물결</span> 너무 밋밋해요</div>':'')+
     (PR.note?'<div class="msg no">'+esc(PR.note)+'</div>':'')+'<div class="grow"></div>'+navH(pass)+'</div>'}
 function bindRec(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#say',()=>{if(!PR.on)ES.say(plain(SENT[S.i].m))});on('#rec',()=>{if(PR.on)recStop();else if(!PR.wait)recStart()});
   document.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{if(!PR.on)ES.say(b.dataset.pw,.7)})}
 
 /* ③ 독해 문제(그림책과 같은 문제 + 가리키는 말) */
-function qView(){const q=QS[S.i],A=S.qa[S.i];let h='<div class="card">';
-  if(q.ref){const r=q.ref;const re=new RegExp('\\b('+r.h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b');
-    h+='<div><span class="tag">가리키는 말</span></div><div class="lbl" style="margin-top:8px">'+r.n+'번 문장</div><div class="sent en">'+esc(r.s).replace(re,'<u style="text-decoration-thickness:3px;color:var(--b);font-weight:700">$1</u>')+'</div>'+
-      '<div style="font-size:23px;margin-top:10px">밑줄 친 <b class="en">'+esc(r.h)+'</b> 이(가) 가리키는 것은?</div>'}
-  else h+=(q.t?'<div><span class="tag">'+esc(q.t)+'</span></div>':'')+'<div class="sent en" style="font-size:25px;margin-top:6px">'+esc(q.q)+'</div>';
+/* 엄마 12/5 「실제 문제집처럼」: 왼쪽 글 전체(문장 번호), 오른쪽 문제 1, 2, 3… 가리키는 말 문제는 글 속 그 단어에 밑줄 + 그 자리로 */
+function passage(q){const r=q&&q.ref;let h='<div class="card psg" id="psg"><div class="lbl">'+esc(EB.title||'')+'</div><div class="en" style="font-size:20px;line-height:1.7">';let last=null;
+  SENT.forEach((s,k)=>{const pg=EB.picOf?EB.picOf[k]:0;if(last!==null&&pg!==last)h+='</div><div class="en" style="font-size:20px;line-height:1.7;margin-top:12px">';last=pg;
+    let t=esc(plain(s.m));if(r&&r.n===k+1){const re=new RegExp('\\b('+r.h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b');t=t.replace(re,'<u class="refu">$1</u>')}
+    h+='<span id="ps'+(k+1)+'"><sup class="sn">'+(k+1)+'</sup>'+t+' </span>'});
+  return h+'</div></div>'}
+function qView(){const q=QS[S.i],A=S.qa[S.i];let h=passage(q)+'<div class="card" style="flex:1"><div class="lbl">문제 '+(S.i+1)+' / '+QS.length+'</div>';
+  if(q.ref){const r=q.ref;h+='<div style="margin-top:6px"><span class="tag">가리키는 말</span></div><div style="font-size:23px;margin-top:10px">'+r.n+'번 문장의 밑줄 친 <b class="en refu">'+esc(r.h)+'</b> 이(가) 가리키는 것은?</div><div class="lbl">앞 문장을 읽고 찾아요.</div>'}
+  else h+=(q.t?'<div style="margin-top:6px"><span class="tag">'+esc(q.t)+'</span></div>':'')+'<div class="sent en" style="font-size:24px;margin-top:6px">'+esc(q.q)+'</div>';
   h+='<div class="opts">'+q.o.map((o,k)=>'<button class="opt en'+(A&&A.p===k?(k===q.a?' ok':' no'):A&&A.p!==q.a&&k===q.a&&A.show?' ok':'')+'" data-q="'+k+'"'+(A&&(A.p===q.a||A.show)?' disabled':'')+'>'+esc(o)+'</button>').join('')+'</div>';
   if(A&&(A.p===q.a||A.show))h+='<div class="msg '+(A.p===q.a?'ok':'no')+'">'+(A.p===q.a?'맞았어요! ✓':'정답을 확인해요.')+'</div><div class="ko" style="font-size:18px">'+esc(q.r||'')+'</div>';
   else if(A)h+='<div class="msg no">다시 골라 봐요.</div>';
   return h+'<div class="grow"></div>'+navH(TRY||!!(A&&(A.p===q.a||A.show)))+'</div>'}
-function bindQ(){const q=QS[S.i];document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;const A=S.qa[S.i]=S.qa[S.i]||{n:0};A.p=k;A.n++;
+function bindQ(){const q=QS[S.i];if(q.ref){const e=document.getElementById('ps'+q.ref.n),box=$('#psg');if(e&&box)box.scrollTop=Math.max(0,e.offsetTop-box.offsetTop-80)}document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;const A=S.qa[S.i]=S.qa[S.i]||{n:0};A.p=k;A.n++;
   ES.log({k:'rq',b:ID,n:S.i+1,t:q.ref?'ref':(q.t||''),ok:k===q.a?1:0,f:A.n===1?1:0});if(k!==q.a&&A.n>=2)A.show=true;render()})}
 
 /* ── 끝 ── */
