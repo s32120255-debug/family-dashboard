@@ -65,10 +65,10 @@ const CV=EB.cover?1:0;
 function pages(step){if(step===10)return Math.max(1,bwList().length);return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
 /* ② 전체 듣기(쉬운 판): 글 전체를 원어민 소리로 이어 듣기, 지금 문장 칠함, 문장 누르면 그 문장만 */
 const LS={on:false,k:-1,p:0,t:0,auto:false};
-/* ② 전체 듣기 = 종이책처럼 쪽(같은 그림 문장 묶음)마다 넘기기, 쪽에 들어가면 바로 읽어 줌(엄마 12/6) */
+/* ② 전체 듣기 = 종이책처럼 쪽(같은 그림 문장 묶음)마다, 들어오면 바로 재생하고 쪽이 끝나면 저절로 다음 쪽(엄마 12/6 「다음 넘기는 거 없이 자동」) */
 function lsPages(){const P=[];SENT.forEach((x,k)=>{const L=P[P.length-1];if(L&&EB.picOf[L[0]]===EB.picOf[k])L.push(k);else P.push([k])});return P}
 function lsPage(p){const P=lsPages();LS.p=Math.max(0,Math.min(p,P.length-1));LS.on=false;hush();const t=++LS.t;lsRun(P[LS.p],0,t)}
-function lsRun(ks,j,t){if(t!==LS.t)return;if(j>=ks.length){LS.on=false;LS.k=-1;if(LS.p===lsPages().length-1&&!S.done[11]){S.done[11]=true;log({k:'listen'})}render();return}
+function lsRun(ks,j,t){if(t!==LS.t)return;if(j>=ks.length){const P=lsPages();if(LS.p<P.length-1){LS.k=-1;setTimeout(()=>{if(t===LS.t&&LS.on&&S.step===11){LS.p++;lsRun(P[LS.p],0,t)}},700);return}LS.on=false;LS.k=-1;if(!S.done[11]){S.done[11]=true;log({k:'listen'})}render();return}
   LS.on=true;LS.k=ks[j];render();say(plain(SENT[ks[j]].m),.9,()=>{if(LS.on&&t===LS.t)lsRun(ks,j+1,t)})}
 function lsStop(){LS.on=false;LS.t++;hush();render()}
 
@@ -396,9 +396,9 @@ function render(){const app=$('#app');
       '<div class="sent en" style="font-size:26px">'+marked(SENT[S.i].m)+'</div>'+readBlock(S.i)+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===6){body='<div class="main"><div class="card center" style="flex:1"><div class="end">오늘 구문 독해 끝!</div><p class="lbl" style="margin-top:12px">'+['','한','두','세','네','다섯','여섯','일곱','여덟'][CHIPS.filter(k=>k!==2).length]+' 단계를 모두 했어요.</p><button class="b" id="again">⏮ 처음부터 다시</button></div></div>'}
   else if(S.step===11){const P=lsPages(),p=Math.min(LS.p,P.length-1),ks=P[p],pic=EB.pics[EB.picOf[ks[0]]];
-    body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">전체 듣기 · '+(p+1)+' / '+P.length+' 쪽</div><div class="lbl">책처럼 한 쪽씩 들어요. 「다음」을 누르면 다음 쪽으로 넘어가면서 바로 읽어 줘요.</div>'+
+    body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">전체 듣기 · '+(p+1)+' / '+P.length+' 쪽</div><div class="lbl">책처럼 한 쪽씩 들어요. 한 쪽이 끝나면 저절로 다음 쪽으로 넘어가요.</div>'+
       ks.map(k=>'<p class="en ls lsp"><span data-ls="'+k+'" class="'+(k===LS.k?'lsc':'')+'">'+esc(plain(SENT[k].m))+'</span></p>').join('')+
-      '<div class="rec lsn"><button class="b'+(LS.on?' on':' p')+'" id="lsgo">'+(LS.on?'⏸ 멈추기':'🔊 이 쪽 다시 듣기')+'</button></div>'+
+      '<div class="rec lsn"><button class="b'+(LS.on?' on':' p')+'" id="lsgo">'+(LS.on?'⏸ 멈추기':'▶ 이어 듣기')+'</button><button class="b p" id="lsre">⏮ 처음부터</button></div>'+
       (S.done[11]?'<div class="msg ok">끝까지 다 들었어요 ✓</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===10){const L=bwList();
     if(!L.length)body='<div class="main"><div class="card side" style="flex:1"><div class="pg">기본 단어</div><div class="center"><div class="big-q">이 글의 기본 단어는 이미 다 알아요.</div><p class="lbl">바로 단어로 넘어가요.</p></div><div class="grow"></div>'+navHtml()+'</div></div>';
@@ -490,7 +490,7 @@ function render(){const app=$('#app');
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
   on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
-  if(S.step===11){on('#lsgo',()=>{if(LS.on)lsStop();else lsPage(LS.p)});on('#prev',()=>{if(LS.p>0)lsPage(LS.p-1);else prev()});on('#next',()=>{if(LS.p<lsPages().length-1)lsPage(LS.p+1);else next()});on('#first',()=>lsPage(0));document.querySelectorAll('[data-ls]').forEach(d=>d.onclick=()=>{LS.on=false;LS.t++;LS.k=+d.dataset.ls;render();say(plain(SENT[LS.k].m),.9)});if(LS.auto){LS.auto=false;setTimeout(()=>lsPage(0),300)}}
+  if(S.step===11){on('#lsgo',()=>{if(LS.on)lsStop();else lsPage(LS.p)});on('#lsre',()=>lsPage(0));document.querySelectorAll('[data-ls]').forEach(d=>d.onclick=()=>{LS.on=false;LS.t++;LS.k=+d.dataset.ls;render();say(plain(SENT[LS.k].m),.9)});if(LS.auto){LS.auto=false;setTimeout(()=>lsPage(0),300)}}
   if(S.step===10&&bwList().length){const o=bwList()[S.i];on('#bwsay',()=>say(o.tok,.75));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
       if(S.picked.length===1)log({k:'bw',b:o.w,ok:k===o.ko});if(k!==o.ko)S.tries++;render()})}
