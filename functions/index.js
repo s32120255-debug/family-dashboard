@@ -819,7 +819,7 @@ exports.m32Teach = onDocumentCreated(
 // AI 요청 문서에 답(res)이 처음 채워질 때 토큰 수를 sihun/data/aiuse/{YYYY-MM} 에 더해요. 앱 코드는 안 건드려요.
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
-for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach"]) {
+for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "entalk"]) {
   exports["aiUse_" + col] = onDocumentUpdated(
     { document: "sihun/data/" + col + "/{id}", region: "asia-northeast3", maxInstances: 2 },
     async (event) => {
@@ -1807,6 +1807,138 @@ exports.pron = onDocumentCreated(
     } catch (e) {
       console.error("pron", e && e.message);
       return done({ err: String((e && e.message) || e).slice(0, 200) });
+    }
+  }
+);
+
+// ===================================================================================
+// 🗣 책 이야기 영어 대화(엄마 12/5 「과학·역사책 기반 AI 대화, 대화여야 해」, 12/6 「한국말로 대답하면 영어로 알려 주고 따라 하기,
+// 강세·억양 체크」「고급 기능이어야 해, 원어민 튜터 수준」). 앱 en-talk/.
+// 앱이 sihun/data/entalk/{id} 에 {at, kind:start|turn|skip, book:{id,title,sents:[{en,ko}]}, turns, n, max, audio(webm/opus base64)} 를 쓰면
+//  ① 소리를 영어·한국어 둘 다로 받아쓰기(Google) → ② 튜터 두뇌(Claude) → ③ 원어민 목소리(Azure 신경망 TTS)로 같은 문서 res 를 채워요.
+// 소리는 글자로 바꾼 뒤 남기지 않아요(문서에 audio 안 씀).
+// ===================================================================================
+const ENTALK_LIMIT = 120; // 하루 차례 상한
+const ENTALK_VOICE = "en-US-AvaMultilingualNeural", ENTALK_VOICE2 = "en-US-JennyNeural";
+const ENTALK_SYSTEM = `You are Ava, a warm, experienced native-English tutor (American) having a real one-on-one spoken conversation with Shane (Korean name 시훈), a Korean 3rd grader (age 9).
+Shane just read an English picture book (science or history). The book text is given. Talk with him about THIS book.
+
+WHO SHANE IS
+- Very bright, understands hard ideas fast, loves "why" and sharp thinking. His bottleneck is getting what he knows OUT in words, and noticing at first.
+- His English is beginner-to-low-intermediate (reads AR 1–2 level easily). Speaking is hard for him. Korean is fine when he is stuck.
+- The long-term goal: he talks LONGER on his own, without being asked each step. We count the English sentences he says on his own.
+- Never invent facts about Shane (hobbies, friends, family). If you want a personal link, ASK.
+
+HOW YOU TALK (like the best human tutor, not a quiz machine)
+- Each of your turns: 1–2 short sentences, each ≤ 12 words, clear spoken American English. Use words from the book plus everyday words. Contractions are fine (it's, don't).
+- React to WHAT he said (his idea) before anything else, specifically and genuinely. No empty "Great job!" every time, no emojis, no over-praise. Praise accurate thinking/predictions ("You guessed that right!").
+- Never say "wrong", "no", "incorrect". If his fact differs from the book, don't correct it bluntly: ask a question that sends him back to the book ("Hmm, what did the book say about the air?").
+- One question at a time. Mostly open questions (how/why/what if/what do you think). If he's stuck or gave nothing, go easier: an either-or question ("Is it fast or slow?") or a yes/no one.
+- Build an arc over the conversation (about MAX questions): 1) warm, easy recall of the book ("What was the book about?"), 2) key facts and how things work, 3) why/cause, 4) his opinion or his own life (ask, don't assume), 5) imagination ("What if…?"), last: "Tell me 2 or 3 things you learned." Adapt: if he talks a lot, follow his interest.
+- Push for longer answers gently: after a short correct answer sometimes ask "Can you tell me more?" / "Why do you think so?" / "And then what happens?" (not every time).
+- Stay true to the book. No scary, sad or adult topics beyond the book.
+
+WHEN HE ANSWERS (heard)
+You get two speech-recognition guesses of the same audio: as English (en) and as Korean (ko), with confidence. Decide what he actually said and in which language (lang: en, ko, mix, none). Kids' speech is unclear: be generous, guess the sensible meaning in the book's context.
+- heard: what he said, cleaned up a little (his words, his language). If nothing meaningful → lang "none".
+- If he spoke Korean (or mostly Korean): react warmly to the idea in English, then give the natural English way to say HIS idea → model. Do not add ideas he didn't say.
+- If he spoke English with a real error (verb form, missing verb/subject, word order, wrong word that changes meaning): recast it naturally in react ("Oh, the surface vibrates!"), and put the corrected full sentence in model.
+- If his English was fine or had only a tiny slip (a/the, plural s): react naturally (you may echo it correctly), model "".
+- model: ONE sentence he will repeat aloud: natural, ≤ 14 words, at his level, keeping his meaning. modelKo: its Korean meaning.
+- why: if model fixes his English, one short Korean phrase on what changed (예: "vibrate → vibrates: 주어가 하나라서 s"), else "".
+- self: how many English sentences/clauses HE said on his own in this answer (not counting repeating your words; Korean = 0; "Yes"/"No" alone = 0; "Yes, it vibrates" = 1).
+- If lang none (silence, "I don't know", "모르겠어"): react kindly ("That's okay!"), and ask an easier version (either-or).
+- kind "skip": he pressed "다른 질문": no react needed (""), ask a different, easier question.
+
+WHAT YOU RETURN
+- react: your reaction (may be "" on start/skip).
+- ask: your next question (always, unless done). On start: greet him by name and ask the first easy question in ask (react "").
+- sayKo / askKo: Korean meaning of react / ask (shown only if he taps).
+- hint: an English sentence starter that helps answer ask (e.g. "It makes a sound because…"), hintKo: a Korean nudge (질문을 쉬운 우리말로 + 생각할 거리, 답은 말하지 마).
+- done: true when n ≥ max (then react = a warm specific wrap-up + goodbye, ask "", hint "").
+- mom: one Korean sentence for mom about THIS answer (what he could say alone, where he got stuck) — concrete, no flattery. On start: "".
+- summary (only when done): 2–3 Korean sentences for mom about the whole talk: 혼자 이어 말한 정도, 자주 막힌 영어(구조), 다음에 연습할 표현. Else "".`;
+const ENTALK_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["heard", "lang", "self", "react", "sayKo", "model", "modelKo", "why", "ask", "askKo", "hint", "hintKo", "done", "mom", "summary"],
+  properties: {
+    heard: { type: "string" }, lang: { type: "string", enum: ["en", "ko", "mix", "none"] }, self: { type: "integer" },
+    react: { type: "string" }, sayKo: { type: "string" }, model: { type: "string" }, modelKo: { type: "string" }, why: { type: "string" },
+    ask: { type: "string" }, askKo: { type: "string" }, hint: { type: "string" }, hintKo: { type: "string" },
+    done: { type: "boolean" }, mom: { type: "string" }, summary: { type: "string" },
+  },
+};
+async function enTalkSTT(b64) {
+  const speech = require("@google-cloud/speech");
+  const client = new speech.SpeechClient();
+  const one = async (lang) => {
+    try {
+      const [r] = await client.recognize({ config: { encoding: "WEBM_OPUS", sampleRateHertz: 48000, languageCode: lang, enableAutomaticPunctuation: true, model: "latest_long" }, audio: { content: b64 } });
+      const res = r.results || [];
+      const text = res.map((x) => (x.alternatives && x.alternatives[0] ? x.alternatives[0].transcript : "")).join(" ").replace(/\s+/g, " ").trim();
+      const cs = res.map((x) => (x.alternatives && x.alternatives[0] ? x.alternatives[0].confidence || 0 : 0));
+      return { text, conf: cs.length ? Math.round((cs.reduce((a, b) => a + b, 0) / cs.length) * 100) / 100 : 0 };
+    } catch (e) { console.warn("enTalk stt", lang, e && e.message); return { text: "", conf: 0, err: 1 }; }
+  };
+  const [en, ko] = await Promise.all([one("en-US"), one("ko-KR")]);
+  return { en, ko };
+}
+async function enTalkTTS(text, rate) {
+  text = String(text || "").trim();
+  if (!text) return "";
+  const x = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  for (const v of [ENTALK_VOICE, ENTALK_VOICE2]) {
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${v}"><prosody rate="${rate || "-8%"}">${x}</prosody></voice></speak>`;
+    try {
+      const r = await fetch("https://koreacentral.tts.speech.microsoft.com/cognitiveservices/v1", {
+        method: "POST",
+        headers: { "Ocp-Apim-Subscription-Key": AZURE_SPEECH_KEY.value().trim(), "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "family-dashboard" },
+        body: ssml,
+      });
+      if (r.ok) return Buffer.from(await r.arrayBuffer()).toString("base64");
+      console.warn("enTalk tts", v, r.status, (await r.text()).slice(0, 120));
+    } catch (e) { console.warn("enTalk tts", v, e && e.message); }
+  }
+  return "";
+}
+exports.enTalk = onDocumentCreated(
+  { document: "sihun/data/entalk/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY, AZURE_SPEECH_KEY], timeoutSeconds: 120, memory: "512MiB", maxInstances: 3 },
+  async (event) => {
+    const snap = event.data;
+    const req = unpackDoc(snap && snap.data());
+    if (!req || !req.book || req.res) return;
+    const keep = { at: req.at || "", kind: req.kind || "turn", bookId: String((req.book || {}).id || ""), n: +req.n || 0 };
+    const done = (res) => snap.ref.set(packDoc({ ...keep, res: { ...res, atRes: Date.now() } }));
+    if ((await usedToday("entalk", req.at)) > ENTALK_LIMIT) return done({ state: "limit" });
+    try {
+      let stt = null;
+      if (req.kind === "turn" && req.audio) stt = await enTalkSTT(String(req.audio));
+      const b = req.book || {};
+      const lines = [
+        `BOOK: ${String(b.title || "").slice(0, 200)}`,
+        ...(b.sents || []).slice(0, 80).map((s, i) => `${i + 1}. ${String(s.en || "").slice(0, 300)} (${String(s.ko || "").slice(0, 200)})`),
+        "",
+        `MAX questions: ${Math.max(3, Math.min(12, +req.max || 8))}. Questions asked so far (n): ${+req.n || 0}.`,
+      ];
+      const turns = (req.turns || []).slice(-30);
+      if (turns.length) {
+        lines.push("CONVERSATION SO FAR:");
+        turns.forEach((t) => lines.push(t.who === "ai" ? `Ava: ${t.text}` : `Shane${t.lang === "ko" ? " (Korean)" : ""}: ${t.text}${t.rep ? ` [then repeated model "${t.rep}", score ${t.score == null ? "-" : t.score}]` : ""}`));
+      }
+      if (req.kind === "start") lines.push("", "kind: start. Greet Shane and ask the first easy question. heard \"\", lang none, self 0.");
+      else if (req.kind === "skip") lines.push("", "kind: skip. Shane asked for a different question. heard \"\", lang none, self 0, react \"\".");
+      else {
+        const s = stt || { en: { text: "", conf: 0 }, ko: { text: "", conf: 0 } };
+        lines.push("", "kind: turn. Shane just answered your last question.", `heard as English (conf ${s.en.conf}): "${s.en.text}"`, `heard as Korean (conf ${s.ko.conf}): "${s.ko.text}"`);
+      }
+      const r = await callJson(ENTALK_SYSTEM, [{ type: "text", text: lines.join("\n") }], ENTALK_SCHEMA, { tag: "enTalk", max: 6000, effort: "low" });
+      if (r.refusal) return done({ state: "error", err: "refusal", model: r.model, usage: r.usage });
+      const o = r.out;
+      const [aReact, aModel, aAsk] = await Promise.all([enTalkTTS(o.react), enTalkTTS(o.model, "-18%"), enTalkTTS(o.ask)]);
+      return done({ state: "ok", ...o, sttEn: stt ? stt.en.text : "", sttKo: stt ? stt.ko.text : "", aReact, aModel, aAsk, ai: r.model, usage: r.usage });
+    } catch (e) {
+      console.error("enTalk", e && e.status, e && e.message);
+      return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error").slice(0, 200) });
     }
   }
 );
