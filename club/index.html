@@ -94,7 +94,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=3"></script><script src="suneung.js?v=2"></script>
+<script src="pass.js?v=3"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -341,7 +341,10 @@ function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say'
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){if(SMIC){const r=SMIC;SMIC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}if(RC){const r=RC.r;RC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
-function finish(){if(TRY){endTry();return}const was=S.fin;S.fin=true;logDone();newDay();if(!was)G.day.n++;G.cur=null;save();draw();
+/* 엄마 12/7 「그날 주제 끝나면 바로 영어 구문 독해 그날 주제로 넘어가는 버튼」: 끝낸 글 id를 기억해 첫 화면 맨 위에 버튼 */
+let JUSTDONE=null;
+const enOf=id=>{const e='e'+id,L=window.EB_LIST||[];return L.some(x=>x.id===e)?e:null};
+function finish(){if(TRY){endTry();return}JUSTDONE=G.cur;const was=S.fin;S.fin=true;logDone();newDay();if(!was)G.day.n++;G.cur=null;save();draw();
 }
 
 /* 하루 몫은 정하지 않아요(엄마 12/3 「요일은 정해 놓지 말고 과학이랑 역사로 나눠만」) — newDay는 예전 기록 칸만 맞춰 둬요 */
@@ -360,6 +363,7 @@ function home(){const col=sub=>{const pre=sub==='과학'?'sci':'his',ids=TOC[sub
       return `<button class="pi ${c}${id===nx?' nx':''}" data-go="${id}"><b class="dh">${String(k+1).padStart(2,'0')}</b><span class="pt">${esc(TOC[sub][k])}</span><span class="small st2">${l}</span></button>`}).join('')}</div></div>`};
   $('#app').innerHTML=`<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sp" style="flex:1"></span><button class="nb" id="adm">🔒 관리자</button></div>
   <div class="small" style="margin-top:6px">하고 싶은 글을 눌러요. 중간에 나가도 한 데까지 저장돼요.</div>
+  ${JUSTDONE&&enOf(JUSTDONE)?`<div class="box" style="text-align:center;margin-top:10px"><div style="font-size:22px">✓ ${esc((ALL.find(p=>p.id===JUSTDONE)||{}).title||'')} 끝!</div><div class="small" style="margin:6px 0 10px">같은 글을 영어로 읽어요.</div><a class="btn" style="display:inline-block;text-decoration:none;font-size:20px;padding:12px 26px" href="../en-book/?p=${enOf(JUSTDONE)}">🇺🇸 영어 구문 독해로 ▶</a></div>`:''}
   <div style="display:flex;gap:12px;flex-wrap:wrap">${col('과학')}${col('역사')}</div><div class="small" id="cloud" style="margin-top:22px;text-align:center">${window.cloudLine?window.cloudLine():''}</div>`;
   const cl=$('#cloudLogin');if(cl)cl.onclick=()=>window.cloudLogin&&window.cloudLogin();
   $('#adm').onclick=()=>{VIEW=ADM_OK?'admin':'pin';draw();scrollTo(0,0)};
