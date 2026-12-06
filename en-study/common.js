@@ -52,7 +52,9 @@ ES.log=o=>{if(ES.TRY)return;ES.ST.log.push(Object.assign({d:ES.today(),t:Date.no
 async function push(){if(!ME||!F||ES.TRY)return;const S=ES.ST;
   try{const st=Object.assign({},S);delete st.log;await F.setDoc(F.doc(F.db,'enStudy',ME),{j:JSON.stringify(st),_t:S._t||0});
     const by={};S.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
-    for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;await F.setDoc(F.doc(F.db,'enStudy',ME,'days',d),{log:by[d]});pushed.set(d,by[d].length)}}catch(e){}}
+    /* 엄마 12/6: 다른 기기에 열려 있던 앱이 그날 기록을 덮어쓰지 않게, 서버 것과 합쳐서 올려요 */
+    for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;let rl=[];try{const s=await F.getDoc(F.doc(F.db,'enStudy',ME,'days',d));rl=s.exists()?(s.data().log||[]):[]}catch(e){}
+      const m=mergeLogs(by[d],rl);if(m.length>by[d].length){S.log=mergeLogs(S.log,rl);saveLocal()}await F.setDoc(F.doc(F.db,'enStudy',ME,'days',d),{log:m});pushed.set(d,m.length)}}catch(e){}}
 addEventListener('pagehide',()=>{clearTimeout(timer);push()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(timer);push()}});
 function mergeLogs(a,b){const seen=new Set(a.map(x=>x.t+'|'+x.k+'|'+(x.c||x.n||'')));const out=a.slice();b.forEach(x=>{const k=x.t+'|'+x.k+'|'+(x.c||x.n||'');if(!seen.has(k)){seen.add(k);out.push(x)}});return out.sort((p,q)=>(p.t||0)-(q.t||0))}
