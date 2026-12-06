@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1795924902";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1796546776";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -336,8 +336,11 @@ function coordSVG(pt,user,clickable,showPt=true){
   return s+"</svg>";
 }
 function svgToCoord(svg,ev){
-  const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
-  const x=(ev.clientX-r.left)*vb.width/r.width,y=(ev.clientY-r.top)*vb.height/r.height;
+  /* 그림이 남은 높이에 맞춰 줄면(max-height) 가운데 정렬로 여백이 생김 → 화면 좌표를 그림 좌표로 바꿀 때 getScreenCTM으로 여백까지 반영 (12/6) */
+  const vb=svg.viewBox.baseVal;let x,y;
+  const m=svg.getScreenCTM&&svg.getScreenCTM();
+  if(m){const pt=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m.inverse());x=pt.x;y=pt.y}
+  else{const r=svg.getBoundingClientRect();x=(ev.clientX-r.left)*vb.width/r.width;y=(ev.clientY-r.top)*vb.height/r.height}
   const {o,u,max}=CO,y0=vb.height-o;
   const gx=Math.round((x-o)/u),gy=Math.round((y0-y)/u);
   if(gx<0||gy<0||gx>max||gy>max)return null;return [gx,gy];
