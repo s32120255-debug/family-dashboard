@@ -1,5 +1,5 @@
 /* 📝 영어 단어앱(엄마 12/5): 책마다 모르는 단어를 「용법(뜻)」 하나씩 카드로, 클래스카드처럼 완전히 외울 때까지.
-   암기 카드(알아요/몰라요) → 뜻 고르기 → 거꾸로 고르기 → 스펠(쓰기). 처음 보고 「알아요」면 1번, 아니면 2번 연속 맞혀야 통과.
+   암기 카드(보면서 따라 쓰기) → 뜻 고르기 → 거꾸로 고르기 → 스펠(쓰기). 처음 보고 「알아요」면 1번, 아니면 2번 연속 맞혀야 통과.
    10장씩 한 판. 여러 뜻 있는 단어는 판 끝에 「여러 뜻」 묶음으로 정리.
    망각곡선 복습: 외운 다음 날, 그 뒤 3·7·14·30일(맞히면 다음 간격, 틀리면 1일부터). 30일까지 맞히면 졸업.
    흐름(엄마 카드 「단어를 하루 앞서」): 오늘 책 읽기(독서앱) → 내일 책 단어(여기). 독서앱은 그 책 단어를 끝내야 직독직해가 열려요. */
@@ -140,10 +140,11 @@ function learnView(){const S=L();if(!S){V={m:'home'};return render()}
     const c=cardOf(k);h+=S.stage==='A'?aView(c):S.stage==='D'?dView(c):qView(c)}
   h+=(TRY?'<div class="nav"><button class="b sm" id="skip">미리보기: 이 단계 건너뛰기 ▶</button></div>':'')+'</div></div>';
   $('#app').innerHTML=h;bindLearn()}
-/* 엄마 12/5 「알아요/몰라요는 빼자, 니가 판단해」: 암기 카드는 보고 넘기기만. 아는지는 뜻 고르기 첫 시도로 판단(처음에 맞히면 단계마다 1번, 틀리면 2번 연속) */
+/* 엄마 12/6 「암기 카드에서 단어 써 보기」: 보면서 따라 쓰기, 맞게 써야 「외웠어요」. 엄마 12/5 「알아요/몰라요는 빼자, 니가 판단해」. 아는지는 뜻 고르기 첫 시도로 판단(처음에 맞히면 단계마다 1번, 틀리면 2번 연속) */
 function aView(c){return '<div class="wc"><div class="flip" style="cursor:default"><div class="wbig en">'+esc(c.w)+'</div>'+ptHtml(c)+'<div class="wpos">'+esc(c.p)+(c.r?' <span class="tag">자주 쓰는 다른 뜻</span>':'')+'</div>'+
   '<div class="wko" style="margin-top:6px">'+esc(c.ko)+'</div>'+sen(c)+'</div>'+
-  '<div class="nav"><button class="b" id="say">🔊 듣기</button><button class="b p" id="nx">외웠어요 ▶</button></div></div>'}
+  '<div class="lbl" style="margin-top:10px">보면서 한 번 써 봐요.</div><input class="tin" id="cp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(c.sp)+'"><div class="msg ok" id="cpok" style="display:none">잘 썼어요 ✓</div>'+
+  '<div class="nav"><button class="b" id="say">🔊 듣기</button><button class="b p" id="nx" disabled style="opacity:.4">외웠어요 ▶</button></div></div>'}
 function qView(c){const S=L(),pool=Object.values(DECKS).flatMap(D=>D.cards);const rev=S.stage==='C';
   if(!V.ans||V.ans.k!==c.k)V.ans={k:c.k,o:opts3(c,pool,rev?'w':'ko'),pick:null};const A=V.ans;
   let h='<div class="wc">'+(rev?'<div class="wko">'+esc(c.ko)+'</div><div class="wpos">'+esc(c.p)+'</div>'+sen(c,true)+'':'<div class="wbig en">'+esc(c.w)+'</div><div class="wpos">'+esc(c.p)+'</div>'+sen(c)+'')+
@@ -172,7 +173,9 @@ function bindLearn(){const S=L();const on=(s,f)=>{const e=$(s);if(e)e.onclick=f}
   const k=V.hold?V.hold.k:S.q[0];if(!k)return;const c=cardOf(k);
   on('#say',()=>ES.say(S.stage==='D'?c.sp:c.w));
   if(S.stage==='A'){if(!V.flip&&V.said!==k){V.said=k;ES.say(c.w)}
-    on('#nx',()=>{S.seen['A'+k]=1;S.q.shift();ES.log({k:'wa',c:k});ES.save();render()});return}
+    const cp=$('#cp'),nx=$('#nx');const ok=()=>{const g=norm(cp.value)===norm(c.sp);nx.disabled=!g;nx.style.opacity=g?1:.4;$('#cpok').style.display=g?'':'none';return g};
+    if(cp){cp.focus();cp.oninput=ok;cp.onkeydown=e=>{if(e.key==='Enter'&&ok())nx.click()}}
+    on('#nx',()=>{if(cp&&!ok())return;S.seen['A'+k]=1;S.q.shift();ES.log({k:'wa',c:k});ES.save();render()});return}
   if(S.stage==='B'||S.stage==='C'){const A=V.ans,rev=S.stage==='C';
     document.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{if(A.pick!=null)return;A.pick=+e.dataset.o;const ok=A.o[A.pick]===(rev?c.w:c.ko);
       if(ok){ES.say(c.w);render();setTimeout(()=>{answer(c,true,S.stage);V.ans=null;render()},650)}else{answer(c,false,S.stage);V.hold=c;render()}});
