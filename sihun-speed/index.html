@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="45";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="46";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -251,7 +251,17 @@ async function setPlan(w,pl){if(DB)await DB.set('speed/plan-'+w,pl);else LS.set(
 let PLAN=null;
 // 지금 작은 단계: 엄마가 더 나중에 정했으면 그것, 아니면 기록에 있는 것, 둘 다 없으면 지금 단계의 첫 작은 단계
 function effU(st,pl){if(pl&&pl.u&&UKEY[pl.u]&&(pl.at||'')>(st.uAt||''))return pl.u;if(st.u&&UKEY[st.u])return st.u;return firstUnit(st.stage||1).key}
-function syncPlan(){if(!ST)return;const k=effU(ST,PLAN);if(k!==ST.u){ST.u=k;ST.stage=UKEY[k].s;if(PLAN&&PLAN.at)ST.uAt=PLAN.at}}
+function syncPlan(){if(!ST)return;const k=effU(ST,PLAN);if(k!==ST.u){ST.u=k;ST.stage=UKEY[k].s;if(PLAN&&PLAN.at)ST.uAt=PLAN.at}
+  // 엄마 12/6 「단어 선택은 관리자 화면에만, 시훈이는 수준대로」: 엄마가 더 나중에 정한 단어 수준이 있으면 그것
+  if(PLAN&&PLAN.lap&&(PLAN.lapAt||'')>(ST.lapAt||'')){ST.lap=PLAN.lap;ST.lapAt=PLAN.lapAt}}
+// ⬆ 단어 수준 저절로 올리기(엄마 12/6 「니가 레벨업 기준을 정해 봐」): 지금 단어 수준으로 한 날 중 「잘한 날」이 3번 이어지면 다음 수준(수능이 끝).
+//   잘한 날 = 처음에 맞힌 문장 9/10 이상 + 발음 점수가 나온 문장 중 첫 번 읽기에 70점 넘은 것 80% 이상(점수가 안 나온 날은 처음에 맞힘만 봐요).
+//   시간은 보지 않아요. 수준을 바꾼 뒤(엄마가 바꿔도) 한 날만 세요. 내려가는 건 없고, 엄마 화면에서 언제든 바꿀 수 있어요.
+const LV_DAYS=3;
+function goodDay(d){const A=(d.items||[]).filter(x=>x.k!=='r'&&x.skip!=='quiet');if(A.length<5)return false;
+  if(A.filter(x=>x.ok1).length/A.length<0.9)return false;
+  const P=A.filter(x=>x.pron!=null);if(P.length&&P.filter(x=>x.pt===1&&x.pron>=PASS).length/P.length<0.8)return false;return true}
+function lvStreak(st,lap){let n=0;const from=(st.lapAt||'').slice(0,10);for(const k of Object.keys(st.days||{}).sort().reverse()){const d=st.days[k];if(!d||!d.end||(d.lap||1)!==lap)break;if(from&&d.end<st.lapAt)break;if(!goodDay(d))break;n++}return n}
 // ---------- 채점(들린 말 ↔ 정답) ----------
 const CONTR=[[/\b(he|she|it)'s been\b/g,'$1 has been'],[/\bi'd like\b/g,'i would like'],[/\bwe'd like\b/g,'we would like'],[/\bi've\b/g,'i have'],[/\byou've\b/g,'you have'],[/\bwe've\b/g,'we have'],[/\bthey've\b/g,'they have'],[/\bhasn't\b/g,'has not'],[/\bhaven't\b/g,'have not'],[/\bshouldn't\b/g,'should not'],[/\bwhat's\b/g,'what is'],[/\bwhere's\b/g,'where is'],[/\bwho's\b/g,'who is'],[/\bthat's\b/g,'that is'],[/\bi'm\b/g,'i am'],[/\byou're\b/g,'you are'],[/\bwe're\b/g,'we are'],[/\bthey're\b/g,'they are'],[/\bhe's\b/g,'he is'],[/\bshe's\b/g,'she is'],[/\bit's\b/g,'it is'],[/\bthere's\b/g,'there is'],
   [/\bisn't\b/g,'is not'],[/\baren't\b/g,'are not'],[/\bwasn't\b/g,'was not'],[/\bweren't\b/g,'were not'],[/\bdon't\b/g,'do not'],[/\bdoesn't\b/g,'does not'],[/\bdidn't\b/g,'did not'],
@@ -416,7 +426,7 @@ function homeHTML(){const d=ST.days[today()];
   const uk=unitKey(),u=unitOfKey(uk)||UNITS[0],n=u.s,st=TK.STAGES[n-1];
   h+=`<div class="card"><span class="stage">${n}단계 · 작은 단계 ${esc(uName(u).replace(/^\d+-/,''))}${TRY?' · '+LAPS[lapOf()]:''}</span><h2 style="font:400 26px 'Jua';margin:8px 0 2px">${esc(st.t)}</h2>${u.mix?`<div class="ex">이 단계 꼴을 섞어서</div>`:uEx(u)?`<div class="ex">${esc(uEx(u))}</div>`:''}
     ${TRY?`<button class="big" data-act="start">🎤 오늘 ${DAY_N}문장 시작</button>`:ST.cur&&ST.cur.date===today()&&ST.cur.v===3&&ST.cur.u===uk?`<button class="big" data-act="start">🎤 이어서 (${ST.cur.i+1} / ${(ST.cur.ids||[]).length}) · ${LAPS[ST.cur.lap||1]||''}</button>`
-      :`<p class="sub" style="margin:14px 0 0;color:var(--ink);font-weight:700">오늘은 어떤 단어로 할까? 골라서 바로 시작!</p><div class="lvgrid">${[1,2,3,4].map(l=>`<button class="big${l===lapOf()?' last':''}" data-act="start" data-lv="${l}">🎤 ${LAPS[l]}</button>`).join('')}</div>`}
+      :`<button class="big" data-act="start">🎤 오늘 ${DAY_N}문장 시작 · ${LAPS[lapOf()]}</button>${lapOf()<LVN?`<p class="sub" style="margin:8px 0 0">⬆ 잘한 날 ${lvStreak(ST,lapOf())} / ${LV_DAYS} · 이어서 ${LV_DAYS}번이면 ${LAPS[lapOf()+1]}로 올라가요</p>`:''}`}
     ${MIME||MOCK||TRY?'':`<div class="heard">이 기기는 녹음이 안 돼요. 안드로이드 Chrome으로 열어 주세요.</div>`}
     <p class="hint">모르는 낱말은 말하기 전에 눌러서 들어요. 🔊 문장 듣기는 맨 마지막 방법!</p></div>`;
   if(!TRY)h+=stagesHTML()+(ADMIN?`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`:'')+`<button class="link" data-act="try">👀 미리 해 보기(엄마)</button>`;
@@ -432,6 +442,7 @@ function resultCard(d,date){const prev=lastDay(date);const avg=x=>{const o=(x.it
   if(prev&&diff>=1000)h+=`<p class="good" style="font-weight:800;font-size:19px">지난번보다 ${fmt(diff)} 빨라졌어요! ⚡</p>`;
   if(d.u&&UKEY[d.u]){if(d.sn)h+=`<p style="font-size:18px">지금 작은 단계(${esc(uName(UKEY[d.u]))}) 막힘 없이 <b>${d.sc} / ${d.sn}</b></p>`;h+=`<p class="sub" style="font-size:16px">단계는 엄마가 올려 줘요.</p>`}
   else if(d.sn!=null)h+=`<p style="font-size:18px">${d.stage}단계 새 문장 막힘 없이 <b>${d.sc} / ${d.sn}</b></p>`;
+  if(d.lapUp)h+=`<p class="good" style="font-weight:800;font-size:20px">🎉 ${LV_DAYS}번 이어서 잘했어요! 다음부터 ${LAPS[d.lapUp]}</p>`;
   {const P=pronDay(d),P0=prev&&pronDay(prev);if(P)h+=`<p style="font-size:18px">🎯 발음 평균 <b>${P.avg}점</b>${P0?` <span class="sub">(지난번 ${P0.avg}점)</span>`:''} · ${PASS}점 넘은 문장 ${P.ok} / ${P.n}</p>`}
   return h+'</div>'}
 // 오늘 같이 한 사람 결과 나란히(엄마 11/26)
@@ -483,6 +494,8 @@ function adminViewHTML(){if(!ADMIN)return logHTML();const K=AV.kid;let h=tabsHTM
   const ku=unitOfKey(kidU()),me=K.id===WHO;
   h+=`<div class="card"><b>👤 ${esc(K.st.name||'시훈')}${me?' (이 기기)':''}</b><div class="sub" style="margin-top:4px">지금 <b style="color:var(--ink)">${ku?esc(uName(ku))+' · '+esc(stName(ku.s)):''}</b>${ku&&!ku.mix?' · '+esc(uEx(ku)):''}</div>
     <div class="row" style="justify-content:flex-start;gap:6px;margin-top:10px"><button class="light${AV.tab==='units'?' on':''}" style="margin:0" data-act="atab" data-t="units">📚 작은 단계 전체</button><button class="light${AV.tab==='today'?' on':''}" style="margin:0" data-act="atab" data-t="today">📅 오늘 문장 보기</button><button class="light${AV.tab==='flags'?' on':''}" style="margin:0" data-act="atab" data-t="flags">🚫 뺀 문장 ${FLAGS.list.length}</button></div>
+    <div class="row" style="justify-content:flex-start;gap:6px;margin-top:10px;align-items:center"><span class="sub">단어 수준</span>${[1,2,3,4].map(l=>{const cur=(K.st.lap||1)===l;return `<button class="light" style="margin:0;padding:6px 10px${cur?';outline:3px solid var(--en)':''}" data-act="alv" data-l="${l}">${cur?'✓ ':''}${LAPS[l]}</button>`}).join('')}</div>
+    <div class="sub" style="font-size:14px;margin-top:4px">${(K.st.lap||1)<LVN?`잘한 날 ${lvStreak(K.st,K.st.lap||1)} / ${LV_DAYS} (처음에 맞힘 9/10 + 발음 첫 번 70점 80% 이상이 ${LV_DAYS}번 이어지면 저절로 올라가요)`:'가장 높은 수준이에요'}</div>
     ${AV.msg?`<div class="note">${AV.msg}</div>`:''}</div>`;
   if(AV.tab==='units'){h+=`<div class="card"><p class="sub" style="margin:0 0 6px">작은 단계 ${UNITS.length}개 · 단계를 누르면 펼쳐져요 · 작은 단계를 누르면 10문장</p>${lapTabs()}`;
     TK.STAGES.forEach((S,si)=>{const us=UNITS.filter(u=>u.s===si+1),isNow=ku&&ku.s===si+1,openS=AV.openSet.has(si+1);
@@ -588,7 +601,7 @@ const ACT={
     warm();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
     if(!TRY){try{const fresh=await load();if((fresh.updated||'')>(ST.updated||''))ST=fresh;PLAN=await getPlan(WHO)}catch(e){}syncPlan()}
     const c=ST.cur,lv=b&&b.dataset&&+b.dataset.lv,uk=unitKey(),stage=stageOf();let lap=lapOf(),ids,kinds,i=0,res=[],ms=0;
-    if(lv&&!TRY){lap=lv;ST.lap=lv}else if(!TRY&&c&&c.v===3&&c.date===today()&&c.lap)lap=c.lap;
+    if(!TRY&&c&&c.v===3&&c.date===today()&&c.lap)lap=c.lap;
     const pre=!TRY&&PLAN&&PLAN.pre&&PLAN.pre.d===today()&&PLAN.pre.u===uk&&PLAN.pre.L&&PLAN.pre.L[lap];
     if(!TRY&&c&&c.v===3&&c.date===today()&&c.u===uk&&c.lap===lap&&c.ids&&c.kinds){({ids,kinds,i,res,ms}=c);
       // 이어서 할 때: 새 규칙으로 빠진 문장·엄마가 뺀 문장은 남은 차례에서 빼요
@@ -630,6 +643,8 @@ const ACT={
   adminOff(){ADMIN=false;try{sessionStorage.removeItem('speed:admin')}catch(e){}render()},
   async admin(){if(!ADMIN)return;V={view:'admin'};AV.msg='';AV.kid=null;render();await kidFind();const ku=unitOfKey(kidU());if(ku)AV.openSet.add(ku.s);if(V.view==='admin')render()},
   atab(b){AV.tab=b.dataset.t;AV.msg='';render()},
+  async alv(b){const K=AV.kid,l=+b.dataset.l;if(!K||!l)return;const at=new Date().toISOString(),pl=Object.assign({},K.plan||{},{lap:l,lapAt:at});
+    try{await setPlan(K.id,pl);K.plan=pl;K.st.lap=l;K.st.lapAt=at;if(K.id===WHO){PLAN=pl;syncPlan();save()}AV.lap=l;AV.msg=`👉 단어 수준을 <b>${LAPS[l]}</b>로 바꿨어요. 시훈이 앱을 완전히 닫았다가 다시 열면 바뀌어요.`}catch(e){AV.msg='저장이 안 됐어요. 인터넷을 확인해 주세요.'}render()},
   alap(b){AV.lap=+b.dataset.l;render()},
   aopen(b){const k=b.dataset.k;AV.open=AV.open===k?null:k;render()},
   astage(b){const n=+b.dataset.s;AV.openSet.has(n)?AV.openSet.delete(n):AV.openSet.add(n);render()},
@@ -747,7 +762,9 @@ function finishDay(){const R=RUN;pauseClock();micClose();
   const P=passCheck(R.res);
   const day={stage:R.stage,u:R.u,lap:R.lap,end:new Date().toISOString(),ms:R.ms,items:R.res.filter(Boolean),clean:P.clean,n:P.n,sn:P.sn,sc:P.sc};
   R.day=day;
-  if(!TRY){ST.days[R.date]=day;ST.cur=null;save()}
+  if(!TRY){ST.days[R.date]=day;ST.cur=null;
+    if(R.lap===lapOf()&&R.lap<LVN&&lvStreak(ST,R.lap)>=LV_DAYS){ST.lap=R.lap+1;ST.lapAt=new Date().toISOString();day.lapUp=ST.lap}
+    save()}
   V={view:'end'};render();if(!TRY)loadOther().then(()=>{if(V.view==='end')render()})}
 
 (async function boot(){$('#app').innerHTML='<p class="sub" style="text-align:center;margin-top:40px">여는 중…</p>';
