@@ -59,17 +59,21 @@ window.__pron=(audio,refText)=>new Promise(async res=>{const U=await FB;if(!U||!
   off=onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
 /* ✍ ④ 내 문장 쓰기 획(엄마 12/7 「앱에도 종이에도」): enBook/{시훈}/ink/{책} */
 window.__ebInk=async(id,o)=>{if(IS_TRY)return;const U=await FB;if(!U||!CUR)return;try{await setDoc(doc(db,'enBook',ME,'ink',id),{l:JSON.stringify(o.l),d:!!o.d,t:o.t})}catch(e){}};
-window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(push,1500)};
+window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;push()},1500)};
+/* 엄마 12/7 「독서클럽에서 넘어가서 했는데 기록 없음」: 앱을 닫거나 다른 앱·화면으로 가면 1.5초 기다리지 않고 바로 올려요 */
+const flushNow=()=>{if(timer){clearTimeout(timer);timer=null;push()}};addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
+let syncTry=0;
 async function startSync(u){
   /* 엄마 12/6: 폰·엄마 계정으로 해도 늘 시훈 기록(단어앱·독서앱과 같게). 엄마 확인은 👀 미리보기(기록 안 남음) */
   const id='s-'+SIHUN;
-  let r;try{r=await readRemote(id)}catch(e){return}
+  /* 처음 서버 읽기가 안 되면(인터넷이 잠깐 끊김 등) 그날 기록이 하나도 안 올라가던 것 → 다시 시도해요 */
+  let r;try{r=await readRemote(id)}catch(e){syncTry=(syncTry||0)+1;if(syncTry<20)setTimeout(()=>{if(!ME)startSync(u)},Math.min(30000,3000*syncTry));return}
   const r0=r.log.slice();
   /* 예전에 폰·다른 계정으로 한 기록(enBook/{uid})도 시훈 기록에 합쳐요(지우지 않음) */
   try{if(u.uid){const o=await readRemote(u.uid);if(o.log.length){r.log=mergeLogs(r.log,o.log);Object.keys(o.at||{}).forEach(k=>{if(!r.at[k]||(o.at[k].t||0)>(r.at[k].t||0))r.at[k]=o.at[k]})}}}catch(e){}
   ME=id;const L=window.EBDB||readLocal();
   const by={};r0.forEach(x=>{by[x.d]=(by[x.d]||0)+1});Object.keys(by).forEach(d=>pushed.set(d,by[d]));
-  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}push()}
+  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}try{window.__ebToc&&window.__ebToc()}catch(e){}push()}
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
