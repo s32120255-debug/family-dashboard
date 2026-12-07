@@ -13,7 +13,7 @@ function head(t){return '<div class="top"><h1>📚 '+esc(t)+'</h1><div class="ch
   '<a class="ic" href="./'+(TRY?'#try':'')+'" title="책장">🏠</a><a class="ic" href="#mom" title="엄마">🔒</a></div></div>'}
 async function openBook(id){
   try{await ES.load('../en-book/p/art.js?v='+(window.EB_V||1));await ES.load('../en-book/p/'+id+'.enc.js?v='+(window.EB_V||1))}catch(e){ES.box('<div>책을 못 불러왔어요. 인터넷을 확인해 주세요.</div>');return false}
-  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 영어 구문 독해를 한 번 열어 주세요.</div>');return false}
+  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 오냥이 영어 독해를 한 번 열어 주세요.</div>');return false}
   EB=window.EB;ID=id;PG=[{cover:1}];
   EB.sents.forEach((x,i)=>{const k=EB.picOf&&EB.picOf[i];const last=PG[PG.length-1];if(last.k===k&&!last.cover)last.s.push(i);else PG.push({k,s:[i]})});
   return true}

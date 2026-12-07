@@ -25,7 +25,7 @@ function head(t){return '<div class="top"><h1>📖 '+esc(t)+'</h1><div class="ch
 /* ── 책 열기 ── */
 async function openBook(id){
   try{await ES.load('../en-book/p/art.js?v='+(window.EB_V||1));await ES.load('../en-book/p/'+id+'.enc.js?v='+(window.EB_V||1))}catch(e){ES.box('<div>책을 못 불러왔어요. 인터넷을 확인해 주세요.</div>');return false}
-  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 영어 구문 독해를 한 번 열어 주세요.</div>');return false}
+  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 오냥이 영어 독해를 한 번 열어 주세요.</div>');return false}
   EB=window.EB;ID=id;SENT=EB.sents.map(x=>({m:x.en,gl:x.gl||'',ko:x.ko}));
   if(hasDeck(id)){try{await ES.load('../en-word/p/'+id+'.enc.js?v='+(window.WD_V||1));if(await ES.unlock(window.WD_ENC))WD=window.WD}catch(e){}}
   QS=(EB.qs||[]).map(q=>Object.assign({},q));
