@@ -181,33 +181,37 @@ function youBody(q){if(Y.q!==S.i){Y.q=S.i;Y.pick=null}
     (Y.pick!=null?readBlock('you'):'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
 /* ④ 내 문장 쓰기: 본문 문장 틀 바꿔 쓰기(또는 책 끝 질문에 답) → 영어 노트 네 줄 칸에 S펜. 획은 이 기기 + 가족 Firebase(enBook/시훈/ink/책) */
 const INK={id:null,lines:[],cur:null,done:false,msg:''};
-function inkLoad(){if(INK.id===ID)return;INK.id=ID;INK.lines=[];INK.done=false;INK.msg='';try{const o=JSON.parse(localStorage.getItem('ebInk:'+ID)||'null');if(o){INK.lines=o.l||[];INK.done=!!o.d}}catch(e){}}
-function inkSave(){if(TRY)return;const o={l:INK.lines,d:INK.done,t:Date.now()};try{localStorage.setItem('ebInk:'+ID,JSON.stringify(o))}catch(e){}try{window.__ebInk&&window.__ebInk(ID,o)}catch(e){}}
+function inkLoad(){if(INK.id===ID)return;INK.id=ID;INK.lines=[];INK.done=false;INK.msg='';INK.pick=null;try{const o=JSON.parse(localStorage.getItem('ebInk:'+ID)||'null');if(o){INK.lines=o.l||[];INK.done=!!o.d;INK.pick=o.p==null?null:o.p}}catch(e){}}
+function inkSave(){if(TRY)return;const o={l:INK.lines,d:INK.done,p:INK.pick,t:Date.now()};try{localStorage.setItem('ebInk:'+ID,JSON.stringify(o))}catch(e){}try{window.__ebInk&&window.__ebInk(ID,o)}catch(e){}}
 function writeBody(q){inkLoad();
   return '<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="lbl">'+esc(q.lb)+'</div>'+
     '<div class="lbl" style="margin-top:6px">'+esc(q.ko)+'</div>'+
     (q.src?'<div class="sent en" style="font-size:24px;margin-top:6px">📖 '+esc(q.src)+'</div>':'')+
     '<div class="q en" style="margin-top:8px">✏ '+esc(q.frame)+'</div>'+
+    (q.o?'<div class="lbl" style="margin-top:8px">빈칸에 넣을 말을 골라요. 고르면 네 줄 칸에 연한 글씨가 나와요. 그 위에 따라 써요.</div><div class="rec" style="flex-wrap:wrap">'+q.o.map((o,j)=>'<button class="b'+(INK.pick===j?' p':'')+'" data-wp="'+j+'"><span class="en">'+esc(o[0])+'</span> <small>'+esc(o[1])+'</small></button>').join('')+'</div>':'')+
     '<canvas id="ink" style="width:100%;height:230px;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;touch-action:none"></canvas>'+
     '<div class="rec"><button class="b" id="iundo">↩ 한 획 지우기</button><button class="b" id="iclr">🧽 다 지우기</button><button class="b'+(INK.done?'':' p')+'" id="idone">'+(INK.done?'✓ 다 썼어요':'✍ 다 썼어요')+'</button><button class="b" id="iex">💡 예시 보기</button></div>'+
     (INK.ex?'<div class="why en">'+esc(q.ex)+'</div>':'')+(INK.msg?'<div class="msg no">'+esc(INK.msg)+'</div>':'')+
     '<div class="grow"></div>'+navHtml()+'</div></div>'}
+function inkGuide(){const q=EB.qs[S.i];return q&&q.o&&INK.pick!=null?q.frame.replace(/_{3,}/,q.o[INK.pick][0]):''}
 function inkDraw(){const c=$('#ink');if(!c)return;const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
   const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);
   /* 영어 노트 네 줄: 맨 위·가운데 점선은 연한 파랑, 셋째 줄(바닥선)은 빨강 */
-  const top=40,gap=50;[0,1,2,3].forEach(k=>{const y=top+k*gap;g.beginPath();g.setLineDash(k===1?[6,6]:[]);g.strokeStyle=k===2?'#d9534f':'#9db7d8';g.lineWidth=k===2?1.6:1.2;g.moveTo(10,y);g.lineTo(r.width-10,y);g.stroke()});g.setLineDash([]);
+  const gt=inkGuide();let fs=64;if(gt){g.font=fs+'px Andika, sans-serif';const w=g.measureText(gt).width;if(w>r.width-30)fs=Math.floor(fs*(r.width-30)/w)}const gap=gt?Math.round(fs*.5):50,top=gt?Math.round(r.height/2-gap*1.5):40;[0,1,2,3].forEach(k=>{const y=top+k*gap;g.beginPath();g.setLineDash(k===1?[6,6]:[]);g.strokeStyle=k===2?'#d9534f':'#9db7d8';g.lineWidth=k===2?1.6:1.2;g.moveTo(10,y);g.lineTo(r.width-10,y);g.stroke()});g.setLineDash([]);
+  if(gt){g.font=fs+'px Andika, sans-serif';g.fillStyle='#c9d1de';g.textBaseline='alphabetic';g.fillText(gt,14,top+2*gap)}
   g.strokeStyle='#1b2a44';g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';
   const sx=r.width/1000;INK.lines.concat(INK.cur?[INK.cur]:[]).forEach(l=>{g.beginPath();for(let k=0;k<l.length;k+=2){const x=l[k]*sx,y=l[k+1]*sx;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()})}
 function inkInit(){const c=$('#ink');if(!c)return;inkDraw();const pt=e=>{const r=c.getBoundingClientRect(),s=1000/r.width;return [Math.round((e.clientX-r.left)*s),Math.round((e.clientY-r.top)*s)]};
   const ok=e=>e.pointerType==='pen'||e.pointerType==='mouse';  /* S펜(마우스)만, 손바닥·손가락은 안 그려요 */
-  c.onpointerdown=e=>{if(!ok(e)||INK.done)return;c.setPointerCapture(e.pointerId);INK.cur=pt(e);inkDraw()};
+  c.onpointerdown=e=>{if(!ok(e)||INK.done)return;const q=EB.qs[S.i];if(q&&q.o&&INK.pick==null){INK.msg='먼저 빈칸에 넣을 말을 골라요.';render();return}c.setPointerCapture(e.pointerId);INK.cur=pt(e);inkDraw()};
   c.onpointermove=e=>{if(!INK.cur)return;INK.cur.push(...pt(e));inkDraw()};
   const up=()=>{if(!INK.cur)return;if(INK.cur.length>2)INK.lines.push(INK.cur);INK.cur=null;INK.msg='';inkSave();inkDraw()};c.onpointerup=up;c.onpointercancel=up}
 function q4Bind(q){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   if(q.k==='you'){document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{const j=+b.dataset.y;if(PR.on||PR.wait)return;if(Y.pick!==j){Y.pick=j;delete PR.res.you;PR.note='';PR.srvErr=false}render();say(q.o[j][0],.85)});if(Y.pick!=null)readBind()}
   if(q.k==='write'){inkInit();on('#iundo',()=>{if(INK.done)return;INK.lines.pop();inkSave();inkDraw()});on('#iclr',()=>{if(INK.done||!INK.lines.length||!confirm('다 지울까요?'))return;INK.lines=[];inkSave();inkDraw()});
     on('#iex',()=>{INK.ex=!INK.ex;render()});
-    on('#idone',()=>{if(INK.done){if(confirm('다시 쓸까요?')){INK.done=false;inkSave();render()}return}if(INK.lines.length<3){INK.msg='조금 더 써 봐요.';render();return}INK.done=true;INK.msg='';inkSave();log({k:'write',n:S.i+1,strokes:INK.lines.length});render();autoNext(1200)})}}
+    document.querySelectorAll('[data-wp]').forEach(b=>b.onclick=()=>{if(INK.done)return;const j=+b.dataset.wp;if(INK.pick!==j&&INK.lines.length&&!confirm('다른 말로 바꾸면 쓴 글씨를 지워요. 바꿀까요?'))return;if(INK.pick!==j)INK.lines=[];INK.pick=j;INK.msg='';inkSave();render();say(inkGuide(),.85)});
+    on('#idone',()=>{if(INK.done){if(confirm('다시 쓸까요?')){INK.done=false;inkSave();render()}return}if(INK.lines.length<3){INK.msg='조금 더 써 봐요.';render();return}INK.done=true;INK.msg='';inkSave();log({k:'write',n:S.i+1,strokes:INK.lines.length,s:inkGuide()});render();autoNext(1200)})}}
 function playMine(i){if(R.url[i]){hush();new Audio(R.url[i]).play()}}
 /* function assessSpeech(blob, text){ … Azure 발음 평가(강세·억양) 붙일 자리 … } */
 
