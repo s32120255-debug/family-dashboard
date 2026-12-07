@@ -40,6 +40,8 @@ function toc(){let D={};try{D=JSON.parse(localStorage.getItem('enbook:v1'))||{}}
    +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
    +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;if(n===2&&!open2){alert('1단계 100편을 다 끝내면 열려요.');return}try{sessionStorage.setItem('enbook:lv',n)}catch(e){}toc()})}
+/* 서버 기록을 받은 뒤 목차 ✓를 다시 그려요(다른 기기·주소에서 한 것도 보이게) */
+window.__ebToc=()=>{if(!ID&&location.hash!=='#mom'&&!TRYH)toc()};
 addEventListener('hashchange',()=>location.reload());
 const TRYH=location.hash==='#try';
 const PINH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
