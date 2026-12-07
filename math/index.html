@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1796546776";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1796622281";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -2295,7 +2295,7 @@ const HS=(id,o,LV)=>{HSIDS.push(id);const B=p=>LV[p.L][2](p);
     key:p=>JSON.stringify(p),
     make:p=>{const b=B(p),arr=Array.isArray(b.q),html=arr?b.q.map(x=>x[0]==="~"?`<span class="sub w">${x.slice(1)}</span>`:`<span class="sub">${x}</span>`).join(""):b.q;
       return{html,a:b.a.map(String),kind:"num",cls:b.cls||(arr?"hs stack":"hs"),text:b.t||hstrip(arr?b.q.join(" "):b.q),fr:!!b.fr,alts:b.alts,ml:b.ml,sg:true}},
-    steps:p=>{const b=B(p);return{head:TYPES[id].make(p).text,list:b.st.map(s=>({h:s[0],a:[].concat(s[1]).map(String),hints:[s[2]],fr:!!s[3],sg:true,ml:b.ml}))}},
+    steps:p=>{const b=B(p);return{head:TYPES[id].make(p).text,list:b.st.map(s=>({h:s[0],a:[].concat(s[1]).map(String),hints:[s[2]],fr:!!s[3],sg:true,ml:b.ml,alts:s[4]}))}},
     pat:()=>o.n}};
 
 /* ══════ 공통수학1 ══════ */
@@ -3151,7 +3151,7 @@ EL("AP",{n:"약수 짝 찾기 (1부터 차례로)",c:"5-1",ex:"12:  1 × 12,  2 
  ["짝으로 약수 개수 세기",()=>({N:pick([...AP2,...AP3,...APS,...AP4])}),({N})=>{const P=APP(N),sq=P[P.length-1][0]===P[P.length-1][1],c=P.length*2-(sq?1:0);return{q:[`~${P.map(p=>p.join(" × ")).join(",  ")}`,`${N}의 약수는 [[0]]개`],a:[c],t:`${N}의 약수 개수`,st:[[`짝은 [[0]]쌍`,P.length,"곱셈 하나가 한 쌍이다냥."],[`${P.length} × 2${sq?" − 1":""} = [[0]]`,c,sq?"같은 수끼리 만난 짝은 수가 하나뿐이다옹.":"한 쌍에 약수가 두 개씩이다옹."]]}}]]);
 TYPES.AP.conAt=[0,1,2,3,5,6];TYPES.AP.optional=false;
 /* 11/28 sy: "풀이 순서가 엉망" → 순서 칸: 여러 단계로 푸는 유형은 앞 칸을 맞혀야 다음 줄이 열린다. 새 단계는 순서 칸 세트부터, 하나도 안 틀리면 답만 쓰는 세트로. 답만 세트에서 2개 이상 틀리면 순서 칸으로 돌아온다 */
-const ORDT=new Set(["B12","MX","E4","ZX","LX","LE","EQ","EW","FE","PA","MD","MF"]);
+const ORDT=new Set(["B12","MX","E4","ZX","LX","LE","EQ","EW","FE","PA","MD","MF","FMX","DMX"]);
 const ordOn=id=>ORDT.has(id)&&S.cfg.ordOff!==true&&tst(id).ordM!==false&&!TYPES[id].seq;
 function ordQ(T,p,q){try{if(q.kind!=="num"||q.fr)return q;const L=T.steps(p).list;if(!L||L.length<2||L.some(x=>(x.kind||"num")!=="num"||x.fr))return q;
   let n=0;const lines=[],a=[],ends=[];L.forEach(x=>{const b=n;lines.push(String(x.h).replace(/\[\[(\d+)\]\]/g,(m,i)=>`[[${b+ +i}]]`));x.a.forEach(v=>a.push(String(v)));n+=x.a.length;ends.push(n)});
@@ -3212,6 +3212,56 @@ EL("GQ",{n:"사각형의 각",c:"4-2",ex:"평행사변형 한 각 70° → 이�
 ]);
 
 /* 분수·소수 혼합 계산 (6-2, 중1 유리수 계산으로 이어짐) */
+/* ══════ 분수만 · 소수만 혼합 계산 (12/7 sy: "당연 있어야") — 자연수 혼합 계산(MX)처럼 곱셈·나눗셈 먼저 → 괄호 먼저 → 두 겹 괄호 ══════ */
+const qM=(A,B)=>sRed(A[0]*B[0],A[1]*B[1]),qD=(A,B)=>sRed(A[0]*B[1],A[1]*B[0]),qS=(A,B,t)=>sRed(A[0]*B[1]+(t?-1:1)*B[0]*A[1],A[1]*B[1]);
+const qP=()=>{let a,b;do{b=ri(2,9);a=ri(1,b-1)}while(GCD(a,b)>1);return[a,b]};
+const qV=A=>FV(A[0],A[1]),qT=A=>FT(A[0],A[1]),qA=A=>FA(A[0],A[1]);
+/* 대분수로 써도 정답: 가분수 답 옆에 대분수 답을 함께 받음 */
+const qAl=A=>{const[N,D]=A,W=Math.floor(N/D),r=N%D;return D>1&&W>0?[[`${W}&${r}\\${D}`]]:undefined};
+const qOK=(L,R,M=36)=>L.every(x=>x[0]>0&&x[1]<=M&&x[0]<=M*4)&&R[0]>0&&R[1]<=30&&R[0]<=120&&!(R[1]===1&&R[0]>50);
+const qGen=f=>{let p,g=0;do{p=f()}while(!p.ok&&g++<3000);delete p.ok;return p};
+EL("FMX",{n:"분수의 혼합 계산",c:"6-2",ex:"(1/2 + 1/3) × 3/5",s:20,w:"분수만으로 된 섞인 식. 자연수 혼합 계산과 순서가 똑같다냥. 분수·소수 혼합 계산, 중1 유리수 계산으로 이어진다옹.",i:"괄호 ( ) → { } → 곱셈·나눗셈 → 덧셈·뺄셈 순서다냥. 나눗셈은 뒤집어서 곱하고, 덧셈·뺄셈은 통분한다옹. 답은 가분수도 대분수도 된다냥."},[
+ ["곱셈 먼저 (□ + □ × □)",()=>qGen(()=>{const A=qP(),B=qP(),C=qP(),t=ri(0,1),P=qM(B,C),R=qS(A,P,t);return{A,B,C,t,ok:qOK([P],R)}}),({A,B,C,t})=>{const P=qM(B,C),R=qS(A,P,t),op=t?"−":"+";
+   return{q:[`${qV(A)} ${op} ${qV(B)} × ${qV(C)}`,`= [[0]]`],a:[qA(R)],alts:qAl(R),fr:true,t:`${qT(A)} ${op} ${qT(B)} × ${qT(C)}`,
+   st:[[`먼저 ${qV(B)} × ${qV(C)} = [[0]]`,qA(P),"곱셈을 먼저 한다냥. 분자끼리, 분모끼리 곱하고 약분한다옹.",1,qAl(P)],[`${qV(A)} ${op} ${qV(P)} = [[0]]`,qA(R),"통분해서 계산한다냥.",1,qAl(R)]]}}],
+ ["나눗셈 먼저 (□ − □ ÷ □)",()=>qGen(()=>{const A=qP(),B=qP(),C=qP(),t=ri(0,1),Q=qD(B,C),R=qS(A,Q,t);return{A,B,C,t,ok:qOK([Q],R)}}),({A,B,C,t})=>{const Q=qD(B,C),R=qS(A,Q,t),op=t?"−":"+";
+   return{q:[`${qV(A)} ${op} ${qV(B)} ÷ ${qV(C)}`,`= [[0]]`],a:[qA(R)],alts:qAl(R),fr:true,t:`${qT(A)} ${op} ${qT(B)} ÷ ${qT(C)}`,
+   st:[[`먼저 ${qV(B)} ÷ ${qV(C)} = ${qV(B)} × ${FV(C[1],C[0])} = [[0]]`,qA(Q),"나눗셈을 먼저 한다냥. 나누는 분수를 뒤집어서 곱한다옹.",1,qAl(Q)],[`${qV(A)} ${op} ${qV(Q)} = [[0]]`,qA(R),"통분해서 계산한다냥.",1,qAl(R)]]}}],
+ ["괄호 먼저 ((□ + □) × □)",()=>qGen(()=>{const A=qP(),B=qP(),C=qP(),t=ri(0,1),I=qS(A,B,t),R=qM(I,C);return{A,B,C,t,ok:qOK([I],R)}}),({A,B,C,t})=>{const I=qS(A,B,t),R=qM(I,C),op=t?"−":"+";
+   return{q:[`(${qV(A)} ${op} ${qV(B)}) × ${qV(C)}`,`= [[0]]`],a:[qA(R)],alts:qAl(R),fr:true,t:`(${qT(A)} ${op} ${qT(B)}) × ${qT(C)}`,
+   st:[[`괄호 안: ${qV(A)} ${op} ${qV(B)} = [[0]]`,qA(I),"괄호를 먼저, 통분해서 계산한다냥.",1,qAl(I)],[`${qV(I)} × ${qV(C)} = [[0]]`,qA(R),"분자끼리, 분모끼리 곱하고 약분한다옹.",1,qAl(R)]]}}],
+ ["괄호와 나눗셈 ((□ − □) ÷ □)",()=>qGen(()=>{const A=qP(),B=qP(),C=qP(),t=ri(0,1),I=qS(A,B,t),R=qD(I,C);return{A,B,C,t,ok:qOK([I],R)}}),({A,B,C,t})=>{const I=qS(A,B,t),R=qD(I,C),op=t?"−":"+";
+   return{q:[`(${qV(A)} ${op} ${qV(B)}) ÷ ${qV(C)}`,`= [[0]]`],a:[qA(R)],alts:qAl(R),fr:true,t:`(${qT(A)} ${op} ${qT(B)}) ÷ ${qT(C)}`,
+   st:[[`괄호 안: ${qV(A)} ${op} ${qV(B)} = [[0]]`,qA(I),"괄호를 먼저, 통분해서 계산한다냥.",1,qAl(I)],[`${qV(I)} × ${FV(C[1],C[0])} = [[0]]`,qA(R),"나눗셈은 뒤집어서 곱한다옹.",1,qAl(R)]]}}],
+ ["두 겹 괄호 ({(□ + □) × □ − □} ÷ □)",()=>qGen(()=>{const A=qP(),B=qP(),C=[ri(2,9),ri(2,9)],D=qP(),E=qP();const c=sRed(C[0],C[1]);const I=qS(A,B,0),P=qM(I,c),M=qS(P,D,1),R=qD(M,E);return{A,B,C:c,D,E,ok:c[1]>1&&qOK([I,P,M],R)}}),({A,B,C,D,E})=>{const I=qS(A,B,0),P=qM(I,C),M=qS(P,D,1),R=qD(M,E);
+   return{q:[`{(${qV(A)} + ${qV(B)}) × ${qV(C)} − ${qV(D)}} ÷ ${qV(E)}`,`= [[0]]`],a:[qA(R)],alts:qAl(R),fr:true,t:`{(${qT(A)} + ${qT(B)}) × ${qT(C)} − ${qT(D)}} ÷ ${qT(E)}`,
+   st:[[`( ) 안: ${qV(A)} + ${qV(B)} = [[0]]`,qA(I),"작은 괄호부터, 통분해서 더한다냥.",1,qAl(I)],[`{ } 안 곱셈: ${qV(I)} × ${qV(C)} = [[0]]`,qA(P),"{ } 안에서도 곱셈을 먼저 한다옹.",1,qAl(P)],[`{ } 안 뺄셈: ${qV(P)} − ${qV(D)} = [[0]]`,qA(M),"통분해서 뺀다냥.",1,qAl(M)],[`${qV(M)} × ${FV(E[1],E[0])} = [[0]]`,qA(R),"마지막 나눗셈은 뒤집어서 곱한다옹.",1,qAl(R)]]}}],
+]);
+/* 소수: 모두 0.01 단위 정수로 계산 (부동소수 오차 없음) */
+const dvS=v=>{const w=Math.floor(v/100),f=String(v%100).padStart(2,"0").replace(/0+$/,"");return f?`${w}.${f}`:String(w)};
+const dvB=v=>v%100?"[[0]] . [[1]]":"[[0]]",dvA=v=>{const w=String(Math.floor(v/100)),f=String(v%100).padStart(2,"0").replace(/0+$/,"");return f?[w,f]:[w]};
+const dvT=()=>{let T;do{T=ri(11,99)}while(T%10===0);return T*10};/* 1.1 ~ 9.9 (소수 한 자리) */
+const dvC=()=>ri(0,1)?ri(2,9)*100:ri(2,9)*10;/* 곱하거나 나누는 수: 2~9 또는 0.2~0.9 */
+const dvM=(x,y)=>x*y/100;
+const dvQ=()=>{let Q;do{Q=ri(2,49)}while(Q%10===0);return Q*10};/* 나눗셈 몫: 0.2 ~ 4.9 */
+const dvG=f=>{let p,g=0;do{p=f()}while(!p.ok&&g++<3000);delete p.ok;return p};
+EL("DMX",{n:"소수의 혼합 계산",c:"6-2",ex:"(2.4 + 1.6) × 0.5",s:20,w:"소수만으로 된 섞인 식. 자연수 혼합 계산과 순서가 똑같다냥. 분수·소수 혼합 계산으로 이어진다옹.",i:"괄호 ( ) → { } → 곱셈·나눗셈 → 덧셈·뺄셈 순서다냥. 덧셈·뺄셈은 소수점을 맞추고, 곱셈은 소수점 아래 자리 수를 더한다옹."},[
+ ["곱셈 먼저 (□ + □ × □)",()=>dvG(()=>{const A=ri(0,1)?dvT():ri(101,1999),B=dvT(),C=dvC(),t=ri(0,1),P=dvM(B,C),R=t?A-P:A+P;return{A,B,C,t,ok:Number.isInteger(P)&&R>0&&R%100!==0&&A%100!==0}}),({A,B,C,t})=>{const P=dvM(B,C),R=t?A-P:A+P,op=t?"−":"+";
+   return{q:[`${dvS(A)} ${op} ${dvS(B)} × ${dvS(C)}`,`= [[0]] . [[1]]`],a:dvA(R),t:`${dvS(A)} ${op} ${dvS(B)} × ${dvS(C)}`,
+   st:[[`먼저 ${dvS(B)} × ${dvS(C)} = ${dvB(P)}`,dvA(P),"곱셈을 먼저 한다냥. 소수점 아래 자리 수를 더한 만큼 소수점을 찍는다옹."],[`${dvS(A)} ${op} ${dvS(P)} = [[0]] . [[1]]`,dvA(R),"소수점을 맞춰서 계산한다냥. 끝의 0은 지운다옹."]]}}],
+ ["나눗셈 먼저 (□ − □ ÷ □)",()=>dvG(()=>{const A=ri(0,1)?dvT():ri(101,1999),Q=dvQ(),C=dvC(),B=dvM(Q,C),t=ri(0,1),R=t?A-Q:A+Q;return{A,B,C,t,ok:Number.isInteger(B)&&R>0&&R%100!==0&&A%100!==0}}),({A,B,C,t})=>{const Q=B*100/C,R=t?A-Q:A+Q,op=t?"−":"+";
+   return{q:[`${dvS(A)} ${op} ${dvS(B)} ÷ ${dvS(C)}`,`= [[0]] . [[1]]`],a:dvA(R),t:`${dvS(A)} ${op} ${dvS(B)} ÷ ${dvS(C)}`,
+   st:[[`먼저 ${dvS(B)} ÷ ${dvS(C)} = ${dvB(Q)}`,dvA(Q),"나눗셈을 먼저 한다냥. 나누는 수가 소수면 두 수의 소수점을 같이 옮긴다옹."],[`${dvS(A)} ${op} ${dvS(Q)} = [[0]] . [[1]]`,dvA(R),"소수점을 맞춰서 계산한다냥."]]}}],
+ ["괄호 먼저 ((□ + □) × □)",()=>dvG(()=>{const A=dvT(),B=dvT(),C=dvC(),t=ri(0,1),I=t?A-B:A+B,R=dvM(I,C);return{A,B,C,t,ok:I>0&&Number.isInteger(R)&&R%100!==0}}),({A,B,C,t})=>{const I=t?A-B:A+B,R=dvM(I,C),op=t?"−":"+";
+   return{q:[`(${dvS(A)} ${op} ${dvS(B)}) × ${dvS(C)}`,`= [[0]] . [[1]]`],a:dvA(R),t:`(${dvS(A)} ${op} ${dvS(B)}) × ${dvS(C)}`,
+   st:[[`괄호 안: ${dvS(A)} ${op} ${dvS(B)} = ${dvB(I)}`,dvA(I),"괄호를 먼저, 소수점을 맞춰서 계산한다냥."],[`${dvS(I)} × ${dvS(C)} = [[0]] . [[1]]`,dvA(R),"소수점 아래 자리 수를 더한 만큼 소수점을 찍는다옹."]]}}],
+ ["괄호와 나눗셈 ((□ − □) ÷ □)",()=>dvG(()=>{const Q=dvQ(),C=dvC(),I=dvM(Q,C),t=ri(0,1);let A,B;if(t){B=dvT();A=I+B}else{A=ri(1,Math.max(1,Math.floor(I/10)-1))*10;B=I-A}return{A,B,C,t,ok:Number.isInteger(I)&&A>0&&B>0&&A%100!==0&&B%100!==0}}),({A,B,C,t})=>{const I=t?A-B:A+B,R=I*100/C,op=t?"−":"+";
+   return{q:[`(${dvS(A)} ${op} ${dvS(B)}) ÷ ${dvS(C)}`,`= [[0]] . [[1]]`],a:dvA(R),t:`(${dvS(A)} ${op} ${dvS(B)}) ÷ ${dvS(C)}`,
+   st:[[`괄호 안: ${dvS(A)} ${op} ${dvS(B)} = ${dvB(I)}`,dvA(I),"괄호를 먼저, 소수점을 맞춰서 계산한다냥."],[`${dvS(I)} ÷ ${dvS(C)} = [[0]] . [[1]]`,dvA(R),"나누는 수가 소수면 두 수의 소수점을 같이 옮긴다옹."]]}}],
+ ["두 겹 괄호 ({(□ + □) × □ − □} ÷ □)",()=>dvG(()=>{const A=dvT(),B=dvT(),C=ri(2,5)*100,E=pick([200,300,400,500,20,40,50]),Q=dvQ(),P=dvM(A+B,C),QE=dvM(Q,E),D=P-QE;return{A,B,C,D,E,ok:Number.isInteger(QE)&&D>0&&D%100!==0&&Q<P}}),({A,B,C,D,E})=>{const I=A+B,P=dvM(I,C),M=P-D,R=M*100/E;
+   return{q:[`{(${dvS(A)} + ${dvS(B)}) × ${dvS(C)} − ${dvS(D)}} ÷ ${dvS(E)}`,`= [[0]] . [[1]]`],a:dvA(R),t:`{(${dvS(A)} + ${dvS(B)}) × ${dvS(C)} − ${dvS(D)}} ÷ ${dvS(E)}`,
+   st:[[`( ) 안: ${dvS(A)} + ${dvS(B)} = ${dvB(I)}`,dvA(I),"작은 괄호부터 계산한다냥."],[`{ } 안 곱셈: ${dvS(I)} × ${dvS(C)} = ${dvB(P)}`,dvA(P),"{ } 안에서도 곱셈을 먼저 한다옹."],[`{ } 안 뺄셈: ${dvS(P)} − ${dvS(D)} = ${dvB(M)}`,dvA(M),"소수점을 맞춰서 뺀다냥."],[`${dvS(M)} ÷ ${dvS(E)} = [[0]] . [[1]]`,dvA(R),"마지막에 나눈다옹."]]}}],
+]);
 const MFD=[[1,2,"0.5"],[1,4,"0.25"],[3,4,"0.75"],[1,5,"0.2"],[2,5,"0.4"],[3,5,"0.6"],[4,5,"0.8"],[1,10,"0.1"],[3,10,"0.3"],[7,10,"0.7"],[9,10,"0.9"],[3,2,"1.5"],[6,5,"1.2"],[5,2,"2.5"],[9,5,"1.8"]];
 const mfF=B=>{let a,b;do{b=B?B[ri(0,B.length-1)]:ri(2,9);a=ri(1,b+3)}while(GCD(a,b)>1||a===b);return[a,b]};
 const mfAdd=(A,B,t)=>[A[0]*B[1]+(t?-1:1)*B[0]*A[1],A[1]*B[1]];
@@ -3336,7 +3386,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  SQ:["중3-1","제곱근과 실수"],PE:["중3-1","다항식의 곱셈과 인수분해"],FZ:["중3-1","다항식의 곱셈과 인수분해"],QE:["중3-1","이차방정식"],QF:["중3-1","이차함수와 그래프"],
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
- NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
+ NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
  CL:["보충","달력 (2-2 시각과 시간)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
@@ -3354,7 +3404,7 @@ const PRE={B11:["B9"],B12:["B7","B9"],A7:["A6"],MJ:["A3"],DJ:["A6"],MN:["A3"],CD
  RD:["C3","DA","DD"],EX:["PF"],MO:["EX","ZM"],PA:["LE"],IN:["EQ"],SY:["EQ"],LF:["PV"],SQ:["EX"],PE:["PA"],FZ:["PE"],QE:["FZ"],QF:["LF","SQ","PE","FZ","QE"],
  KN:["B6"],B13:["B7"],B14:["B11"],CB:["CA","C5"],RO:["B4"],DM:["DC"],DD:["DC"],DV:["DD"],RT:["C3","DD"],PP:["RT"],AV:["B9"],AG:["B12"],CP:["FM"],SR:["PP"],TR:["SQ"],SD:["AV","SQ"],QD:["CO","ZI"],LG:["LF"],QM:["QF"],GP:["GL"],GS:["GP"],GV:["GS"],GR:["GS","GO","DC"],
  DF:["C3","DA"],FQ:["FM","FD"],ES:["B4","B7"],MX:["B12"],DP:["D1"],PL:["PF"],ZX:["ZM"],FE:["EQ"],MD:["PA"],RZ:["SQ"],FY:["FZ"],QG:["QE","RZ"],TV:["TR"],SC:["GR"],SV:["GV","SC"],RF:["DD"],IA:["AG"],B7:["B6"],
- MM:["T12","NS"],FG:["LG"],FH:["QM","FG"],MF:["FQ","DF"],HGV:["HM"],DH:["D1"],E5:["E3"],LN:["PG"],GQ:["GA"],CQ:["CP"],
+ MM:["T12","NS"],FG:["LG"],FH:["QM","FG"],FMX:["MX","FQ"],DMX:["MX","DV"],MF:["FQ","DF"],HGV:["HM"],DH:["D1"],E5:["E3"],LN:["PG"],GQ:["GA"],CQ:["CP"],
  HP:["PE"],HR:["HP"],HF:["FY","HR"],HC:["RZ"],HQ:["QG","HC"],HM:["QF","HQ"],HE:["HF","HQ"],HI:["IN","QE"],HK:["CP"],HX:["ZX"],HD:["LF","SQ"],HO:["HD"],HG:["HI"],HH:["LF","HM"],
  HA:["EX","SQ"],HL:["HA"],HN:["HL"],HT:["TV"],HJ:["HT"],HU:["HA"],HV:["HH","HF"],HY:["HV"],HZ:["HY"],HW:["HK"],HB:["HW","CP"],HST:["HB","SD"]};
 const baseOf=(T,k)=>T.lvBase?T.lvBase[Math.min(k,T.lvBase.length-1)]:k;
