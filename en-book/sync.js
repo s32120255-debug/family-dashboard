@@ -57,6 +57,8 @@ window.__pron=(audio,refText)=>new Promise(async res=>{const U=await FB;if(!U||!
   const r=doc(db,'sihun/data/pron/'+at+'-'+Math.random().toString(36).slice(2,10));try{await setDoc(r,{at,ref:refText,app:'enbook',audio})}catch(e){return res({err:'save'})}
   let off=()=>{};const t=setTimeout(()=>{off();res({err:'timeout'})},40000);
   off=onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
+/* ✍ ④ 내 문장 쓰기 획(엄마 12/7 「앱에도 종이에도」): enBook/{시훈}/ink/{책} */
+window.__ebInk=async(id,o)=>{if(IS_TRY)return;const U=await FB;if(!U||!CUR)return;try{await setDoc(doc(db,'enBook',ME,'ink',id),{l:JSON.stringify(o.l),d:!!o.d,t:o.t})}catch(e){}};
 window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(push,1500)};
 async function startSync(u){
   /* 엄마 12/6: 폰·엄마 계정으로 해도 늘 시훈 기록(단어앱·독서앱과 같게). 엄마 확인은 👀 미리보기(기록 안 남음) */
