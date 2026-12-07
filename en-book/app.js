@@ -9,6 +9,10 @@ function easyQ(i){const sg=segs(EB.an[i].mk),t=sg.filter(x=>x[0]!=='P').map(x=>x
 /* 새 글(EB.sents: 'en / 덩어리', 직독직해 gl, 해석 ko)이 있으면 그것을, 없으면 독서클럽 영어(CE)를 써요 */
 const PS=EB.sents?{t:EB.title}:CE.P[ID];
 const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x=>({m:x[0],ko:x[2]}));
+/* 엄마 12/7 NatGeo식 ④(쉬운 판, EB.qx 있을 때): 중심 생각 1 + 맞다·틀리다 2 + 내용 문제 2 + 내 생각 말하기(답 문장 셋 중 골라 소리 내어 70점, 엄마 「혼자 답 못 해」) + 내 문장 쓰기(영어 노트 네 줄, S펜) */
+if(EASY&&EB.qx){const X=EB.qx,det=EB.qs.filter(q=>!q.t&&!/this (text|story|book) about|main idea|^True or False/i.test(q.q)).slice(0,2);
+  EB.qs=[Object.assign({lb:'중심 생각 · Main idea'},X.main)].concat(X.tf.map(x=>({lb:'맞다·틀리다 · True or False',q:x.s,o:['True','False'],a:x.a?0:1,r:x.r})),det,
+    [Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you),Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)])}
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 /* 단계 번호(S.step)는 그대로 두고 보여 주는 순서만 ORDER로 정해요. 7 = ④ 문장 뜯어보기(엄마 12/3 「품사·형식 선택, 문법 분석, 직독직해」) */
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
@@ -134,7 +138,8 @@ async function wavStart(){const st=await navigator.mediaDevices.getUserMedia({au
     const bytes=new Uint8Array(44+m*2);bytes.set(new Uint8Array(hd.buffer),0);bytes.set(new Uint8Array(pcm.buffer),44);let bin='';for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
     return {b64:btoa(bin),sec:m/16000}}}}
 const wds=t=>(String(t).toLowerCase().replace(/[’‘]/g,"'").match(/[a-z0-9']+/g)||[]);
-const refOf=i=>plain(SENT[i].m).replace(/[’‘]/g,"'");
+const TXT=i=>typeof i==='string'?(Y.pick!=null&&EB.qs[S.i]&&EB.qs[S.i].o?EB.qs[S.i].o[Y.pick][0]:''):plain(SENT[i].m);
+const refOf=i=>TXT(i).replace(/[’‘]/g,"'");
 function pronMarks(ref,res){const A=wds(ref),W=(res.words||[]).filter(x=>x.err!=='Insertion');
   const one=x=>{const c=x.err==='Omission'||x.acc==null||x.acc<60||x.err==='Mispronunciation'?'wno':x.acc<80?'wmid':'wok';return {c,brk:(x.brk||[]).includes('UnexpectedBreak'),mono:!!x.mono}};
   if(W.length===A.length)return W.map(one);
@@ -145,17 +150,18 @@ function pronHtml(i){const r=PR.res[i];if(!r)return marked(SENT[i].m);let h='',w
 const sc=x=>x==null?'-':Math.round(x);
 async function pronStart(){hush();PR.note='';try{const r=await wavStart();PR.rec={r,cap:setTimeout(()=>pronStop(),15000)};PR.on=true;render()}
   catch(e){PR.note='마이크를 쓸 수 없어요. Chrome에서 마이크를 허용해 주세요.';render()}}
-async function pronStop(){const R0=PR.rec;if(!R0)return;PR.rec=null;clearTimeout(R0.cap);const i=S.i,ref=refOf(i);PR.on=false;PR.wait=true;render();
+async function pronStop(){const R0=PR.rec;if(!R0)return;PR.rec=null;clearTimeout(R0.cap);const i=S.step===3?'you':S.i,ref=refOf(i);PR.on=false;PR.wait=true;render();
   let res={err:'rec'},sec=null;try{const a=await R0.r.stop();sec=a.sec;if(a.sec<0.5)res={err:'short'};else res=window.__pron?await window.__pron(a.b64,ref):{err:'off'}}catch(e){}
   PR.wait=false;
   PR.srvErr=!!res.err&&res.err!=='short'&&res.err!=='rec';if(res.err)PR.note=res.err==='short'?'너무 짧아요. 🎤를 누르고 문장을 끝까지 읽은 뒤 ⏹를 눌러요.':res.err==='off'?'로그인이 풀려서 점수를 못 매겨요. 📚 목차에서 다시 열어 주세요.':'지금은 점수 서버가 안 돼요. 듣고 따라 읽기만 하고 다음으로 가요.';
-  else{PR.note='';PR.res[i]=Object.assign({},res,{mk:pronMarks(ref,res)});const rn=x=>x==null?null:Math.round(x);log({k:'pron',n:i+1,sec:sec==null?null:Math.round(sec*10)/10,w:wds(ref).length,acc:rn(res.acc),flu:rn(res.flu),pros:rn(res.pros),pron:rn(res.pron)});if(S.step===8&&S.i===i&&res.pron>=PASS)setTimeout(()=>{if(S.step===8&&S.i===i)next()},1500)}
+  else{PR.note='';PR.res[i]=Object.assign({},res,{mk:pronMarks(ref,res)});const rn=x=>x==null?null:Math.round(x);log({k:'pron',n:typeof i==='string'?i:i+1,sec:sec==null?null:Math.round(sec*10)/10,w:wds(ref).length,acc:rn(res.acc),flu:rn(res.flu),pros:rn(res.pros),pron:rn(res.pron)});if(S.step===8&&S.i===i&&res.pron>=PASS)setTimeout(()=>{if(S.step===8&&S.i===i)next()},1500);
+    if(i==='you'&&res.pron>=PASS){const si=S.i;log({k:'you',n:si+1,s:ref,pron:rn(res.pron)});setTimeout(()=>{if(S.step===3&&S.i===si)next()},1500)}}
   render()}
 function pronCancel(){const R0=PR.rec;PR.rec=null;PR.on=false;PR.note='';PR.srvErr=false;if(R0){clearTimeout(R0.cap);R0.r.stop().catch(()=>{})}}
 /* ② 문장마다 분석이 끝나면: 🔊 듣고 → 🎤 읽고 → 점수 → 빨간 단어는 눌러서 다시 듣기 */
 function s7done(){if(S.step!==7)return false;if(EB.dx&&EB.dx[S.i]){const X=S.dx;return !!X&&X.i===S.i&&X.k>=dxSteps(S.i).length}return S.ph===4}
 function readBlock(i){const r=PR.res[i];let h='',wi=0;
-  (plain(SENT[i].m).match(/[A-Za-z0-9'’]+|[^A-Za-z0-9'’]+/g)||[]).forEach(k=>{if(/^[A-Za-z0-9'’]/.test(k)){const m=r?(r.mk[wi]||{c:'wno'}):null;wi++;
+  (TXT(i).match(/[A-Za-z0-9'’]+|[^A-Za-z0-9'’]+/g)||[]).forEach(k=>{if(/^[A-Za-z0-9'’]/.test(k)){const m=r?(r.mk[wi]||{c:'wno'}):null;wi++;
     h+=m?(m.brk?'<span class="brk">⏸</span>':'')+'<span class="'+m.c+(m.mono?' mono':'')+'"'+(m.c!=='wok'?' data-pw="'+esc(k)+'" style="cursor:pointer;text-decoration:underline"':'')+'>'+esc(k)+'</span>':esc(k)}else h+=esc(k)});
   const bad=r&&r.mk.some(m=>m.c!=='wok');
   return '<div class="lbl" style="margin-top:12px">🔊로 듣고, 🎤를 눌러 소리 내어 읽어요. 다 읽으면 ⏹를 눌러요.</div>'+(r?'<div class="sent en" style="font-size:24px">'+h+'</div>':'')+
@@ -163,8 +169,45 @@ function readBlock(i){const r=PR.res[i];let h='',wi=0;
     (r?'<div class="score">'+(r.pron>=PASS?'✓ 통과 · ':PASS+'점이 넘으면 통과 · ')+'발음 <b>'+sc(r.pron)+'</b>점 · 정확 '+sc(r.acc)+' · 유창 '+sc(r.flu)+' · 강세·억양 '+sc(r.pros)+'</div>'+
       '<div class="lbl" style="font-size:16px"><span class="wok">초록</span> 잘 읽었어요 · <span class="wmid">주황</span> 조금 더 · <span class="wno">빨강</span> 다시 들어 봐요 · ⏸ 끊지 말고 이어 읽어요'+(bad?'<br>밑줄 친 단어를 누르면 그 단어만 들을 수 있어요. 듣고 문장을 한 번 더 읽어요.':'')+'</div>':'')+
     (PR.note?'<div class="msg no">'+esc(PR.note)+'</div>':'')}
-function readBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#say',()=>{if(!PR.on)say(plain(SENT[S.i].m),.85)});on('#prec',()=>{if(PR.on)pronStop();else if(!PR.wait)pronStart()});
+function readBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#say',()=>{if(!PR.on)say(TXT(S.step===3?'you':S.i),.85)});on('#prec',()=>{if(PR.on)pronStop();else if(!PR.wait)pronStart()});
   document.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{if(!PR.on)say(b.dataset.pw,.7)})}
+/* ④ 내 생각 말하기: 질문 → 답 문장 셋(우리말 같이) 중 골라 → 🔊 듣고 🎤 읽기(70점) */
+const Y={pick:null,q:-1};
+function youBody(q){if(Y.q!==S.i){Y.q=S.i;Y.pick=null}
+  return '<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="lbl">'+esc(q.lb)+'</div>'+
+    '<div class="q en">'+esc(q.q)+'</div><div class="lbl" style="margin-top:4px">'+esc(q.ko)+'</div>'+
+    '<div class="lbl" style="margin-top:10px">내 생각과 가장 가까운 문장을 골라요. 정답은 없어요.</div>'+
+    '<div class="opts">'+q.o.map((o,j)=>'<button class="opt en'+(Y.pick===j?' ok':'')+'" data-y="'+j+'">'+esc(o[0])+'<div style="font-size:17px;color:var(--sub);margin-top:2px">'+esc(o[1])+'</div></button>').join('')+'</div>'+
+    (Y.pick!=null?readBlock('you'):'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
+/* ④ 내 문장 쓰기: 본문 문장 틀 바꿔 쓰기(또는 책 끝 질문에 답) → 영어 노트 네 줄 칸에 S펜. 획은 이 기기 + 가족 Firebase(enBook/시훈/ink/책) */
+const INK={id:null,lines:[],cur:null,done:false,msg:''};
+function inkLoad(){if(INK.id===ID)return;INK.id=ID;INK.lines=[];INK.done=false;INK.msg='';try{const o=JSON.parse(localStorage.getItem('ebInk:'+ID)||'null');if(o){INK.lines=o.l||[];INK.done=!!o.d}}catch(e){}}
+function inkSave(){if(TRY)return;const o={l:INK.lines,d:INK.done,t:Date.now()};try{localStorage.setItem('ebInk:'+ID,JSON.stringify(o))}catch(e){}try{window.__ebInk&&window.__ebInk(ID,o)}catch(e){}}
+function writeBody(q){inkLoad();
+  return '<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="lbl">'+esc(q.lb)+'</div>'+
+    '<div class="lbl" style="margin-top:6px">'+esc(q.ko)+'</div>'+
+    (q.src?'<div class="sent en" style="font-size:24px;margin-top:6px">📖 '+esc(q.src)+'</div>':'')+
+    '<div class="q en" style="margin-top:8px">✏ '+esc(q.frame)+'</div>'+
+    '<canvas id="ink" style="width:100%;height:230px;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;touch-action:none"></canvas>'+
+    '<div class="rec"><button class="b" id="iundo">↩ 한 획 지우기</button><button class="b" id="iclr">🧽 다 지우기</button><button class="b'+(INK.done?'':' p')+'" id="idone">'+(INK.done?'✓ 다 썼어요':'✍ 다 썼어요')+'</button><button class="b" id="iex">💡 예시 보기</button></div>'+
+    (INK.ex?'<div class="why en">'+esc(q.ex)+'</div>':'')+(INK.msg?'<div class="msg no">'+esc(INK.msg)+'</div>':'')+
+    '<div class="grow"></div>'+navHtml()+'</div></div>'}
+function inkDraw(){const c=$('#ink');if(!c)return;const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);
+  /* 영어 노트 네 줄: 맨 위·가운데 점선은 연한 파랑, 셋째 줄(바닥선)은 빨강 */
+  const top=40,gap=50;[0,1,2,3].forEach(k=>{const y=top+k*gap;g.beginPath();g.setLineDash(k===1?[6,6]:[]);g.strokeStyle=k===2?'#d9534f':'#9db7d8';g.lineWidth=k===2?1.6:1.2;g.moveTo(10,y);g.lineTo(r.width-10,y);g.stroke()});g.setLineDash([]);
+  g.strokeStyle='#1b2a44';g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';
+  const sx=r.width/1000;INK.lines.concat(INK.cur?[INK.cur]:[]).forEach(l=>{g.beginPath();for(let k=0;k<l.length;k+=2){const x=l[k]*sx,y=l[k+1]*sx;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()})}
+function inkInit(){const c=$('#ink');if(!c)return;inkDraw();const pt=e=>{const r=c.getBoundingClientRect(),s=1000/r.width;return [Math.round((e.clientX-r.left)*s),Math.round((e.clientY-r.top)*s)]};
+  const ok=e=>e.pointerType==='pen'||e.pointerType==='mouse';  /* S펜(마우스)만, 손바닥·손가락은 안 그려요 */
+  c.onpointerdown=e=>{if(!ok(e)||INK.done)return;c.setPointerCapture(e.pointerId);INK.cur=pt(e);inkDraw()};
+  c.onpointermove=e=>{if(!INK.cur)return;INK.cur.push(...pt(e));inkDraw()};
+  const up=()=>{if(!INK.cur)return;if(INK.cur.length>2)INK.lines.push(INK.cur);INK.cur=null;INK.msg='';inkSave();inkDraw()};c.onpointerup=up;c.onpointercancel=up}
+function q4Bind(q){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  if(q.k==='you'){document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{const j=+b.dataset.y;if(PR.on||PR.wait)return;if(Y.pick!==j){Y.pick=j;delete PR.res.you;PR.note='';PR.srvErr=false}render();say(q.o[j][0],.85)});if(Y.pick!=null)readBind()}
+  if(q.k==='write'){inkInit();on('#iundo',()=>{if(INK.done)return;INK.lines.pop();inkSave();inkDraw()});on('#iclr',()=>{if(INK.done||!INK.lines.length||!confirm('다 지울까요?'))return;INK.lines=[];inkSave();inkDraw()});
+    on('#iex',()=>{INK.ex=!INK.ex;render()});
+    on('#idone',()=>{if(INK.done){if(confirm('다시 쓸까요?')){INK.done=false;inkSave();render()}return}if(INK.lines.length<3){INK.msg='조금 더 써 봐요.';render();return}INK.done=true;INK.msg='';inkSave();log({k:'write',n:S.i+1,strokes:INK.lines.length});render();autoNext(1200)})}}
 function playMine(i){if(R.url[i]){hush();new Audio(R.url[i]).play()}}
 /* function assessSpeech(blob, text){ … Azure 발음 평가(강세·억양) 붙일 자리 … } */
 
@@ -230,7 +273,10 @@ window.__ebResume=()=>{if(S.moved||S.step===9)return;if(!TRY&&rvSetup()){S.step=
 function autoNext(ms){const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
 const KEEP={};
 function go(step,i){if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
-function passBlock(){if(!EB.an||TRY||S.step!==8)return false;const r=PR.res[S.i];if(r&&r.pron>=PASS)return false;if(PR.srvErr)return false;
+function passBlock(){if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
+    if(k==='you'){const r=PR.res.you;if((r&&r.pron>=PASS)||PR.srvErr)return false;PR.note=Y.pick==null?'먼저 내 생각과 가장 가까운 문장을 골라요.':r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음으로 가요.':'🎤를 눌러 고른 문장을 소리 내어 읽어요.';render();return true}
+    if(k==='write'){if(INK.done)return false;INK.msg=INK.lines.length?'다 쓰면 「✍ 다 썼어요」를 눌러요.':'S펜으로 네 줄 칸에 문장을 써요.';render();return true}}
+  if(!EB.an||TRY||S.step!==8)return false;const r=PR.res[S.i];if(r&&r.pron>=PASS)return false;if(PR.srvErr)return false;
   PR.note=r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음 문장으로 가요. 🔊로 다시 듣고 읽어 봐요.':'먼저 🎤를 눌러 소리 내어 읽어요. '+PASS+'점이 넘으면 다음 문장으로 가요.';render();return true}
 function next(){if(passBlock())return;if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else if(S.step===12){S.done[12]=true;const r=!TRY&&(DB.at||{})[ID];if(r&&ORDER.includes(r.s)&&r.s!==12)go(r.s,Math.max(0,Math.min(r.i||0,pages(r.s)-1)));else go(ORDER[1],0)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{log({k:'end'});S.step=6;render();keepAt()}}}
 function prev(){const k=ORDER.indexOf(S.step);if(S.i>0)go(S.step,S.i-1);else if(k>0)go(ORDER[k-1],pages(ORDER[k-1])-1)}
@@ -517,8 +563,10 @@ function render(){const app=$('#app');
         (glOk?'<div class="lbl" style="margin-top:10px">직독직해 (앞에서부터 덩어리로)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div>':s.gl?'<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl)+'</div>':'')+'<div class="ko-line">'+esc(s.ko)+'</div>'+
         '<div class="rec"><button class="b" id="say">🔊 듣기</button></div>':'')+
       '<div class="grow"></div>'+(done||TRY?navHtml():'')+'</div></div>'}
+  else if(S.step===3&&EB.qs[S.i].k==='you'){body=youBody(EB.qs[S.i])}
+  else if(S.step===3&&EB.qs[S.i].k==='write'){body=writeBody(EB.qs[S.i])}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
-    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
+    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
       '<div class="opts">'+q.o.map((o,j)=>{let c='opt en';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(S.tries>=2&&j===q.a)c+=' ok';return '<button class="'+c+'" data-q="'+j+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
       (S.picked.includes(q.a)?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
       (S.tries>=2&&!S.picked.includes(q.a)?'<div class="why">정답은 <b class="en">'+esc(q.o[q.a])+'</b> 예요. '+esc(q.r)+'</div>':'')+
@@ -552,6 +600,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   else if(S.step===7){on('#say',()=>say(plain(SENT[S.i].m)));on('#anext',anext);
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o,ans=anAns();if(S.picked.includes(o))return;S.picked.push(o);
       const k=['glc','role','form','pos'][S.ph];if(o===ans){log({k,n:S.i+1,first:S.tries===0});if(S.ph<2&&S.tries===0){anext();return}}else{S.tries++;if(S.tries>=2)log({k,n:S.i+1,first:false})}render()})}
+  if(S.step===3&&S.i<EB.qs.length&&EB.qs[S.i].k)q4Bind(EB.qs[S.i]);
   if(S.step===3&&S.i<EB.qs.length){const q=EB.qs[S.i];document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const j=+b.dataset.q;if(S.picked.includes(j))return;S.picked.push(j);
       if(j===q.a){log({k:'q',n:S.i+1,first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'q',n:S.i+1,first:false})}render();if(j===q.a&&S.tries===0)autoNext(1200)})}
   if(S.step===9){on('#pinok',async()=>{if(await pinOk($('#pin').value)){S.mom=true;render()}else{$('#pinmsg').textContent='번호가 달라요.'}});on('#momx',()=>go(ORDER[0],0));on('#rebase',()=>{delete DB.base;save();render()});on('#lvup',()=>{DB.lv++;save();render()});on('#lvdn',()=>{DB.lv=DB.lv-1;save();render()});
