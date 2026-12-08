@@ -201,6 +201,12 @@ function fxBind(){const L=fxList(),i=L[S.i];if(i==null)return;const a=EB.an[i],s
   const ans=S.ph===0&&Q.length?RL[roleOf(sg,ax,Q[S.ci])]:a.f+'형식';
   document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const x=b.dataset.fx;if(S.picked.includes(x)||S.picked.includes(ans)||S.tries>=2)return;S.picked.push(x);const k=S.ph===0?'role':'form';
     if(x===ans){log({k,n:i+1,first:S.tries===0});if(S.ph===0){render();if(S.tries===0)setTimeout(()=>{if(S.step===15)fxAdv()},500);return}render();if(S.tries===0)autoNext(1100)}else{S.tries++;if(S.tries>=2)log({k,n:i+1,first:false});render()}})}
+/* 엄마 12/8 「단어는 파생어·유의어·반의어·품사별 뜻, 시간 좀 걸리더라도」: EB.wx[단어] = {pos:[[품사,뜻]],der:[[말,품사,뜻]],syn:[[말,뜻]],ant:[[말,뜻]]}. 영어 낱말은 누르면 소리 */
+function wxHtml(w){const X=EB.wx&&EB.wx[w];if(!X)return '';const chip=(e,k)=>'<span data-wxs="'+esc(e)+'" style="cursor:pointer;display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #d6dfee"><b class="en">'+esc(e)+'</b> <span style="color:#5d6b85">'+esc(k)+'</span></span>';
+  const row=(t,L)=>L&&L.length?'<div style="margin:3px 0"><span style="display:inline-block;min-width:92px;color:#2f5fa3;font-weight:700">'+t+'</span>'+L+'</div>':'';
+  return '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:8px 0;font-size:17px;line-height:1.6">'+
+    row('품사별 뜻',(X.pos||[]).map(p=>'<span style="margin-right:12px"><span class="lbl" style="font-size:15px">'+esc(p[0])+'</span> '+esc(p[1])+'</span>').join(''))+
+    row('파생어',(X.der||[]).map(d=>chip(d[0],d[1]+' '+d[2])).join(''))+row('비슷한 말 ≈',(X.syn||[]).map(d=>chip(d[0],d[1])).join(''))+row('반대말 ↔',(X.ant||[]).map(d=>chip(d[0],d[1])).join(''))+'</div>'}
 const GQ={pick:{}};
 /* ③ 문법 따라 하기 드릴(엄마 12/8 「드릴 연습을 시켜 줘야 해, 바로 푸는 거 말고」): 설명 → 드릴 10개(GRAM.pd, 블록 조합) → 문제 */
 /* 엄마 12/8 「동사 변화는 선택으로 알려 주는 식, 현재·과거·미래 해서 자기가 블록 넣기」: 동사마다 한 쪽(GRAM.vt), 현재 → 과거 → 미래 칸을 블록(맞는 것+틀린 것)으로 채워요 */
@@ -683,9 +689,9 @@ function render(){const app=$('#app');
       (WR.msg?'<div class="msg '+(WR.msgOk?'ok':'no')+'">'+WR.msg+'</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===0){const half=S.i<WN*2;const wi=half?S.i/2:S.i-WN*2;const w=EB.words[wi];const s=SENT[w.s-1];
     const pic=EB.pics[EB.picOf[w.s-1]];
-    if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">'+(EASY?'책 단어 ':'단어 ')+(wi+1)+' / '+WN+'</div>'+
+    if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side scr"><div class="pg">'+(EASY?'책 단어 ':'단어 ')+(wi+1)+' / '+WN+'</div>'+
       '<div class="word en">'+esc(w.w)+'</div><div class="syl en">'+w.sy.map(x=>x===x.toUpperCase()?'<b>'+esc(x.toLowerCase())+'</b>':esc(x)).join(' · ')+'</div><div class="hint">진한 부분을 세게 읽어요</div>'+
-      '<div class="ko-big">'+(w.p?'<span class="lbl" style="font-size:20px">'+esc(w.p)+'</span> ':'')+esc(w.ko)+'</div><div class="ex en">'+marked(s.m)+'</div><div class="ex-ko">'+esc(s.ko)+'</div>'+
+      '<div class="ko-big">'+(w.p?'<span class="lbl" style="font-size:20px">'+esc(w.p)+'</span> ':'')+esc(w.ko)+'</div><div class="ex en">'+marked(s.m)+'</div><div class="ex-ko">'+esc(s.ko)+'</div>'+wxHtml(w.w)+
       '<div class="rec"><button class="b" id="sayw">🔊 단어 듣기</button><button class="b" id="says">🔊 문장 듣기</button></div><div class="grow"></div>'+navHtml()+'</div></div>'}
     else{const opts=pickOpts(wi);const solved=S.picked.includes(wi)||S.tries>=2;
       body='<div class="main"><div class="card side" style="flex:1"><div class="pg">'+(EASY?'책 단어 확인 ':'단어 확인 ')+(wi+1)+' / '+WN+'</div><div class="big-q" style="margin-top:10px">이 단어의 뜻은?</div><div class="word en" style="font-size:54px">'+esc(w.w)+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button></div>'+
@@ -772,6 +778,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   if(S.step===10&&bwList().length){const o=bwList()[S.i];on('#bwsay',()=>say(o.tok,.75));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
       if(S.picked.length===1)log({k:'bw',b:o.w,ok:k===o.ko});if(k!==o.ko)S.tries++;render();if(k===o.ko&&S.tries===0)autoNext()})}
+  document.querySelectorAll('[data-wxs]').forEach(e=>e.onclick=()=>say(e.dataset.wxs,.8));
   if(S.step===0){const wi=S.i<WN*2?Math.floor(S.i/2):S.i-WN*2;const w=EB.words[wi];if(S.i<WN*2&&S.i%2===1)setupWrite(w);on('#sayw',()=>say(w.w,.8));on('#says',()=>say(plain(SENT[w.s-1].m)));
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const j=+b.dataset.o;if(S.picked.includes(j))return;S.picked.push(j);
       if(j===wi){log({k:'word',w:w.w,ko:w.ko,p:w.p||'',first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'word',w:w.w,ko:w.ko,p:w.p||'',first:false})}render();if(j===wi&&S.tries===0)autoNext()})}
