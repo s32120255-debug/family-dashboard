@@ -180,18 +180,25 @@ function koBlocks(i){const s=SENT[i];if(!EB.memo||!s||!s.ko)return null;const w=
   let o=b.map((x,j)=>j).sort((x,y)=>((x*7+i*3)%11)-((y*7+i*3)%11));if(o.every((x,j)=>x===j))o.reverse();return {b,o}}
 /* ⑥ 형식 고르기(엄마 12/8 「귀찮아도 형식 선택도 탭 따로, 너무 대충 지나가」): 뼈대 역할을 보고 몇 형식인지 고르기 */
 const fxList=()=>SENT.map((s,i)=>i).filter(i=>EB.an&&EB.an[i]&&EB.an[i].f>=1&&easyQ(i).length);
-function fxHtml(){const L=fxList(),i=L[S.i];if(i==null)return '<div class="main"><div class="card side" style="flex:1">'+navHtml()+'</div></div>';const a=EB.an[i],s=SENT[i],pic=EB.pics[EB.picOf[i]],ans=a.f+'형식',o=[1,2,3,4,5].map(x=>x+'형식');
-  const solved=S.picked.includes(ans)||S.tries>=2;
+function fxQ(i){const sg=segs(EB.an[i].mk),ax=auxIdx(sg);return sg.map((x,k)=>k).filter(k=>sg[k][0]!=='P'&&!(ax.has(k)))}
+/* 엄마 12/8 「자기가 뼈대를 누르고 몇 형식인지 맞추는 방식, 안내 박스는 있어야」: 덩어리마다 역할을 직접 고르고(ph0) → 형식 고르기(ph1). 안내 박스는 늘 보여요 */
+function fxHtml(){const L=fxList(),i=L[S.i];if(i==null)return '<div class="main"><div class="card side" style="flex:1">'+navHtml()+'</div></div>';const a=EB.an[i],s=SENT[i],pic=EB.pics[EB.picOf[i]];
+  const sg=segs(a.mk),ax=auxIdx(sg),Q=fxQ(i);if(S.ph===0&&!Q.length)S.ph=1;const ph=S.ph;let q,top;
+  if(ph===0){const k=Q[S.ci],r=roleOf(sg,ax,k),hasI=Q.some(j=>roleOf(sg,ax,j)==='I');q={o:['S','V','O','C'].concat(hasI?['I']:[],['M']).map(x=>RL[x]),ans:RL[r],why:RW[r],t:'<b class="en">'+esc(sg[k][1])+'</b> 는 무슨 역할일까요? ('+(S.ci+1)+' / '+Q.length+')'};
+    top='<div class="kk">'+sg.map((x,j)=>x[0]==='P'?'<span class="pl">'+esc(x[1])+'</span>':ax.has(j)?segHTML(sg,ax,j):Q.indexOf(j)<S.ci?segHTML(sg,ax,j):j===k?'<span class="k cur"><b>'+esc(x[1])+'</b><small>?</small></span>':'<span class="pl">'+esc(x[1])+'</span>').join(' ')+'</div>'}
+  else{q={o:[1,2,3,4,5].map(x=>x+'형식'),ans:a.f+'형식',why:'뼈대 = '+segRoles(a.mk),t:'이 문장은 몇 형식일까요?'};top='<div class="kk">'+chunkHTML(a.mk)+'</div>'}
+  const solved=S.picked.includes(q.ans)||S.tries>=2,many=q.o.length>4;
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">형식 고르기 '+(S.i+1)+' / '+L.length+'</div>'+
-    '<div class="sent en an">'+esc(plain(s.m))+'</div><div class="lbl" style="margin-top:6px">문장의 뼈대</div><div class="kk">'+chunkHTML(a.mk)+'</div>'+
-    '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:8px 0;font-size:16px;line-height:1.7"><b>1형식</b> S+V · <b>2형식</b> S+V+C · <b>3형식</b> S+V+O · <b>4형식</b> S+V+I+O · <b>5형식</b> S+V+O+C<br><span style="color:#5d6b85">부사·부사구(꾸미는 말)는 세지 않아요.</span></div>'+
-    '<div class="q">이 문장은 몇 형식일까요?</div><div class="opts row" style="flex-wrap:nowrap">'+o.map(x=>{let c='opt';if(S.picked.includes(x))c+=x===ans?' ok':' no';else if(S.tries>=2&&x===ans)c+=' ok';return '<button class="'+c+'" style="flex:1 1 0;min-width:0;padding:12px 2px" data-fx="'+x+'"'+(solved?' disabled':'')+'>'+x+'</button>'}).join('')+'</div>'+
-    (S.bub==='fxneed'&&!solved&&!S.tries?'<div class="msg no">먼저 형식을 골라요.</div>':'')+(S.tries===1&&!S.picked.includes(ans)?'<div class="msg no">다시 골라 봐요. S·V·O·I·C가 몇 개 있는지 세어 봐요.</div>':'')+
-    (solved?'<div class="why">'+(S.picked.includes(ans)?'맞았어요. ':'정답은 <b>'+ans+'</b>예요. ')+'뼈대 = '+esc(segRoles(a.mk))+'</div>':'')+
+    '<div class="sent en an">'+esc(plain(s.m))+'</div><div class="lbl" style="margin-top:6px">'+(ph===0?'덩어리마다 역할을 골라 뼈대를 만들어요.':'내가 만든 뼈대')+'</div>'+top+'<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:8px 0;font-size:16px;line-height:1.7"><b>1형식</b> S+V · <b>2형식</b> S+V+C · <b>3형식</b> S+V+O · <b>4형식</b> S+V+I+O · <b>5형식</b> S+V+O+C<br><span style="color:#5d6b85">S 주어 · V 동사 · O 목적어(~을/를) · C 보어(무엇인지·어떤지) · I 간접목적어(~에게) · M 꾸미는 말(때·곳·까닭, 세지 않아요)</span></div>'+
+    '<div class="q">'+q.t+'</div><div class="opts row" style="flex-wrap:nowrap">'+q.o.map(x=>{let c='opt';if(S.picked.includes(x))c+=x===q.ans?' ok':' no';else if(S.tries>=2&&x===q.ans)c+=' ok';return '<button class="'+c+'" style="flex:1 1 0;min-width:0;padding:12px 2px;font-size:'+(ph===0?'17px':'')+'" data-fx="'+esc(x)+'"'+(solved?' disabled':'')+'>'+esc(x)+'</button>'}).join('')+'</div>'+
+    (S.bub==='fxneed'&&!solved&&!S.tries?'<div class="msg no">먼저 '+(ph===0?'역할':'형식')+'을 골라요.</div>':'')+(S.tries===1&&!S.picked.includes(q.ans)?'<div class="msg no">다시 골라 봐요.</div>':'')+
+    (solved?'<div class="why">'+(S.picked.includes(q.ans)?'맞았어요. ':'정답은 <b>'+esc(q.ans)+'</b>예요. ')+esc(q.why)+'</div>'+(ph===0&&!S.picked.includes(q.ans)?'<div class="nav"><button class="b p r" id="fxn">'+(S.ci<Q.length-1?'다음 덩어리 ▶':'형식 고르기 ▶')+'</button></div>':''):'')+
     '<div class="grow"></div>'+navHtml()+'</div></div>'}
-function fxBind(){const L=fxList(),i=L[S.i];if(i==null)return;const ans=EB.an[i].f+'형식';
-  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const x=b.dataset.fx;if(S.picked.includes(x)||S.picked.includes(ans)||S.tries>=2)return;S.picked.push(x);
-    if(x===ans){log({k:'form',n:i+1,first:S.tries===0});render();if(S.tries===0)autoNext(1100)}else{S.tries++;if(S.tries>=2)log({k:'form',n:i+1,first:false});render()}})}
+function fxAdv(){const i=fxList()[S.i],Q=fxQ(i);if(S.ph===0&&S.ci<Q.length-1)S.ci++;else{S.ph=1;S.ci=0}S.tries=0;S.picked=[];S.bub='';render()}
+function fxBind(){const L=fxList(),i=L[S.i];if(i==null)return;const a=EB.an[i],sg=segs(a.mk),ax=auxIdx(sg),Q=fxQ(i);const fb=$('#fxn');if(fb)fb.onclick=fxAdv;
+  const ans=S.ph===0&&Q.length?RL[roleOf(sg,ax,Q[S.ci])]:a.f+'형식';
+  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const x=b.dataset.fx;if(S.picked.includes(x)||S.picked.includes(ans)||S.tries>=2)return;S.picked.push(x);const k=S.ph===0?'role':'form';
+    if(x===ans){log({k,n:i+1,first:S.tries===0});if(S.ph===0){render();if(S.tries===0)setTimeout(()=>{if(S.step===15)fxAdv()},500);return}render();if(S.tries===0)autoNext(1100)}else{S.tries++;if(S.tries>=2)log({k,n:i+1,first:false});render()}})}
 const GQ={pick:{}};
 /* ③ 문법 바꾸기 드릴(엄마 12/8 「시제랑 동사 변화, 부정·의문 같은 문장 바꾸기를 많이」): 문법 설명(0쪽) 뒤에 한 쪽에 한 문제(GRAM.drill) */
 function gdHtml(){const D=EB.gram.drill[S.i-1],pic=EB.pics[EB.picOf[0]],solved=S.picked.includes(D.a)||S.tries>=2,ans=D.o[D.a];
@@ -406,7 +413,7 @@ window.__ebResume=()=>{if(S.moved||S.step===9)return;if(!TRY&&rvSetup()){S.step=
 function autoNext(ms){const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
 const KEEP={};
 function go(step,i){GQ.pick={};MM.bv={};MWL=null;MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
-function passBlock(){if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
+function passBlock(){if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(S.ph!==1||!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
     if(k==='np'){if(npSolved(EB.qs[S.i]))return false;NP.msg=NP.find!=null?NP.msg:'먼저 문제를 풀어요.';render();return true}
     if(k==='you'){const r=PR.res.you;if((r&&r.pron>=PASS)||PR.srvErr)return false;PR.note=Y.pick==null?'먼저 내 생각과 가장 가까운 문장을 골라요.':r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음으로 가요.':'🎤를 눌러 고른 문장을 소리 내어 읽어요.';render();return true}
     if(k==='write'){if(INK.done)return false;INK.msg=INK.lines.length?'다 쓰면 「✍ 다 썼어요」를 눌러요.':'S펜으로 네 줄 칸에 문장을 써요.';render();return true}}
