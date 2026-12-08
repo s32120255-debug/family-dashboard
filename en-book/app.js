@@ -215,7 +215,7 @@ function vtPool(D){return D.f.concat(D.x).map((w,j)=>[w,(j*5+S.i*3)%7]).sort((x,
 function vtHtml(){const D=EB.gram.vt[S.i-1],pic=EB.pics[EB.picOf[0]];if(VTS.i!==S.i){VTS.i=S.i;VTS.got=[];VTS.tries=0;VTS.bad=''}const done=VTS.got.length===3;
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">동사 변화 '+S.i+' / '+VTN()+'</div>'+
     '<div class="big-q" style="color:#2f5fa3;font-size:28px;margin:2px 0 6px"><span class="en">'+esc(D.v)+'</span> <span style="font-size:20px;color:#5d6b85">'+esc(D.ko)+'</span></div><div class="lbl">현재 → 과거 → 미래 칸에 맞는 블록을 차례로 넣어요.</div>'+
-    '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:6px 0;font-size:16px;line-height:1.7"><b>현재</b> 지금·늘 하는 일: 주어가 I·you가 아닌 한 사람·한 개(he·she·it·Tom·a ball)면 동사에 <b>-s</b> (falls), 여럿(we·they·balls)이나 I·you면 그대로 (fall)<br><b>과거</b> 이미 한 일: 동사 + <b>-ed</b> (pulled). 모양이 바뀌는 동사도 있어요 (fall → fell, go → went)<br><b>미래</b> 앞으로 할 일: <b>will + 동사원형</b> (will fall). will 뒤엔 -s를 안 붙여요<br><span style="color:#5d6b85"><b>지금 하는 중</b>(현재진행): am·is·are + 동사<b>-ing</b> (is falling = 떨어지는 중)</span></div>'+
+    '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:6px 0;font-size:16px;line-height:1.7"><b>현재</b> 지금·늘 하는 일: 주어가 I·you가 아닌 한 사람·한 개(he·she·it·Tom·a ball)면 동사에 <b>-s</b> (falls), 여럿(we·they·balls)이나 I·you면 <b>동사원형</b> (fall)<br><span style="color:#5d6b85">동사원형 = 아무것도 붙이지 않은 동사 모양 (fall, go, pull)</span><br><b>과거</b> 이미 한 일: 동사원형 + <b>-ed</b> (pulled). 모양이 바뀌는 동사도 있어요 (fall → fell, go → went)<br><b>미래</b> 앞으로 할 일: <b>will + 동사원형</b> (will fall). will 뒤엔 -s를 안 붙여요<br><span style="color:#5d6b85"><b>지금 하는 중</b>(현재진행): am·is·are + 동사<b>-ing</b> (is falling = 떨어지는 중)</span></div>'+
     VTL.map((l,r)=>'<div style="margin:8px 0;padding:8px 10px;border:2px solid '+(r===VTS.got.length&&!done?'#2f5fa3':'#d6dfee')+';border-radius:12px"><div class="lbl" style="font-size:16px">'+l+'</div><div class="en" style="font-size:24px">'+esc(D.fr).replace('____',r<VTS.got.length?'<b style="color:#2d6a2d">'+esc(D.f[r])+'</b>':'<span style="display:inline-block;min-width:90px;border-bottom:2px solid #9db3d8">&nbsp;</span>')+'</div></div>').join('')+
     (done?'<div class="why">'+(VTS.tries?'':'한 번에 맞았어요! ')+esc(D.why)+'</div><div class="rec"><button class="b p" id="vts">🔊 세 문장 듣기</button></div>'
       :'<div class="opts row">'+vtPool(D).filter(w=>!VTS.got.includes(w)).map(w=>'<button class="opt en" style="width:auto;padding:8px 14px;font-size:21px" data-vb="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div>'+(VTS.bad?'<div class="msg no">💡 '+esc(VTS.bad)+'</div>':''))+
@@ -228,10 +228,10 @@ function dHint(w,want,t,V){const lw=w.toLowerCase(),lt=String(want).toLowerCase(
   if(/^(do|does)$/.test(lw)&&/^(do|does)$/.test(lt))return '「'+w+'」가 아니에요. 주어가 I·you·we·they·여럿이면 do, 한 사람·한 개(he·she·it·a ball)면 does예요.';
   if(/^will /.test(lt)&&/s$/.test(lw))return 'will 뒤에는 -s를 붙이지 않아요. will + 동사원형이에요.';
   if(/^will /.test(lt))return '미래(내일)는 will + 동사원형이에요.';
-  if(/과거/.test(t)){if(/ed$/.test(c(w))&&!/ed$/.test(lt))return '「'+w+'」는 없는 말이에요. 이 동사는 과거에 모양이 바뀌어요. 원래 동사와 다른 모양을 찾아봐요.';
-    if(/ed$/.test(lt)&&/ed$/.test(c(w)))return /([bcdfgklmnprstvz])\1ed$/.test(lt)?'철자를 봐요. 짧은 모음 + 자음으로 끝나는 동사는 자음을 한 번 더 써요(stop → stopped).':'철자를 봐요. 동사 그대로에 -ed만 붙여요.';
+  if(/과거/.test(t)){if(/ed$/.test(c(w))&&!/ed$/.test(lt))return '「'+w+'」는 없는 말이에요. 이 동사는 과거에 모양이 바뀌어요. 동사원형과 다른 모양을 찾아봐요.';
+    if(/ed$/.test(lt)&&/ed$/.test(c(w)))return /([bcdfgklmnprstvz])\1ed$/.test(lt)?'철자를 봐요. 짧은 모음 + 자음으로 끝나는 동사는 자음을 한 번 더 써요(stop → stopped).':'철자를 봐요. 동사원형에 -ed만 붙여요.';
     return '어제 한 일(과거)이에요. 지금 모양이 아니라 과거 모양을 찾아요.'}
-  if(/현재/.test(t)&&V)return '지금·늘 하는 일이에요. 주어가 한 사람·한 개면 동사에 -s가 붙어요.';
+  if(/현재/.test(t)&&V)return '지금·늘 하는 일이에요. 주어가 한 사람·한 개면 동사원형에 -s가 붙어요. 여럿이나 I·you면 동사원형 그대로예요.';
   if(c(w)===lt+'s'||c(w)===lt+'es')return 'does·do 뒤에는 -s 없이 동사원형을 써요.';
   if(/의문/.test(t)&&/^(do|does)$/i.test(want))return '묻는 문장은 Do/Does가 맨 앞에 와요.';
   if(/부정/.test(t)&&lt==='not')return 'do/does 바로 뒤에 not이 와요.';
