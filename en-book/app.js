@@ -179,7 +179,9 @@ function koBlocks(i){const s=SENT[i];if(!EB.memo||!s||!s.ko)return null;const w=
   const n=Math.min(6,w.length),b=[];let k=0;for(let j=0;j<n;j++){const m=Math.round((w.length-k)/(n-j));b.push(w.slice(k,k+m).join(' '));k+=m}
   let o=b.map((x,j)=>j).sort((x,y)=>((x*7+i*3)%11)-((y*7+i*3)%11));if(o.every((x,j)=>x===j))o.reverse();return {b,o}}
 /* ⑥ 형식 고르기(엄마 12/8 「귀찮아도 형식 선택도 탭 따로, 너무 대충 지나가」): 뼈대 역할을 보고 몇 형식인지 고르기 */
-const fxList=()=>SENT.map((s,i)=>i).filter(i=>EB.an&&EB.an[i]&&EB.an[i].f>=1&&easyQ(i).length);
+/* 엄마 12/8 「양 줄이자, 숫자별로」: 형식마다 2문장씩(책 안에서 고루, 글 순서대로) */
+let FXL=null;const fxList=()=>FXL||(FXL=(()=>{const all=SENT.map((s,i)=>i).filter(i=>EB.an&&EB.an[i]&&EB.an[i].f>=1&&easyQ(i).length),by={};all.forEach(i=>(by[EB.an[i].f]=by[EB.an[i].f]||[]).push(i));
+  const out=[];Object.values(by).forEach(L=>{if(L.length<=2)out.push(...L);else out.push(L[Math.floor(L.length/4)],L[Math.floor(L.length*3/4)])});return out.sort((x,y)=>x-y)})());
 function fxQ(i){const sg=segs(EB.an[i].mk),ax=auxIdx(sg);return sg.map((x,k)=>k).filter(k=>sg[k][0]!=='P'&&!(ax.has(k)))}
 /* 엄마 12/8 「자기가 뼈대를 누르고 몇 형식인지 맞추는 방식, 안내 박스는 있어야」: 덩어리마다 역할을 직접 고르고(ph0) → 형식 고르기(ph1). 안내 박스는 늘 보여요 */
 function fxHtml(){const L=fxList(),i=L[S.i];if(i==null)return '<div class="main"><div class="card side" style="flex:1">'+navHtml()+'</div></div>';const a=EB.an[i],s=SENT[i],pic=EB.pics[EB.picOf[i]];
