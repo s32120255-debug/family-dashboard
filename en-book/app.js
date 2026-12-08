@@ -12,7 +12,7 @@ const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x
 /* 엄마 12/7 NatGeo식 ④(쉬운 판, EB.qx 있을 때): 중심 생각 1 + 맞다·틀리다 2 + 내용 문제 2 + 내 생각 말하기(답 문장 셋 중 골라 소리 내어 70점, 엄마 「혼자 답 못 해」) + 내 문장 쓰기(영어 노트 네 줄, S펜) */
 if(EASY&&EB.qx){const X=EB.qx,det=EB.qs.filter(q=>!q.t&&!/this (text|story|book) about|main idea|^True or False/i.test(q.q)).slice(0,2);
   EB.qs=[Object.assign({lb:'중심 생각 · Main idea'},X.main)].concat(X.tf.map(x=>({lb:'맞다·틀리다 · True or False',q:x.s,o:['True','False'],a:x.a?0:1,r:x.r})),det,
-    [Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you),Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)])}
+    X.np?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 수능형'},X.np)]:[],[Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you),Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)])}
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 /* 단계 번호(S.step)는 그대로 두고 보여 주는 순서만 ORDER로 정해요. 7 = ④ 문장 뜯어보기(엄마 12/3 「품사·형식 선택, 문법 분석, 직독직해」) */
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
@@ -20,9 +20,9 @@ const STEPS=EB.an?['② 단어','듣기','표지','④ 독해 문제','눈으로
 /* 엄마 12/4 새 순서: 표지 → ① 단어 → ② 듣기 → ③ 문장 분석·직독직해(그림과 함께) → ④ 독해 문제 → ⑤ 한 번 더 눈으로(소리 없이) → ⑥ 문장 읽기(70점 넘어야 다음) → ⑦ 전체 낭독(녹음 없음) */
 /* 엄마 12/4 「빨리 읽기는 안 돼, 직독직해할 때 음성 분석까지, 모든 문장」: 듣기·눈으로 읽기·문장 읽기 단계를 빼고, 문장마다 분석 끝에 소리 내어 읽기(Azure) */
 /* 엄마 12/5 쉬운 판: 표지 → ① 단어(기본+책 단어 한 탭) → ② 전체 듣기 → ③ 직독직해(덩어리 뜻 → 주어·동사 → 나머지 역할·형식 보기) → ④ 독해 문제 → ⑤ 전체 낭독 */
-const ORDER=EASY?(EB.cover?[2]:[]).concat([10,0,11,7,3,EB.memo?13:8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
-STEPS[12]='🔁 오늘 복습';if(EASY){STEPS[10]='① 단어';STEPS[0]='① 단어';STEPS[11]='② 전체 듣기';STEPS[7]='③ 직독직해';STEPS[3]='④ 독해 문제';STEPS[8]='⑤ 전체 낭독';STEPS[13]='⑤ 주요 문장'}
-const CHIPS=ORDER.filter(k=>!(EASY&&k===0));const chipOn=k=>k===S.step||(EASY&&k===10&&S.step===0);
+const ORDER=EASY?(EB.cover?[2]:[]).concat(EB.memo?[10,0].concat(EB.gram?[14]:[],[11,13,7,15,3]):[10,0,11,7,3,8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
+STEPS[12]='🔁 오늘 복습';if(EASY){STEPS[10]='① 단어';STEPS[0]='① 단어';STEPS[11]='② 전체 듣기';STEPS[7]='③ 직독직해';STEPS[3]='④ 독해 문제';STEPS[8]='⑤ 전체 낭독';if(EB.memo){STEPS[10]='① 기본 단어';STEPS[0]='① 책 단어';STEPS[14]='② 문법';STEPS[11]='③ 전체 듣기';STEPS[13]='④ 주요 문장 영작';STEPS[7]='⑤ 직독직해';STEPS[15]='⑥ 형식 고르기';STEPS[3]='⑦ 독해 문제'}}
+const CHIPS=ORDER.filter(k=>!(EASY&&k===0&&!EB.memo));const chipOn=k=>k===S.step||(EASY&&!EB.memo&&k===10&&S.step===0);
 const PASS=70;
 const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'부사',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
 /* M(꾸미는 말)은 실제 모양대로(엄마 12/4 「정확한 영어 품사를 쓰자」): 한 단어 = 부사, 접속사+주어+동사 = 부사절(as/after 등은 뒤에 동사가 있을 때만), 그 밖 여러 단어 = 부사구(전치사구·to부정사) */
@@ -66,7 +66,7 @@ const WN=EB.words.length;
 const GR=[];SENT.forEach((s,i)=>{const g=GR[GR.length-1];if(g&&EB.picOf[g[g.length-1]]===EB.picOf[i])g.push(i);else GR.push([i])});
 /* 엄마 책 표지(EB.cover)가 있으면 ③ 그림책 첫 장 */
 const CV=EB.cover?1:0;
-function pages(step){if(step===13)return (EB.memo||[]).length||1;if(step===10)return Math.max(1,bwList().length);if(step===12)return Math.max(1,rvList().length);return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
+function pages(step){if(step===14)return 1;if(step===15)return Math.max(1,fxList().length);if(step===13)return (EB.memo||[]).length||1;if(step===10)return Math.max(1,bwList().length);if(step===12)return Math.max(1,rvList().length);return step===0?WN*3:step===2?(EB.an?CV:GR.length+CV):step===7||step===8?SENT.length:step===3?EB.qs.length:1}
 /* ② 전체 듣기(쉬운 판): 글 전체를 원어민 소리로 이어 듣기, 지금 문장 칠함, 문장 누르면 그 문장만 */
 const LS={on:false,k:-1,p:0,t:0,auto:false};
 /* ② 전체 듣기 = 종이책처럼 쪽(같은 그림 문장 묶음)마다, 들어오면 바로 재생하고 쪽이 끝나면 저절로 다음 쪽(엄마 12/6 「다음 넘기는 거 없이 자동」) */
@@ -172,6 +172,39 @@ function readBlock(i){const r=PR.res[i];let h='',wi=0;
 function readBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#say',()=>{if(!PR.on)say(TXT(S.step===3?'you':S.i),.85)});on('#prec',()=>{if(PR.on)pronStop();else if(!PR.wait)pronStart()});
   document.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{if(!PR.on)say(b.dataset.pw,.7)})}
 
+
+/* ② 문법 한 가지(엄마 12/8 「문법은 없는디?」): 책마다 그 글에 나오는 문법 하나(EB.gram = 독해서 extra.gram.point). 설명 → 예문 듣기 → 빈칸 3개 고르기 */
+/* ③ 자연스러운 해석 블록(엄마 12/8 「해석 안 보고 가더라」): 덩어리 뜻 다음에 우리말 해석 조각을 순서대로 누르기 */
+function koBlocks(i){const s=SENT[i];if(!EB.memo||!s||!s.ko)return null;const w=s.ko.trim().split(/\s+/);if(w.length<3)return null;
+  const n=Math.min(6,w.length),b=[];let k=0;for(let j=0;j<n;j++){const m=Math.round((w.length-k)/(n-j));b.push(w.slice(k,k+m).join(' '));k+=m}
+  let o=b.map((x,j)=>j).sort((x,y)=>((x*7+i*3)%11)-((y*7+i*3)%11));if(o.every((x,j)=>x===j))o.reverse();return {b,o}}
+/* ⑥ 형식 고르기(엄마 12/8 「귀찮아도 형식 선택도 탭 따로, 너무 대충 지나가」): 뼈대 역할을 보고 몇 형식인지 고르기 */
+const fxList=()=>SENT.map((s,i)=>i).filter(i=>EB.an&&EB.an[i]&&EB.an[i].f>=1&&easyQ(i).length);
+function fxHtml(){const L=fxList(),i=L[S.i];if(i==null)return '<div class="main"><div class="card side" style="flex:1">'+navHtml()+'</div></div>';const a=EB.an[i],s=SENT[i],pic=EB.pics[EB.picOf[i]],ans=a.f+'형식',o=[1,2,3,4,5].map(x=>x+'형식');
+  const solved=S.picked.includes(ans)||S.tries>=2;
+  return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">형식 고르기 '+(S.i+1)+' / '+L.length+'</div>'+
+    '<div class="sent en an">'+esc(plain(s.m))+'</div><div class="lbl" style="margin-top:6px">문장의 뼈대</div><div class="kk">'+chunkHTML(a.mk)+'</div>'+
+    '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:8px 0;font-size:16px;line-height:1.7"><b>1형식</b> S+V · <b>2형식</b> S+V+C · <b>3형식</b> S+V+O · <b>4형식</b> S+V+I+O · <b>5형식</b> S+V+O+C<br><span style="color:#5d6b85">부사·부사구(꾸미는 말)는 세지 않아요.</span></div>'+
+    '<div class="q">이 문장은 몇 형식일까요?</div><div class="opts row" style="flex-wrap:nowrap">'+o.map(x=>{let c='opt';if(S.picked.includes(x))c+=x===ans?' ok':' no';else if(S.tries>=2&&x===ans)c+=' ok';return '<button class="'+c+'" style="flex:1 1 0;min-width:0;padding:12px 2px" data-fx="'+x+'"'+(solved?' disabled':'')+'>'+x+'</button>'}).join('')+'</div>'+
+    (S.bub==='fxneed'&&!solved&&!S.tries?'<div class="msg no">먼저 형식을 골라요.</div>':'')+(S.tries===1&&!S.picked.includes(ans)?'<div class="msg no">다시 골라 봐요. S·V·O·I·C가 몇 개 있는지 세어 봐요.</div>':'')+
+    (solved?'<div class="why">'+(S.picked.includes(ans)?'맞았어요. ':'정답은 <b>'+ans+'</b>예요. ')+'뼈대 = '+esc(segRoles(a.mk))+'</div>':'')+
+    '<div class="grow"></div>'+navHtml()+'</div></div>'}
+function fxBind(){const L=fxList(),i=L[S.i];if(i==null)return;const ans=EB.an[i].f+'형식';
+  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const x=b.dataset.fx;if(S.picked.includes(x)||S.picked.includes(ans)||S.tries>=2)return;S.picked.push(x);
+    if(x===ans){log({k:'form',n:i+1,first:S.tries===0});render();if(S.tries===0)autoNext(1100)}else{S.tries++;if(S.tries>=2)log({k:'form',n:i+1,first:false});render()}})}
+const GQ={pick:{}};
+function grHtml(){const G=EB.gram,pic=EB.pics[EB.picOf[0]];const all=G.items.every((it,k)=>GQ.pick[k]===it[2]);
+  return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">이 책의 문법</div>'+
+    '<div class="big-q" style="color:#2f5fa3;font-size:28px;margin:4px 0 8px">'+esc(G.h)+'</div><div class="lbl" style="font-size:19px;line-height:1.6">'+esc(G.ko)+'</div>'+
+    '<div style="margin:10px 0">'+G.ex.map((e,k)=>'<div class="sent en" style="font-size:24px"><button class="b" data-gx="'+k+'" style="padding:4px 10px;margin-right:8px">🔊</button>'+esc(e)+'</div>').join('')+'</div>'+
+    '<div class="lbl">빈칸에 알맞은 말을 골라요.</div>'+G.items.map((it,k)=>{const p=GQ.pick[k],ok=p===it[2];
+      return '<div style="margin:10px 0;padding:10px;border:1.5px solid #d6dfee;border-radius:12px"><div class="en" style="font-size:22px">'+esc(it[0]).replace('____','<b style="color:'+(ok?'#2d6a2d':'#b5452b')+'">'+(ok?esc(it[2]):'____')+'</b>')+'</div><div class="lbl" style="font-size:16px;color:#5d6b85">'+esc(it[1])+'</div>'+
+      '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">'+G.box.map(w=>'<button style="width:auto;min-width:90px;padding:8px 18px" class="opt'+(p===w?(ok?' ok':' no'):'')+'" data-gi="'+k+'" data-gw="'+esc(w)+'"'+(ok?' disabled':'')+'>'+esc(w)+'</button>').join('')+'</div></div>'}).join('')+
+    (all?'<div class="msg ok">✓ 다 맞았어요! 다음으로 가요.</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
+function grBind(){document.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>say(EB.gram.ex[+b.dataset.gx],.85));
+  document.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const k=+b.dataset.gi,w=b.dataset.gw,it=EB.gram.items[k];if(GQ.pick[k]===it[2])return;const first=GQ.pick[k]==null;GQ.pick[k]=w;
+    log({k:'gram',n:k+1,ok:w===it[2],first});if(w===it[2])say(it[0].replace('____',it[2]),.85);render();
+    if(EB.gram.items.every((x,j)=>GQ.pick[j]===x[2]))setTimeout(()=>{if(S.step===14)next()},1800)})}
 /* ⑤ 주요 문장 외우기(엄마 12/8, 쉬운 판 「전체 낭독은 힘들어하고 강세·억양이 엉망」 → 「주요 문장 암기 영작 및 녹음」, 힌트는 딕테이션):
    책에서 고른 문장 6개(EB.memo = 문장 번호). 문장마다 ㉠ 듣고 따라 말하기(강세·억양 보기, 70점) → ㉡ 우리말만 보고 영어로 말하기(70점, 막히면 💡 받아쓰기 힌트: 듣고 쳐 보기) → ㉢ 우리말 보고 한 번 쓰기 */
 const MM={ph:0,hint:0,msg:'',dict:'',r:null};
@@ -192,12 +225,12 @@ function mmHtml(){const si=mmSi(),s=SENT[si],pic=EB.pics[EB.picOf[si]],n=EB.memo
     '<div class="rec"><button class="b" id="msay">🔊 듣기</button><button class="b" id="mslow">🐢 천천히</button></div>'+mmRec('따라 말하기')+mmMarks()+mmScore()}
   else if(MM.ph===1){b='<div class="lbl">이제 영어를 가리고 우리말만 봐요. 외워서 영어로 말해요.</div>'+
     '<div class="sent" style="font-size:26px;color:#1d2a44">'+ko+'</div>'+
-    (MM.hint?'<div class="card" style="background:#f6f8fc;padding:10px;margin:8px 0"><div class="lbl">💡 받아쓰기 힌트: 🔊로 듣고 들리는 대로 쳐 봐요.</div><div class="rec"><button class="b" id="msay">🔊 듣기</button><button class="b" id="mslow">🐢 천천히</button></div>'+
-      '<input id="mdict" class="en" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:22px;padding:8px;border:2px solid #d6dfee;border-radius:10px" value="'+esc(MM.dict)+'"><div class="rec"><button class="b" id="mdok">맞는지 보기</button></div>'+
-      (MM.hint===2?'<div class="msg ok">✓ 받아쓰기 맞았어요. 이제 다시 우리말만 보고 말해요.</div>':MM.hint===3?'<div class="msg no">'+mmDiff(MM.dict)+'</div>':'')+'</div>'
-      :'<div class="rec"><button class="b" id="mhint">💡 힌트(받아쓰기)</button></div>')+
+    (MM.hint?'<div class="card" style="background:#f6f8fc;padding:10px;margin:8px 0"><div class="lbl">💡 첫 글자 힌트</div><div class="sent en" style="font-size:24px;letter-spacing:1px">'+esc(mmText().replace(/([A-Za-z])([A-Za-z']*)/g,(m,x,y)=>x+y.replace(/[A-Za-z']/g,'_')))+'</div></div>'
+      :'<div class="rec"><button class="b" id="mhint">💡 힌트(첫 글자)</button></div>')+
     mmRec('영어로 말하기')+(MM.r?mmMarks()+mmScore():'')}
   else if(MM.ph===2){b='<div class="lbl">우리말을 보고 영어 문장을 한 번 써요.</div><div class="sent" style="font-size:26px;color:#1d2a44">'+ko+'</div>'+
+    (MM.hint?'<div class="card" style="background:#f6f8fc;padding:10px;margin:8px 0"><div class="lbl">💡 받아쓰기 힌트: 🔊로 듣고 들리는 대로 써 봐요.</div><div class="rec"><button class="b" id="msay">🔊 듣기</button><button class="b" id="mslow">🐢 천천히</button></div></div>'
+      :'<div class="rec"><button class="b" id="mhint">💡 받아쓰기 힌트(소리 듣기)</button></div>')+
     '<input id="mwrite" class="en" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:22px;padding:8px;border:2px solid #d6dfee;border-radius:10px" value="'+esc(MM.dict)+'"><div class="rec"><button class="b p" id="mwok">맞는지 보기</button></div>'+
     (MM.msg==='wok'?'<div class="msg ok">✓ 잘 썼어요! '+esc(mmText())+'</div>':MM.msg==='wno'?'<div class="msg no">'+mmDiff(MM.dict)+'</div>':'')}
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">주요 문장 '+(S.i+1)+' / '+n+'</div><div style="font-size:15px;margin-bottom:8px">'+steps+'</div>'+b+
@@ -207,14 +240,33 @@ function mmDiff(v){const A=mmNorm(mmText()).split(' '),B=mmNorm(v).split(' ');le
   return '조금 달라요('+bad+'곳). 맞은 말: <span class="en">'+h+'</span>'}
 function mmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#msay',()=>{if(!PR.on)say(mmText(),.85)});on('#mslow',()=>{if(!PR.on)say(mmText(),.6)});on('#mrec',()=>{if(PR.on)pronStop();else if(!PR.wait){MM.msg='';pronStart()}});
-  on('#mhint',()=>{MM.hint=1;MM.dict='';log({k:'memohint',n:mmSi()+1});render();say(mmText(),.85)});
+  on('#mhint',()=>{MM.hint=1;log({k:'memohint',n:mmSi()+1,ph:MM.ph});render();if(MM.ph===2)say(mmText(),.85)});
   document.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{if(!PR.on)say(b.dataset.pw,.7)});
   const chk=(id,done)=>{const e=$(id);if(!e)return;e.oninput=()=>{MM.dict=e.value};const go=()=>{MM.dict=e.value;done(mmNorm(e.value)===mmNorm(mmText()))};e.onkeydown=k=>{if(k.key==='Enter')go()};return go};
-  const g1=chk('#mdict',ok=>{MM.hint=ok?2:3;if(ok)MM.dict='';render()});if(g1)on('#mdok',g1);
   const g2=chk('#mwrite',ok=>{MM.msg=ok?'wok':'wno';log({k:'memow',n:mmSi()+1,ok});render();if(ok){const si=S.i;setTimeout(()=>{if(S.step===13&&S.i===si)next()},1500)}});if(g2)on('#mwok',g2);
   if(MM.ph===0&&!MM.r&&!PR.on&&!PR.wait&&MM.auto!==S.i){MM.auto=S.i;setTimeout(()=>{if(S.step===13&&MM.ph===0)say(mmText(),.85)},300)}}
 /* ④ 내 생각 말하기: 질문 → 답 문장 셋(우리말 같이) 중 골라 → 🔊 듣고 🎤 읽기(70점) */
 const Y={pick:null,q:-1};
+/* ④ 새 글 읽고 풀기(엄마 12/8 「수능st, 글 읽고 문제 푸는 연습」): 같은 주제 새 지문 + 5지선다 1개. 틀리면 고른 보기의 근거 문장을 글에서 찾아 눌러야 다시 고를 수 있어요 */
+const NP={q:-1,find:null,msg:'',ok:{},ko:false};const NUM='①②③④⑤';
+function npSolved(q){return S.picked.includes(q.a)||S.tries>=2}
+function npBody(q){if(NP.q!==S.i){NP.q=S.i;NP.find=null;NP.msg='';NP.ok={};NP.ko=false}const sv=npSolved(q),ev=sv?q.e[q.a]:[];
+  return '<div class="main"><div class="card side scr" style="flex:1.2"><div class="pg">'+esc(q.lb)+'</div><div style="font-weight:700;font-size:22px;margin-bottom:6px" class="en">'+esc(q.title)+'</div><div class="en" style="font-size:21px;line-height:1.75">'+
+    q.t.map((x,k)=>'<span data-ns="'+k+'" style="cursor:pointer;border-radius:6px;padding:1px 2px;'+(NP.ok[k]||ev.includes(k)?'background:#fff1a8':'')+(NP.find!=null?';text-decoration:underline dotted #9aa7c0':'')+'">'+esc(x[0])+'</span>'+(NP.ko?'<span style="display:block;font-size:16px;color:#5d6b85;margin-bottom:4px">'+esc(x[1])+'</span>':' ')).join('')+'</div>'+
+    (q.fn?'<div style="font-size:15px;color:#5d6b85;margin-top:8px">'+q.fn.map(f=>'* <span class="en">'+esc(f[0])+'</span> '+esc(f[1])).join('  ')+'</div>':'')+
+    (sv?'<div class="rec"><button class="b" id="npko">'+(NP.ko?'해석 숨기기':'해석 보기')+'</button></div>':'')+'</div>'+
+    '<div class="card side scr"><div class="q">'+esc(q.q)+'</div><div class="opts">'+q.o.map((o,j)=>{let c='opt';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(sv&&j===q.a)c+=' ok';return '<button class="'+c+'" style="text-align:left" data-np="'+j+'"'+(sv||NP.find!=null?' disabled':'')+'>'+NUM[j]+' '+esc(o)+'</button>'}).join('')+'</div>'+
+    (NP.msg?'<div class="msg '+(/^✓/.test(NP.msg)?'ok':'no')+'">'+esc(NP.msg)+'</div>':'')+
+    (sv?'<div class="why">'+(S.picked.includes(q.a)?'맞았어요! ':'정답은 <b>'+NUM[q.a]+'</b>예요. ')+esc(q.why)+'</div>':'')+
+    '<div class="grow"></div>'+navHtml()+'</div></div>'}
+function npBind(q){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#npko',()=>{NP.ko=!NP.ko;render()});
+  document.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{const j=+b.dataset.np;if(S.picked.includes(j)||npSolved(q)||NP.find!=null)return;S.picked.push(j);
+    if(j===q.a){log({k:'np',n:S.i+1,first:S.tries===0});NP.msg='';render();if(S.tries===0)autoNext(2500);return}
+    S.tries++;if(S.tries>=2){log({k:'np',n:S.i+1,first:false});NP.find=null;NP.msg='';render();return}
+    NP.find=j;NP.msg='틀렸어요. '+NUM[j]+'번 내용이 나오는 문장을 글에서 찾아 눌러 봐요.';render()});
+  document.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>{const k=+b.dataset.ns;if(NP.find==null){if(npSolved(q))say(q.t[k][0],.85);return}const j=NP.find;
+    if(q.e[j].includes(k)){NP.ok[k]=1;log({k:'npev',n:S.i+1,c:j});NP.msg='✓ 찾았어요. 「'+q.t[k][1]+'」 그러니까 '+NUM[j]+'번은 정답이 아니에요. 다시 골라 봐요.';NP.find=null}
+    else NP.msg='그 문장이 아니에요. '+NUM[j]+'번 내용이 나오는 문장을 다시 찾아봐요.';render()})}
 function youBody(q){if(Y.q!==S.i){Y.q=S.i;Y.pick=null}
   return '<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="lbl">'+esc(q.lb)+'</div>'+
     '<div class="q en">'+esc(q.q)+'</div><div class="lbl" style="margin-top:4px">'+esc(q.ko)+'</div>'+
@@ -249,6 +301,7 @@ function inkInit(){const c=$('#ink');if(!c)return;inkDraw();const pt=e=>{const r
   c.onpointermove=e=>{if(!INK.cur)return;INK.cur.push(...pt(e));inkDraw()};
   const up=()=>{if(!INK.cur)return;if(INK.cur.length>2)INK.lines.push(INK.cur);INK.cur=null;INK.msg='';inkSave();inkDraw()};c.onpointerup=up;c.onpointercancel=up}
 function q4Bind(q){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  if(q.k==='np'){npBind(q);return}
   if(q.k==='you'){document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{const j=+b.dataset.y;if(PR.on||PR.wait)return;if(Y.pick!==j){Y.pick=j;delete PR.res.you;PR.note='';PR.srvErr=false}render();say(q.o[j][0],.85)});if(Y.pick!=null)readBind()}
   if(q.k==='write'){inkInit();on('#iundo',()=>{if(INK.done)return;INK.lines.pop();inkSave();inkDraw()});on('#iclr',()=>{if(INK.done||!INK.lines.length||!confirm('다 지울까요?'))return;INK.lines=[];inkSave();inkDraw()});
     on('#iex',()=>{INK.ex=!INK.ex;render()});
@@ -318,8 +371,9 @@ window.__ebResume=()=>{if(S.moved||S.step===9)return;if(!TRY&&rvSetup()){S.step=
 /* 엄마 12/7 「처음에 맞히면 자동」: 처음에 맞힌 단어·문제, 70점 넘은 문장, 다 들은 전체 듣기는 잠깐 뒤 저절로 다음. 틀리면 멈춰서 설명 읽고 「다음」 */
 function autoNext(ms){const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
 const KEEP={};
-function go(step,i){MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
-function passBlock(){if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
+function go(step,i){GQ.pick={};MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
+function passBlock(){if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
+    if(k==='np'){if(npSolved(EB.qs[S.i]))return false;NP.msg=NP.find!=null?NP.msg:'먼저 문제를 풀어요.';render();return true}
     if(k==='you'){const r=PR.res.you;if((r&&r.pron>=PASS)||PR.srvErr)return false;PR.note=Y.pick==null?'먼저 내 생각과 가장 가까운 문장을 골라요.':r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음으로 가요.':'🎤를 눌러 고른 문장을 소리 내어 읽어요.';render();return true}
     if(k==='write'){if(INK.done)return false;INK.msg=INK.lines.length?'다 쓰면 「✍ 다 썼어요」를 눌러요.':'S펜으로 네 줄 칸에 문장을 써요.';render();return true}}
   if(!EB.an||TRY||S.step!==8)return false;const r=PR.res[S.i];if(r&&r.pron>=PASS)return false;if(PR.srvErr)return false;
@@ -343,7 +397,7 @@ function anAns(){const a=EB.an[S.i],s=SENT[S.i];if(S.ph===0)return s.gl.split(' 
   if(S.ph===1){const sg=segs(a.mk),ax=auxIdx(sg),ri=sg.map((x,i)=>x[0]==='P'?-1:i).filter(i=>i>=0);return RL[roleOf(sg,ax,ri[S.ci])]}
   return S.ph===2?a.f+'형식':a.a}
 function anext(){const a=EB.an[S.i],s=SENT[S.i];const n=S.ph===0?chunks(s.m).length:S.ph===1&&EASY?easyQ(S.i).length:S.ph===1?segs(a.mk).filter(x=>x[0]!=='P').length:0;
-  if(S.ph<2&&S.ci<n-1)S.ci++;else{S.ph++;S.ci=0;if(EASY&&S.ph===2)S.ph=4}S.tries=0;S.picked=[];render()}
+  if(S.ph===5){S.ph=1;S.ci=0}else if(S.ph<2&&S.ci<n-1)S.ci++;else{const was=S.ph;S.ph++;S.ci=0;if(EASY&&was===0&&koBlocks(S.i))S.ph=5;if(EASY&&S.ph===2)S.ph=4}S.tries=0;S.picked=[];render()}
 
 /* ③ 문장 해부(엄마 12/4 「문장 구조 자체를 배우는 과정이 먼저」): EB.dx[문장]이 있으면 이 엔진.
    순서: 어휘 → 끊어 읽기 → 동사 찾기 → 사건 나누기(접속사·주절) → 절마다 성분(의미 질문 먼저, 용어는 나중) → 명사구 속(중심 단어·꾸밈) → 절의 역할 → 구조 그림 → 직독직해 → 도움 없이 해석 → 확인(뼈대·형식·품사).
@@ -510,6 +564,8 @@ function render(){const app=$('#app');
       '<div class="follow" style="font-size:26px;line-height:1.9">'+SENT.map((x,i)=>'<div class="sent en" data-si="'+i+'" style="font-size:inherit"><span class="ar" style="font-size:20px">🔊</span> '+marked(x.m)+'</div>').join('')+'</div>'+
       '<div class="rec"><button class="b p" id="readdone">다 읽었어요</button></div>'+navHtml()+'</div></div>'}
   else if(S.step===13){body=mmHtml()}
+  else if(S.step===14){body=grHtml()}
+  else if(S.step===15){body=fxHtml()}
   else if(S.step===8){const pic=EB.pics[EB.picOf[S.i]];
     /* ⑤ 전체 낭독 = 문장 클리닉(엄마 12/4 「3에서는 빼고 문장 녹음 클리닉은 5 전체 낭독에서」): 문장마다 🔊 → 🎤 → 점수 → 틀린 단어 눌러 듣고 다시 */
     body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">전체 낭독 · 문장 '+(S.i+1)+' / '+SENT.length+'</div>'+
@@ -551,12 +607,12 @@ function render(){const app=$('#app');
       (WR.msg?'<div class="msg '+(WR.msgOk?'ok':'no')+'">'+WR.msg+'</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===0){const half=S.i<WN*2;const wi=half?S.i/2:S.i-WN*2;const w=EB.words[wi];const s=SENT[w.s-1];
     const pic=EB.pics[EB.picOf[w.s-1]];
-    if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">단어 '+(wi+1)+' / '+WN+'</div>'+
+    if(half){body='<div class="main"><div class="card pic">'+pic.s+'<div class="cap">'+esc(pic.c)+'</div></div><div class="card side"><div class="pg">'+(EASY?'책 단어 ':'단어 ')+(wi+1)+' / '+WN+'</div>'+
       '<div class="word en">'+esc(w.w)+'</div><div class="syl en">'+w.sy.map(x=>x===x.toUpperCase()?'<b>'+esc(x.toLowerCase())+'</b>':esc(x)).join(' · ')+'</div><div class="hint">진한 부분을 세게 읽어요</div>'+
       '<div class="ko-big">'+(w.p?'<span class="lbl" style="font-size:20px">'+esc(w.p)+'</span> ':'')+esc(w.ko)+'</div><div class="ex en">'+marked(s.m)+'</div><div class="ex-ko">'+esc(s.ko)+'</div>'+
       '<div class="rec"><button class="b" id="sayw">🔊 단어 듣기</button><button class="b" id="says">🔊 문장 듣기</button></div><div class="grow"></div>'+navHtml()+'</div></div>'}
     else{const opts=pickOpts(wi);const solved=S.picked.includes(wi)||S.tries>=2;
-      body='<div class="main"><div class="card side" style="flex:1"><div class="pg">단어 확인 '+(wi+1)+' / '+WN+'</div><div class="big-q" style="margin-top:10px">이 단어의 뜻은?</div><div class="word en" style="font-size:54px">'+esc(w.w)+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button></div>'+
+      body='<div class="main"><div class="card side" style="flex:1"><div class="pg">'+(EASY?'책 단어 확인 ':'단어 확인 ')+(wi+1)+' / '+WN+'</div><div class="big-q" style="margin-top:10px">이 단어의 뜻은?</div><div class="word en" style="font-size:54px">'+esc(w.w)+' <button class="b" id="sayw" style="vertical-align:middle">🔊</button></div>'+
       '<div class="opts">'+opts.map(j=>{let c='opt';if(S.picked.includes(j))c+=j===wi?' ok':' no';else if(S.tries>=2&&j===wi)c+=' ok';return '<button class="'+c+'" data-o="'+j+'"'+(solved?' disabled':'')+'>'+esc(EB.words[j].ko)+'</button>'}).join('')+'</div>'+
       (S.picked.includes(wi)?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
       (S.tries>=2&&!S.picked.includes(wi)?'<div class="why">정답은 <b>'+esc(w.ko)+'</b>예요. <div class="en">'+esc(plain(s.m))+'</div>'+esc(s.ko)+'</div>':'')+
@@ -584,6 +640,15 @@ function render(){const app=$('#app');
       ps.map(p=>'<p class="whole">'+p.map(s=>'<span class="wk" data-wi="'+SENT.indexOf(s)+'">'+esc(s.ko)+'</span>').join(' ')+'</p>').join('')+
       (S.bub?'<div class="why en">'+esc(S.bub)+'</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
   else if(S.step===7&&EB.dx&&EB.dx[S.i]){body=dxBody()}
+  else if(S.step===7&&S.ph===5&&koBlocks(S.i)){const s=SENT[S.i],K=koBlocks(S.i),pic=EB.pics[EB.picOf[S.i]],ec=chunks(s.m),gc=(s.gl||'').split(' / '),full=S.picked.length===K.b.length;
+    body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">직독직해·구문 분석 '+(S.i+1)+' / '+SENT.length+'</div>'+
+      '<div class="lbl">덩어리 뜻</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k]||'')+'</small></span>').join('')+'</div>'+
+      '<div class="q">이제 <b>자연스러운 우리말</b>로 만들어요. 블록을 순서대로 눌러요.</div>'+
+      '<div class="card" style="min-height:52px;background:#f6f8fc;padding:10px;font-size:22px;margin:6px 0">'+(S.picked.length?S.picked.map(j=>'<span style="display:inline-block;padding:4px 10px;margin:3px;border-radius:8px;background:#e3f1e3;color:#1d4d1d">'+esc(K.b[+j])+'</span>').join(''):'<span style="color:#8a94a8">여기에 차례로 놓여요</span>')+'</div>'+
+      '<div class="opts row">'+K.o.map(j=>S.picked.includes(String(j))?'':'<button class="opt" style="width:auto;padding:8px 14px" data-kb="'+j+'">'+esc(K.b[j])+'</button>').join('')+'</div>'+
+      (S.bub==='kbno'&&!full?'<div class="msg no">순서가 달라요. 덩어리 뜻을 보고 다시 생각해 봐요.</div>':'')+
+      (full?'<div class="why">'+(S.tries===0?'맞았어요! ':'')+esc(s.ko)+'</div><div class="nav"><button class="b p r" id="anext">주어·동사 찾기 ▶</button></div>':'')+
+      '<div class="grow"></div>'+(TRY?navHtml():'')+'</div></div>'}
   else if(S.step===7){const a=EB.an[S.i],s=SENT[S.i];const opF=[a.f-1,a.f,a.f+1].map(x=>x<1?a.f+2:x>5?a.f-2:x).sort();
     /* ③ 순서(엄마 12/4 「직독직해 먼저, 뼈대 직접 고르기」): 0 직독직해 덩어리 뜻 → 1 뼈대 역할 → 2 형식 → 3 품사 → 4 다 보기 */
     const ec=chunks(s.m),gc=(s.gl||'').split(' / '),glOk=!!s.gl&&gc.length===ec.length;if(S.ph===0&&!glOk)S.ph=1;
@@ -610,6 +675,7 @@ function render(){const app=$('#app');
         (glOk?'<div class="lbl" style="margin-top:10px">직독직해 (앞에서부터 덩어리로)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div>':s.gl?'<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl)+'</div>':'')+'<div class="ko-line">'+esc(s.ko)+'</div>'+
         '<div class="rec"><button class="b" id="say">🔊 듣기</button></div>':'')+
       '<div class="grow"></div>'+(done||TRY?navHtml():'')+'</div></div>'}
+  else if(S.step===3&&EB.qs[S.i].k==='np'){body=npBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='you'){body=youBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='write'){body=writeBody(EB.qs[S.i])}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
@@ -643,8 +709,13 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   if(S.step===5){on('#readdone',()=>{log({k:'read'});next()});document.querySelectorAll('[data-si]').forEach(d=>d.onclick=()=>say(plain(SENT[+d.dataset.si].m),.85))}
   if(S.step===8)readBind();
   if(S.step===13)mmBind();
+  if(S.step===14)grBind();
+  if(S.step===15)fxBind();
   if(S.step===3&&S.i===EB.qs.length){document.querySelectorAll('[data-wi]').forEach(d=>d.onclick=()=>{const s=SENT[+d.dataset.wi];S.bub=plain(s.m);say(S.bub,.85);render()})}
   if(S.step===7&&EB.dx&&EB.dx[S.i]){dxBind()}
+  else if(S.step===7&&S.ph===5){on('#anext',anext);const K=koBlocks(S.i);document.querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{const j=+b.dataset.kb,want=K.b[S.picked.length];
+      if(K.b[j]===want){S.picked.push(String(j));S.bub='';if(S.picked.length===K.b.length){log({k:'glko',n:S.i+1,first:S.tries===0});if(S.tries===0){render();setTimeout(()=>{if(S.step===7&&S.ph===5)anext()},1300);return}}}
+      else{S.tries++;S.bub='kbno';if(S.tries>=3){S.picked=K.b.map((x,k)=>String(k))}}render()})}
   else if(S.step===7){on('#say',()=>say(plain(SENT[S.i].m)));on('#anext',anext);
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o,ans=anAns();if(S.picked.includes(o))return;S.picked.push(o);
       const k=['glc','role','form','pos'][S.ph];if(o===ans){log({k,n:S.i+1,first:S.tries===0});if(S.ph<2&&S.tries===0){anext();return}}else{S.tries++;if(S.tries>=2)log({k,n:S.i+1,first:false})}render()})}
