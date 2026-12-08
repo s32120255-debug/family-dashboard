@@ -22,7 +22,12 @@ const STEPS=EB.an?['② 단어','듣기','표지','④ 독해 문제','눈으로
 /* 엄마 12/5 쉬운 판: 표지 → ① 단어(기본+책 단어 한 탭) → ② 전체 듣기 → ③ 직독직해(덩어리 뜻 → 주어·동사 → 나머지 역할·형식 보기) → ④ 독해 문제 → ⑤ 전체 낭독 */
 const ORDER=EASY?(EB.cover?[2]:[]).concat(EB.memo?[10,0].concat(EB.wx?[16]:[],[11],EB.gram?[14]:[],[7,15,13,3]):[10,0,11,7,3,8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
 STEPS[12]='🔁 오늘 복습';if(EASY){STEPS[10]='① 단어';STEPS[0]='① 단어';STEPS[11]='② 전체 듣기';STEPS[7]='③ 직독직해';STEPS[3]='④ 독해 문제';STEPS[8]='⑤ 전체 낭독';if(EB.memo){STEPS[10]='① 기본 단어';STEPS[0]='① 책 단어';STEPS[16]='① 비슷한 말·반대말';STEPS[11]='② 전체 듣기';STEPS[14]='③ 문법';STEPS[7]='④ 직독직해';STEPS[15]='⑤ 형식 고르기';STEPS[13]='⑥ 주요 문장 영작';STEPS[3]='⑦ 독해 문제'}}
-const CHIPS=ORDER.filter(k=>!(EASY&&k===0&&!EB.memo));const chipOn=k=>k===S.step||(EASY&&!EB.memo&&k===10&&S.step===0);
+/* 엄마 12/8 「메뉴가 너무 많아, 단어는 어휘로 합치고 소분류」: 새 흐름 책은 복습·기본 단어·책 단어·비슷한 말을 「① 어휘」 칩 하나로, 그 안에서 작은 칩(소분류) */
+const VOC=EASY&&EB.memo?[12,10,0,16]:[];if(VOC.length){STEPS[10]='기본 단어';STEPS[0]='책 단어';STEPS[16]='비슷한 말·반대말';['② 전체 듣기','③ 문법','④ 직독직해','⑤ 형식 고르기','⑥ 주요 문장 영작','⑦ 독해 문제'].forEach((t,j)=>{STEPS[[11,14,7,15,13,3][j]]=t})}
+const vocIn=()=>VOC.filter(k=>ORDER.includes(k));
+let CHIPS=[];function mkChips(){const vi=vocIn();CHIPS.length=0;ORDER.forEach(k=>{if(EASY&&k===0&&!EB.memo)return;if(vi.includes(k)&&k!==vi[0])return;CHIPS.push(k)})}mkChips();
+const chipOn=k=>k===S.step||(EASY&&!EB.memo&&k===10&&S.step===0)||(VOC.includes(k)&&VOC.includes(S.step));
+function vocTarget(){const vi=vocIn();if(vi.includes(S.step))return S.step;return vi.find(k=>!S.done[k])||vi[0]}
 const PASS=70;
 const LB={S:'주어',V:'동사',O:'목적어',I:'간접목적어',C:'보어',M:'부사',A:'부사',B:'부사구',D:'부사절',J:'형용사구',R:'형용사절'};
 /* M(꾸미는 말)은 실제 모양대로(엄마 12/4 「정확한 영어 품사를 쓰자」): 한 단어 = 부사, 접속사+주어+동사 = 부사절(as/after 등은 뒤에 동사가 있을 때만), 그 밖 여러 단어 = 부사구(전치사구·to부정사) */
@@ -470,7 +475,7 @@ function rvList(){if(RVL)return RVL;const P=Object.values(rvPool()),td=today();
 function rvOpts(i){const L=rvList(),o=L[i],pool=o.rel?Object.values(rvPool()).filter(p=>p.rel).map(p=>p.ko).concat((window.EB_BASIC||[]).map(x=>x[0])).filter(x=>x!==o.w):Object.values(rvPool()).map(p=>p.ko).concat((window.EB_BASIC||[]).map(x=>x[1])),out=[o.ko];
   let k=(i*17+o.w.length*7)%pool.length;for(let n=0;out.length<3&&n<pool.length*2;n++){const ko=pool[k];if(ko&&!out.includes(ko))out.push(ko);k=(k+29)%pool.length}
   const r=(o.w.length+i)%3;return r===0?[out[1],out[0],out[2]]:r===1?[out[1],out[2],out[0]]:out}
-function rvSetup(){if(!EASY)return false;RVL=null;const n=rvList().length;if(n&&!ORDER.includes(12)){ORDER.unshift(12);CHIPS.unshift(12)}return n>0}
+function rvSetup(){if(!EASY)return false;RVL=null;const n=rvList().length;if(n&&!ORDER.includes(12)){ORDER.unshift(12);mkChips()}return n>0}
 
 /* 이동 */
 /* 이어 하기(엄마 12/5 「자동저장」): 책마다 마지막 단계·쪽을 DB.at[ID]에 저장(가족 서버에도). 다시 열면 거기서 이어서 */
@@ -482,8 +487,9 @@ function restart(){if(!confirm('이 책을 표지부터 다시 할까요? (기�
 window.__ebResume=()=>{if(S.moved||S.step===9)return;if(!TRY&&rvSetup()){S.step=12;S.i=0;render();return}if(resumeAt())render()};
 /* 엄마 12/7 「실수로 다른 메뉴 누르면 앞에 한 거 날아가는 거」: 단계를 떠날 때 그 쪽에서 풀던 것(덩어리·고른 답)을 기억했다가, 같은 쪽으로 돌아오면 그대로 */
 /* 엄마 12/7 「처음에 맞히면 자동」: 처음에 맞힌 단어·문제, 70점 넘은 문장, 다 들은 전체 듣기는 잠깐 뒤 저절로 다음. 틀리면 멈춰서 설명 읽고 「다음」 */
-/* 엄마 12/8 「다음 누르고 넘어가게, 전체 듣기 제외」: 쉬운 판은 전체 듣기만 저절로 넘어가요 */
-function autoNext(ms){if(EASY&&S.step!==11)return;const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
+/* 엄마 12/8 「다음 누르고 넘어가게, 전체 듣기 제외」 → 같은 날 「단어는 자동으로」(독해는 맞으면 왜 맞았는지 한국어로 보고 「다음」): 쉬운 판은 전체 듣기·어휘(복습·기본·책·비슷한 말)만 저절로 넘어가요 */
+const AUTO_OK=new Set([11,12,10,0,16]);
+function autoNext(ms){if(EASY&&!AUTO_OK.has(S.step))return;const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
 const KEEP={};
 function go(step,i){GQ.pick={};MM.bv={};MWL=null;MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
 function passBlock(){if(S.step===16&&!TRY){const o=saList()[S.i];if(o&&!(S.picked.includes(o.en)||S.tries>=2)){if(!S.ph){S.ph=1;render();say(o.w,.8)}return true}}if(S.step===14&&!TRY&&S.i>0&&S.i<=VTN()&&VTS.got.length<3){S.bub='pdneed';render();return true}if(S.step===14&&!TRY&&S.i>VTN()&&S.i<=VTN()+PDN()&&PDS.got.length!==EB.gram.pd[S.i-1-VTN()].b.split(' ').length){S.bub='pdneed';render();return true}if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(S.ph!==1||!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
@@ -671,7 +677,7 @@ function dxBind(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];const on=(s,
     if(o===q.ans){log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(q.key,S.tries===0);if(q.fast&&S.tries===0){dxAdvance();return}}else{S.tries++;if(S.tries>=2){log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()})}}
 
 function render(){const app=$('#app');
-  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+CHIPS.map(k=>'<button class="chip'+(chipOn(k)?' on':(S.done[k]&&(!EASY||k!==10||S.done[0]))?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
+  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+CHIPS.map(k=>VOC.includes(k)?'<button class="chip'+(chipOn(k)?' on':vocIn().every(x=>S.done[x])?' done':'')+'" data-s="'+vocTarget()+'">① 어휘</button>':'<button class="chip'+(chipOn(k)?' on':(S.done[k]&&(!EASY||k!==10||S.done[0]))?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(VOC.includes(S.step)?'<div class="chips" style="margin-top:4px">'+vocIn().map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" style="font-size:14px;padding:3px 10px" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>':'')+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
   else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 처음부터 끝까지 소리 내어 읽어요. 모르는 문장은 눌러서 듣고 따라 읽어요. 다 읽으면 「다 읽었어요」를 눌러요.</div>'+
@@ -796,11 +802,14 @@ function render(){const app=$('#app');
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
     body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
       '<div class="opts">'+q.o.map((o,j)=>{let c='opt en';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(S.tries>=2&&j===q.a)c+=' ok';return '<button class="'+c+'" data-q="'+j+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
-      (S.picked.includes(q.a)?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
-      (S.tries>=2&&!S.picked.includes(q.a)?'<div class="why">정답은 <b class="en">'+esc(q.o[q.a])+'</b> 예요. '+esc(q.r)+'</div>':'')+
+      (S.picked.includes(q.a)?(EASY&&q.r?'<div class="why"><b>맞았어요.</b> '+esc(q.r)+qEvid(q.r)+'</div>':'<div class="msg ok">맞았어요.</div>'):S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
+      (S.tries>=2&&!S.picked.includes(q.a)?'<div class="why">정답은 <b class="en">'+esc(q.o[q.a])+'</b> 예요. '+esc(q.r)+(EASY?qEvid(q.r):'')+'</div>':'')+
       '<div class="grow"></div>'+navHtml()+'</div></div>'}
   app.innerHTML=head+body;bind();if(S.step===1||S.step===4)drawFollow()}
 
+/* 엄마 12/8 「독해 문제는 맞추면 왜 맞았는지 한국어로 해석하고 넘어가자」: 이유(r)에 나온 문장 번호의 영어 문장과 우리말 해석을 같이 보여 줘요 */
+function qEvid(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b&&ns.length<4;n++)if(SENT[n-1]&&!ns.includes(n))ns.push(n)});
+  return ns.length?'<div style="margin-top:8px">'+ns.map(n=>'<div style="margin-top:4px"><b class="en">'+n+'. '+esc(plain(SENT[n-1].m))+'</b><br><span style="color:#3d4a63">'+esc(SENT[n-1].ko||'')+'</span></div>').join('')+'</div>':''}
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
   on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
