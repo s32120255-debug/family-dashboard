@@ -154,8 +154,8 @@ async function pronStop(){const R0=PR.rec;if(!R0)return;PR.rec=null;clearTimeout
   let res={err:'rec'},sec=null;try{const a=await R0.r.stop();sec=a.sec;if(a.sec<0.5)res={err:'short'};else res=window.__pron?await window.__pron(a.b64,ref):{err:'off'}}catch(e){}
   PR.wait=false;
   PR.srvErr=!!res.err&&res.err!=='short'&&res.err!=='rec';if(res.err)PR.note=res.err==='short'?'너무 짧아요. 🎤를 누르고 문장을 끝까지 읽은 뒤 ⏹를 눌러요.':res.err==='off'?'로그인이 풀려서 점수를 못 매겨요. 📚 목차에서 다시 열어 주세요.':'지금은 점수 서버가 안 돼요. 듣고 따라 읽기만 하고 다음으로 가요.';
-  else{PR.note='';PR.res[i]=Object.assign({},res,{mk:pronMarks(ref,res)});const rn=x=>x==null?null:Math.round(x);log({k:'pron',n:typeof i==='string'?i:i+1,sec:sec==null?null:Math.round(sec*10)/10,w:wds(ref).length,acc:rn(res.acc),flu:rn(res.flu),pros:rn(res.pros),pron:rn(res.pron)});if(S.step===13)mmAfter(res);if(S.step===8&&S.i===i&&res.pron>=PASS)setTimeout(()=>{if(S.step===8&&S.i===i)next()},1500);
-    if(i==='you'&&res.pron>=PASS){const si=S.i;log({k:'you',n:si+1,s:ref,pron:rn(res.pron)});setTimeout(()=>{if(S.step===3&&S.i===si)next()},1500)}}
+  else{PR.note='';PR.res[i]=Object.assign({},res,{mk:pronMarks(ref,res)});const rn=x=>x==null?null:Math.round(x);log({k:'pron',n:typeof i==='string'?i:i+1,sec:sec==null?null:Math.round(sec*10)/10,w:wds(ref).length,acc:rn(res.acc),flu:rn(res.flu),pros:rn(res.pros),pron:rn(res.pron)});if(S.step===13)mmAfter(res);if(!EASY&&S.step===8&&S.i===i&&res.pron>=PASS)setTimeout(()=>{if(S.step===8&&S.i===i)next()},1500);
+    if(i==='you'&&res.pron>=PASS){const si=S.i;log({k:'you',n:si+1,s:ref,pron:rn(res.pron)});render()}}
   render()}
 function pronCancel(){const R0=PR.rec;PR.rec=null;PR.on=false;PR.note='';PR.srvErr=false;if(R0){clearTimeout(R0.cap);R0.r.stop().catch(()=>{})}}
 /* ② 문장마다 분석이 끝나면: 🔊 듣고 → 🎤 읽고 → 점수 → 빨간 단어는 눌러서 다시 듣기 */
@@ -276,7 +276,7 @@ function grHtml(){if(S.i>0&&S.i<=VTN())return vtHtml();if(S.i>VTN()&&S.i<=VTN()+
 function grBind(){if(S.i>0&&S.i<=VTN()){vtBind();return}if(S.i>VTN()&&S.i<=VTN()+PDN()){pdBind();return}if(S.i>0){gdBind();return}document.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>say(EB.gram.ex[+b.dataset.gx],.85));
   document.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const k=+b.dataset.gi,w=b.dataset.gw,it=EB.gram.items[k];if(GQ.pick[k]===it[2])return;const first=GQ.pick[k]==null;GQ.pick[k]=w;
     log({k:'gram',n:k+1,ok:w===it[2],first});if(w===it[2])say(it[0].replace('____',it[2]),.85);render();
-    if(EB.gram.items.every((x,j)=>GQ.pick[j]===x[2]))setTimeout(()=>{if(S.step===14)next()},1800)})}
+    })}
 /* ⑤ 주요 문장 외우기(엄마 12/8, 쉬운 판 「전체 낭독은 힘들어하고 강세·억양이 엉망」 → 「주요 문장 암기 영작 및 녹음」, 힌트는 딕테이션):
    책에서 고른 문장 6개(EB.memo = 문장 번호). 문장마다 ㉠ 듣고 따라 말하기(강세·억양 보기, 70점) → ㉡ 우리말만 보고 영어로 말하기(70점, 막히면 💡 받아쓰기 힌트: 듣고 쳐 보기) → ㉢ 우리말 보고 한 번 쓰기 */
 const MM={ph:0,hint:0,msg:'',dict:'',r:null,bv:{}};
@@ -482,7 +482,8 @@ function restart(){if(!confirm('이 책을 표지부터 다시 할까요? (기�
 window.__ebResume=()=>{if(S.moved||S.step===9)return;if(!TRY&&rvSetup()){S.step=12;S.i=0;render();return}if(resumeAt())render()};
 /* 엄마 12/7 「실수로 다른 메뉴 누르면 앞에 한 거 날아가는 거」: 단계를 떠날 때 그 쪽에서 풀던 것(덩어리·고른 답)을 기억했다가, 같은 쪽으로 돌아오면 그대로 */
 /* 엄마 12/7 「처음에 맞히면 자동」: 처음에 맞힌 단어·문제, 70점 넘은 문장, 다 들은 전체 듣기는 잠깐 뒤 저절로 다음. 틀리면 멈춰서 설명 읽고 「다음」 */
-function autoNext(ms){const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
+/* 엄마 12/8 「다음 누르고 넘어가게, 전체 듣기 제외」: 쉬운 판은 전체 듣기만 저절로 넘어가요 */
+function autoNext(ms){if(EASY&&S.step!==11)return;const st=S.step,i=S.i;setTimeout(()=>{if(S.step===st&&S.i===i)next()},ms||900)}
 const KEEP={};
 function go(step,i){GQ.pick={};MM.bv={};MWL=null;MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
 function passBlock(){if(S.step===16&&!TRY){const o=saList()[S.i];if(o&&!(S.picked.includes(o.en)||S.tries>=2)){if(!S.ph){S.ph=1;render();say(o.w,.8)}return true}}if(S.step===14&&!TRY&&S.i>0&&S.i<=VTN()&&VTS.got.length<3){S.bub='pdneed';render();return true}if(S.step===14&&!TRY&&S.i>VTN()&&S.i<=VTN()+PDN()&&PDS.got.length!==EB.gram.pd[S.i-1-VTN()].b.split(' ').length){S.bub='pdneed';render();return true}if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(S.ph!==1||!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
@@ -830,7 +831,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   if(S.step===3&&S.i===EB.qs.length){document.querySelectorAll('[data-wi]').forEach(d=>d.onclick=()=>{const s=SENT[+d.dataset.wi];S.bub=plain(s.m);say(S.bub,.85);render()})}
   if(S.step===7&&EB.dx&&EB.dx[S.i]){dxBind()}
   else if(S.step===7&&S.ph===5){on('#anext',anext);const K=koBlocks(S.i);document.querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{const j=+b.dataset.kb,want=K.b[S.picked.length];
-      if(K.b[j]===want){S.picked.push(String(j));S.bub='';if(S.picked.length===K.b.length){log({k:'glko',n:S.i+1,first:S.tries===0});if(S.tries===0){render();setTimeout(()=>{if(S.step===7&&S.ph===5)anext()},1300);return}}}
+      if(K.b[j]===want){S.picked.push(String(j));S.bub='';if(S.picked.length===K.b.length){log({k:'glko',n:S.i+1,first:S.tries===0});if(S.tries===0){render();return}}}
       else{S.tries++;S.bub='kbno';if(S.tries>=3){S.picked=K.b.map((x,k)=>String(k))}}render()})}
   else if(S.step===7){on('#say',()=>say(plain(SENT[S.i].m)));on('#anext',anext);
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o,ans=anAns();if(S.picked.includes(o))return;S.picked.push(o);
