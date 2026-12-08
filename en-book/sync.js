@@ -95,11 +95,15 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
   return '<div class="big-q" style="color:#2f5fa3">📚 오냥이 영어 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
    '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
-   bwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
+   bwTxt(log)+mwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>직독직해·구문 분석 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 낭독</th></tr>'+
    ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
    (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 단어 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
+/* 주요 문장 쓰기 단계: app.js mwCalc와 같은 셈(같은 단계 최근 12문장 중 10 맞으면 +1, 최근 6문장 중 4 틀리면 -1) */
+function mwTxt(log){let lv=1,h=[],n=0,ok=0;const seen=new Set();log.forEach(o=>{if(o.k!=='memow')return;const key=o.d+'|'+o.id+'|'+o.n;if(seen.has(key))return;seen.add(key);n++;if(o.ok)ok++;
+  h.push(!!o.ok);const t12=h.slice(-12),t6=h.slice(-6);if(lv<3&&t12.length>=12&&t12.filter(x=>x).length>=10){lv++;h=[]}else if(lv>1&&t6.length>=6&&t6.filter(x=>!x).length>=4){lv--;h=[]}});
+  return '<p>주요 문장 쓰기: 지금 <b>'+lv+'단계</b>('+['','빈칸 1~2개','빈칸 절반','통째 쓰기'][lv]+') · 처음에 맞게 쓴 문장 '+ok+' / '+n+' <span style="font-size:15px;color:#5d6b85">(이 단계에서 최근 12문장 중 10문장 맞으면 저절로 올라가요)</span></p>'}
 /* 기본 단어: app.js bwState와 같은 셈(처음 한 번에 맞히면 2, 다른 날 맞히면 +1, 틀리면 0, 3이면 졸업) */
 function bwTxt(log){const st={};log.forEach(o=>{if(o.k!=='bw')return;const r=st[o.b]=st[o.b]||{c:0,n:0,days:{},miss:0};if(r.days[o.d])return;r.days[o.d]=1;r.n++;if(o.ok)r.c+=r.n===1?2:1;else{r.c=0;r.miss++}});
   const E=Object.entries(st);if(!E.length)return '<p>기본 단어: 아직 기록 없음</p>';const done=E.filter(x=>x[1].c>=3),learn=E.filter(x=>x[1].c<3).sort((a,b)=>b[1].miss-a[1].miss);
