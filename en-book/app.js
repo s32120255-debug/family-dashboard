@@ -218,11 +218,24 @@ function vtHtml(){const D=EB.gram.vt[S.i-1],pic=EB.pics[EB.picOf[0]];if(VTS.i!==
     '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:6px 0;font-size:16px;line-height:1.7"><b>현재</b> 지금·늘 하는 일: 주어가 I·you가 아닌 한 사람·한 개(he·she·it·Tom·a ball)면 동사에 <b>-s</b> (falls), 여럿(we·they·balls)이나 I·you면 그대로 (fall)<br><b>과거</b> 이미 한 일: 동사 + <b>-ed</b> (pulled). 모양이 바뀌는 동사도 있어요 (fall → fell, go → went)<br><b>미래</b> 앞으로 할 일: <b>will + 동사원형</b> (will fall). will 뒤엔 -s를 안 붙여요<br><span style="color:#5d6b85"><b>지금 하는 중</b>(현재진행): am·is·are + 동사<b>-ing</b> (is falling = 떨어지는 중)</span></div>'+
     VTL.map((l,r)=>'<div style="margin:8px 0;padding:8px 10px;border:2px solid '+(r===VTS.got.length&&!done?'#2f5fa3':'#d6dfee')+';border-radius:12px"><div class="lbl" style="font-size:16px">'+l+'</div><div class="en" style="font-size:24px">'+esc(D.fr).replace('____',r<VTS.got.length?'<b style="color:#2d6a2d">'+esc(D.f[r])+'</b>':'<span style="display:inline-block;min-width:90px;border-bottom:2px solid #9db3d8">&nbsp;</span>')+'</div></div>').join('')+
     (done?'<div class="why">'+(VTS.tries?'':'한 번에 맞았어요! ')+esc(D.why)+'</div><div class="rec"><button class="b p" id="vts">🔊 세 문장 듣기</button></div>'
-      :'<div class="opts row">'+vtPool(D).filter(w=>!VTS.got.includes(w)).map(w=>'<button class="opt en" style="width:auto;padding:8px 14px;font-size:21px" data-vb="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div>'+(VTS.bad?'<div class="msg no">「'+esc(VTS.bad)+'」는 아니에요. 다시 골라 봐요.</div>':''))+
+      :'<div class="opts row">'+vtPool(D).filter(w=>!VTS.got.includes(w)).map(w=>'<button class="opt en" style="width:auto;padding:8px 14px;font-size:21px" data-vb="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div>'+(VTS.bad?'<div class="msg no">💡 '+esc(VTS.bad)+'</div>':''))+
     (S.bub==='pdneed'&&!done?'<div class="msg no">먼저 세 칸을 채워요.</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>'}
 function vtBind(){const D=EB.gram.vt[S.i-1],all=()=>D.f.map(w=>D.fr.replace('____',w)).join(' ');const b=$('#vts');if(b)b.onclick=()=>say(all(),.8);
   document.querySelectorAll('[data-vb]').forEach(e=>e.onclick=()=>{const w=e.dataset.vb;if(w===D.f[VTS.got.length]){VTS.got.push(w);VTS.bad='';say(D.fr.replace('____',w),.85);
-      if(VTS.got.length===3){log({k:'gvt',n:S.i,first:VTS.tries===0});render();if(VTS.tries===0)autoNext(2600);return}}else{VTS.tries++;VTS.bad=w}render()})}
+      if(VTS.got.length===3){log({k:'gvt',n:S.i,first:VTS.tries===0});render();if(VTS.tries===0)autoNext(2600);return}}else{VTS.tries++;VTS.bad=dHint(w,D.f[VTS.got.length],['현재','과거','미래'][VTS.got.length],D)}render()})}
+/* 엄마 12/8 「틀렸을 땐 말로 힌트를 줘」: 틀린 블록마다 왜 아닌지 한 줄 */
+function dHint(w,want,t,V){const lw=w.toLowerCase(),lt=String(want).toLowerCase().replace(/[.?!,]/g,''),c=x=>x.toLowerCase().replace(/[.?!,]/g,'');
+  if(/^(do|does)$/.test(lw)&&/^(do|does)$/.test(lt))return '「'+w+'」가 아니에요. 주어가 I·you·we·they·여럿이면 do, 한 사람·한 개(he·she·it·a ball)면 does예요.';
+  if(/^will /.test(lt)&&/s$/.test(lw))return 'will 뒤에는 -s를 붙이지 않아요. will + 동사원형이에요.';
+  if(/^will /.test(lt))return '미래(내일)는 will + 동사원형이에요.';
+  if(/과거/.test(t)){if(/ed$/.test(c(w))&&!/ed$/.test(lt))return '「'+w+'」는 없는 말이에요. 이 동사는 과거에 모양이 바뀌어요. 원래 동사와 다른 모양을 찾아봐요.';
+    if(/ed$/.test(lt)&&/ed$/.test(c(w)))return /([bcdfgklmnprstvz])\1ed$/.test(lt)?'철자를 봐요. 짧은 모음 + 자음으로 끝나는 동사는 자음을 한 번 더 써요(stop → stopped).':'철자를 봐요. 동사 그대로에 -ed만 붙여요.';
+    return '어제 한 일(과거)이에요. 지금 모양이 아니라 과거 모양을 찾아요.'}
+  if(/현재/.test(t)&&V)return '지금·늘 하는 일이에요. 주어가 한 사람·한 개면 동사에 -s가 붙어요.';
+  if(c(w)===lt+'s'||c(w)===lt+'es')return 'does·do 뒤에는 -s 없이 동사원형을 써요.';
+  if(/의문/.test(t)&&/^(do|does)$/i.test(want))return '묻는 문장은 Do/Does가 맨 앞에 와요.';
+  if(/부정/.test(t)&&lt==='not')return 'do/does 바로 뒤에 not이 와요.';
+  return '「'+w+'」 자리가 아니에요. 다음에 올 말을 원래 문장과 견주어 봐요.'}
 const PDN=()=>((EB.gram&&EB.gram.pd)||[]).length,PDS={i:-1,got:[],tries:0,bad:''};
 /* 엄마 12/8 「블록으로 조합하기, 틀린 블록도 넣어 놓고」: 바꾼 문장 낱말 블록 + 틀린 블록(D.x)을 섞어, 순서대로 눌러 만들기 */
 function pdPool(){const D=EB.gram.pd[S.i-1-VTN()],T=D.b.split(' '),P=T.map((w,k)=>({w,k})).concat((D.x||[]).map((w,j)=>({w,k:-1-j})));return P.map((o,j)=>[o,(j*7+S.i*5)%13]).sort((x,y)=>x[1]-y[1]||0).map(x=>x[0])}
@@ -230,17 +243,17 @@ function pdHtml(){const D=EB.gram.pd[S.i-1-VTN()],pic=EB.pics[EB.picOf[0]];if(PD
   const T=D.b.split(' '),done=PDS.got.length===T.length,A=new Set(D.a.toLowerCase().replace(/[.?!,]/g,'').split(' '));
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">문장 바꾸기 드릴 '+(S.i-VTN())+' / '+PDN()+'</div><div class="lbl" style="font-size:20px;color:#2f5fa3"><b>'+esc(D.t)+'</b>(으)로 바꿔요</div>'+
     '<div class="sent en" style="font-size:26px;margin:6px 0">'+esc(D.a)+' <button class="b" id="pda" style="padding:4px 10px">🔊</button></div>'+
-    '<div class="card en" style="min-height:56px;background:#f6f8fc;padding:10px;font-size:24px;margin:6px 0">'+(PDS.got.length?PDS.got.map(k=>{const w=T[k];return A.has(w.toLowerCase().replace(/[.?!,]/g,''))?'<span style="margin-right:8px">'+esc(w)+'</span>':'<b style="color:#b5452b;margin-right:8px">'+esc(w)+'</b>'}).join(''):'<span style="color:#8a94a8;font-size:18px">블록을 순서대로 눌러 문장을 만들어요</span>')+'</div>'+
+    '<div class="card en" style="min-height:56px;background:#f6f8fc;padding:10px;font-size:24px;margin:6px 0">'+(PDS.got.length?PDS.got.map(k=>{const w=T[k];return A.has(w.toLowerCase().replace(/[.?!,]/g,''))?'<span style="display:inline-block;white-space:nowrap;margin-right:8px">'+esc(w)+'</span>':'<b style="display:inline-block;white-space:nowrap;color:#b5452b;margin-right:8px">'+esc(w)+'</b>'}).join(''):'<span style="color:#8a94a8;font-size:18px">블록을 순서대로 눌러 문장을 만들어요</span>')+'</div>'+
     (done?'<div class="lbl" style="color:#5d6b85">'+esc(D.ko)+'</div><div class="msg ok">✓ '+(PDS.tries?'완성!':'한 번에 맞았어요!')+'</div><div class="rec"><button class="b p" id="pdb">🔊 듣고 따라 말하기</button></div>'
       :'<div class="opts row">'+pdPool().map((o,j)=>o.k>=0&&PDS.got.includes(o.k)?'':'<button class="opt en" style="width:auto;padding:8px 14px;font-size:21px" data-pb="'+j+'">'+esc(o.w)+'</button>').join('')+'</div>'+
-        (PDS.bad?'<div class="msg no">「'+esc(PDS.bad)+'」는 아니에요. 다시 생각해 봐요.</div>':''))+
+        (PDS.bad?'<div class="msg no">💡 '+esc(PDS.bad)+'</div>':''))+
     (S.bub==='pdneed'&&!done?'<div class="msg no">먼저 문장을 완성해요.</div>':'')+
     '<div class="grow"></div>'+navHtml()+'</div></div>'}
 function pdBind(){const D=EB.gram.pd[S.i-1-VTN()],T=D.b.split(' '),on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#pda',()=>say(D.a,.85));on('#pdb',()=>say(D.b,.8));
   const P=pdPool();document.querySelectorAll('[data-pb]').forEach(e=>e.onclick=()=>{const o=P[+e.dataset.pb],want=T[PDS.got.length];
     if(o.w===want){const k=o.k>=0&&!PDS.got.includes(o.k)&&T[o.k]===want?o.k:PDS.got.length;PDS.got.push(k);PDS.bad='';
       if(PDS.got.length===T.length){log({k:'gpd',n:S.i-VTN(),first:PDS.tries===0});render();say(D.b,.8);if(PDS.tries===0)autoNext(2600);return}}
-    else{PDS.tries++;PDS.bad=o.w}render()})}
+    else{PDS.tries++;PDS.bad=dHint(o.w,want,D.t)}render()})}
 /* ③ 문법 바꾸기 드릴(엄마 12/8 「시제랑 동사 변화, 부정·의문 같은 문장 바꾸기를 많이」): 문법 설명(0쪽) 뒤에 한 쪽에 한 문제(GRAM.drill) */
 function gdHtml(){const D=EB.gram.drill[S.i-1-PDN()-VTN()],pic=EB.pics[EB.picOf[0]],solved=S.picked.includes(D.a)||S.tries>=2,ans=D.o[D.a];
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">문법 문제 '+(S.i-PDN()-VTN())+' / '+EB.gram.drill.length+'</div><div class="lbl">'+esc(D.t)+'</div>'+
