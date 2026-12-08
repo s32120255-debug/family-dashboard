@@ -378,14 +378,12 @@ function rvPool(){const m=bwMap(),P={},add=(k,o,d)=>{if(!P[k])P[k]=Object.assign
   const L=(DB.log||[]).slice().sort((a,b)=>(a.t||0)-(b.t||0)),RV=window.EB_RV||{};
   L.forEach(o=>{if(!/^e/.test(o.id||''))return;
     if(o.k==='bw'){const b=m[o.b];if(b)add('b:'+b.w,{w:b.w,ko:b.ko,ps:b.ps,tag:'기본 단어'},o.d)}
-    else if(o.k==='word'){if(o.ko)add('w:'+o.w,{w:o.w,ko:o.ko,ps:o.p||'',tag:'책 단어',src:o.id},o.d);(RV[o.id.slice(1)]||[]).forEach(([w,ko,ps,hj])=>add('c:'+w,{w,ko,ps,hj,tag:'독서클럽 단어'},o.d))}});
+    else if(o.k==='word'){if(o.ko)add('w:'+o.w,{w:o.w,ko:o.ko,ps:o.p||'',tag:'책 단어'},o.d);(RV[o.id.slice(1)]||[]).forEach(([w,ko,ps,hj])=>add('c:'+w,{w,ko,ps,hj,tag:'독서클럽 단어'},o.d))}});
   const st={},td=today();L.forEach(o=>{if(o.k!=='rv')return;const r=st[o.r]=st[o.r]||{lv:0,last:'',days:{}};if(r.days[o.d])return;r.days[o.d]=1;r.last=o.d;r.lv=o.ok?r.lv+1:0});
   Object.values(P).forEach(p=>{const r=st[p.k];p.fresh=!r;p.lv=r?r.lv:0;p.last=r?r.last:p.d0;p.done=!!(r&&r.days[td]);p.due=p.lv>=RV_GAP.length?'9999':addDays(p.last,RV_GAP[p.lv])});
   return P}
 function rvList(){if(RVL)return RVL;const P=Object.values(rvPool()),td=today();
   RVL=P.filter(p=>!p.done&&p.due<=td).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.lv-b.lv).slice(0,RV_MAX);
-  /* 엄마 12/8 「시작할 때 저번 책 단어 복습」: 바로 앞 책(읽는 순서)의 책 단어는 때가 안 돼도 맨 앞에(오늘 이미 했으면 빼요) */
-  if(EB.memo){const E=window.EB_EASY||[],pv=E[E.indexOf(ID)-1];if(pv){const pw=P.filter(p=>p.src===pv&&!p.done&&!RVL.includes(p)).map(p=>Object.assign({},p,{tag:'저번 책 단어'}));RVL=pw.concat(RVL).slice(0,RV_MAX+pw.length)}}
   if(TRY&&!RVL.length){const RV=window.EB_RV||{};RVL=(RV[ID.slice(1)]||[]).slice(0,5).map(([w,ko,ps,hj])=>({k:'c:'+w,w,ko,ps,hj,tag:'독서클럽 단어',fresh:true,lv:0}))}
   return RVL}
 function rvOpts(i){const L=rvList(),o=L[i],pool=Object.values(rvPool()).map(p=>p.ko).concat((window.EB_BASIC||[]).map(x=>x[1])),out=[o.ko];
