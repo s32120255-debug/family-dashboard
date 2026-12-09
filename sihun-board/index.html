@@ -544,7 +544,7 @@ function renderTasks(){
  const dn=tl.filter(x=>x.done).length;
  $("taskList").innerHTML=bonusLine(t)+(tl.length?`<li class="meta" style="list-style:none;padding:0 4px">${+t.slice(5,7)}월 ${+t.slice(8)}일 · ${tl.length}개 중 ${dn}개 했어요</li>`:"")+(taskGroupHTML(tl,x=>row(x,false),mom)||`<li class="empty">오늘 과제가 없어요.</li>`);
  const late=S.tasks.filter(x=>!x.done&&x.date<t&&shownTask(x)).sort((a,b)=>a.date.localeCompare(b.date));
- $("lateBox").innerHTML=late.length?`<p class="meta" style="margin:6px 4px">밀린 과제 ${late.length}개${mom?` <button class="btn small" data-latedel="1">🧹 밀린 과제 지우기</button>`:""}</p><ul class="list">${late.map(x=>row(x,true)).join("")}</ul>`:"";
+ $("lateBox").innerHTML=""; // 12/9 sy: 지난 날짜 과제는 안 보이게(밀린 과제 표시 없음)
 }
 
 /* ---------- 레벨(GROW): 포인트 + 성장 달력 (우리집 기지 GROW와 같은 계산) ---------- */
@@ -1032,7 +1032,7 @@ $("playForm").onsubmit=async e=>{e.preventDefault();let v=$("playInput").value.t
 $("playNew").onclick=()=>{playSid="p"+Date.now();renderPlay();toast("새 이야기를 시작해요")};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=99;
+const VERSION=100;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="sbReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
