@@ -94,7 +94,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=3"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=2"></script>
+<script src="pass.js?v=3"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=2"></script><script src="v2.js?v=1"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -305,6 +305,9 @@ SUBJS.forEach(s=>TRACK[s].sort((a,b)=>a.no-b.no));
 const ALL=SUBJS.flatMap(s=>TRACK[s]);
 /* 수능식 정독(엄마 12/4, 견본 과학 12): suneung.js의 CLUBS가 있는 글은 O/X·맞지 않는 말을 함정 보기로 바꾸고 📋 표·📝 문단 한 줄·구조도를 더해요 */
 ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map});
+/* 엄마 12/9~10: O/X는 없애요(글이 쉬워서) → 🔗 관계 찾기를 여러 개(진짜 있는 만큼, 5개까지). v2.js에 🧩 낱말 넣기·🔍 헷갈리는 낱말도 */
+ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.assign({},p.sum,{ox:null});
+  if(V){p.fill=V.fill;p.hq=V.hq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
 const KEY='club:v5';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let G=preDone(load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}});
@@ -317,8 +320,9 @@ function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.
 function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
     bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
-    words:P.words.map((W,j)=>{const d=S.wd[j]||{};const K=keyOf(j);let kr=null;if(K&&!d.known&&d.kt!=null){const [a,b]=keySpan(W,K);kr={key:K.key,pick:d.kt==='all'?'다 있었어요':W.m.split(' ')[+d.kt]||'',ok:d.kt!=='all'&&+d.kt>=a&&+d.kt<b,has:keyHas(d.guess,K)}}return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,key:kr}}),
-    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rel:P.rel&&S.sm.rel&&S.sm.rel.t?(()=>{const [a,b]=P.rel[P.rel.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[S.sm.rel.sg]||'').replace(/[,.?!]/g,'');return {t:P.rel.t,pick:S.sm.rel.t,ok:S.sm.rel.t===P.rel.t,sig:P.rel.sig,sgOk:w===P.rel.sig}})():null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.a[j];return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,hq:P.hq&&hp!=null?{pick:hp,ok:hp===W.w}:null}}),
+    fill:P.fill&&S.fl?{n:P.fill.length,ok:P.fill.filter((x,i)=>S.fl.a[i]===x[1]).length,miss:P.fill.map((x,i)=>S.fl.a[i]!=null&&S.fl.a[i]!==x[1]?{s:x[0],a:x[1],pick:S.fl.a[i]}:null).filter(Boolean)}:null,
+    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
@@ -329,7 +333,7 @@ function enRec(){const o={ps:{},pp:{}};try{for(let i=0;i<localStorage.length;i++
   const c=window.__enCloud;if(c){Object.assign(o.ps,c.ps||{});Object.assign(o.pp,c.pp||{})}return o}
 function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),{k:'say',lab:'③ 요약'}];
+  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.hq?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
   /* 12/4 엄마 「여기선 영어 빼자 그냥」: ④ 영어는 독서클럽에서 뺌(영어는 그림책 앱에서). 예전 기록은 리포트에 그대로 */
   if(false&&window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
@@ -341,7 +345,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
 /* 단계 칩은 ① 읽기 ② 한자어 ③ 말하기 (③ 쓰기)만. 한자어 낱말은 줄줄이 늘어놓지 않음(엄마 12/3) */
 function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['say','③ 요약'],['write','③ 쓰기'],['en','④ 영어']];
-  return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
+  return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k||(k==='word'&&(x.k==='hq'||x.k==='fill'))?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){if(SMIC){const r=SMIC;SMIC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}if(RC){const r=RC.r;RC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
 /* 엄마 12/7 「그날 주제 끝나면 바로 영어 구문 독해 그날 주제로 넘어가는 버튼」: 끝낸 글 id를 기억해 첫 화면 맨 위에 버튼 */
@@ -378,12 +382,12 @@ function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if
   let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
   <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
-  h+=st.k==='read'?vRead():st.k==='say'?(P.sum?vSum():vSay()):st.k==='write'?vWrite():st.k==='en'?vEn():vWord(st.j);
+  h+=st.k==='hq'?vHq():st.k==='fill'?vFill():st.k==='read'?vRead():st.k==='say'?(P.sum?vSum():vSay()):st.k==='write'?vWrite():st.k==='en'?vEn():vWord(st.j);
   $('#app').innerHTML=h;
   document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
   $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
-  if(st.k==='read')bRead();else if(st.k==='say'){if(P.sum)bSum();else bSay()}else if(st.k==='write')bWrite();else if(st.k==='en'){const a=$('#enre');if(a)a.onclick=()=>{S.enAgain=true;draw()};const b=$('#enfin');if(b)b.onclick=()=>{if(S.fin){G.cur=null;save();draw();scrollTo(0,0)}else goL(G.i+1)}}else bWord(st.j)}
+  if(st.k==='hq')bHq();else if(st.k==='fill')bFill();else if(st.k==='read')bRead();else if(st.k==='say'){if(P.sum)bSum();else bSay()}else if(st.k==='write')bWrite();else if(st.k==='en'){const a=$('#enre');if(a)a.onclick=()=>{S.enAgain=true;draw()};const b=$('#enfin');if(b)b.onclick=()=>{if(S.fin){G.cur=null;save();draw();scrollTo(0,0)}else goL(G.i+1)}}else bWord(st.j)}
 /* ④ 영어: 영어 앱을 이 화면 안에 띄우고, 다 끝나면(postMessage) 이 글을 마쳐요. 건너뛰기 없음(엄마 12/3 「지겨워해도 그리하자」) */
 function vEn(){const k=STEPS.findIndex(x=>x.k==='en');if(S.done[k]&&!S.enAgain)return `<div class="box" style="text-align:center"><div style="font-size:40px">✅</div><h2>영어로 다시 읽기는 끝냈어요</h2><div class="right" style="justify-content:center"><button class="btn ghost" id="enre">영어 다시 하기</button><button class="btn" id="enfin">${S.fin?'🏠 고르는 화면':'이 글 마치기'}</button></div></div>`;
   return `<div class="box" style="padding:6px"><iframe id="enf" src="../club-en/?p=${P.id}${TRY?'&try=1':''}" allow="microphone" style="width:100%;height:82vh;border:0;border-radius:12px;background:#fff" title="영어로 다시 읽기"></iframe></div>`}
@@ -432,49 +436,51 @@ function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};const re=
   document.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const id=el.dataset.pk,k=S.pk.indexOf(id);if(k>=0)S.pk.splice(k,1);else S.pk.push(id);re()});
   document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,j=k+(+b.dataset.d);[S.pk[k],S.pk[j]]=[S.pk[j],S.pk[k]];re()});
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.pk.splice(+b.dataset.rm,1);re()});
-  $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[SAY]=true;goL(SAY+1)}}
+  $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[G.i]=true;goL(G.i+1)}}
 /* ③ 새 요약(엄마 12/4, 수능 국어 독서처럼): 🚫 절대 안 되는 보기(글과 정반대인 말 → 부딪히는 문장 누르기 → 반대말 짝) → 📝 요약 3개 중 고르기(맞는 요약/예만/느낌만) → 빈칸 한 낱말 🎤. 틀리면 바로 정답+이유 */
 let SMIC=null;
-function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:Q.ox?0:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
-  m.oxe=m.oxe||[];m.tb=m.tb||{i:0,a:[]};m.pr=m.pr||[];
+function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:P.rels?0.5:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
+  m.oxe=m.oxe||[];m.tb=m.tb||{i:0,a:[]};m.pr=m.pr||[];m.ri=m.ri||0;m.rels=m.rels||(m.rel?[m.rel]:[]);
+  if(m.st===0&&!Q.ox)m.st=P.rels?0.5:1;if(m.st===0.5&&!P.rels)m.st=1;   /* O/X 하던 중이던 기록은 관계 찾기로 */
+  const RQ=P.rels&&P.rels[Math.min(m.ri,P.rels.length-1)];
   const TB=P.tbl?P.tbl.rows.flatMap((r,ri)=>r.map((c,ci)=>typeof c==='object'?{ri,ci,c}:null)).filter(Boolean):[],tbK=m.st===-0.5&&m.tb.a.length?TB[m.tb.a.length-1].c.k:m.st===-1&&P.opp&&m.sp.op&&m.sp.op.b!=null?P.opp.k:null,prOn=m.st===2&&P.pr&&(m.pr.length<P.pr.length||m.prShow)?m.pr.length-(m.prShow?1:0):-1;
   /* 엄마 12/4 「왜인지 글에서 찾게 하는 건?」: O/X 고른 뒤 근거 문장을 시훈이가 먼저 눌러요 → 그다음 정답·근거 보여 줌. 답은 맞고 근거가 틀리면 리포트에 따로(찍었을 수도) */
   const oxTap=m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]==null;
   const tapOn=(m.st===1&&m.a1!=null&&m.tap==null)||oxTap,oxk=m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]!=null?Q.ox[m.oi].k:tbK,oxBad=oxk&&m.oxe[m.oi]!==oxk?m.oxe[m.oi]:null;
-  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${P.pr&&m.st===2?`<b style="color:var(--b)">${pi+1}문단</b> `:''}${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&P.rel?(id===P.rel.a?'가':id===P.rel.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}<span class="s ${tapOn?'tapc':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
-  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rel?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span><span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span></div>`;
+  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${P.pr&&m.st===2?`<b style="color:var(--b)">${pi+1}문단</b> `:''}${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}<span class="s ${tapOn?'tapc':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rels?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기 ${P.rels.length>1?(m.st===0.5?(m.ri+1)+' / ':'')+P.rels.length:''}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span><span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span></div>`;
   if(m.st===-1){const q=Q.split,sp=m.sp,RL=['주어','목적어','서술어'],TIP={'주어':'누가·무엇이 (~은/는/이/가)','목적어':'무엇을 (~을/를)','서술어':'어찌하다·어떠하다 (문장 끝)'};
     R+=`<div class="sub">이 글의 중심 문장이에요.</div><div class="nav" style="margin-top:8px">${q.parts.map(([t,r],k)=>{const done=sp.i>RL.indexOf(r);return `<button class="opt2" data-spk="${k}" ${sp.i>=3?'disabled':''} style="font-size:24px;padding:12px 18px;${done?'background:#e2f3ea;border-color:var(--ok)':''}${sp.bad===k&&!done?';background:var(--nos)':''}">${esc(t)}${done?`<div class="small" style="color:var(--ok)">${r}</div>`:''}</button>`}).join('')}</div>`;
     if(sp.i<3)R+=`<div class="ask" style="margin-top:12px">👆 <b>${RL[sp.i]}</b>는 어디예요? <span class="small">${TIP[RL[sp.i]]}</span></div>${sp.miss[sp.i-1]?`<div class="fb bad">초록이 ${RL[sp.i-1]}예요.</div>`:''}`;
     /* 이항대립(엄마 12/4 「이 글들은 이항대립은 없지」): 진짜 맞서는 짝이 있는 글만 「무엇과 무엇이 맞서나」 → 짝의 다른 점 빈칸. 없는 글(opp:false)은 뒤집기 없이 바로 다음 */
-    else if(P.opp===false)R+=(sp.miss[2]?`<div class="fb bad">초록이 서술어예요.</div>`:'')+`<div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':'⭕❌ O/X →'}</button></div>`;
+    else if(P.opp===false)R+=(sp.miss[2]?`<div class="fb bad">초록이 서술어예요.</div>`:'')+`<div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':P.rels?'🔗 관계 찾기 →':'🚫 글과 맞지 않는 말 →'}</button></div>`;
     else if(P.opp){const q=P.opp,o=sp.op=sp.op||{p:null,b:null};
       R+=(sp.miss[2]?`<div class="fb bad">초록이 서술어예요.</div>`:'')+`<div class="ask" style="margin-top:14px">⚖ 이 글에서 서로 <b>맞서는</b> 두 가지는?</div>`+q.o.map((x,k)=>`<button class="opt ${o.p!=null&&k===q.a?'right':o.p===k?'wrong':''}" data-op="${k}" ${o.p!=null?'disabled':''}>${esc(x[0])} ↔ ${esc(x[1])}</button>`).join('');
       if(o.p!=null){R+=(o.p===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">초록 짝이 서로 맞서요.</div>`)+`<div class="ask" style="margin-top:12px">어떻게 달라요? 빈칸을 채워요.</div><div class="fb" style="background:var(--y);font-size:20px">${esc(q.q[0])}<b style="display:inline-block;min-width:70px;border-bottom:2px solid var(--ink);text-align:center">${o.b!=null?esc(q.bo[q.ba]):'?'}</b>${esc(q.q[1])}</div>`;
         if(o.b==null)R+=`<div class="nav">${q.bo.map((x,k)=>`<button class="opt2" data-ob="${k}" style="font-size:20px">${esc(x)}</button>`).join('')}</div>`;
-        else R+=(o.b===q.ba?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 근거는 초록 문장이에요.</div>`:`<div class="fb bad">「${esc(q.bo[o.b])}」가 아니라 「${esc(q.bo[q.ba])}」예요. 초록 문장을 봐요.</div>`)+`<div class="sub" style="margin-top:6px">맞서는 짝을 찾으면 두 쪽이 어떻게 다른지가 글의 뼈대가 돼요. 뒤에 나오는 함정도 이 짝을 뒤집어 만들어요.</div><div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':'⭕❌ O/X →'}</button></div>`}}
+        else R+=(o.b===q.ba?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 근거는 초록 문장이에요.</div>`:`<div class="fb bad">「${esc(q.bo[o.b])}」가 아니라 「${esc(q.bo[q.ba])}」예요. 초록 문장을 봐요.</div>`)+`<div class="sub" style="margin-top:6px">맞서는 짝을 찾으면 두 쪽이 어떻게 다른지가 글의 뼈대가 돼요. 뒤에 나오는 함정도 이 짝을 뒤집어 만들어요.</div><div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':P.rels?'🔗 관계 찾기 →':'🚫 글과 맞지 않는 말 →'}</button></div>`}}
     else{R+=(sp.miss[2]?`<div class="fb bad">초록이 서술어예요.</div>`:'')+`<div class="ask" style="margin-top:14px">🔄 한 부분만 <b>반대로</b> 바꿨어요. 어디가 바뀌었어요?</div>
       <div class="fb" style="background:var(--y);font-size:22px">${q.flip.map(esc).join(' ')}</div>
       <div class="nav">${RL.map((r,k)=>`<button class="opt2" data-fl="${k}" ${sp.fl!=null?'disabled':''} style="${sp.fl!=null&&k===q.fp?'background:var(--ok);color:#fff;border-color:var(--ok)':sp.fl===k?'background:var(--nos)':''}">${r}</button>`).join('')}</div>`;
       if(sp.fl!=null)R+=(sp.fl===q.fp?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">${RL[q.fp]}가 바뀌었어요.</div>`)+`<div class="ask" style="margin-top:10px">⚖ 반대말 짝</div><div class="cmp"><div class="cb ans"><div class="small">📖 글</div><div class="ct">${esc(q.pair[0])}</div></div><div class="cb" style="border-color:var(--no);background:var(--nos)"><div class="small">🔄 바꾼 문장</div><div class="ct">${esc(q.pair[1])}</div></div></div>
-        <div class="sub" style="margin-top:6px">이렇게 한 부분만 반대로 바꾸면 <b>글과 맞지 않는 말</b>이 돼요. 뒤에 나오는 「절대 안 되는 보기」도 이렇게 만들어져요.</div><div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':'⭕❌ O/X →'}</button></div>`}}
+        <div class="sub" style="margin-top:6px">이렇게 한 부분만 반대로 바꾸면 <b>글과 맞지 않는 말</b>이 돼요. 뒤에 나오는 「절대 안 되는 보기」도 이렇게 만들어져요.</div><div class="right"><button class="btn" id="spn">${P.tbl?'📋 표 채우기 →':P.rels?'🔗 관계 찾기 →':'🚫 글과 맞지 않는 말 →'}</button></div>`}}
   /* 📋 표 채우기(수능식 3번): 여러 문단에 흩어진 정보를 한 표로. 빈칸마다 보기 3개 → 고르면 근거 문장이 초록 */
   else if(m.st===-0.5){const T=P.tbl,tb=m.tb,cur=TB[tb.a.length];
     R+=`<div class="ask">📋 글에 흩어진 정보를 표로 모아요. <b>?</b> 칸을 채워요.</div><table class="tbx"><tr>${T.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${T.rows.map((r,ri)=>`<tr>${r.map((c,ci)=>{if(typeof c!=='object')return `<td>${esc(c)}</td>`;const j=TB.findIndex(x=>x.ri===ri&&x.ci===ci),a=tb.a[j];return `<td style="${a!=null?(a===c.a?'background:#e2f3ea':'background:var(--nos)'):j===tb.a.length?'background:var(--y);font-weight:700':''}">${a!=null?esc(c.o[c.a])+(a===c.a?' ✅':''):j===tb.a.length?'?':'…'}</td>`}).join('')}</tr>`).join('')}</table>`;
     if(cur)R+=`<div class="nav" style="margin-top:10px">${cur.c.o.map((o,k)=>`<button class="opt2" data-tb="${k}" style="font-size:20px">${esc(o)}</button>`).join('')}</div>`;
     const last=tb.a.length?TB[tb.a.length-1]:null;if(last&&tb.a[tb.a.length-1]!==last.c.a)R+=`<div class="fb bad">「${esc(last.c.o[tb.a[tb.a.length-1]])}」가 아니라 「${esc(last.c.o[last.c.a])}」예요. 초록 문장을 봐요.</div>`;else if(last)R+=`<div class="small" style="color:var(--ok)">✅ 맞아요. 근거는 초록 문장이에요.</div>`;
-    if(!cur)R+=`<div class="sub" style="margin-top:8px">이렇게 표로 모으면 문단이 여러 개여도 한눈에 보여요.</div><div class="right"><button class="btn" id="tbn">⭕❌ O/X →</button></div>`}
+    if(!cur)R+=`<div class="sub" style="margin-top:8px">이렇게 표로 모으면 문단이 여러 개여도 한눈에 보여요.</div><div class="right"><button class="btn" id="tbn">${P.rels?'🔗 관계 찾기 →':'🚫 글과 맞지 않는 말 →'}</button></div>`}
   else if(m.st===0){const x=Q.ox[m.oi],a=m.ox[m.oi];R+=`<div class="small">${m.oi+1} / ${Q.ox.length}</div><div class="ask">${esc(x.t)}</div>
     <div class="nav">${[[true,'⭕ 맞아요'],[false,'❌ 틀려요']].map(([v,l])=>`<button class="opt2" data-ox="${v?1:0}" ${a!=null?'disabled':''} style="font-size:24px;padding:12px 26px;${a!=null&&m.oxe[m.oi]==null?(v===a?'background:var(--bs);border-color:var(--b)':''):a!=null&&v===x.o?'background:var(--ok);color:#fff;border-color:var(--ok)':a!=null&&v===a?'background:var(--nos)':''}">${l}</button>`).join('')}</div>`;
     if(a!=null&&m.oxe[m.oi]==null)R+=`<div class="fb" style="background:#f1f5fb">👈 왜 그렇게 골랐어요? <b>근거 문장</b>을 글에서 눌러요.</div>`;
     else if(a!=null)R+=(a===x.o?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:`<div class="fb bad">정답은 ${x.o?'⭕':'❌'}예요.</div>`)+(m.oxe[m.oi]===x.k?`<div class="small" style="color:var(--ok)">✅ 근거 문장도 맞게 찾았어요.</div>`:`<div class="small" style="color:var(--no)">근거는 초록 문장이에요. (누른 문장은 빨강)</div>`)+(x.trap?`<div class="small" style="margin-top:6px">${x.trap==='말 바꿈'?'💬 <b>말 바꿈</b>: 글과 다른 말로 썼지만 뜻은 같아요.':'🪤 함정 <b>'+esc(x.trap)+'</b>'}</div>`:'')+`<div class="fb" style="background:#f1f5fb">📖 초록 문장을 봐요.${x.why?' '+esc(x.why):''}</div><div class="right"><button class="btn" id="oxn">${m.oi<Q.ox.length-1?'다음 ▶':'🚫 글과 맞지 않는 말 →'}</button></div>`}
   /* 🔗 관계 찾기(엄마 12/4 「비교·대조·구분·인과」 견본, sci06 하나): 가·나 두 문장의 관계 4개 중 고르기 → 나 문장에서 관계를 알려 주는 말 누르기. 틀리면 바로 정답+이유 */
-  else if(m.st===0.5){const q=P.rel,r=m.rel=m.rel||{t:null,sg:null},TY=[['비교','서로 같은 점'],['대조','서로 다른 점'],['구분','종류를 나눠요'],['인과','까닭 → 결과']];
+  else if(m.st===0.5){const q=RQ,r=m.rels[m.ri]=m.rels[m.ri]||{t:null,sg:null},TY=[['비교','서로 같은 점'],['대조','서로 다른 점'],['구분','종류를 나눠요'],['인과','까닭 → 결과']];
     R+=`<div class="ask">🔗 <b style="color:var(--b)">[가]</b> 문장과 <b style="color:var(--b)">[나]</b> 문장은 어떤 관계예요?</div><div class="nav" style="flex-wrap:wrap">${TY.map(([t,h])=>`<button class="opt2" data-rt="${t}" ${r.t?'disabled':''} style="font-size:22px;padding:10px 18px;${r.t&&t===q.t?'background:var(--ok);color:#fff;border-color:var(--ok)':r.t===t?'background:var(--nos)':''}">${t}<div class="small" style="${r.t&&t===q.t?'color:#fff':''}">${h}</div></button>`).join('')}</div>`;
     if(r.t){R+=r.t===q.t?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:`<div class="fb bad">정답은 「${q.t}」예요.</div>`;
       const [a,b]=q[q.ss||'b'].split('.').map(Number),ws=P.paras[a][b].split(' ');
       R+=`<div class="ask" style="margin-top:10px">[${q.ss==='a'?'가':'나'}] 문장에서 관계를 알려 주는 말을 눌러요.</div><div class="nav" style="flex-wrap:wrap">${ws.map((w,k)=>`<button class="opt2" data-rs="${k}" ${r.sg!=null?'disabled':''} style="font-size:20px;padding:6px 12px;${r.sg!=null&&w.replace(/[,.?!]/g,'')===q.sig?'background:var(--ok);color:#fff;border-color:var(--ok)':r.sg===k?'background:var(--nos)':''}">${esc(w)}</button>`).join('')}</div>`;
-      if(r.sg!=null)R+=`<div class="fb" style="background:#f1f5fb">${esc(q.why)}</div><div class="right"><button class="btn" id="rln">🚫 글과 맞지 않는 말 →</button></div>`}}
+      if(r.sg!=null)R+=`<div class="fb" style="background:#f1f5fb">${esc(q.why)}</div><div class="right"><button class="btn" id="rln">${m.ri<P.rels.length-1?'다음 관계 ▶':'🚫 글과 맞지 않는 말 →'}</button></div>`}}
   else if(m.st===1){const q=Q.q1;R+=`<div class="ask">🚫 윗글의 내용과 <b>맞지 않는</b> 것은?</div>`+q.opts.map((o,k)=>{const sel=m.a1!=null,c=sel&&k===q.ans?'right':sel&&k===m.a1?'wrong':'';return `<button class="opt ${c}" data-o1="${k}" ${sel?'disabled':''}>${'ⒶⒷⒸⒹ'[k]} ${esc(o)}</button>`}).join('');
     if(m.a1!=null){R+=m.a1===q.ans?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 이 말이 글과 정반대예요.</div>`:`<div class="fb bad">초록 보기가 정답이에요. 나머지 셋은 글에 나오는 말이에요.</div>`;
       if(m.tap==null)R+=`<div class="ask" style="margin-top:12px">👈 글에서 이 보기와 <b>부딪히는 문장</b>을 눌러요.</div>`;
@@ -497,20 +503,20 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
   document.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{const sp=m.sp,q=Q.split,RL=['주어','목적어','서술어'],k=+b.dataset.spk;if(sp.i>=3)return;
     if(q.parts[k][1]!==RL[sp.i]){sp.miss[sp.i]=1;sp.bad=k}else sp.bad=null;sp.i++;re()});
   document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{m.sp.fl=+b.dataset.fl;re()});
-  const spn=$('#spn');if(spn)spn.onclick=()=>{m.st=P.tbl?-0.5:0;re()};
+  const spn=$('#spn');if(spn)spn.onclick=()=>{m.st=P.tbl?-0.5:P.rels?0.5:1;re()};
   document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{m.sp.op.p=+b.dataset.op;re()});
   document.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{m.sp.op.b=+b.dataset.ob;re()});
   document.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{m.tb.a.push(+b.dataset.tb);re()});
-  const tbn=$('#tbn');if(tbn)tbn.onclick=()=>{m.st=0;re()};
+  const tbn=$('#tbn');if(tbn)tbn.onclick=()=>{m.st=P.rels?0.5:1;re()};
   document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{m.pr.push(+b.dataset.pr);m.prShow=true;re()});
   const prn=$('#prn');if(prn)prn.onclick=()=>{m.prShow=false;re();scrollTo(0,0)};
   document.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{m.mp=+b.dataset.mp;m.mpShow=true;re()});
   const mpn=$('#mpn');if(mpn)mpn.onclick=()=>{m.mpShow=false;re();scrollTo(0,0)};
   document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{m.ox[m.oi]=b.dataset.ox==='1';re()});
   const on=$('#oxn');if(on)on.onclick=()=>{if(m.oi<Q.ox.length-1)m.oi++;else m.st=P.rel?0.5:1;re()};
-  document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{m.rel.t=b.dataset.rt;re()});
-  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{m.rel.sg=+b.dataset.rs;re()});
-  const rn=$('#rln');if(rn)rn.onclick=()=>{m.st=1;re()};
+  document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{m.rels[m.ri].t=b.dataset.rt;re()});
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{m.rels[m.ri].sg=+b.dataset.rs;re()});
+  const rn=$('#rln');if(rn)rn.onclick=()=>{if(m.ri<P.rels.length-1)m.ri++;else m.st=1;re();scrollTo(0,0)};
   document.querySelectorAll('[data-o1]').forEach(b=>b.onclick=()=>{m.a1=+b.dataset.o1;re()});
   document.querySelectorAll('[data-tp]').forEach(el=>el.onclick=()=>{m.oxe=m.oxe||[];if(m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]==null){m.oxe[m.oi]=el.dataset.tp;re();return}if(!(m.st===1&&m.a1!=null&&m.tap==null))return;const id=el.dataset.tp;if(Q.q1.keys.includes(id))m.tap=id;else{m.tapMiss=1;m.tapBad=id;m.tap=Q.q1.keys[0]}re()});
   const g=$('#sm2');if(g)g.onclick=()=>{m.st=2;re();scrollTo(0,0)};
@@ -520,7 +526,7 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
   const mc=$('#smic');if(mc)mc.onclick=()=>{if(SMIC){try{SMIC.stop()}catch(e){}return}const r=new SRC();r.lang='ko-KR';r.interimResults=true;let fin='';SMIC=r;
     r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=e.results[i][0].transcript;else t+=e.results[i][0].transcript}const x=$('#sw');if(x)x.value=(fin+t).trim()};
     r.onend=()=>{SMIC=null;const x=$('#sw');m.say=(fin.trim()||(x?x.value:'')).trim();if(m.say)chk();else draw()};try{r.start();draw();const x=$('#sw');if(x)x.value=''}catch(e){SMIC=null}};
-  const f=$('#smfin');if(f)f.onclick=()=>{S.done[SAY]=true;goL(SAY+1)}}
+  const f=$('#smfin');if(f)f.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
 function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
 
 /* ③ 세 문장 쓰기: 생각 · 이유 · 예. 내용은 100% 시훈이 말 */
@@ -532,6 +538,27 @@ function vWrite(){const L=[['생각','이 글을 읽고 든 내 생각을 한 �
 function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>{S.w3[+t.dataset.w]=t.value;save()});
   $('#wgo').onclick=()=>{if(S.w3.every(x=>x.trim()))S.done[WRITE]=true;goL(WRITE+1)}}
 
+/* 🔍 헷갈리는 낱말(엄마 12/10 「선지로 헷갈리게 해 놓고 답 찾기」): 다섯 낱말을 다 본 뒤, 사전적 뜻을 보고 비슷한 한자어 4개 중 맞는 것 누르기. 틀리면 바로 정답+한자 */
+function vHq(){const h=S.hq=S.hq||{i:0,a:[]},j=Math.min(h.i,P.words.length-1),W=P.words[j],o=P.hq[W.w],a=h.a[j],end=h.i>=P.words.length;
+  if(end){const n=P.words.filter((w,k)=>h.a[k]===w.w).length;return `<div class="box"><h2>🔍 헷갈리는 낱말</h2><div class="fb" style="background:#f1f5fb">${P.words.length}개 중 <b>${n}개</b> 맞혔어요.</div>${P.words.map((w,k)=>h.a[k]===w.w?'':`<div class="small">「${esc(h.a[k]||'')}」 아니고 <b>${esc(w.w)}</b>: ${esc(w.m)}</div>`).join('')}<div class="right"><button class="btn" id="hqn">🧩 낱말 넣기 →</button></div></div>`}
+  let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🔍 헷갈리는 낱말 ${j+1} / ${P.words.length}</h2></div>
+   <div class="ask">이 뜻을 가진 낱말은?</div><div class="fb" style="background:var(--y);font-size:22px">${esc(W.m)}</div>
+   <div class="nav" style="flex-wrap:wrap;margin-top:10px">${o.map(x=>`<button class="opt2" data-hq="${esc(x)}" ${a!=null?'disabled':''} style="font-size:24px;padding:12px 22px;${a!=null&&x===W.w?'background:var(--ok);color:#fff;border-color:var(--ok)':a===x?'background:var(--nos)':''}">${esc(x)}</button>`).join('')}</div>`;
+  if(a!=null)r+=(a===W.w?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:`<div class="fb bad">${kI(a)} 아니라 ${kE(W.w)}.</div>`)+`<div class="fb" style="background:#f1f5fb">${W.hz.map(([c,hh])=>`${c} ${esc(hh)}`).join(' + ')}</div><div class="right"><button class="btn" id="hqx">${h.i<P.words.length-1?'다음 ▶':'다 했어요 ▶'}</button></div>`;
+  return r+'</div>'}
+function bHq(){const h=S.hq;document.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{h.a[h.i]=b.dataset.hq;save();draw()});
+  const x=$('#hqx');if(x)x.onclick=()=>{h.i++;save();draw()};const n=$('#hqn');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
+/* 🧩 낱말 넣기(엄마 12/9 「한자어 5개에 예문 10개, 맞는 한자어 누르기」): 새 문장 10개의 ( )에 맞는 낱말을 다섯 개 중에서 */
+function vFill(){const f=S.fl=S.fl||{i:0,a:[]},F=P.fill,i=Math.min(f.i,F.length-1),[t,ans]=F[i],a=f.a[i],end=f.i>=F.length;
+  if(end){const n=F.filter((x,k)=>f.a[k]===x[1]).length;return `<div class="box"><h2>🧩 낱말 넣기</h2><div class="fb" style="background:#f1f5fb">${F.length}개 중 <b>${n}개</b> 맞혔어요.</div><div class="right"><button class="btn" id="fln">③ 요약 →</button></div></div>`}
+  const [x0,x1]=t.split('( )'),bl=`<b style="display:inline-block;min-width:80px;border-bottom:2px solid var(--ink);text-align:center;${a!=null?'color:var(--ok)':''}">${a!=null?esc(ans):'?'}</b>`;
+  let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🧩 낱말 넣기 ${i+1} / ${F.length}</h2></div><div class="ask">빈칸에 맞는 낱말을 눌러요.</div>
+   <div class="fb" style="background:var(--y);font-size:24px">${esc(x0)}${bl}${esc(x1)}</div>
+   <div class="nav" style="flex-wrap:wrap;margin-top:10px">${P.words.map(w=>`<button class="opt2" data-fw="${esc(w.w)}" ${a!=null?'disabled':''} style="font-size:22px;padding:10px 20px;${a!=null&&w.w===ans?'background:var(--ok);color:#fff;border-color:var(--ok)':a===w.w?'background:var(--nos)':''}">${esc(w.w)}</button>`).join('')}</div>`;
+  if(a!=null){const W=P.words.find(w=>w.w===ans)||{m:''};r+=(a===ans?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:`<div class="fb bad">${kI(a)} 아니라 ${kE(ans)}.</div>`)+`<div class="small" style="margin-top:4px">${esc(ans)}: ${esc(W.m)}</div><div class="right"><button class="btn" id="flx">${f.i<F.length-1?'다음 ▶':'다 했어요 ▶'}</button></div>`}
+  return r+'</div>'}
+function bFill(){const f=S.fl;document.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>{f.a[f.i]=b.dataset.fw;save();draw()});
+  const x=$('#flx');if(x)x.onclick=()=>{f.i++;save();draw()};const n=$('#fln');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
 /* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 사전적 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
 function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
   return `<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=d.found===id,near=!d.found&&d.miss>=2&&t.includes(W.w);
@@ -567,12 +594,7 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
     <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
     <div class="ask" style="margin-top:12px">내 생각이 사전적 뜻과 어땠어요?</div>
     <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`
-   +(()=>{const K=keyOf(j);if(!d.self||d.known||!K)return '';const [a,b]=keySpan(W,K),T=W.m.split(' '),done=d.kt!=null,inK=i=>i>=a&&i<b;
-     let f='';if(done){f=d.kt==='all'?(keyHas(d.guess,K)?`⭕ 좋아요. 핵심 ${kI(K.key)} 내 생각에 들어 있었어요.`:`💡 핵심은 ${kE(K.key)}. 내 생각에 이 뜻이 들어 있었는지 다시 견줘 봐요. 없었다면 다음엔 이 말까지 넣어 봐요.`)
-       :inK(+d.kt)?`⭕ 맞아요. ${kI(K.key)} 이 낱말의 핵심이에요.`:`💡 핵심은 ${kE(K.key)}. 내 생각에 이 말이 있었나 다시 봐요.`}
-     return `<div class="ask" style="margin-top:14px">🔑 사전적 뜻에서 <b>내 생각에 없던 말</b>을 하나 눌러요.</div>
-     <div style="font-size:22px;margin:6px 0">${T.map((t,i)=>`<span class="kt ${done&&inK(i)?'key':''} ${done&&String(i)===String(d.kt)?'kpk':''}" data-kt="${i}">${esc(t)}</span>`).join(' ')}</div>
-     ${done?`<div class="fb" style="background:#f1f5fb">${f}</div><div class="right"><button class="btn" id="knx">다음 ▶</button></div>`:`<div class="right"><button class="btn ghost" id="kall">다 있었어요</button></div>`}`})()}
+}
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   return h}
 function bWord(j){const W=P.words[j],d=S.wd[j];
@@ -583,10 +605,8 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   const gr=$('#grec');if(gr)gr.onclick=()=>{if(g)d.guess=g.value;recToggle(P.id+':'+j,()=>d.guess,(t,end)=>{d.guess=t;const x=$('#gs');if(x)x.value=t;save();if(end)draw()})};
   const gk=$('#gknow');if(gk)gk.onclick=()=>{d.known=true;d.shown=true;save();draw()};
   /* 스스로 견주기를 누르면 바로 다음 한자어로(엄마 12/3 「다음 누르기 번거로움」) */
-  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{if(d.kt!=null)return;d.self=b.dataset.sf;if(!d.known&&keyOf(j)){save();draw();return}S.done[1+j]=true;save();goL(2+j)});
-  document.querySelectorAll('[data-kt]').forEach(el=>el.onclick=()=>{if(d.kt!=null)return;d.kt=el.dataset.kt;save();draw()});
-  const ka=$('#kall');if(ka)ka.onclick=()=>{d.kt='all';save();draw()};
-  const kn=$('#knx');if(kn)kn.onclick=()=>{S.done[1+j]=true;save();goL(2+j)};
+  /* 엄마 12/10 「실제 뜻이랑 자기 꺼 차이 누르는 건 하지 말자」: 🔑 핵심 낱말 누르기 뺌 → 다섯 낱말 뒤 🔍 헷갈리는 낱말로 확인 */
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
 }
 
 /* ───────── 📋 목차(엄마 12/3): 과학 50 · 역사 50 제목. 순서대로 가니까 눌러서 건너뛰지는 않아요 ───────── */
