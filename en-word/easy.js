@@ -1,7 +1,7 @@
 /* 📝 영어 단어앱 — 쉬운 판(엄마 12/9 「단어는 단어앱으로 굴리고 독해앱은 뜻 고르기만」).
    덱 = 쉬운 판 책 한 권(e/<id>.enc.js): 책 단어(ty B, 다 외우기) + 그 책에 나온 다른 모든 단어(ty E, 쉬운 단어 확인). a·an·the·이름만 뺌.
    하루 순서: ① 오늘 복습(망각곡선 1·3·7·14·30) → ② 쉬운 단어 확인(하루 15개: 뜻 1번 + 철자 1번, 틀리면 「다 외우기」로)
-     → ③ 책 단어 외우기(10장씩: 보며 따라 쓰기 → 뜻 → 거꾸로 → 철자) → ④ 짝 카드(어제까지 외운 단어의 비슷한 말·반대말) → ⑤ 오늘의 시험(뜻 + 철자 둘 다).
+     → ③ 책 단어 외우기(오늘 몫 한 번에: 보며 따라 쓰기 → 뜻 → 거꾸로 → 철자) → ④ 짝 카드(어제까지 외운 단어의 비슷한 말·반대말) → ⑤ 오늘의 시험(뜻 + 철자 둘 다).
    겹치는 단어(앞 책에서 외운 책 단어)는 ② 에서 「다시 만났어요」로 뜻 + 철자(엄마 「겹치는 단어도 스펠링」), 틀리면 다시 외우기.
    철자 칸 = 혼자 2번(힌트 없음) → 3번째 철자 고르기 → 보고 쓰기. 2번째에 맞히거나 3번째까지 간 단어는 내일 복습. */
 (function(){
@@ -35,7 +35,7 @@ function dueKeys(){return Object.keys(ST.w).filter(k=>k.startsWith('e:')&&ST.w[k
 function chkList(D){return D.cards.filter(c=>{if(c.ty==='E')return !ST.ez[c.k]&&!learned(c.k);return learned(c.k)&&ST.w[c.k].b!==D.id&&!(ST.ez[c.k+'@'+D.id])})}
 function learnList(D){return D.cards.filter(c=>!learned(c.k)&&(c.ty==='B'||ST.ez[c.k]==='pro'))}
 function pairList(){return allCards().filter(c=>c.ty==='B'&&(c.syn||c.ant)&&ST.w[c.k]&&ST.w[c.k].at<today&&!ST.esa[c.k])}
-const newLeft=()=>TRY?ROUND:Math.max(0,DAILY-day().n);
+const newLeft=()=>TRY?DAILY:Math.max(0,DAILY-day().n);
 function head(t){return '<div class="top"><h1>📝 '+esc(t)+'</h1><div class="chips">'+(TRY?'<span class="tryb">👀 미리보기 · 기록 안 남아요</span>':'')+
   '<a class="ic" href="./'+(TRY?'#try':'')+'" title="처음 화면">🏠</a><a class="ic" href="#mom" title="엄마">🔒</a></div></div>'}
 function opts3(c,pool,field){const same=pool.filter(x=>x.k!==c.k&&x[field]!==c[field]&&x.w!==c.w);
@@ -98,29 +98,32 @@ function render(){({home,rev:revView,chk:chkView,learn:learnView,pair:pairView,t
 async function home(){const due=dueKeys();const nb=curBook();let D=null;if(nb)D=await deck(nb);
   for(const b of [...new Set(due.map(k=>ST.w[k].b))])await deck(b);
   const d=day();const cl=D?chkList(D):[],ll=D?learnList(D):[];const pl=pairList();
-  const sec=(n,t)=>'<h2 style="font:400 24px \'Do Hyeon\';color:var(--b);margin:20px 0 6px">'+n+' '+t+'</h2>';
-  const ok=t=>'<div class="msg ok">'+t+' ✓</div>';
+  /* 첫 화면 짧게(엄마 12/9 「너무 길어」): 지금 할 단계 하나만 크게, 나머지는 위 칩(✓·눌러서 가기) */
   let h=head('영어 단어')+'<div class="main"><div class="card">';
   h+='<div class="lbl">외운 책 단어 <b>'+Object.keys(ST.w).filter(k=>k.startsWith('e:')).length+'</b>개'+(nb?' · 지금 책: <b>'+esc(ES.titleOf(nb))+'</b>':'')+'</div>';
-  const revDone=!due.length;
-  h+=sec('①','오늘 복습')+(due.length?'<div>다시 볼 단어 <b>'+due.length+'</b>개</div><div class="nav"><button class="b p" id="go-rev">복습 시작 ▶</button></div>':ok('오늘 복습 끝'));
-  const chkN=Math.min(cl.length,TRY?CHK:Math.max(0,CHK-d.chk));
-  h+=sec('②','쉬운 단어 확인')+'<div class="lbl">뜻 1번 + 철자 1번. 둘 다 맞으면 끝, 틀리면 ③에서 외워요. 하루 '+CHK+'개까지.</div>'+
-    (!D?'':chkN?'<div>오늘 확인할 단어 <b>'+chkN+'</b>개 (이 책에 남은 것 '+cl.length+'개)</div><div class="nav"><button class="b p" id="go-chk"'+(revDone||TRY?'':' disabled')+'>확인 시작 ▶</button>'+(revDone||TRY?'':'<span class="lbl">복습 먼저</span>')+'</div>':cl.length?ok('오늘 확인 '+CHK+'개 다 했어요. 남은 건 내일'):ok('이 책 쉬운 단어 확인 끝'));
-  const S0=ST.sess.e&&ST.sess.e.b===nb?ST.sess.e:null;const nl=newLeft();
-  h+=sec('③','책 단어 외우기')+'<div class="lbl">10장씩: 보며 따라 쓰기 → 뜻 → 거꾸로 → 철자. 하루 새 단어 '+DAILY+'개까지(오늘 '+d.n+'개).</div>'+
-    (!D?'<div class="lbl">다음 책은 준비 중이에요.</div>':ll.length?(nl||S0?'<div>외울 단어 <b>'+ll.length+'</b>개</div><div class="nav"><button class="b p" id="go-learn"'+(revDone||TRY?'':' disabled')+'>'+(S0?'이어서 ▶':'시작 ▶')+'</button></div>':ok('오늘 새 단어 다 했어요. 내일 이어서')):ok(cl.length?'외울 단어 없음(확인 남음)':'이 책 단어 끝'));
-  const pn=Math.min(pl.length,Math.max(0,PAIRS-d.pr));
-  h+=sec('④','짝 카드 (비슷한 말 · 반대말)')+(pn?'<div>오늘 짝 카드 <b>'+pn+'</b>개</div><div class="nav"><button class="b p" id="go-pair">짝 카드 ▶</button></div>':'<div class="lbl">어제까지 외운 단어의 짝이 여기 나와요.</div>');
-  const tk=d.keys.length;
-  h+=sec('⑤','오늘의 시험')+(d.pass?ok('오늘 시험 통과'):tk?'<div>오늘 외운 <b>'+tk+'</b>개 · 뜻 + 철자 둘 다 · 90점 넘으면 통과</div><div class="nav"><button class="b p" id="go-test">📝 시험 ▶</button></div>':'<div class="lbl">오늘 새 단어를 외우면 열려요.</div>');
+  const revDone=!due.length,gate=revDone||TRY;
+  const chkN=D?Math.min(cl.length,TRY?CHK:Math.max(0,CHK-d.chk)):0;
+  const S0=ST.sess.e&&ST.sess.e.b===nb?ST.sess.e:null;const nl=newLeft();const canL=!!(D&&ll.length&&(nl||S0));
+  const pn=Math.min(pl.length,Math.max(0,PAIRS-d.pr));const tk=d.keys.length;
+  const ST5=[
+    {id:'rev',n:'①',t:'복습',go:due.length>0,info:'다시 볼 단어 <b>'+due.length+'</b>개',btn:'복습 시작 ▶'},
+    {id:'chk',n:'②',t:'쉬운 단어',go:chkN>0&&gate,info:'쉬운 단어 <b>'+chkN+'</b>개 · 뜻 1번 + 철자 1번',btn:'확인 시작 ▶'},
+    {id:'learn',n:'③',t:'책 단어',go:canL&&gate,info:'오늘 외울 단어 <b>'+(S0?S0.q.length:Math.min(ll.length,nl))+'</b>개 · 한 번에',btn:S0?'이어서 ▶':'시작 ▶'},
+    {id:'pair',n:'④',t:'짝 카드',go:pn>0,info:'비슷한 말 · 반대말 <b>'+pn+'</b>개',btn:'짝 카드 ▶'},
+    {id:'test',n:'⑤',t:'시험',go:tk>0&&!d.pass,info:'오늘 외운 <b>'+tk+'</b>개 · 뜻 + 철자 · 90점 통과',btn:'📝 시험 ▶'}];
+  const done={rev:revDone,chk:!!D&&!chkN,learn:!!D&&!canL,pair:d.pr>0&&!pn,test:!!d.pass};
+  const now=ST5.find(x=>x.go);
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px">'+ST5.map(x=>'<button class="chip'+(now&&x.id===now.id?' on':done[x.id]?' done':'')+'" data-go="'+x.id+'"'+(x.go&&!(now&&x.id===now.id)?'':' disabled')+'>'+x.n+' '+x.t+(done[x.id]&&!(now&&x.id===now.id)?' ✓':'')+'</button>').join('')+'</div>';
+  if(now)h+='<h2 style="font:400 28px \'Do Hyeon\';color:var(--b);margin:16px 0 6px">'+now.n+' '+now.t+'</h2><div style="font-size:20px">'+now.info+'</div><div class="nav"><button class="b p" id="go-'+now.id+'">'+now.btn+'</button></div>';
+  else h+='<div class="msg ok" style="font-size:22px;margin-top:14px">'+(!D?'다음 책은 준비 중이에요.':d.pass?'오늘 공부 끝! 🎉 내일 만나요.':'오늘 할 것 다 했어요 ✓ 내일 이어서')+'</div>';
   /* 목차 */
   const ids=order();
-  h+='<h2 style="font:400 24px \'Do Hyeon\';color:var(--b);margin:22px 0 6px">📚 책 목차</h2><div class="toc">'+ids.map(id=>{const b=ST.ebooks[id]||{},nm=esc(ES.titleOf(id));
-    return '<a class="ti'+(b.wd?' done':'')+(id===nb?' cur':'')+'" href="?p='+id+(TRY?'#try':'')+'"><span>'+nm+'</span>'+(b.wd?'<span class="tk">단어 ✓</span>':id===nb?'<span class="tk now">지금</span>':'')+'</a>'}).join('')+'</div>';
+  h+='<details style="margin-top:22px"><summary style="font:400 20px \'Do Hyeon\';color:var(--sub);cursor:pointer">📚 책 목차</summary><div class="toc">'+ids.map(id=>{const b=ST.ebooks[id]||{},nm=esc(ES.titleOf(id));
+    return '<a class="ti'+(b.wd?' done':'')+(id===nb?' cur':'')+'" href="?p='+id+(TRY?'#try':'')+'"><span>'+nm+'</span>'+(b.wd?'<span class="tk">단어 ✓</span>':id===nb?'<span class="tk now">지금</span>':'')+'</a>'}).join('')+'</div></details>';
   h+='</div></div>';$('#app').innerHTML=h;
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#go-rev',startRev);on('#go-chk',()=>startChk(nb));on('#go-learn',()=>startLearn(nb));on('#go-pair',startPair);on('#go-test',()=>startTest())}
+  on('#go-rev',startRev);on('#go-chk',()=>startChk(nb));on('#go-learn',()=>startLearn(nb));on('#go-pair',startPair);on('#go-test',()=>startTest());
+  const GO={rev:startRev,chk:()=>startChk(nb),learn:()=>startLearn(nb),pair:startPair,test:()=>startTest()};document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(!e.disabled)GO[e.dataset.go]()})}
 
 /* ── ① 복습: 뜻 → 철자. 한 번에 다 맞히면(힌트 없이) 다음 간격, 아니면 1일부터 ── */
 async function startRev(){const ks=dueKeys();for(const b of [...new Set(ks.map(k=>ST.w[k].b))])await deck(b);
@@ -153,11 +156,11 @@ function chkView(){const C=ST.sess.c;if(!C||!C.q.length){ST.sess.c=null;ES.save(
     else ST.ez[k]='ok'}
   md==='M'?bindMean(c,A,done):bindSpell(c,A,done)}
 
-/* ── ③ 책 단어 외우기(한 판 10장): A 보며 따라 쓰기 → M 뜻 → R 거꾸로 → S 철자. 처음에 뜻 맞히면 단계마다 1번, 아니면 2번 연속 ── */
+/* ── ③ 책 단어 외우기(오늘 몫 한 판): A 보며 따라 쓰기 → M 뜻 → R 거꾸로 → S 철자. 처음에 뜻 맞히면 단계마다 1번, 아니면 2번 연속 ── */
 const STG={A:'보며 따라 쓰기',M:'뜻 고르기',R:'거꾸로 고르기',S:'철자'},SO=['A','M','R','S'];
 async function startLearn(id){const D=await deck(id);let S=ST.sess.e&&ST.sess.e.b===id?ST.sess.e:null;
   if(!S||!S.round||!S.round.length){const left=learnList(D).map(c=>c.k);if(!left.length){return checkBookDone(id)}
-    const lim=Math.min(ROUND,newLeft());if(!lim){V={m:'home'};return render()}
+    const lim=newLeft();/* 엄마 12/9 「10개씩 끊지 말고 한 번에」: 오늘 몫 전부 한 판 */if(!lim){V={m:'home'};return render()}
     const rk=left.slice(0,lim);S=ST.sess.e={b:id,round:rk,stage:'A',q:rk.slice(),st:{},kn:{},seen:{}};ES.save()}
   V={m:'learn'};render()}
 function setStage(sg){const S=ST.sess.e;S.stage=sg;S.st={};S.q=ES.shuffle(S.round);V.ans=null;V.hold=null;ES.save();render()}
