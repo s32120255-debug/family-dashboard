@@ -144,7 +144,7 @@ let S=null;const NSTEP=6;
 function startLesson(id,step){S={mode:'lesson',id,step:step||0,find:{tries:0},blk:null,bj:null};go()}
 function startReview(ids){S={mode:'review',ids,qi:0,step:4,bj:null};go()}
 function setStep(n){S.step=Math.max(0,Math.min(NSTEP-1,n));go()}
-function keepCur(){if(PREVIEW||S.mode!=='lesson')return;D.cur={d:today(),mode:'lesson',id:S.id,step:S.step};save()}
+function keepCur(){if(PREVIEW||S.mode!=='lesson')return;const c=D.cur;if(c&&c.d===today()&&c.id===S.id&&c.step===S.step)return;D.cur={d:today(),mode:'lesson',id:S.id,step:S.step};save()}
 function lessonNav(){nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(S.step-1),S.step===0],['다음 ▶',()=>setStep(S.step+1),S.step>=NSTEP-1]])}
 function go(){if(S.mode==='review')return reviewStep();keepCur();lessonNav();const t=T[S.id];
   const head=`<div class="sub">${t.g}강 ${esc(L.GROUPS.find(g=>g.g===t.g).n)}</div><h1>${esc(t.n)}</h1>${steps(NSTEP,S.step)}`;
