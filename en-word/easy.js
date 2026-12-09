@@ -10,6 +10,14 @@ const INT=[1,3,7,14,30],ROUND=10,CHK=15,PAIRS=6,TPASS=0.9;let DAILY=20;
 const today=ES.today();
 ['ez','esa','ebooks'].forEach(k=>{if(!ST[k])ST[k]={}});
 const DECKS={};
+/* 🧩 단어 조각(엄마 12/9 「ly·ship처럼 쪼개기, 유용하게」): 카드 pt=[[조각,뜻]…], pr=결과, pg=[[붙는 조각,뜻,[같은 조각 단어…]]…] */
+document.head.insertAdjacentHTML('beforeend','<style>.pt{margin:10px auto 0;max-width:560px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bs);text-align:center}'+
+  '.ptr{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.pc{display:inline-flex;flex-direction:column;align-items:center;padding:4px 10px;background:#fff;border:1.5px solid var(--line);border-radius:10px;line-height:1.2}'+
+  '.pc b{font-size:24px;color:var(--b)}.pc small{font-size:14px;color:var(--sub)}.pp{font-size:20px;color:var(--sub)}.pres{font-size:19px;color:var(--ink)}.pg{margin-top:6px;font-size:16px;color:var(--sub)}.pg b{color:var(--b)}.pg .en{color:var(--ink)}</style>');
+function ptHtml(c){if(!c.pt)return '';
+  return '<div class="pt"><div class="ptr">🧩 '+c.pt.map(x=>'<span class="pc"><b class="en">'+esc(x[0])+'</b>'+(x[1]?'<small>'+esc(x[1])+'</small>':'')+'</span>').join('<span class="pp">+</span>')+
+    (c.pr?'<span class="pp">→</span><span class="pres">'+esc(c.pr)+'</span>':'')+'</div>'+
+    (c.pg||[]).map(g=>'<div class="pg">같은 조각 <b class="en">'+esc(g[0])+'</b>('+esc(g[1])+'): <span class="en">'+g[2].map(esc).join(' · ')+'</span></div>').join('')+'</div>'}
 async function deck(id){if(DECKS[id])return DECKS[id];if(!(window.WE_LIST||[]).includes(id))return null;
   try{await ES.load('e/'+id+'.enc.js?v='+(window.WE_V||1))}catch(e){return null}
   if(!await ES.unlock(window.WD_ENC))return null;DECKS[id]=window.WD;return window.WD}
@@ -58,7 +66,7 @@ function spellHtml(c,A,opt){A.tries=A.tries||0;A.step=A.step||'w';
   if(A.step==='pick'){
     h+='<div class="lbl" style="margin-top:8px">두 번 틀렸어요. 맞는 철자를 골라요.</div><div class="opts">'+A.o.map((o,i)=>'<button class="opt en'+(A.pick!=null?(o===c.sp?' ok':i===A.pick?' no':''):'')+'" data-sp="'+i+'">'+esc(o)+'</button>').join('')+'</div>';
     if(A.pick!=null)h+='<div class="nav"><button class="b p" id="tocopy">써 보기 ▶</button></div>';return h}
-  if(A.step==='copy')return h+'<div class="wbig en">'+esc(c.sp)+'</div><div class="lbl">보고 그대로 써 봐요.</div><input class="tin" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써요">'+
+  if(A.step==='copy')return h+'<div class="wbig en">'+esc(c.sp)+'</div>'+ptHtml(c)+'<div class="lbl">보고 그대로 써 봐요.</div><input class="tin" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써요">'+
     (A.bad?'<div class="msg no">한 글자씩 다시 봐요.</div>':'')+'<div class="nav"><button class="b" id="say">🔊 듣기</button><button class="b p" id="chk">확인</button></div>';
   h+=(A.tries?'<div class="msg no">틀렸어요: <span class="en">'+esc(A.typed)+'</span> · 한 번 더 혼자 써 봐요 (2번째)</div>':'')+
     '<input class="tin" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써요">'+
@@ -75,7 +83,7 @@ function bindSpell(c,A,done){const t=$('#tin'),on=(s,f)=>{const e=$(s);if(e)e.on
 /* 뜻 고르기 칸(공통) */
 function meanHtml(c,A){return '<div class="wbig en">'+esc(c.w)+'</div><div class="wpos">'+esc(c.p)+'</div>'+senHtml(c)+
   '<div class="opts">'+A.o.map((o,i)=>'<button class="opt'+(A.pick!=null?(o===c.ko?' ok':i===A.pick?' no':''):'')+'" data-o="'+i+'">'+esc(o)+'</button>').join('')+'</div>'+
-  (A.pick!=null&&A.o[A.pick]!==c.ko?'<div class="msg no">정답: <b>'+esc(c.ko)+'</b></div><div class="nav"><button class="b p" id="cont">다음 ▶</button></div>':'')}
+  (A.pick!=null&&A.o[A.pick]!==c.ko?'<div class="msg no">정답: <b>'+esc(c.ko)+'</b></div>'+ptHtml(c)+'<div class="nav"><button class="b p" id="cont">다음 ▶</button></div>':'')}
 function bindMean(c,A,done){document.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{if(A.pick!=null)return;A.pick=+e.dataset.o;const ok=A.o[A.pick]===c.ko;render();
   if(ok){ES.say(c.w);setTimeout(()=>done(true),650)}});const n=$('#cont');if(n)n.onclick=()=>done(false)}
 const poolFor=c=>allCards();
@@ -156,7 +164,7 @@ function setStage(sg){const S=ST.sess.e;S.stage=sg;S.st={};S.q=ES.shuffle(S.roun
 function learnView(){const S=ST.sess.e;if(!S){V={m:'home'};return render()}
   const k=V.hold||S.q[0];if(!k){const i=SO.indexOf(S.stage);if(i<SO.length-1)return setStage(SO[i+1]);return endRound()}
   const c=cardOf(k,S.b);let h=head(ES.titleOf(S.b)+' · ③ 책 단어')+'<div class="main"><div class="card"><div class="lbl">'+SO.map(x=>'<span class="chip'+(x===S.stage?' on':SO.indexOf(x)<SO.indexOf(S.stage)?' done':'')+'">'+STG[x]+'</span>').join(' ')+'</div><div class="lbl">이번 판 '+S.round.length+'장 · 남은 카드 '+S.q.length+'</div><div class="wc">';
-  if(S.stage==='A'){h+=picHtml(c,220)+'<div class="wbig en">'+esc(c.w)+'</div><div class="wpos">'+esc(c.p)+(c.ty==='E'?' <span class="tag">확인에서 틀린 단어</span>':'')+'</div><div class="wko" style="margin-top:6px">'+esc(c.ko)+'</div>'+senHtml(c)+
+  if(S.stage==='A'){h+=picHtml(c,220)+'<div class="wbig en">'+esc(c.w)+'</div><div class="wpos">'+esc(c.p)+(c.ty==='E'?' <span class="tag">확인에서 틀린 단어</span>':'')+'</div><div class="wko" style="margin-top:6px">'+esc(c.ko)+'</div>'+ptHtml(c)+senHtml(c)+
       (c.der&&c.der.length?'<details style="margin-top:8px"><summary class="lbl">더 보기 (같은 집안 말)</summary>'+c.der.map(x=>'<div><b class="en">'+esc(x[0])+'</b> <span class="lbl">'+esc(x[1])+'</span> '+esc(x[2])+'</div>').join('')+'</details>':'')+
       '<div class="lbl" style="margin-top:10px">보면서 한 번 써 봐요.</div><input class="tin" id="cp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(c.sp)+'"><div class="msg ok" id="cpok" style="display:none">잘 썼어요 ✓</div>'+
       '<div class="nav"><button class="b" id="say">🔊 듣기</button><button class="b p" id="nx" disabled style="opacity:.4">외웠어요 ▶</button></div>'}
