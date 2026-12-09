@@ -246,7 +246,12 @@ async function momView(){let D;try{D=await ES.readAll(ES.SIHUN)}catch(e){ES.box(
   if(ES.MOMH){ES.pinGate('영어 단어 리포트',momView);return}
   if(ES.TRYH&&!ES.TRY){ES.pinGate('영어 단어 미리보기',()=>{sessionStorage.setItem('enstudy:try','1');location.reload()});return}
   await ES.sync();['ez','esa','ebooks'].forEach(k=>{if(!ST[k])ST[k]={}});
-  for(const id of order())await deck(id);
+  /* 처음엔 필요한 책 덱만 받기(100권 다 받으면 무거움): 지금 책 + 복습·오늘 단어·하던 판의 책 + 어제 외운 책(짝 카드) */
+  {const need=new Set([curBook()]),S=ST.sess||{},ks=dueKeys().concat(day().keys||[]);
+   ['r','c','t','p'].forEach(x=>{const q=S[x]&&(S[x].keys||(S[x].q||[]).map(y=>y[1]||y[0]));(q||[]).forEach(k=>ks.push(k))});if(S.c)need.add(S.c.b);if(S.e)need.add(S.e.b);
+   ks.forEach(k=>{const w=ST.w[k];if(w&&w.b)need.add(w.b)});
+   Object.keys(ST.w).forEach(k=>{const w=ST.w[k];if(k.startsWith('e:')&&w.at>=ES.addDays(today,-2)&&w.b)need.add(w.b)});
+   for(const id of order())if(need.has(id))await deck(id)}
   if(ST.sess.r&&ST.sess.r.q&&ST.sess.r.q.length&&ST.sess.r.keys&&ST.sess.r.keys[0]&&ST.sess.r.keys[0].startsWith('e:'))V={m:'rev'};
   render()})();
 window.__E={V:()=>V,ST,render,cardOf,DECKS};
