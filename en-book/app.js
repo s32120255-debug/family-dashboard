@@ -345,7 +345,7 @@ function mmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   if(MM.ph===0&&!MM.r&&!PR.on&&!PR.wait&&MM.auto!==S.i){MM.auto=S.i;setTimeout(()=>{if(S.step===13&&MM.ph===0)say(mmText(),.85)},300)}}
 /* ④ 내 생각 말하기: 질문 → 답 문장 셋(우리말 같이) 중 골라 → 🔊 듣고 🎤 읽기(70점) */
 const Y={pick:null,q:-1};
-/* ④ 새 글 읽고 풀기(엄마 12/8 「수능st, 글 읽고 문제 푸는 연습」): 같은 주제 새 지문 + 5지선다 1개. 틀리면 고른 보기의 근거 문장을 글에서 찾아 눌러야 다시 고를 수 있어요 */
+/* ④ 새 글 읽고 풀기(엄마 12/8 「수능st, 글 읽고 문제 푸는 연습」; 12/9 「선지는 영어로, AR처럼」 → q.o 영어, q.ok 우리말은 다 푼 뒤 해석 보기에서): 같은 주제 새 지문 + 5지선다 1개. 틀리면 고른 보기의 근거 문장을 글에서 찾아 눌러야 다시 고를 수 있어요 */
 const NP={q:-1,find:null,msg:'',ok:{},ko:false};const NUM='①②③④⑤';
 function npSolved(q){return S.picked.includes(q.a)||S.tries>=2}
 function npBody(q){if(NP.q!==S.i){NP.q=S.i;NP.find=null;NP.msg='';NP.ok={};NP.ko=false}const sv=npSolved(q),ev=sv?q.e[q.a]:[];
@@ -353,7 +353,7 @@ function npBody(q){if(NP.q!==S.i){NP.q=S.i;NP.find=null;NP.msg='';NP.ok={};NP.ko
     q.t.map((x,k)=>'<span data-ns="'+k+'" style="cursor:pointer;border-radius:6px;padding:1px 2px;'+(NP.ok[k]||ev.includes(k)?'background:#fff1a8':'')+(NP.find!=null?';text-decoration:underline dotted #9aa7c0':'')+'">'+esc(x[0])+'</span>'+(NP.ko?'<span style="display:block;font-size:16px;color:#5d6b85;margin-bottom:4px">'+esc(x[1])+'</span>':' ')).join('')+'</div>'+
     (q.fn?'<div style="font-size:15px;color:#5d6b85;margin-top:8px">'+q.fn.map(f=>'* <span class="en">'+esc(f[0])+'</span> '+esc(f[1])).join('  ')+'</div>':'')+
     (sv?'<div class="rec"><button class="b" id="npko">'+(NP.ko?'해석 숨기기':'해석 보기')+'</button></div>':'')+'</div>'+
-    '<div class="card side scr"><div class="q">'+esc(q.q)+'</div><div class="opts">'+q.o.map((o,j)=>{let c='opt';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(sv&&j===q.a)c+=' ok';return '<button class="'+c+'" style="text-align:left" data-np="'+j+'"'+(sv||NP.find!=null?' disabled':'')+'>'+NUM[j]+' '+esc(o)+'</button>'}).join('')+'</div>'+
+    '<div class="card side scr"><div class="q">'+esc(q.q)+'</div><div class="opts">'+q.o.map((o,j)=>{let c='opt';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(sv&&j===q.a)c+=' ok';return '<button class="'+c+(q.ok?' en':'')+'" style="text-align:left" data-np="'+j+'"'+(sv||NP.find!=null?' disabled':'')+'>'+NUM[j]+' '+esc(o)+(NP.ko&&q.ok?'<span style="display:block;font-size:15px;color:#5d6b85;font-family:inherit">'+esc(q.ok[j])+'</span>':'')+'</button>'}).join('')+'</div>'+
     (NP.msg?'<div class="msg '+(/^✓/.test(NP.msg)?'ok':'no')+'">'+esc(NP.msg)+'</div>':'')+
     (sv?'<div class="why">'+(S.picked.includes(q.a)?'맞았어요! ':'정답은 <b>'+NUM[q.a]+'</b>예요. ')+esc(q.why)+'</div>':'')+
     '<div class="grow"></div>'+navHtml()+'</div></div>'}
