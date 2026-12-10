@@ -94,7 +94,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=3"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=4"></script><script src="v2.js?v=1"></script>
+<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=4"></script><script src="v2.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -304,10 +304,10 @@ const subOf=id=>id.startsWith('sci')?'과학':id.startsWith('his')?'역사':'문
 SUBJS.forEach(s=>TRACK[s].sort((a,b)=>a.no-b.no));
 const ALL=SUBJS.flatMap(s=>TRACK[s]);
 /* 수능식 정독(엄마 12/4, 견본 과학 12): suneung.js의 CLUBS가 있는 글은 O/X·맞지 않는 말을 함정 보기로 바꾸고 📋 표·📝 문단 한 줄·구조도를 더해요 */
-ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg;if(X.mq)p.mq=X.mq});
+ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg});   /* 12/10: 과학 12 한자어 안 뜻 고르기 견본(X.mq)은 엄마 「한자어 5개 다 하고」로 🔍 단계로 옮김 */
 /* 엄마 12/9~10: O/X는 없애요(글이 쉬워서) → 🔗 관계 찾기를 여러 개(진짜 있는 만큼, 5개까지). v2.js에 🧩 낱말 넣기·🔍 헷갈리는 낱말도 */
 ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.assign({},p.sum,{ox:null});
-  if(V){p.fill=V.fill;p.hq=V.hq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
+  if(V){p.fill=V.fill;p.mq2=V.mq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
 const KEY='club:v5';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let G=preDone(load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}});
@@ -320,7 +320,7 @@ function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.
 function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
     bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
-    words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.a[j];return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,hq:P.mq&&P.mq[W.w]&&d.mqx&&d.mqx.length?{pick:P.mq[W.w].o[d.mqx[0]],ok:d.mqx[0]===P.mq[W.w].a}:P.hq&&hp!=null?{pick:hp,ok:hp===W.w}:null}}),
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.v===2?S.hq.a[j]:null,Q2=P.mq2&&P.mq2[W.w];return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,hq:Q2&&hp!=null?{pick:Q2.o[hp],ok:hp===Q2.a,trap:Q2.tr[hp]||null}:null}}),
     fill:P.fill&&S.fl?{n:P.fill.length,ok:P.fill.filter((x,i)=>S.fl.a[i]===x[1]).length,miss:P.fill.map((x,i)=>S.fl.a[i]!=null&&S.fl.a[i]!==x[1]?{s:x[0],a:x[1],pick:S.fl.a[i]}:null).filter(Boolean)}:null,
     picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,bg:P.bg&&S.sm.bg?P.bg.map((q,i)=>({ok:S.sm.bg[i]===q.a,pick:S.sm.bg[i]!=null?S.sm.bg[i]+1:null,trap:q.trap})):null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
@@ -333,7 +333,7 @@ function enRec(){const o={ps:{},pp:{}};try{for(let i=0;i<localStorage.length;i++
   const c=window.__enCloud;if(c){Object.assign(o.ps,c.ps||{});Object.assign(o.pp,c.pp||{})}return o}
 function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.hq&&!P.mq?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:P.sum?'③ 독해 문제':'③ 요약'}];
+  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.mq2?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:P.sum?'③ 독해 문제':'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
   /* 12/4 엄마 「여기선 영어 빼자 그냥」: ④ 영어는 독서클럽에서 뺌(영어는 그림책 앱에서). 예전 기록은 리포트에 그대로 */
   if(false&&window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
@@ -556,20 +556,22 @@ function bWrite(){document.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=
 /* 두 번 기회(엄마 12/10 「한 번 틀리면 바로 답 알려 주는 거 아님」): 처음 틀리면 그 보기만 빨강으로 막고 다시, 두 번 틀려야 정답. a[i] = 첫 선택(리포트), x[i] = 누른 것 모두 */
 const tries=(o,i,ans)=>{o.x=o.x||[];const px=o.x[i]||(o.a[i]!=null?(o.a[i]===ans?[ans]:[o.a[i],o.a[i]]):[]);return {px,ok:px.includes(ans),done:px.includes(ans)||px.length>=2}};
 const pick2=(o,i,v)=>{o.x=o.x||[];(o.x[i]=o.x[i]||[]).push(v);if(o.a[i]==null)o.a[i]=v};
-function vHq(){const h=S.hq=S.hq||{i:0,a:[]},j=Math.min(h.i,P.words.length-1),W=P.words[j],o=P.hq[W.w],end=h.i>=P.words.length;
-  if(end){const n=P.words.filter((w,k)=>h.a[k]===w.w).length;return `<div class="box"><h2>🔍 헷갈리는 낱말</h2><div class="fb" style="background:#f1f5fb">${P.words.length}개 중 <b>${n}개</b> 한 번에 맞혔어요.</div>${P.words.map((w,k)=>h.a[k]===w.w?'':`<div class="small">「${esc(h.a[k]||'')}」 아니고 <b>${esc(w.w)}</b>: ${esc(w.m)}</div>`).join('')}<div class="right"><button class="btn" id="hqn">🧩 낱말 넣기 →</button></div></div>`}
-  const T=tries(h,j,W.w);
+function vHq(){let h=S.hq;if(!h||h.v!==2)h=S.hq={v:2,i:0,a:[],x:[]};const j=Math.min(h.i,P.words.length-1),W=P.words[j],q=P.mq2[W.w],end=h.i>=P.words.length;
+  if(end){const n=P.words.filter((w,k)=>h.a[k]===P.mq2[w.w].a).length;return `<div class="box"><h2>🔍 헷갈리는 낱말</h2><div class="fb" style="background:#f1f5fb">${P.words.length}개 중 <b>${n}개</b> 한 번에 맞혔어요.</div>${P.words.map((w,k)=>{const Q=P.mq2[w.w];return h.a[k]===Q.a?'':`<div class="small"><b>${esc(w.w)}</b>: ${esc(Q.o[Q.a])} <span style="color:var(--no)">(고른 것: ${esc(Q.o[h.a[k]]||'')} · 🪤 ${esc(Q.tr[h.a[k]]||'')})</span></div>`}).join('')}<div class="right"><button class="btn" id="hqn">🧩 낱말 넣기 →</button></div></div>`}
+  const T=tries(h,j,q.a),ex=esc(q.ex).split(esc(W.w)).join(`<b style="background:#fff3c4;padding:0 3px">${esc(W.w)}</b>`);
   let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🔍 헷갈리는 낱말 ${j+1} / ${P.words.length}</h2></div>
-   <div class="ask">이 뜻을 가진 낱말은?</div><div class="fb" style="background:var(--y);font-size:22px">${esc(W.m)}</div>
-   <div class="nav" style="flex-wrap:wrap;margin-top:10px">${o.map(x=>{const hit=T.done&&x===W.w,bad=T.px.includes(x)&&x!==W.w;return `<button class="opt2" data-hq="${esc(x)}" ${T.done||bad?'disabled':''} style="font-size:24px;padding:12px 22px;${hit?'background:var(--ok);color:#fff;border-color:var(--ok)':bad?'background:var(--nos)':''}">${esc(x)}</button>`}).join('')}</div>`;
-  if(!T.done&&T.px.length)r+=`<div class="fb bad">아니에요. 두 한자의 뜻을 떠올리며 한 번 더 골라 봐요.</div>`;
-  if(T.done)r+=(T.px[0]===W.w?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:T.ok?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 두 번 만에 맞혔어요.</div>`:`<div class="fb bad">정답은 ${kE(W.w)}.</div>`)+`<div class="fb" style="background:#f1f5fb">${W.hz.map(([c,hh])=>`${c} ${esc(hh)}`).join(' + ')}</div><div class="right"><button class="btn" id="hqx">${h.i<P.words.length-1?'다음 ▶':'다 했어요 ▶'}</button></div>`;
+   <div class="fb" style="background:var(--y);font-size:22px">${ex}</div>
+   <div class="ask">이 문장에서 「${esc(W.w)}」의 뜻은? <span class="small">한 군데만 다른 보기가 섞여 있어요. 꼼꼼히 견줘 봐요.</span></div>`
+   +q.o.map((o,k)=>{const hit=T.done&&k===q.a,bad=T.px.includes(k)&&k!==q.a;return `<button class="opt ${hit?'right':bad?'wrong':''}" data-hq="${k}" ${T.done||bad?'disabled':''}>${'①②③④'[k]} ${esc(o)}${bad?` <span class="small">🪤 ${esc(q.tr[k]||'')}</span>`:''}</button>`}).join('');
+  if(!T.done&&T.px.length)r+=`<div class="fb bad">아니에요. 🪤 ${esc(q.tr[T.px[T.px.length-1]]||'')} — 어디가 다른지 찾아보고 한 번 더 골라 봐요.</div>`;
+  if(T.done)r+=(T.px[0]===q.a?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:T.ok?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 두 번 만에 맞혔어요.</div>`:`<div class="fb bad">정답은 ${'①②③④'[q.a]}번이에요.</div>`)+`<div class="fb" style="background:#f1f5fb">${W.hz.map(([c,hh])=>`${c} ${esc(hh)}`).join(' + ')}</div><div class="right"><button class="btn" id="hqx">${h.i<P.words.length-1?'다음 ▶':'다 했어요 ▶'}</button></div>`;
   return r+'</div>'}
-function bHq(){const h=S.hq;document.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{pick2(h,h.i,b.dataset.hq);save();draw()});
-  const x=$('#hqx');if(x)x.onclick=()=>{h.i++;save();draw()};const n=$('#hqn');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
+function bHq(){const h=S.hq;document.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{pick2(h,h.i,+b.dataset.hq);save();draw()});
+  const x=$('#hqx');if(x)x.onclick=()=>{h.i++;save();draw();scrollTo(0,0)};const n=$('#hqn');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
 /* 🧩 낱말 넣기(엄마 12/9 「한자어 5개에 예문 10개」, 12/10 「한 번에 문장 10개 두고 블록을 갖다 넣는 방식, 순서대로 말고」):
    10문장을 한 화면에, 낱말 블록(낱말마다 2개)을 눌러 고르고 빈칸을 눌러 넣기. 순서 마음대로. 다 넣고 「확인」 → 맞은 칸은 고정, 틀린 칸은 비워서 한 번 더 → 두 번째 확인 뒤 정답. a = 첫 확인 때 넣은 것(리포트) */
-function vFill(){const F=P.fill;let f=S.fl=S.fl||{};if(!f.pl){if(f.i>=F.length&&f.a&&f.a.length){f.pl=F.map((x,k)=>f.a[k]);f.chk=2;f.miss=F.map((x,k)=>f.a[k]!==x[1]?f.a[k]:null)}else{f.pl=F.map(()=>null);f.chk=0;f.a=[];f.miss=[]}f.sel=null}
+function vFill(){const F=P.fill;let f=S.fl=S.fl||{};if(f.pl&&f.v!==2&&f.chk<2){f.pl=null;f.a=[];f.lk=null}   /* 12/10 문장을 어렵게 바꿈 → 하던 중이면 새로 */
+  if(!f.pl){f.v=2;if(f.i>=F.length&&f.a&&f.a.length){f.pl=F.map((x,k)=>f.a[k]);f.chk=2;f.miss=F.map((x,k)=>f.a[k]!==x[1]?f.a[k]:null)}else{f.pl=F.map(()=>null);f.chk=0;f.a=[];f.miss=[]}f.sel=null}
   f.lk=f.lk||F.map((x,k)=>f.chk>=2&&f.pl[k]===x[1]);const ok=k=>!!f.lk[k],left=w=>2-f.pl.filter(x=>x===w).length,full=f.pl.every(x=>x!=null),done=f.chk>=2||(f.chk>0&&F.every((x,k)=>ok(k)));
   let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🧩 낱말 넣기</h2>${f.chk?`<span class="small">${F.filter((x,k)=>f.a[k]===x[1]).length} / ${F.length} 한 번에 맞힘</span>`:''}</div>`;
   if(!done)r+=`<div class="sub">낱말 블록을 누르고 → 들어갈 빈칸을 눌러요. 순서는 마음대로예요. 넣은 칸을 다시 누르면 빠져요.</div>
