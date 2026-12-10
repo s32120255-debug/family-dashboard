@@ -12,7 +12,7 @@ const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x
 /* 엄마 12/7 NatGeo식 ④(쉬운 판, EB.qx 있을 때): 중심 생각 1 + 맞다·틀리다 2 + 내용 문제 2 + 내 생각 말하기(답 문장 셋 중 골라 소리 내어 70점, 엄마 「혼자 답 못 해」) + 내 문장 쓰기(영어 노트 네 줄, S펜) */
 if(EASY&&EB.qx){const X=EB.qx,det=EB.qs.filter(q=>!q.t&&!/this (text|story|book) about|main idea|^True or False/i.test(q.q)).slice(0,2);
   EB.qs=[Object.assign({lb:'중심 생각 · Main idea'},X.main)].concat(X.tf.map(x=>({lb:'맞다·틀리다 · True or False',q:x.s,o:['True','False'],a:x.a?0:1,r:x.r})),det,
-    X.np?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 수능형'},X.np)]:[],[Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you),Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)])}
+    X.np?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 쉬운 문제'},X.np)]:[],X.np&&X.np2?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 헷갈리는 문제'},X.np,{ok:null},X.np2)]:[],[Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you),Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)])}
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 /* 단계 번호(S.step)는 그대로 두고 보여 주는 순서만 ORDER로 정해요. 7 = ④ 문장 뜯어보기(엄마 12/3 「품사·형식 선택, 문법 분석, 직독직해」) */
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
