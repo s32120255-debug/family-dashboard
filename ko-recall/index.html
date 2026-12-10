@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>국어 꺼내기</title>
+<link rel="icon" href="../lit/icon-192.png">
+<meta name="theme-color" content="#2f5fa3">
+<meta name="color-scheme" content="light only">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--grid:#e3e9f4;--ink:#1d2a44;--sub:#5d6b85;--line:#d6dfee;--b:#2f5fa3;--bs:#e9f0fb;--y:#fff8e1;--ok:#2f7a4f;--oks:#e4f3ea;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:'Gowun Dodum',sans-serif;font-size:19px;line-height:1.55}
+button{font:inherit;cursor:pointer}
+#app{max-width:860px;margin:0 auto;padding:16px 16px 80px}
+h1,h2{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0;color:var(--b)}
+h1{font-size:30px}h2{font-size:23px}
+.sub{color:var(--sub);font-size:16px}
+.box{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:12px 0}
+.btn{display:inline-block;background:var(--b);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:19px;margin:4px 6px 4px 0;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--b);border:2px solid var(--b)}
+.btn.big{font-size:22px;padding:14px 26px}
+.chips button{border:2px solid var(--b);border-radius:20px;padding:3px 12px;margin:3px;font-size:16px;color:var(--b);background:#fff}
+.chips button.on{background:var(--b);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.warn{background:var(--y);border-radius:12px;padding:10px 14px;margin:10px 0}
+.center-box{text-align:center;margin-top:60px}
+</style>
+</head>
+<body>
+<div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
+<script type="module">
+/* 🔁 국어 꺼내기 첫 화면(학습랩 카드: 열기 · 👀 미리보기 #try · 📊 리포트 #mom)
+   보통은 국어 앱을 열면 맨 앞에 저절로 떠요(hook.js). 여기서는 바로 열 수도 있어요(문법·탈무드 앱이 아직 없는 수·금요일에). */
+import { prepare, asker, run, needToday, today, itemDef, loadClub, loadLit, esc, ymd, GAPS, blankRec } from './core.js?v=1';
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import * as F from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { firebaseConfig } from '../config.js';
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig), auth = getAuth(app), fs = F.getFirestore(app);
+const $ = (s) => document.querySelector(s);
+const SIHUN = '83afd7e83abd2cf0';
+const h16 = async (x) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+let ID = null, WHO = '', P = null, MOM = false;
+try { MOM = sessionStorage.getItem('korc:mom') === '1' } catch (e) { }
+
+/* 엄마 비밀번호(문학 개념어 지도와 같은 것) */
+async function momPw(v) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v).replace(/\D/g, ''))); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === 'ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928' } catch (e) { return false } }
+async function momOk() { if (MOM) return true; const v = prompt('엄마 비밀번호'); if (v == null) return false; if (await momPw(v)) { MOM = true; try { sessionStorage.setItem('korc:mom', '1') } catch (e) { } return true } alert('엄마 비밀번호(숫자)가 달라요.'); return false }
+
+const md = (s) => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '—';
+const name = (k) => { const d = itemDef(k, 0); return d ? d.icon + ' ' + d.c : k };
+
+function home() {
+  const rec = P.rec, D = rec.days[ymd()];
+  const need = needToday(rec, P.avail);
+  const items = Object.entries(rec.items);
+  const by = (p) => items.filter(([k]) => k.startsWith(p)).length;
+  const next = items.map(([, s]) => s.next).filter((d) => d > ymd()).sort()[0];
+  $('#app').innerHTML = `<h1>🔁 국어 꺼내기</h1><div class="sub">${esc(WHO)}</div>
+  <div class="box">${need ? `<h2>오늘 꺼낼 것 ${D ? D.list.length : Math.min(7, items.filter(([k, s]) => s.next <= ymd() && P.avail(k)).length)}개</h2><div class="sub">배운 것을 보기 없이 말로 꺼내요. 막히면 블록으로.</div><button class="btn big" id="go">시작</button>`
+      : D && D.fin ? `<h2>✅ 오늘 꺼내기 「완료」</h2><div class="sub">다음 꺼낼 날: ${md(next)}</div>`
+      : `<h2>오늘은 꺼낼 게 없어요</h2><div class="sub">${items.length ? '다음 꺼낼 날: ' + md(next) : '독서클럽 글이나 문학 개념어를 끝내면 다음 날부터 여기 나와요.'}</div>`}</div>
+  <div class="box"><h2>모아 둔 것</h2><div>📚 독서클럽 글 ${by('club:')}편 · 📖 문학 개념어 ${by('lit:')}개</div><div class="sub">말로 다 채우면 1·3·7·14·30일로 멀어지고, 블록을 쓰면 다음 날 다시 나와요.</div></div>
+  <div><a class="btn ghost" href="#mom" id="rep">📊 엄마 리포트</a><a class="btn ghost" href="#try" id="pv">👀 미리보기</a><button class="btn ghost" id="out">로그아웃</button></div>`;
+  const g = $('#go'); if (g) g.onclick = () => { if (today(P.rec, P.avail)) run({ rec: P.rec, save: (r) => P.save(r).catch(() => { }), ask: asker(F, fs, ID), exitLabel: '처음 화면으로', onExit: home }) };
+  $('#rep').onclick = (e) => { e.preventDefault(); report() };
+  $('#pv').onclick = (e) => { e.preventDefault(); preview() };
+  $('#out').onclick = async () => { await signOut(auth); location.reload() };
+}
+
+/* 📊 엄마 리포트: 시훈 기록(koRecall/s-…) */
+async function report() {
+  if (!await momOk()) return home();
+  $('#app').innerHTML = '<div class="sub">시훈 기록 불러오는 중…</div>';
+  let R = P;
+  if (ID !== 's-' + SIHUN) { try { R = await prepare(F, fs, 's-' + SIHUN) } catch (e) { } }
+  const rec = R.rec, items = Object.entries(rec.items);
+  const stuck = items.filter(([, s]) => (s.st || 0) >= 3);
+  const days = Object.keys(rec.days).sort().slice(-14).reverse();
+  const dayRow = (d) => {
+    const D = rec.days[d], rs = D.list.map((k) => [k, D.r[k]]);
+    const done = rs.filter(([, s]) => s && s.ph === 'done' && !s.skip), full = done.filter(([, s]) => s.hit.every(Boolean));
+    const sn = done.reduce((a, [, s]) => a + (s.sn || 0), 0);
+    return `<tr><td>${md(d)}</td><td>${done.length} / ${D.list.length}${D.fin ? '' : ' (하다 멈춤)'}</td><td>${full.length}</td><td>${sn || '—'}</td><td>${rs.filter(([, s]) => !s || s.skip).map(([k]) => esc(name(k))).join(', ') || '—'}</td></tr>`;
+  };
+  const itemRow = ([k, s]) => {
+    const last = s.h[s.h.length - 1];
+    return `<tr><td><b>${esc(name(k))}</b><div class="sub">${esc((itemDef(k, 0) || {}).from || '')}</div></td><td>${md(s.add)}</td><td>${s.h.map((h) => `${md(h.d)} ${h.ok ? '⭕' : '🧩'} 말로 ${h.said}/${h.n}`).join('<br>') || '—'}</td><td>${GAPS[Math.max(0, s.lv || 0)]}일 뒤<div class="sub">${md(s.next)}</div></td><td>${last && last.txt ? '🎤 ' + esc(last.txt) : '—'}</td></tr>`;
+  };
+  $('#app').innerHTML = `<h1>📊 국어 꺼내기 리포트</h1><div class="sub">시훈 기록 · ⭕ = 보기 없이 말로 가지를 다 채움 · 🧩 = 블록을 씀</div>
+  ${stuck.length ? `<div class="warn">⚠ 3번 연속 말로 다 못 채운 것: ${stuck.map(([k, s]) => esc(name(k)) + ` (${s.st}번)`).join(', ')}<br><span class="sub">토요일 시험에 넣을 후보예요.</span></div>` : ''}
+  <div class="box"><h2>최근 14일</h2><table><tr><th>날</th><th>꺼낸 것</th><th>말로 다 채움</th><th>말한 문장 수</th><th>넘어간 것</th></tr>${days.map(dayRow).join('') || '<tr><td colspan="5" class="sub">아직 기록이 없어요.</td></tr>'}</table></div>
+  <div class="box"><h2>꺼낼 것 ${items.length}개</h2><table><tr><th>무엇</th><th>배운 날</th><th>꺼낸 기록</th><th>다음</th><th>마지막에 한 말</th></tr>${items.sort((a, b) => (a[1].next < b[1].next ? -1 : 1)).map(itemRow).join('') || '<tr><td colspan="5" class="sub">아직 없어요.</td></tr>'}</table></div>
+  <button class="btn ghost" id="back">처음으로</button><button class="btn ghost" id="pv2">👀 미리보기</button>`;
+  $('#back').onclick = home; $('#pv2').onclick = preview;
+}
+
+/* 👀 미리보기: 아무 글·개념어나 골라 해 보기(기록 안 남음) */
+async function preview() {
+  if (!await momOk()) return home();
+  $('#app').innerHTML = '<div class="sub">재료 불러오는 중…</div>';
+  const C = await loadClub().catch(() => ({}));
+  const L = await loadLit(async () => { const s = await F.getDoc(F.doc(fs, 'historyKey', 'main')); return s.exists() ? s.data().k : null }).catch(() => null);
+  const grp = (t, keys) => `<div style="margin-top:8px"><b>${t}</b><div class="chips">${keys.map((k) => `<button data-k="${k}">${esc(name(k).replace(/^\S+ /, ''))}</button>`).join('')}</div></div>`;
+  const clubKeys = Object.keys(C || {}).map((id) => 'club:' + id);
+  $('#app').innerHTML = `<h1>👀 꺼내기 미리보기</h1><div class="sub">누르면 그 문제 하나를 해 봐요. 기록은 안 남아요. 🎤 판단도 실제처럼 해요.</div>
+  <div class="box">${L ? grp('📖 문학 개념어', L.TERMS.map((t) => 'lit:' + t.id)) : '<div class="sub">문학 개념어: 세계사 지도 열쇠가 이 기기에 없어요.</div>'}
+  ${['과학', '역사', '문화예술'].map((s) => grp('📚 독서클럽 ' + s, clubKeys.filter((k) => C[k.slice(5)].s === s))).join('')}</div>
+  <button class="btn ghost" id="back">처음으로</button>`;
+  $('#back').onclick = home;
+  document.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => run({ rec: blankRec(), list: [b.dataset.k], preview: true, save: () => { }, ask: asker(F, fs, ID), exitLabel: '미리보기 목록으로', onExit: preview }));
+}
+
+function gate(err) {
+  $('#app').innerHTML = `<div class="box center-box"><div style="font-size:44px">🔁</div><h1>국어 꺼내기</h1><div class="sub" style="margin:6px 0 12px">가족 구글 계정으로 들어와요</div><button class="btn" id="gl">구글로 로그인</button>${err ? `<div class="sub" style="color:#a8432a;margin-top:10px">${esc(err)}</div>` : ''}</div>`;
+  $('#gl').onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await signInWithPopup(auth, p) } catch (e) { gate('로그인이 안 됐어요 (' + (e.code || e.message) + ')') } };
+}
+onAuthStateChanged(auth, async (u) => {
+  if (!u) return gate();
+  const TABLET = Math.min(screen.width || 0, screen.height || 0) >= 600;
+  const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
+  ID = (isS || TABLET) ? 's-' + SIHUN : u.uid; WHO = isS ? '시훈' : TABLET ? '시훈(태블릿)' : (u.email || '');
+  try { P = await prepare(F, fs, ID) } catch (e) { return gate('가족 서버에 못 이었어요') }
+  const h = location.hash; history.replaceState(null, '', location.pathname);
+  if (h === '#mom') return report();
+  if (h === '#try') return preview();
+  home();
+});
+</script>
+</body>
+</html>
