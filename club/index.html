@@ -567,18 +567,24 @@ function vHq(){const h=S.hq=S.hq||{i:0,a:[]},j=Math.min(h.i,P.words.length-1),W=
   return r+'</div>'}
 function bHq(){const h=S.hq;document.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{pick2(h,h.i,b.dataset.hq);save();draw()});
   const x=$('#hqx');if(x)x.onclick=()=>{h.i++;save();draw()};const n=$('#hqn');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
-/* 🧩 낱말 넣기(엄마 12/9 「한자어 5개에 예문 10개, 맞는 한자어 누르기」): 새 문장 10개의 ( )에 맞는 낱말을 다섯 개 중에서 */
-function vFill(){const f=S.fl=S.fl||{i:0,a:[]},F=P.fill,i=Math.min(f.i,F.length-1),[t,ans]=F[i],end=f.i>=F.length;
-  if(end){const n=F.filter((x,k)=>f.a[k]===x[1]).length;return `<div class="box"><h2>🧩 낱말 넣기</h2><div class="fb" style="background:#f1f5fb">${F.length}개 중 <b>${n}개</b> 한 번에 맞혔어요.</div><div class="right"><button class="btn" id="fln">③ 독해 문제 →</button></div></div>`}
-  const T=tries(f,i,ans),[x0,x1]=t.split('( )'),bl=`<b style="display:inline-block;min-width:80px;border-bottom:2px solid var(--ink);text-align:center;${T.done?'color:var(--ok)':''}">${T.done?esc(ans):'?'}</b>`;
-  let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🧩 낱말 넣기 ${i+1} / ${F.length}</h2></div><div class="ask">빈칸에 맞는 낱말을 눌러요.</div>
-   <div class="fb" style="background:var(--y);font-size:24px">${esc(x0)}${bl}${esc(x1)}</div>
-   <div class="nav" style="flex-wrap:wrap;margin-top:10px">${P.words.map(w=>{const hit=T.done&&w.w===ans,bad=T.px.includes(w.w)&&w.w!==ans;return `<button class="opt2" data-fw="${esc(w.w)}" ${T.done||bad?'disabled':''} style="font-size:22px;padding:10px 20px;${hit?'background:var(--ok);color:#fff;border-color:var(--ok)':bad?'background:var(--nos)':''}">${esc(w.w)}</button>`}).join('')}</div>`;
-  if(!T.done&&T.px.length)r+=`<div class="fb bad">아니에요. 문장을 다시 읽고 한 번 더 골라 봐요.</div>`;
-  if(T.done){const W=P.words.find(w=>w.w===ans)||{m:''};r+=(T.px[0]===ans?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:T.ok?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 두 번 만에 맞혔어요.</div>`:`<div class="fb bad">정답은 ${kE(ans)}.</div>`)+`<div class="small" style="margin-top:4px">${esc(ans)}: ${esc(W.m)}</div><div class="right"><button class="btn" id="flx">${f.i<F.length-1?'다음 ▶':'다 했어요 ▶'}</button></div>`}
+/* 🧩 낱말 넣기(엄마 12/9 「한자어 5개에 예문 10개」, 12/10 「한 번에 문장 10개 두고 블록을 갖다 넣는 방식, 순서대로 말고」):
+   10문장을 한 화면에, 낱말 블록(낱말마다 2개)을 눌러 고르고 빈칸을 눌러 넣기. 순서 마음대로. 다 넣고 「확인」 → 맞은 칸은 고정, 틀린 칸은 비워서 한 번 더 → 두 번째 확인 뒤 정답. a = 첫 확인 때 넣은 것(리포트) */
+function vFill(){const F=P.fill;let f=S.fl=S.fl||{};if(!f.pl){if(f.i>=F.length&&f.a&&f.a.length){f.pl=F.map((x,k)=>f.a[k]);f.chk=2;f.miss=F.map((x,k)=>f.a[k]!==x[1]?f.a[k]:null)}else{f.pl=F.map(()=>null);f.chk=0;f.a=[];f.miss=[]}f.sel=null}
+  f.lk=f.lk||F.map((x,k)=>f.chk>=2&&f.pl[k]===x[1]);const ok=k=>!!f.lk[k],left=w=>2-f.pl.filter(x=>x===w).length,full=f.pl.every(x=>x!=null),done=f.chk>=2||(f.chk>0&&F.every((x,k)=>ok(k)));
+  let r=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>🧩 낱말 넣기</h2>${f.chk?`<span class="small">${F.filter((x,k)=>f.a[k]===x[1]).length} / ${F.length} 한 번에 맞힘</span>`:''}</div>`;
+  if(!done)r+=`<div class="sub">낱말 블록을 누르고 → 들어갈 빈칸을 눌러요. 순서는 마음대로예요. 넣은 칸을 다시 누르면 빠져요.</div>
+   <div class="nav" style="flex-wrap:wrap;margin:10px 0;position:sticky;top:0;background:#fff;padding:6px 0;z-index:2">${P.words.map(w=>{const n=left(w.w);return `<button class="opt2" data-fb="${esc(w.w)}" ${n?'':'disabled'} style="font-size:22px;padding:8px 16px;${f.sel===w.w?'background:var(--b);color:#fff;border-color:var(--b)':''}${n?'':';opacity:.35'}">${esc(w.w)} <span class="small" style="${f.sel===w.w?'color:#fff':''}">×${n}</span></button>`}).join('')}</div>`;
+  r+=F.map(([t,ans],k)=>{const [x0,x1]=t.split('( )'),v=f.pl[k],good=ok(k),show=done&&!good,bad=f.miss[k];
+    const cell=`<button class="opt2" data-fs="${k}" ${good||done?'disabled':''} style="min-width:96px;font-size:20px;padding:4px 10px;${good?'background:var(--oks);border-color:var(--ok);color:var(--ok);font-weight:700':show?'background:var(--oks);border-color:var(--ok)':v?'background:#e9f0fb;border-color:var(--b)':'border-style:dashed'}">${good||show?esc(ans):v?esc(v):'　'}</button>`;
+    return `<div style="font-size:21px;line-height:2.1;padding:4px 0;border-bottom:1px solid var(--line)">${k+1}. ${esc(x0)}${cell}${esc(x1)}${bad&&!good?` <span class="small" style="color:var(--no)">✗ ${esc(bad)}</span>`:''}${show?`<div class="small">${esc(ans)}: ${esc((P.words.find(w=>w.w===ans)||{m:''}).m)}</div>`:''}</div>`}).join('');
+  if(!done)r+=(f.chk===1?`<div class="fb bad">빨간 ✗ 칸은 다시 넣어 봐요. 맞은 칸은 초록으로 고정됐어요.</div>`:'')+`<div class="right"><button class="btn" id="fck" ${full?'':'disabled'}>${full?'✓ 확인하기':'빈칸을 다 채워요'}</button></div>`;
+  else r+=`<div class="fb" style="background:#f1f5fb">${F.length}개 중 <b>${F.filter((x,k)=>f.a[k]===x[1]).length}개</b> 한 번에 맞혔어요.${f.chk>=2&&F.some((x,k)=>f.pl[k]!==x[1])?' 초록 낱말이 정답이에요.':''}</div><div class="right"><button class="btn" id="fln">③ 독해 문제 →</button></div>`;
   return r+'</div>'}
-function bFill(){const f=S.fl;document.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>{pick2(f,f.i,b.dataset.fw);save();draw()});
-  const x=$('#flx');if(x)x.onclick=()=>{f.i++;save();draw()};const n=$('#fln');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
+function bFill(){const f=S.fl,F=P.fill;
+  document.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{f.sel=f.sel===b.dataset.fb?null:b.dataset.fb;save();draw()});
+  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const k=+b.dataset.fs;if(f.sel&&2-f.pl.filter(x=>x===f.sel).length>0){f.pl[k]=f.sel;f.sel=null}else if(f.pl[k]!=null)f.pl[k]=null;save();draw()});
+  const c=$('#fck');if(c)c.onclick=()=>{if(!f.chk)f.a=f.pl.slice();f.chk++;F.forEach((x,k)=>{if(f.pl[k]===x[1])f.lk[k]=true;else{f.miss[k]=f.pl[k];if(f.chk<2)f.pl[k]=null}});save();draw();scrollTo(0,0)};
+  const n=$('#fln');if(n)n.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}
 /* ② 한자어(엄마 12/3): 본문에서 찾기 → 훈 둘+문장으로 내 생각 먼저 말하기(또는 「이건 알아요」) → 사전적 뜻 나란히 → 스스로 견주기(앱은 판정 안 함) → 바로 다음 한자어 */
 function wordPsg(W,d){/* 왼쪽 본문: 낱말마다 누를 수 있음. 찾으면 그 문장에 밑줄 */
   return `<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}</div>${P.paras.map((pa,pi)=>`<p class="para sm">${pa.map((t,si)=>{const id=pi+'.'+si,hit=d.found===id,near=!d.found&&d.miss>=2&&t.includes(W.w);
