@@ -1,13 +1,13 @@
 /* 🔁 국어 꺼내기 — 공통 엔진 (엄마 12/10 설계안 OK)
    매일 국어 앱을 처음 열 때 10분: 지금까지 배운 것(문학 개념어·독서클럽 글)을 1·3·7·14·30일 간격으로 섞어 꺼내요.
    한 문제 = 마인드맵 하나. ① 🎤 보기 없이 말로 가지 채우기(서버 AI가 가지마다 판단, 두 번까지) → ② 못 채운 가지만 🧩 블록(가지마다 두 번 기회, 두 번째엔 정답+이유).
-   말로 다 채우면 다음 간격으로 멀어지고, 블록을 쓴 가지가 있으면 다음 날 다시. 하루 7개까지, 밀리면 오래된 것부터.
+   말로 다 채우면 다음 간격으로 멀어지고, 블록을 쓴 가지가 있으면 다음 날 다시. 하루 10개까지, 밀리면 오래된 것부터. 독서클럽 글은 중심 내용 + 한자어 1개(꺼낼 때마다 다른 낱말).
    기록: Firestore koRecall/{id} 문서 하나 { items:{키:{lv,next,add,h:[...],st}}, days:{날짜:{list,i,fin,r:{키:상태}}}, _t }.
    재료: 독서클럽 = club-items.js(글마다 중심 내용·한자어 뜻), 문학 개념어 = lit/data.enc.js(잠긴 글, 세계사 지도 열쇠)를 여기서 직접 열어요.
    「틀렸어요」 말 안 씀. 시간 표시 없음. 움직임 없음. */
 
 export const GAPS = [1, 3, 7, 14, 30];
-export const MAX_DAY = 7;
+export const MAX_DAY = 10;   /* 엄마 12/10 「당분간 독서클럽만 매일 2편」 → 하루 새 글 2편이라 꺼낼 게 많아져서 10개(한 문제는 짧게) */
 const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 export const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d) };
@@ -56,7 +56,7 @@ export function learnedFrom(clubRec, litRec) {
   return out;
 }
 
-/* 한 문제 만들기. r = 지금까지 꺼낸 횟수(독서클럽 한자어는 매번 다른 두 낱말) */
+/* 한 문제 만들기. r = 지금까지 꺼낸 횟수(독서클럽 한자어는 매번 다른 낱말) */
 export function itemDef(key, r) {
   const [src, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
   if (src === 'club') {
@@ -64,8 +64,8 @@ export function itemDef(key, r) {
     const br = [];
     if (P.g) br.push({ l: '중심 내용', a: P.g.a, x: P.g.x || [] });
     const W = P.w || [], k = W.length;
-    const pick = k ? [W[(2 * r) % k], W[(2 * r + 1) % k]].filter((w, i, a) => w && a.indexOf(w) === i) : [];
-    pick.slice(0, P.g ? 2 : 3).forEach((w) => br.push({ l: '「' + w.w + '」 뜻', a: w.m, x: w.x || [], w: w.w }));
+    const pick = k ? [W[r % k], W[(r + 1) % k]].filter((w, i, a) => w && a.indexOf(w) === i) : [];
+    pick.slice(0, P.g ? 1 : 2).forEach((w) => br.push({ l: '「' + w.w + '」 뜻', a: w.m, x: w.x || [], w: w.w }));
     if (!br.length) return null;
     const words = br.filter((b) => b.w).map((b) => '「' + b.w + '」').join(' ');
     return {
