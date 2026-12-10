@@ -12,7 +12,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: version.json이 바뀌면 다시 불러옴 */
-(function(){var V="1";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("lit:rl")===String(j.v))return;sessionStorage.setItem("lit:rl",String(j.v))}catch(e){}location.reload()}}).catch(function(){})}
+(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("lit:rl")===String(j.v))return;sessionStorage.setItem("lit:rl",String(j.v))}catch(e){}location.reload()}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -113,9 +113,9 @@ function dueList(){const t=today();return L.TERMS.filter(x=>{const s=D.terms[x.i
 function nextNew(){return L.TERMS.find(x=>!learned(x.id))}
 function newDoneToday(){return L.TERMS.some(x=>D.terms[x.id]&&D.terms[x.id].done===today())}
 
-function nav(btns){$('#nav').innerHTML='';btns.forEach(([t,f,dis])=>{const b=document.createElement('button');b.textContent=t;if(dis)b.disabled=true;else b.onclick=f;$('#nav').appendChild(b)})}
+function nav(btns){$('#nav').innerHTML='';$('#nav').style.display=btns.length?'flex':'none';btns.forEach(([t,f,dis])=>{const b=document.createElement('button');b.textContent=t;if(dis)b.disabled=true;else b.onclick=f;$('#nav').appendChild(b)})}
 function steps(n,i){return '<div class="steps">'+Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')+'</div>'}
-function textHTML(id){const x=L.TEXTS[id];return `<div class="poem ${x.kind==='ex'?'ex':''}"><div class="t">${esc(x.t)} <span class="a">— ${esc(x.a)}${x.kind==='ex'?' (개념을 보여 주려고 지은 짧은 글)':''}</span></div>${x.lines.map(l=>l?esc(l):'<div class="gap"></div>').join('<br>').replace(/<br><div class="gap"><\/div><br>/g,'<div class="gap"></div>')}</div>`}
+function textHTML(id){const x=L.TEXTS[id];return `<div class="poem ${x.kind==='ex'?'ex':''}"><div class="t">${esc(x.t)} <span class="a">— ${esc(x.a)}</span></div>${x.lines.map(l=>l?esc(l):'<div class="gap"></div>').join('<br>').replace(/<br><div class="gap"><\/div><br>/g,'<div class="gap"></div>')}</div>`}
 
 /* 🏠 첫 화면 */
 function home(){S=null;nav([]);
@@ -140,47 +140,93 @@ function home(){S=null;nav([]);
   if(!PREVIEW&&D.cur&&D.cur.d===today()&&D.cur.mode==='lesson'&&T[D.cur.id]&&!learned(D.cur.id)){const c=D.cur;$('#app').insertAdjacentHTML('afterbegin',`<div class="msg info">하던 「${esc(T[c.id].n)}」 이어서 할까요? <button class="btn" id="resume">이어서</button></div>`);$('#resume').onclick=()=>startLesson(c.id,c.step)}}
 
 /* 🌱 새 개념어 배우기: 0 읽기 → 1 찾기 → 2 카드 → 3 블록 → 4 백지 → 5 끝 */
-let S=null;const NSTEP=6;
-function startLesson(id,step){S={mode:'lesson',id,step:step||0,find:{tries:0},blk:null,bj:null};go()}
+let S=null;const NSTEP=8;
+function startLesson(id,step){S={mode:'lesson',id,step:step||0,find:{tries:0},cmp:{tries:0},ap:{tries:0},fk:{tries:0},sf:{},blk:null,bj:null};go()}
 function startReview(ids){S={mode:'review',ids,qi:0,step:4,bj:null};go()}
 function setStep(n){S.step=Math.max(0,Math.min(NSTEP-1,n));go()}
 function keepCur(){if(PREVIEW||S.mode!=='lesson')return;const c=D.cur;if(c&&c.d===today()&&c.id===S.id&&c.step===S.step)return;D.cur={d:today(),mode:'lesson',id:S.id,step:S.step};save()}
 function lessonNav(){nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(S.step-1),S.step===0],['다음 ▶',()=>setStep(S.step+1),S.step>=NSTEP-1]])}
 function go(){if(S.mode==='review')return reviewStep();keepCur();lessonNav();const t=T[S.id];
   const head=`<div class="sub">${t.g}강 ${esc(L.GROUPS.find(g=>g.g===t.g).n)}</div><h1>${esc(t.n)}</h1>${steps(NSTEP,S.step)}`;
-  [stRead,stFind,stCard,stBlock,stBlank,stEnd][S.step](t,head)}
+  [stRead,stFind,stCmp,stCard,stBlock,stApply,stBlank,stEnd][S.step](t,head)}
 
-function stRead(t,head){$('#app').innerHTML=head+`<h2>① 읽기</h2><div class="sub">소리 내어 천천히 읽어요.</div>${t.read.map(textHTML).join('')}<button class="btn big" id="nx">다 읽었어요</button>`;$('#nx').onclick=()=>setStep(1)}
+/* 🧩 블록으로 읽기(엄마 12/10 「글 읽는 건 블록으로, 아니면 안 읽어」): 빈칸이 차례로 하나씩, 블록을 눌러 채워요. 두 번 안 맞으면 채워 주고 넘어가요 */
+function segsOf(lines,words){const used=lines.map(()=>[]);const slots=[];
+  words.forEach(w=>{for(let li=0;li<lines.length;li++){let from=0;while(true){const i=lines[li].indexOf(w,from);if(i<0)break;if(!used[li].some(([a,b])=>i<b&&i+w.length>a)){used[li].push([i,i+w.length]);slots.push({li,i,w});return}from=i+1}}});
+  slots.sort((a,b)=>a.li-b.li||a.i-b.i);return slots}
+function seqFill(key,parts,decoys,doneHTML,onDone,tag){
+  /* parts: [{html(slotFn)}] 를 그리는 대신, items=[{pre:[줄들], slots}] */
+  const F=S.sf[key]||(S.sf[key]={k:0,miss:0,tray:null,msg:''});const all=parts.slots;
+  if(!F.tray)F.tray=shuffle([...new Set([...all.map(x=>x.w),...decoys.filter(d=>!all.some(x=>x.w===d))])]);
+  const cur=all[F.k],fin=F.k>=all.length;
+  const body=parts.render((n)=>n<F.k?`<span class="slot fill" style="display:inline-block;width:auto;min-height:0;padding:1px 8px;margin:0">${esc(all[n].w)}</span>`:`<span class="slot ${n===F.k?'now':''}" style="display:inline-block;width:auto;min-width:70px;min-height:0;padding:1px 8px;margin:0">${n===F.k?'?':'&nbsp;'}</span>`);
+  const usedW=all.slice(0,F.k).map(x=>x.w);
+  const trayHTML=fin?'':`<div class="tray">${F.tray.map(w=>{const u=usedW.filter(x=>x===w).length>=all.filter(x=>x.w===w).length&&all.some(x=>x.w===w);return `<button class="blk ${u?'used':''}" data-w="${esc(w)}" ${u?'disabled':''}>${esc(w)}</button>`}).join('')}</div>`;
+  return {html:body+trayHTML+(F.msg?`<div class="msg ${F.mk||'info'}">${F.msg}</div>`:'')+(fin?doneHTML:''),bind:()=>{
+    document.querySelectorAll('.blk[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;
+      if(w===cur.w){logAns({id:S.id,st:tag,ok:F.miss===0,w});F.k++;F.miss=0;F.msg='';F.mk='ok';go();return}
+      F.miss++;if(F.miss>=2){logAns({id:S.id,st:tag,ok:false,w:cur.w,shown:1});F.msg='여기엔 「'+esc(cur.w)+'」이 들어가요. 앞뒤를 이어서 다시 읽어 봐요.';F.mk='info';F.k++;F.miss=0;go();return}
+      F.msg='그 말은 여기 안 맞아요. 빈칸 앞뒤를 다시 읽어 볼까요?';F.mk='info';go()});
+    if(fin&&onDone)onDone()}}}
+function textBlockParts(ids){const items=ids.map(id=>{const x=L.TEXTS[id];return {x,slots:segsOf(x.lines,x.bl||[])}});
+  let n0=0;const flat=[];items.forEach(it=>{it.base=n0;it.slots.forEach(s=>flat.push(s));n0+=it.slots.length});
+  return {slots:flat,render:slotFn=>items.map(it=>{const x=it.x;
+    const lines=x.lines.map((l,li)=>{if(!l)return null;const ss=it.slots.map((s,k)=>({...s,n:it.base+k})).filter(s=>s.li===li).sort((a,b)=>a.i-b.i);let out='',p=0;ss.forEach(s=>{out+=esc(l.slice(p,s.i))+slotFn(s.n);p=s.i+s.w.length});return out+esc(l.slice(p))});
+    return `<div class="poem ${x.kind==='ex'?'ex':''}"><div class="t">${esc(x.t)} <span class="a">— ${esc(x.a)}</span></div>${lines.map(l=>l==null?'<div class="gap"></div>':l+'<br>').join('')}</div>`}).join('')}}
+function stRead(t,head){const parts=textBlockParts(t.read);
+  const others=Object.entries(L.TEXTS).filter(([k])=>!t.read.includes(k)).flatMap(([,x])=>x.bl||[]);
+  const r=seqFill('read',parts,shuffle(others).slice(0,2),'<button class="btn big" id="nx">다 읽었어요</button>',()=>{$('#nx').onclick=()=>setStep(1)},'read');
+  $('#app').innerHTML=head+`<h2>① 🧩 블록으로 읽기</h2><div class="sub">소리 내어 읽다가 빈칸이 나오면 알맞은 블록을 눌러요.</div>`+r.html;r.bind()}
 
 function stFind(t,head){const f=t.find,st=S.find;
   $('#app').innerHTML=head+`<h2>② 찾기</h2>${t.read.map(textHTML).join('')}<div class="box"><b>${esc(f.q)}</b><div id="opts"></div><div id="fb"></div></div>`;
   const order=st.order||(st.order=shuffle([0,1,2]));
   const draw=()=>{$('#opts').innerHTML=order.map(i=>`<button class="opt ${st.done&&i===f.a?'ok':''} ${(st.wrong||[]).includes(i)?'no':''}" data-i="${i}" ${st.done||(st.wrong||[]).includes(i)?'disabled':''}>${esc(f.o[i])}</button>`).join('');
     document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i))};
-  const pick=i=>{st.tries++;if(i===f.a){st.done=1;logAns({id:t.id,st:'find',ok:st.tries===1,tries:st.tries});$('#fb').innerHTML=`<div class="msg ok">${esc(f.why)}</div><button class="btn" id="nx">개념어 카드 보기</button>`;draw();$('#nx').onclick=()=>setStep(2);return}
+  const pick=i=>{st.tries++;if(i===f.a){st.done=1;logAns({id:t.id,st:'find',ok:st.tries===1,tries:st.tries});$('#fb').innerHTML=`<div class="msg ok">${esc(f.why)}</div><button class="btn" id="nx">두 글 견주기</button>`;draw();$('#nx').onclick=()=>setStep(2);return}
     (st.wrong=st.wrong||[]).push(i);
-    if(st.tries>=2){st.done=1;logAns({id:t.id,st:'find',ok:false,tries:st.tries});$('#fb').innerHTML=`<div class="msg info">정답은 「${esc(f.o[f.a])}」예요. ${esc(f.why)}</div><button class="btn" id="nx">개념어 카드 보기</button>`;draw();$('#nx').onclick=()=>setStep(2);return}
+    if(st.tries>=2){st.done=1;logAns({id:t.id,st:'find',ok:false,tries:st.tries});$('#fb').innerHTML=`<div class="msg info">정답은 「${esc(f.o[f.a])}」예요. ${esc(f.why)}</div><button class="btn" id="nx">두 글 견주기</button>`;draw();$('#nx').onclick=()=>setStep(2);return}
     $('#fb').innerHTML=`<div class="msg info">시를 다시 한 번 보고, 다른 것을 골라 볼까요?</div>`;draw()};
-  draw();if(st.done){$('#fb').innerHTML=`<div class="msg ok">${esc(f.why)}</div><button class="btn" id="nx">개념어 카드 보기</button>`;$('#nx').onclick=()=>setStep(2)}}
+  draw();if(st.done){$('#fb').innerHTML=`<div class="msg ok">${esc(f.why)}</div><button class="btn" id="nx">두 글 견주기</button>`;$('#nx').onclick=()=>setStep(2)}}
 
 function cardHTML(t){return `<div class="box card"><div class="dh" style="font-size:30px;color:var(--b)">${esc(t.n)}</div><dl>${L.BR.map((b,i)=>`<dt>${b}</dt><dd>${esc(t.b[i])}</dd>`).join('')}</dl></div>`}
-function stCard(t,head){$('#app').innerHTML=head+`<h2>③ 개념어 카드</h2><div class="sub">다섯 가지를 천천히 읽어요. 다음에 이 카드 없이 지도를 채워요.</div>${cardHTML(t)}${t.fake.map(f=>`<div class="msg info">⚠ 이런 말은 틀린 말이에요: 「${esc(f[0])}」<br>${esc(f[1])}</div>`).join('')}<button class="btn big" id="nx">알겠어요</button>`;$('#nx').onclick=()=>setStep(3)}
+function stCard(t,head){const slots=t.b.map((b,i)=>({li:i,i:b.indexOf(t.kw[i]),w:t.kw[i]}));
+  const parts={slots,render:slotFn=>`<div class="box card"><div class="dh" style="font-size:30px;color:var(--b)">${esc(t.n)}</div><dl>${L.BR.map((br,i)=>{const s=slots[i];return `<dt>${br}</dt><dd>${esc(t.b[i].slice(0,s.i))}${slotFn(i)}${esc(t.b[i].slice(s.i+s.w.length))}</dd>`}).join('')}</dl></div>`};
+  const others=shuffle(L.TERMS.filter(x=>x.id!==t.id)).slice(0,2).map(x=>x.kw[0]);
+  const trues=t.ox.filter(o=>o[1]).map(o=>o[0]);if(trues.length<2)trues.push(t.n+'의 판별법: '+t.b[3]);
+  const fq={q:'🧱 블록 셋 중 하나는 틀린 말이에요. 틀린 블록을 골라요.',o:[t.fake[0][0],...trues.slice(0,2)],a:0,why:t.fake[0][1]};
+  const r=seqFill('card',parts,others,'<h3 style="margin:14px 0 4px">⚠ 틀린 말 찾기</h3><div id="fkq"></div>',()=>{const q=pickQ(S.fk,fq,()=>setStep(4),'마인드맵으로','fake');$('#fkq').innerHTML=q.html;q.bind()},'card');
+  $('#app').innerHTML=head+`<h2>④ 🧩 개념어 카드 채우기</h2><div class="sub">카드를 위에서부터 읽으며 빈칸에 블록을 넣어요. 다음엔 이 카드 없이 지도를 채워요.</div>`+r.html;r.bind()}
+
+/* ③ 두 예 비교(선생님 방식: 둘을 견주어 스스로 찾기) · ⑥ 새 글에 써 보기: 보기 고르기, 두 번 틀리면 정답+이유 */
+function pickQ(st,q,onNext,nextLabel,tag){
+  const order=st.order||(st.order=shuffle(q.o.map((_,i)=>i)));
+  const html=`<div class="box"><b>${esc(q.q)}</b><div id="opts">${order.map(i=>`<button class="opt ${st.done&&i===q.a?'ok':''} ${(st.wrong||[]).includes(i)?'no':''}" data-i="${i}" ${st.done||(st.wrong||[]).includes(i)?'disabled':''}>${esc(q.o[i])}</button>`).join('')}</div>${st.done?`<div class="msg ${st.ok?'ok':'info'}">${st.ok?'':'정답은 「'+esc(q.o[q.a])+'」예요. '}${esc(q.why)}</div><button class="btn" id="nx">${nextLabel}</button>`:(st.tries?'<div class="msg info">다시 한 번 읽고 다른 것을 골라 볼까요?</div>':'')}</div>`;
+  return {html,bind:()=>{if(st.done){$('#nx').onclick=onNext;return}
+    document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;st.tries++;
+      if(i===q.a){st.done=1;st.ok=1;logAns({id:S.id,st:tag,ok:st.tries===1,tries:st.tries});go();return}
+      (st.wrong=st.wrong||[]).push(i);if(st.tries>=2){st.done=1;st.ok=0;logAns({id:S.id,st:tag,ok:false,tries:st.tries})}go()})}}}
+function plainText(id){return textHTML(id)}
+function stCmp(t,head){const r=pickQ(S.cmp,t.cmp,()=>setStep(3),'카드 채우러 가기','cmp');
+  $('#app').innerHTML=head+`<h2>③ 두 글 견주기</h2><div class="sub">두 글을 나란히 읽고 차이를 찾아요.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${t.cmp.x.map(plainText).join('')}</div>`+r.html;r.bind()}
+function stApply(t,head){const r=pickQ(S.ap,t.apply,()=>setStep(6),'빈 지도로 가기','apply');
+  $('#app').innerHTML=head+`<h2>⑥ 새 글에 써 보기</h2><div class="sub">「${esc(t.n)}」을(를) 다른 글에서 찾아봐요.</div>${plainText(t.apply.x)}`+r.html;r.bind()}
 
 /* 🧩 마인드맵 블록: 블록 누르기 → 가지 누르기. 가짜 블록 하나 섞임. 한 가지에 두 번 안 맞으면 정답 자리에 넣고 이유 */
 function mapHTML(name,cells){return `<div class="map"><div class="center">${esc(name)}</div>${cells.map((c,i)=>`<div class="br ${i===4?'wide':''}"><div class="bl">${L.BR[i]}</div>${c}</div>`).join('')}</div>`}
 function stBlock(t,head){
-  if(!S.blk){const others=shuffle(L.TERMS.filter(x=>x.id!==t.id));const fakes=[{txt:t.fake[0][0],why:t.fake[0][1]}];
+  if(!S.blk){const others=shuffle(L.TERMS.filter(x=>x.id!==t.id&&!(t.fam&&x.fam===t.fam)));const fakes=[{txt:t.fake[0][0],why:t.fake[0][1]}];
     if(others[0])fakes.push({txt:others[0].b[0],why:'이건 「'+others[0].n+'」의 뜻이에요.'});
     S.blk={blocks:shuffle([...t.b.map((x,i)=>({txt:x,br:i})),...fakes.map(f=>({txt:f.txt,br:-1,why:f.why}))]),fill:[0,0,0,0,0],miss:[0,0,0,0,0],sel:-1,msg:'',fakeMsg:{}}}
   const B=S.blk;
   const cells=L.BR.map((_,i)=>B.fill[i]?`<div class="slot fill">${esc(t.b[i])}</div>`:`<button class="slot ${B.sel>=0?'sel':''}" data-s="${i}">${B.sel>=0?'여기에 넣기':'?'}</button>`);
   const all=B.fill.every(x=>x);
-  $('#app').innerHTML=head+`<h2>④ 🧩 마인드맵 블록</h2><div class="sub">블록을 누르고, 들어갈 가지를 눌러요. 블록 하나는 가짜예요.</div>${mapHTML(t.n,cells)}
+  $('#app').innerHTML=head+`<h2>⑤ 🧩 마인드맵 블록</h2><div class="sub">블록을 누르고, 들어갈 가지를 눌러요. 블록 하나는 가짜예요.</div>${mapHTML(t.n,cells)}
    <div class="tray">${B.blocks.map((b,k)=>`<button class="blk ${B.sel===k?'sel':''} ${b.used?'used':''}" data-k="${k}" ${b.used?'disabled':''}>${esc(b.txt)}</button>`).join('')}</div>
    ${B.msg?`<div class="msg ${B.msgk||'info'}">${B.msg}</div>`:''}${all?'<button class="btn big" id="nx">빈 지도로 가기</button>':''}`;
   document.querySelectorAll('.blk').forEach(e=>e.onclick=()=>{B.sel=+e.dataset.k;B.msg='';go()});
   document.querySelectorAll('.slot[data-s]').forEach(e=>e.onclick=()=>{if(B.sel<0){B.msg='먼저 아래 블록을 하나 눌러요.';B.msgk='info';go();return}place(+e.dataset.s)});
-  const nx=$('#nx');if(nx)nx.onclick=()=>setStep(4);
+  const nx=$('#nx');if(nx)nx.onclick=()=>setStep(5);
   function place(s){const b=B.blocks[B.sel];
     if(b.br===s){B.fill[s]=1;b.used=1;B.sel=-1;B.msg='딱 맞아요. 「'+L.BR[s]+'」 가지에 들어가요.';B.msgk='ok';logAns({id:t.id,st:'blk',br:s,ok:B.miss[s]===0});}
     else if(b.br===-1){B.miss[s]++;B.msg='이 블록은 어느 가지에도 안 들어가요. '+esc(b.why);B.msgk='info';b.used=1;B.sel=-1;logAns({id:t.id,st:'blk',br:s,ok:false,fake:1})}
@@ -190,7 +236,7 @@ function stBlock(t,head){
     go()}}
 
 /* ⬜ 백지 지도: 가지마다 한 문제(보기 3 / O/X 번갈아). 두 번 틀리면 정답+이유 */
-function blankQs(t){const others=L.TERMS.filter(x=>x.id!==t.id);
+function blankQs(t){const others=L.TERMS.filter(x=>x.id!==t.id&&!(t.fam&&x.fam===t.fam));
   return L.BR.map((br,i)=>{const pool=shuffle([...others.map(o=>({txt:o.b[i],from:o.n})),...(i===0?t.fake.map(f=>({txt:f[0],from:null,why:f[1]})):[])]).filter(x=>!t.b.includes(x.txt)&&!x.txt.startsWith(t.n+':')&&!x.txt.startsWith(t.n+' '));
     if(i%2===0){const wr=pool.slice(0,2);const o=shuffle([{txt:t.b[i],ok:1},...wr.map(w=>({txt:w.txt,from:w.from,why:w.why}))]);return {k:'mc',br:i,q:`「${t.n}」의 「${br}」은(는)?`,o}}
     const useTrue=Math.random()<.5,w=pool[0];
@@ -203,7 +249,7 @@ function blankCore(t,head,onDone,tag){
   if(fin){const n=J.res.filter(x=>x).length;body=`<div class="msg ok">빈 지도를 다 채웠어요. 한 번에 맞힌 것 ${n} / ${J.qs.length}</div><button class="btn big" id="nx">${tag==='review'?'다음':'끝내기'}</button>`}
   else if(q.k==='mc'){body=`<div class="box"><b>${esc(q.q)}</b><div id="opts">${q.o.map((o,k)=>`<button class="opt ${J.wrong.includes(k)?'no':''} ${J.show&&o.ok?'ok':''}" data-k="${k}" ${J.wrong.includes(k)||J.show?'disabled':''}>${esc(o.txt)}</button>`).join('')}</div>${J.fb}</div>`}
   else{body=`<div class="box"><b>O / X</b><div style="font-size:20px;margin:6px 0">${esc(q.q)}</div><div class="oxrow"><button data-v="1" ${J.show?'disabled':''}>O</button><button data-v="0" ${J.show?'disabled':''}>X</button></div>${J.fb}</div>`}
-  $('#app').innerHTML=head+`<h2>${tag==='review'?'⬜ 다시 꺼내기':'⑤ ⬜ 백지 지도'}</h2><div class="sub">카드 없이 채워요. ${fin?'':(J.i+1)+' / '+J.qs.length}</div>${mapHTML(t.n,cells)}${body}`;
+  $('#app').innerHTML=head+`<h2>${tag==='review'?'⬜ 다시 꺼내기':'⑦ ⬜ 백지 지도'}</h2><div class="sub">카드 없이 채워요. ${fin?'':(J.i+1)+' / '+J.qs.length}</div>${mapHTML(t.n,cells)}${body}`;
   const next=()=>{J.i++;J.tries=0;J.wrong=[];J.show=0;J.fb='';go()};
   const done=(ok,why)=>{J.res.push(ok);if(q.br>=0)J.fill[q.br]=1;logAns({id:t.id,st:tag==='review'?'rev':'blank',br:q.br,ok,tries:J.tries});J.show=1;
     J.fb=`<div class="msg ${ok?'ok':'info'}">${ok?'맞아요. ':''}${esc(why||'')}</div><button class="btn" id="qn">다음</button>`;go()};
@@ -217,9 +263,9 @@ function blankCore(t,head,onDone,tag){
     if(v===q.ans)return done(J.tries===1,q.ans?q.why:q.why);
     if(J.tries>=2)return done(false,`정답은 ${q.ans?'O':'X'}예요. ${q.why}`);
     J.fb=`<div class="msg info">한 번 더 생각해 볼까요? 카드의 다섯 가지를 떠올려 봐요.</div>`;go()})}
-function stBlank(t,head){blankCore(t,head,res=>{finishLesson(t,res);setStep(5)},'lesson')}
+function stBlank(t,head){blankCore(t,head,res=>{finishLesson(t,res);setStep(7)},'lesson')}
 function finishLesson(t,res){if(PREVIEW)return;const s=D.terms[t.id]||(D.terms[t.id]={});if(!s.done){s.done=today();s.lv=0;s.next=addDays(today(),GAPS[0])}s.first=res.filter(x=>x).length+'/'+res.length;D.cur=null;save()}
-function stEnd(t,head){const s=D.terms[t.id];$('#app').innerHTML=head+`<h2>🌱 「${esc(t.n)}」 「완료」</h2>${cardHTML(t)}<div class="sub">${PREVIEW?'미리보기라 기록은 안 남았어요.':`다음에 빈 지도로 다시 꺼내는 날: ${s&&s.next||''}`}</div><button class="btn big" id="h">처음으로</button>`;$('#h').onclick=home;nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(4)]])}
+function stEnd(t,head){const s=D.terms[t.id];$('#app').innerHTML=head+`<h2>🌱 「${esc(t.n)}」 「완료」</h2>${cardHTML(t)}<div class="sub">${PREVIEW?'미리보기라 기록은 안 남았어요.':`다음에 빈 지도로 다시 꺼내는 날: ${s&&s.next||''}`}</div><button class="btn big" id="h">처음으로</button>`;$('#h').onclick=home;nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(6)]])}
 
 function reviewStep(){const id=S.ids[S.qi];if(!id){home();return}const t=T[id];
   nav([['⏮ 처음으로',home],['◀ 이전',()=>{if(S.qi>0){S.qi--;S.bj=null;go()}},S.qi===0],['다음 ▶',()=>{S.qi++;S.bj=null;go()},S.qi>=S.ids.length-1]]);
@@ -254,7 +300,7 @@ window.startApp=async(id,label,d)=>{UID=id;WHO=label;D=Object.assign(blank(),d||
   home()};
 setTimeout(()=>{if(!UID&&$('#app').textContent.includes('여는 중'))$('#app').innerHTML='<div class="box center-box"><div class="sub">인터넷 연결을 확인하고 앱을 다시 열어 주세요.</div></div>'},12000);
 </script>
-<script src="data.enc.js?v=1"></script>
+<script src="data.enc.js?v=2"></script>
 <script type="module">
 /* 구글 로그인 + 기록 서버 저장(가족 Firebase). 로그인 안 하면 아무것도 안 열려요(엄마 12/4 기기 저장 금지). */
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
