@@ -2,7 +2,7 @@
    그날 처음 여는 국어 앱(독서클럽·문학 개념어·…)이 로그인되면, 오늘 꺼낼 것이 남았을 때 앱 위에 꺼내기 화면을 먼저 띄워요.
    다 하면(또는 「이제 오늘 공부로」) 닫혀서 그 앱이 그대로 보여요. 하루 한 번. 엄마 미리보기·리포트 주소(#try #mom #admin)에서는 안 떠요.
    붙이는 법: 앱 맨 아래에 <script type="module" src="../ko-recall/hook.js?v=1"></script> (또는 import()) */
-import { prepare, asker, run, needToday, today } from './core.js?v=1';
+import { prepare, run, needToday, today } from './core.js?v=2';
 window.koRecallOn = true;   /* 문학 개념어 앱은 이게 켜지면 자기 다시 꺼내기를 꺼요(꺼내기로 합침) */
 const V = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
 const SIHUN = '83afd7e83abd2cf0';
@@ -27,6 +27,6 @@ const skipHash = () => /^#(try|mom|admin|parent)/.test(location.hash) || /[?&](t
     if (skipHash() || !needToday(P.rec, P.avail)) return;
     if (!today(P.rec, P.avail)) return;
     P.save(P.rec).catch(() => { });
-    run({ rec: P.rec, save: (r) => P.save(r).catch(() => { }), ask: asker(F, fs, id), exitLabel: '이제 오늘 공부로' });
+    run({ rec: P.rec, save: (r) => P.save(r).catch(() => { }), exitLabel: '이제 오늘 공부로' });
   });
 })().catch(() => { });

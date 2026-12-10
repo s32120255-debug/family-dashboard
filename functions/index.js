@@ -638,51 +638,6 @@ exports.koSum = onDocumentCreated(
   }
 );
 
-// ----- 🔁 국어 꺼내기(엄마 12/10 OK): 마인드맵 가지를 보기 없이 말로 채웠는지 가지마다 판단만 해요 -----
-// 앱(ko-recall/)이 koRecallAsk/{id} 에 {at, c, br:[{l,a}], said} 를 쓰면 같은 문서에 res {hit:[가지마다 참/거짓], n, mom} 를 채워요.
-// 시훈이에게 하는 말은 앱이 정해진 문장으로 해요("틀렸어요" 없음). AI는 판단만.
-const KORECALL_LIMIT = 120;
-const KORECALL_SYSTEM = `너는 초등학교 3학년 시훈이가 배운 국어 개념을 보기 없이 말로 꺼낸 것을 듣고, 마인드맵 가지마다 들어갔는지만 판단하는 선생님이야.
-${SIHUN_ABOUT}
-시훈이 말은 음성 인식으로 받아 적은 거라 글자가 틀릴 수 있어. 뜻으로 알아들어.
-판단 기준:
-- 가지(l)마다 정답(a)의 핵심 뜻이 시훈이 말에 들어 있으면 true. 낱말·순서가 같을 필요 없어. 자기 말로 바꿔 말해도, 예를 들어 설명해도 뜻이 맞으면 true.
-- 핵심이 빠졌거나, 정답과 반대되거나, 다른 개념과 섞였으면 false. 그 가지를 아예 말하지 않았으면 false.
-- 너무 엄격하게 굴지 마. 그렇다고 한두 낱말만 스치듯 말한 걸 true로 하지도 마.
-hit: 가지 순서대로 참/거짓. 개수는 가지 수와 같게.
-n: 시훈이 말이 몇 문장인지(뜻이 끝나는 덩어리 수, 받아 적기에 마침표가 없어도 뜻으로 세).
-mom: 엄마에게 남기는 한 문장. 시훈이가 무엇을 어떻게 말했는지 구체적으로(일반론, 성격 탓 금지).`;
-const KORECALL_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["hit", "n", "mom"],
-  properties: { hit: { type: "array", items: { type: "boolean" } }, n: { type: "integer" }, mom: { type: "string" } },
-};
-exports.koRecall = onDocumentCreated(
-  { document: "koRecallAsk/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 60, maxInstances: 3 },
-  async (event) => {
-    const snap = event.data;
-    const req = snap && snap.data();
-    if (!req || req.res || !Array.isArray(req.br) || !req.br.length) return;
-    const done = (res) => snap.ref.update({ res: { ...res, atRes: Date.now() } });
-    const at = /^\d{4}-\d{2}-\d{2}$/.test(String(req.at || "")) ? req.at : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-    const n = (await getFirestore().collection("koRecallAsk").where("at", "==", at).get()).size;
-    if (n > KORECALL_LIMIT) return done({ state: "limit" });
-    const cut = (x, k) => String(x || "").slice(0, k);
-    const br = req.br.slice(0, 6);
-    const lines = [`꺼낼 것: ${cut(req.c, 80)}${req.from ? " (" + cut(req.from, 60) + ")" : ""}`, "가지(이름 → 정답, 시훈이에게 안 보임):"];
-    br.forEach((b, i) => lines.push(`${i + 1}. ${cut(b.l, 40)} → ${cut(b.a, 300)}`));
-    lines.push(`시훈이가 말한 것: ${cut(req.said, 1200)}`);
-    try {
-      const r = await callJson(KORECALL_SYSTEM, [{ type: "text", text: lines.join("\n") }], KORECALL_SCHEMA, { tag: "koRecall", max: 2000, effort: "low" });
-      if (r.refusal) return done({ state: "error", err: "refusal" });
-      const hit = br.map((_, i) => !!(r.out.hit || [])[i]);
-      return done({ state: "ok", hit, n: r.out.n || 0, mom: r.out.mom || "", model: r.model, usage: r.usage });
-    } catch (e) {
-      console.error("koRecall", e && e.status, e && e.message);
-      return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error") });
-    }
-  }
-);
-
 // ----- 국어 분석: 엄마 리포트 「🔍 국어 AI 분석」 -----
 const KOANA_SYSTEM = `너는 시훈이의 국어 과외 선생님이고, 지금 엄마에게 국어 공부를 보고하는 중이야.
 ${SIHUN_ABOUT}
