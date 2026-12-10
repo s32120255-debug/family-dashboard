@@ -98,7 +98,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=7"></script><script src="v2.js?v=2"></script>
+<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=8"></script><script src="v2.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -308,7 +308,7 @@ const subOf=id=>id.startsWith('sci')?'과학':id.startsWith('his')?'역사':'문
 SUBJS.forEach(s=>TRACK[s].sort((a,b)=>a.no-b.no));
 const ALL=SUBJS.flatMap(s=>TRACK[s]);
 /* 수능식 정독(엄마 12/4, 견본 과학 12): suneung.js의 CLUBS가 있는 글은 O/X·맞지 않는 말을 함정 보기로 바꾸고 📋 표·📝 문단 한 줄·구조도를 더해요 */
-ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1,q2:X.q2||p.sum.q2});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg;if(X.mm)p.mm=X.mm;if(X.rd)p.rd=X.rd});   /* 12/10: 과학 12 한자어 안 뜻 고르기 견본(X.mq)은 엄마 「한자어 5개 다 하고」로 🔍 단계로 옮김 */
+ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1,q2:X.q2||p.sum.q2});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg;if(X.mm)p.mm=X.mm;if(X.rd)p.rd=X.rd;if(X.wb)p.wb=X.wb});   /* 12/10: 과학 12 한자어 안 뜻 고르기 견본(X.mq)은 엄마 「한자어 5개 다 하고」로 🔍 단계로 옮김 */
 /* 엄마 12/9~10: O/X는 없애요(글이 쉬워서) → 🔗 관계 찾기를 여러 개(진짜 있는 만큼, 5개까지). v2.js에 🧩 낱말 넣기·🔍 헷갈리는 낱말도 */
 ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.assign({},p.sum,{ox:null});
   if(V){p.fill=V.fill;p.mq2=V.mq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
@@ -473,6 +473,25 @@ function bSay(){const t=$('#say');t.oninput=()=>{S.say=t.value;save()};const re=
   $('#saygo').onclick=()=>{S.say=t.value;if(S.say.replace(/\s/g,'').length<4){$('#fb').innerHTML='<div class="fb bad">🎤로 이 글을 설명해 봐요.</div>';return}S.sayN=countS(S.say);S.done[G.i]=true;goL(G.i+1)}}
 /* ③ 새 요약(엄마 12/4, 수능 국어 독서처럼): 🚫 절대 안 되는 보기(글과 정반대인 말 → 부딪히는 문장 누르기 → 반대말 짝) → 📝 요약 3개 중 고르기(맞는 요약/예만/느낌만) → 빈칸 한 낱말 🎤. 틀리면 바로 정답+이유 */
 let SMIC=null;
+/* 엄마 12/10 「맞을 때도 틀릴 때도 본문에 근거 보여 주기」: 답이 나오면 왼쪽 글의 근거 문장을 초록으로, 그 자리로 스크롤.
+   근거 번호(k·keys)가 없는 문제는 글자가 가장 많이 겹치는 문장을 찾아요 */
+function findSent(txt){const tk=String(txt).replace(/<[^>]+>/g,'').replace(/[.,!?'"「」()·~]/g,' ').split(/\s+/).filter(w=>w.length>=2).map(w=>w.slice(0,Math.max(2,w.length-1)));let best=null,bs=0;
+  P.paras.forEach((pa,pi)=>pa.forEach((t,si)=>{const sc=tk.filter(w=>t.includes(w)).length;if(sc>bs){bs=sc;best=pi+'.'+si}}));return best}
+let EVK='';
+/* 풀이 빈칸(엄마 12/10 「밑에 글 안 읽음」): 풀이를 읽기만 하지 않고 블록을 빈칸에 넣어 완성. 칸마다 두 번 기회, 두 번 틀리면 답이 들어가요. 다 채워야 다음 */
+function wbOn(k){return !!(P.wb&&P.wb[k])}
+function wbBox(k){const W=P.wb[k],m=S.sm,o=(m.wb=m.wb||{})[k]=m.wb[k]||{pl:W.a.map(()=>null),ms:W.a.map(()=>0),sel:null,msg:''},done=o.pl.every(x=>x!=null);
+  const bl=seedSh(W.a.concat(W.f),k.length*7+W.a.length),parts=W.s.split(/\{(\d)\}/);
+  let h=`<div class="fb" style="background:#f1f5fb"><div class="small" style="margin-bottom:4px">✏️ 풀이를 완성해요. 블록을 누르고 → 빈칸을 눌러요. 👈 초록 문장이 근거예요.</div><div style="font-size:20px;line-height:2.2">${parts.map((x,i)=>{if(i%2===0)return esc(x);const j=+x,v=o.pl[j];
+    return v!=null?`<b style="display:inline-block;padding:0 8px;border-radius:8px;background:var(--oks);color:var(--ok)">${esc(v)}</b>`:`<button class="opt2" data-wbs="${j}" data-wk="${k}" style="min-width:80px;font-size:18px;padding:2px 10px;border-style:dashed;${o.sel!=null?'background:#fff8dc':''}">　</button>`}).join('')}</div>`;
+  if(!done)h+=`<div class="nav" style="flex-wrap:wrap;margin-top:4px">${bl.map(b=>{const u=o.pl.includes(b);return `<button class="opt2" data-wbb="${esc(b)}" data-wk="${k}" ${u?'disabled':''} style="font-size:19px;padding:5px 12px;${o.sel===b?'background:var(--b);color:#fff;border-color:var(--b)':''}${u?';opacity:.35':''}">${esc(b)}</button>`}).join('')}</div>`;
+  if(o.msg)h+=`<div class="small" style="color:var(--no);margin-top:4px">${o.msg}</div>`;
+  return {h:h+'</div>',done}}
+function wbOr(k,why,next){if(!wbOn(k))return `<div class="fb" style="background:#f1f5fb">💡 ${esc(why)}</div>`+next;const B=wbBox(k);return B.h+(B.done?next:'')}
+function bWb(){const m=S.sm;if(!m||!m.wb)return;
+  document.querySelectorAll('[data-wbb]').forEach(b=>b.onclick=()=>{const o=m.wb[b.dataset.wk];o.sel=o.sel===b.dataset.wbb?null:b.dataset.wbb;o.msg='';save();draw()});
+  document.querySelectorAll('[data-wbs]').forEach(b=>b.onclick=()=>{const k=b.dataset.wk,o=m.wb[k],W=P.wb[k],j=+b.dataset.wbs;if(o.sel==null){o.msg='먼저 블록을 하나 눌러요.';save();draw();return}
+    if(o.sel===W.a[j]){o.pl[j]=o.sel;o.msg=''}else{o.ms[j]++;if(o.ms[j]>=2){o.pl[j]=W.a[j];o.msg='두 번 틀려서 답을 넣었어요. 초록 문장과 견줘 봐요.'}else o.msg='그 칸이 아니에요. 초록 문장을 보고 한 번 더 해 봐요.'}o.sel=null;save();draw()})}
 function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:P.rels?0.5:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
   m.oxe=m.oxe||[];m.tb=m.tb||{i:0,a:[]};m.pr=m.pr||[];m.ri=m.ri||0;m.rels=m.rels||(m.rel?[m.rel]:[]);
   if(m.st===0&&!Q.ox)m.st=P.rels?0.5:1;if(m.st===0.5&&!P.rels)m.st=1;   /* O/X 하던 중이던 기록은 관계 찾기로 */
@@ -482,7 +501,13 @@ function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:P.rels?0.5:1,sp:{i:0,m
   const oxTap=m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]==null;
 const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.includes(Q.q1.ans)||X1.length>=2,X2=m.a2x||(m.a2!=null?(m.a2===0?[0]:[m.a2,m.a2]):[]),D2=X2.includes(0)||X2.length>=2;   /* 두 번 기회(엄마 12/10) */
   const tapOn=(m.st===1&&D1&&m.tap==null)||oxTap,oxk=m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]!=null?Q.ox[m.oi].k:tbK,oxBad=oxk&&m.oxe[m.oi]!==oxk?m.oxe[m.oi]:null;
-  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${P.pr&&m.st===2?`<b style="color:var(--b)">${pi+1}문단</b> `:''}${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}<span class="s ${tapOn?'tapc':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  const EV=new Set();{const sp=m.sp;
+    if(m.st===-1&&Q.split&&sp.i>=3){if(P.opp&&sp.op&&sp.op.p!=null&&P.opp.k)EV.add(P.opp.k);else{const c=findSent(Q.split.parts.map(x=>x[0]).join(' '));if(c)EV.add(c)}}
+    if(m.st===0.5&&RQ){const r=m.rels[m.ri];if(r&&r.tp&&(r.tp.includes(RQ.t)||r.tp.length>=2)){EV.add(RQ.a);EV.add(RQ.b)}}
+    if(m.st===1.5&&P.bg){const bi=m.bi||0,q=P.bg[bi],bx=m.bgx&&m.bgx[bi]||[];if(bx.includes(q.a)||bx.length>=2)(q.k||[findSent(q.o[q.a])]).forEach(k=>k&&EV.add(k))}
+    if(m.st===2&&!(prOn>=0)&&!(P.map&&(m.mp==null||m.mpShow))&&D2){const c=findSent(Q.q2.blank.join(Q.q2.word));if(c)EV.add(c)}
+    if(m.st===3&&m.mm&&m.mm.last){const c=findSent(m.mm.last);if(c)EV.add(c)}}
+  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${P.pr&&m.st===2?`<b style="color:var(--b)">${pi+1}문단</b> `:''}${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}<span class="s ${tapOn?'tapc':''} ${oxk===id||hit||EV.has(id)?'ev':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id||EV.has(id)?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
   let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rels?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기 ${P.rels.length>1?(m.st===0.5?(m.ri+1)+' / ':'')+P.rels.length:''}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span>${P.bg?`<span class="pill" style="${m.st===1.5?'background:var(--b);color:#fff':''}">🧠 배경지식 ${P.bg.length}</span>`:''}<span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span>${P.mm?`<span class="pill" style="${m.st===3?'background:var(--b);color:#fff':''}">🗺 마인드맵</span>`:''}</div>`;
   if(m.st===-1){const q=Q.split,sp=m.sp,RL=['주어','목적어','서술어'],TIP={'주어':'누가·무엇이 (~은/는/이/가)','목적어':'무엇을 (~을/를)','서술어':'어찌하다·어떠하다 (문장 끝)'};
     R+=`<div class="sub">이 글의 중심 문장이에요.</div><div class="nav" style="margin-top:8px">${q.parts.map(([t,r],k)=>{const done=sp.i>RL.indexOf(r);return `<button class="opt2" data-spk="${k}" ${sp.i>=3?'disabled':''} style="font-size:24px;padding:12px 18px;${done?'background:#e2f3ea;border-color:var(--ok)':''}${sp.bad===k&&!done?';background:var(--nos)':''}">${esc(t)}${done?`<div class="small" style="color:var(--ok)">${r}</div>`:''}</button>`}).join('')}</div>`;
@@ -521,13 +546,13 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
     if(tDone){R+=r.tp[0]===q.t?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 맞아요.</div>`:tOk?`<div class="small" style="color:var(--ok);margin-top:8px">✅ 두 번 만에 맞혔어요.</div>`:`<div class="fb bad">정답은 「${q.t}」예요.</div>`;
       R+=`<div class="ask" style="margin-top:10px">[${q.ss==='a'?'가':'나'}] 문장에서 관계를 알려 주는 말을 눌러요.</div><div class="nav" style="flex-wrap:wrap">${ws.map((w,k)=>{const hit=sDone&&isSig(k),bad=r.sp.includes(k)&&!isSig(k);return `<button class="opt2" data-rs="${k}" ${sDone||bad?'disabled':''} style="font-size:20px;padding:6px 12px;${hit?'background:var(--ok);color:#fff;border-color:var(--ok)':bad?'background:var(--nos)':''}">${esc(w)}</button>`}).join('')}</div>`;
       if(!sDone&&r.sp.length)R+=`<div class="fb bad">그 말은 아니에요. 한 번 더 눌러 봐요.</div>`;
-      if(sDone)R+=(sOk?'':`<div class="fb bad">초록 낱말이 알려 주는 말이에요.</div>`)+`<div class="fb" style="background:#f1f5fb">${esc(q.why)}</div><div class="right"><button class="btn" id="rln">${m.ri<P.rels.length-1?'다음 관계 ▶':'🚫 글과 맞지 않는 말 →'}</button></div>`}}
+      if(sDone)R+=(sOk?'':`<div class="fb bad">초록 낱말이 알려 주는 말이에요.</div>`)+wbOr('r'+m.ri,q.why,`<div class="right"><button class="btn" id="rln">${m.ri<P.rels.length-1?'다음 관계 ▶':'🚫 글과 맞지 않는 말 →'}</button></div>`)}}
   else if(m.st===1){const q=Q.q1;R+=`<div class="ask">🚫 윗글의 내용과 <b>맞지 않는</b> 것은?</div>`+q.opts.map((o,k)=>{const bad=X1.includes(k)&&k!==q.ans,c=D1&&k===q.ans?'right':bad?'wrong':'';return `<button class="opt ${c}" data-o1="${k}" ${D1||bad?'disabled':''}>${(q.opts.length>4?'①②③④⑤':'ⒶⒷⒸⒹ')[k]} ${esc(o)}</button>`}).join('');
     if(!D1&&X1.length)R+=`<div class="fb bad">아니에요. 보기 문장을 글과 한 낱말씩 견줘 보고 한 번 더 골라 봐요.</div>`;
     if(D1){R+=X1[0]===q.ans?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 이 말이 글과 맞지 않아요.</div>`:X1.includes(q.ans)?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 두 번 만에 찾았어요.</div>`:`<div class="fb bad">초록 보기가 정답이에요. 나머지는 글에 나오는 말을 바꿔 쓴 거예요.</div>`;
       if(m.tap==null)R+=`<div class="ask" style="margin-top:12px">👈 글에서 이 보기와 <b>부딪히는 문장</b>을 눌러요.</div>`;
       else R+=(m.tapMiss?`<div class="fb bad">초록 문장이 부딪히는 문장이에요.</div>`:`<div class="small" style="color:var(--ok);margin-top:6px">✅ 찾았어요!</div>`)+`<div class="ask" style="margin-top:12px">⚖ 반대말 짝</div><div class="cmp"><div class="cb" style="border-color:var(--no);background:var(--nos)"><div class="small">🚫 보기</div><div class="ct">${esc(q.pair[0])}</div></div><div class="cb ans"><div class="small">📖 글</div><div class="ct">${esc(q.pair[1])}</div></div></div>
-        ${q.trap?`<div class="small" style="margin-top:6px">🪤 함정 <b>${esc(q.trap)}</b></div>`:''}<div class="fb" style="background:#f1f5fb">💡 ${esc(q.why)}</div><div class="right"><button class="btn" id="sm2">${P.bg?'🧠 배경지식':'📝 '+(P.pr?'문단 한 줄':'요약 고르기')} →</button></div>`}}
+        ${q.trap?`<div class="small" style="margin-top:6px">🪤 함정 <b>${esc(q.trap)}</b></div>`:''}${wbOr('q1',q.why,`<div class="right"><button class="btn" id="sm2">${P.bg?'🧠 배경지식':'📝 '+(P.pr?'문단 한 줄':'요약 고르기')} →</button></div>`)}`}}
   /* 🗺 글 마인드맵(엄마 12/10): 블록 누르기 → 칸 누르기. 가짜 블록 섞임. 한 칸에 두 번 틀리면 정답을 넣고 이유 */
   else if(m.st===3){const M=P.mm,B=mmState(m),all=M.br.every((b,i)=>b.s.every((x,j)=>B.fill[i+'.'+j]));
     R+=`<div class="ask">🗺 글을 마인드맵으로 정리해요. <span class="small">블록을 누르고 → 들어갈 칸을 눌러요. 가짜 블록도 섞여 있어요.</span></div>
@@ -536,18 +561,19 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
     +(B.msg?`<div class="fb ${B.mk==='ok'?'':'bad'}" style="${B.mk==='ok'?'background:var(--oks)':''}">${B.msg}</div>`:'')
     +(all?`<div class="fb" style="background:#f1f5fb">✅ 다 채웠어요. 칸 ${Object.keys(B.fill).length}개 중 ${Object.keys(B.fill).length-Object.keys(B.miss).filter(k=>B.miss[k]).length}개를 한 번에 넣었어요. 가운데 낱말 → 문단 → 예 순서로 한 번 소리 내어 말해 봐요.</div><div class="right"><button class="btn" id="mmfin">다 했어요 ✓</button></div>`:'')}
   /* 🧠 배경지식(엄마 12/10 수능식): <보기> 새 글 + 윗글로 이해한 것 중 적절하지 않은 것 5지선다. 틀리면 바로 정답+함정 이름+이유 */
-  else if(m.st===1.5){const bi=m.bi||0,q=P.bg[bi],a=(m.bg||[])[bi];
+  else if(m.st===1.5){const bi=m.bi||0,q=P.bg[bi];m.bgx=m.bgx||[];if(m.bg&&m.bg[bi]!=null&&!m.bgx[bi])m.bgx[bi]=m.bg[bi]===q.a?[q.a]:[m.bg[bi],m.bg[bi]];const bx=m.bgx[bi]||[],ok=bx.includes(q.a),dn=ok||bx.length>=2;
     R+=`<div class="small">${bi+1} / ${P.bg.length}</div><div class="ask">🧠 윗글을 바탕으로 &lt;보기&gt;를 이해한 것으로 <b>적절하지 않은</b> 것은?</div>
     <div style="border:2px solid var(--ink);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fff"><div style="text-align:center;font-weight:700;margin-bottom:4px">&lt;보 기&gt;</div><div style="font-size:19px;line-height:1.6">${q.box.map(esc).join(' ')}</div></div>`
-    +q.o.map((o,k)=>`<button class="opt ${a!=null&&k===q.a?'right':a===k?'wrong':''}" data-bg="${k}" ${a!=null?'disabled':''}>${'①②③④⑤'[k]} ${esc(o)}</button>`).join('');
-    if(a!=null)R+=(a===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">초록 선지가 정답이에요.</div>`)+`<div class="small" style="margin-top:6px">🪤 함정 <b>${esc(q.trap)}</b></div><div class="fb" style="background:#f1f5fb">💡 ${esc(q.why)}</div><div class="right"><button class="btn" id="bgn">${bi<P.bg.length-1?'다음 ▶':'📝 '+(P.pr?'문단 한 줄':'요약 고르기')+' →'}</button></div>`}
+    +q.o.map((o,k)=>{const bad=bx.includes(k)&&k!==q.a;return `<button class="opt ${dn&&k===q.a?'right':bad?'wrong':''}" data-bg="${k}" ${dn||bad?'disabled':''}>${'①②③④⑤'[k]} ${esc(o)}</button>`}).join('');
+    if(!dn&&bx.length)R+=`<div class="fb bad">아니에요. 보기 문장을 &lt;보기&gt;와 윗글에 한 곳씩 견줘 보고 한 번 더 골라 봐요.</div>`;
+    if(dn)R+=(bx[0]===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:ok?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 두 번 만에 맞혔어요.</div>`:`<div class="fb bad">초록 선지가 정답이에요.</div>`)+`<div class="small" style="margin-top:6px">🪤 함정 <b>${esc(q.trap)}</b> · 👈 왼쪽 초록 문장이 근거예요.</div>`+wbOr('bg'+bi,q.why,`<div class="right"><button class="btn" id="bgn">${bi<P.bg.length-1?'다음 ▶':'📝 '+(P.pr?'문단 한 줄':'요약 고르기')+' →'}</button></div>`)}
   /* 📝 문단 한 줄(수능식 1번) → 구조도(2번): 문단마다 「하는 일」 2개 중 하나, 그다음 문단 카드가 이어지는 모양 3개 중 하나 */
   else if(prOn>=0){const j=prOn,q=P.pr[j],a=m.prShow?m.pr[j]:null;
     R+=`<div class="small">${j+1} / ${P.pr.length}문단</div><div class="ask">📝 노란 <b>${j+1}문단</b>이 하는 일은?</div>`+q.o.map((o,k)=>`<button class="opt ${a!=null&&k===q.a?'right':a===k?'wrong':''}" data-pr="${k}" ${a!=null?'disabled':''}>${esc(o)}</button>`).join('');
     if(a!=null)R+=(a===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 카드 이름: <b>${esc(q.c)}</b></div>`:`<div class="fb bad">초록이 이 문단이 하는 일이에요. 카드 이름: <b>${esc(q.c)}</b></div>`)+`<div class="right"><button class="btn" id="prn">${j<P.pr.length-1?'다음 문단 ▶':'🗺 글 구조 →'}</button></div>`}
   else if(m.st===2&&P.map&&(m.mp==null||m.mpShow)){const q=P.map,a=m.mpShow?m.mp:null,card=n=>`<span style="display:inline-block;border:2px solid var(--b);border-radius:10px;padding:4px 8px;margin:2px;background:#fff;font-size:16px">${n}문단 ${esc(P.pr[n-1].c)}</span>`;
     R+=`<div class="ask">🗺 문단 카드들이 어떻게 이어져요?</div><div class="nav" style="flex-wrap:wrap;margin-bottom:6px">${P.pr.map((p,i)=>card(i+1)).join('')}</div>`+q.o.map((o,k)=>`<button class="opt ${a!=null&&k===q.a?'right':a===k?'wrong':''}" data-mp="${k}" ${a!=null?'disabled':''}><div>${o.g.map(gr=>`<span style="display:inline-block;border:1.5px dashed #9bb3da;border-radius:10px;padding:2px 6px;margin:2px">${gr.map(n=>n+'문단').join(' · ')}</span>`).join(' → ')}</div><div class="small" style="margin-top:4px">${esc(o.t)}</div></button>`).join('');
-    if(a!=null)R+=(a===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">초록 모양이 이 글의 짜임이에요.</div>`)+`<div class="fb" style="background:#f1f5fb">💡 ${esc(q.why)}</div><div class="right"><button class="btn" id="mpn">📝 전체 요약 →</button></div>`}
+    if(a!=null)R+=(a===q.a?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요.</div>`:`<div class="fb bad">초록 모양이 이 글의 짜임이에요.</div>`)+``+wbOr('map',q.why,`<div class="right"><button class="btn" id="mpn">📝 전체 요약 →</button></div>`)}
   else{const q=Q.q2;R+=`<div class="ask">📝 이 글을 가장 잘 줄인 것은?</div>`+(q.ord||[0,1,2]).map(k=>{const bad=X2.includes(k)&&k!==0,c=D2&&k===0?'right':bad?'wrong':'';return `<button class="opt ${c}" data-o2="${k}" ${D2||bad?'disabled':''}>${esc(q.opts[k][0])}</button>`}).join('');
     if(!D2&&X2.length)R+=`<div class="fb bad">아니에요. 요약을 글과 한 곳씩 견줘 보고 한 번 더 골라 봐요.</div>`;
     if(D2){R+=X2[0]===0?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 맞아요. 글의 중심 생각을 모았어요.</div>`:X2.includes(0)?`<div class="small" style="color:var(--ok);margin-top:6px">✅ 두 번 만에 찾았어요.</div>`:`<div class="fb bad">${esc(q.opts[X2[X2.length-1]][1])} 초록 요약이 정답이에요.</div>`;
@@ -557,7 +583,9 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
   return `<div class="split">${L}${R}</div></div>`}
 function mmState(m){if(!m.mm){const M=P.mm,bl=[];M.br.forEach((b,i)=>b.s.forEach(([rl,t],j)=>bl.push({t,id:i+'.'+j})));M.fake.forEach(([t,why])=>bl.push({t,id:null,why}));
   let h=0;for(const c of P.id)h=(h*31+c.charCodeAt(0))>>>0;for(let i=bl.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[bl[i],bl[j]]=[bl[j],bl[i]]}m.mm={blocks:bl,fill:{},miss:{},sel:-1,msg:''}}return m.mm}
-function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
+function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};bWb();
+  {const box=$('.wl'),evs=[...document.querySelectorAll('.wl .ev')],key=P.id+':'+m.st+':'+evs.map(e=>e.dataset.tp).join(',');
+   if(evs.length&&key!==EVK&&box&&box.scrollHeight>box.clientHeight+4)box.scrollTop+=evs[0].getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/3;EVK=evs.length?key:''}
   document.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{const sp=m.sp,q=Q.split,RL=['주어','목적어','서술어'],k=+b.dataset.spk;if(sp.i>=3)return;
     if(q.parts[k][1]!==RL[sp.i]){sp.miss[sp.i]=1;sp.bad=k}else sp.bad=null;sp.i++;re()});
   document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{m.sp.fl=+b.dataset.fl;re()});
@@ -578,7 +606,7 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
   document.querySelectorAll('[data-o1]').forEach(b=>b.onclick=()=>{const v=+b.dataset.o1;m.a1x=m.a1x||(m.a1!=null?[m.a1]:[]);m.a1x.push(v);if(m.a1==null)m.a1=v;re()});
   document.querySelectorAll('[data-tp]').forEach(el=>el.onclick=()=>{m.oxe=m.oxe||[];if(m.st===0&&m.ox[m.oi]!=null&&m.oxe[m.oi]==null){m.oxe[m.oi]=el.dataset.tp;re();return}{const X1=m.a1x||(m.a1!=null?[m.a1,m.a1]:[]);if(!(m.st===1&&(X1.includes(Q.q1.ans)||X1.length>=2)&&m.tap==null))return}const id=el.dataset.tp;if(Q.q1.keys.includes(id))m.tap=id;else{m.tapMiss=1;m.tapBad=id;m.tap=Q.q1.keys[0]}re()});
   const g=$('#sm2');if(g)g.onclick=()=>{m.st=P.bg?1.5:2;re();scrollTo(0,0)};
-  document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{m.bg=m.bg||[];m.bg[m.bi||0]=+b.dataset.bg;re()});
+  document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{const bi=m.bi||0,v=+b.dataset.bg;m.bg=m.bg||[];m.bgx=m.bgx||[];(m.bgx[bi]=m.bgx[bi]||[]).push(v);if(m.bg[bi]==null)m.bg[bi]=v;re()});
   const bgn=$('#bgn');if(bgn)bgn.onclick=()=>{if((m.bi||0)<P.bg.length-1)m.bi=(m.bi||0)+1;else m.st=2;re();scrollTo(0,0)};
   document.querySelectorAll('[data-o2]').forEach(b=>b.onclick=()=>{const v=+b.dataset.o2;m.a2x=m.a2x||(m.a2!=null?[m.a2]:[]);m.a2x.push(v);if(m.a2==null)m.a2=v;re()});
   const chk=()=>{m.say=($('#sw')||{}).value?$('#sw').value.trim():m.say;if(!m.say)return;m.sayOk=m.say.replace(/\s/g,'').includes(Q.q2.word);re()};
@@ -590,10 +618,10 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};
   if(m.st===3){const M=P.mm,B=mmState(m),txt=id=>{const [i,j]=id.split('.').map(Number);return M.br[i].s[j][1]},lab=id=>M.br[+id.split('.')[0]].l;
     document.querySelectorAll('[data-mb]').forEach(e=>e.onclick=()=>{B.sel=+e.dataset.mb;B.msg='';re()});
     document.querySelectorAll('[data-ms]').forEach(e=>e.onclick=()=>{const s=e.dataset.ms;if(B.sel<0){B.msg='먼저 아래 블록을 하나 눌러요.';B.mk='';re();return}const b=B.blocks[B.sel];
-      if(b.id===s){B.fill[s]=1;b.used=1;B.sel=-1;B.msg='✅ 딱 맞아요.';B.mk='ok'}
-      else if(b.id===null){B.miss[s]=(B.miss[s]||0)+1;b.used=1;B.sel=-1;B.msg='🪤 가짜 블록이에요. '+esc(b.why);B.mk=''}
-      else if(b.id.split('.')[0]===s.split('.')[0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]===M.br[+b.id.split('.')[0]].s[+b.id.split('.')[1]][0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]!=='중심'){B.fill[s]=b.t;b.used=1;B.sel=-1;B.msg='✅ 딱 맞아요.';B.mk='ok'}
-      else{B.miss[s]=(B.miss[s]||0)+1;if(B.miss[s]>=2){const r=B.blocks.find(x=>x.id===s&&!x.used);if(r)r.used=1;else{const q=B.blocks.find(x=>x.id&&!x.used&&x.id.split('.')[0]===s.split('.')[0]);if(q)q.used=1}B.fill[s]=1;B.sel=-1;B.msg='이 칸에는 「'+esc(txt(s))+'」이(가) 들어가요. 고른 블록은 「'+esc(lab(b.id))+'」 가지 말이에요.';B.mk=''}
+      if(b.id===s){B.fill[s]=1;b.used=1;B.sel=-1;B.last=b.t;B.msg='✅ 딱 맞아요. 👈 왼쪽 초록 문장이 근거예요.';B.mk='ok'}
+      else if(b.id===null){B.miss[s]=(B.miss[s]||0)+1;b.used=1;B.sel=-1;B.msg='🪤 가짜 블록이에요. '+esc(b.why);B.mk='';B.last=null}
+      else if(b.id.split('.')[0]===s.split('.')[0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]===M.br[+b.id.split('.')[0]].s[+b.id.split('.')[1]][0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]!=='중심'){B.fill[s]=b.t;b.used=1;B.sel=-1;B.last=b.t;B.msg='✅ 딱 맞아요. 👈 왼쪽 초록 문장이 근거예요.';B.mk='ok'}
+      else{B.miss[s]=(B.miss[s]||0)+1;if(B.miss[s]>=2){const r=B.blocks.find(x=>x.id===s&&!x.used);if(r)r.used=1;else{const q=B.blocks.find(x=>x.id&&!x.used&&x.id.split('.')[0]===s.split('.')[0]);if(q)q.used=1}B.fill[s]=1;B.sel=-1;B.last=txt(s);B.msg='이 칸에는 「'+esc(txt(s))+'」이(가) 들어가요. 고른 블록은 「'+esc(lab(b.id))+'」 가지 말이에요.';B.mk=''}
         else{B.sel=-1;B.msg='이 칸이 아니에요. 문단을 다시 보고 다른 칸이나 다른 블록을 골라 봐요.';B.mk=''}}
       re()});
     const mf=$('#mmfin');if(mf)mf.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}}
