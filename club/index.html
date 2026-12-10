@@ -98,7 +98,7 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=6"></script><script src="v2.js?v=2"></script>
+<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=7"></script><script src="v2.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -308,7 +308,7 @@ const subOf=id=>id.startsWith('sci')?'과학':id.startsWith('his')?'역사':'문
 SUBJS.forEach(s=>TRACK[s].sort((a,b)=>a.no-b.no));
 const ALL=SUBJS.flatMap(s=>TRACK[s]);
 /* 수능식 정독(엄마 12/4, 견본 과학 12): suneung.js의 CLUBS가 있는 글은 O/X·맞지 않는 말을 함정 보기로 바꾸고 📋 표·📝 문단 한 줄·구조도를 더해요 */
-ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1,q2:X.q2||p.sum.q2});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg;if(X.mm)p.mm=X.mm});   /* 12/10: 과학 12 한자어 안 뜻 고르기 견본(X.mq)은 엄마 「한자어 5개 다 하고」로 🔍 단계로 옮김 */
+ALL.forEach(p=>{const X=(window.CLUBS||{})[p.id];if(!X||!p.sum)return;p.sum=Object.assign({},p.sum,{ox:X.ox||p.sum.ox,q1:X.q1||p.sum.q1,q2:X.q2||p.sum.q2});if(X.opp!==undefined)p.opp=X.opp;if(X.tbl)p.tbl=X.tbl;if(X.pr)p.pr=X.pr;if(X.map)p.map=X.map;if(X.bg)p.bg=X.bg;if(X.mm)p.mm=X.mm;if(X.rd)p.rd=X.rd});   /* 12/10: 과학 12 한자어 안 뜻 고르기 견본(X.mq)은 엄마 「한자어 5개 다 하고」로 🔍 단계로 옮김 */
 /* 엄마 12/9~10: O/X는 없애요(글이 쉬워서) → 🔗 관계 찾기를 여러 개(진짜 있는 만큼, 5개까지). v2.js에 🧩 낱말 넣기·🔍 헷갈리는 낱말도 */
 ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.assign({},p.sum,{ox:null});
   if(V){p.fill=V.fill;p.mq2=V.mq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
@@ -326,7 +326,7 @@ function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.
     bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
     words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.v===2?S.hq.a[j]:null,Q2=P.mq2&&P.mq2[W.w];return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,hq:Q2&&hp!=null?{pick:Q2.o[hp],ok:hp===Q2.a,trap:Q2.tr[hp]||null}:null}}),
     fill:P.fill&&S.fl?{n:P.fill.length,ok:P.fill.filter((x,i)=>S.fl.a[i]===x[1]).length,miss:P.fill.map((x,i)=>S.fl.a[i]!=null&&S.fl.a[i]!==x[1]?{s:x[0],a:x[1],pick:S.fl.a[i]}:null).filter(Boolean)}:null,
-    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,mm:P.mm&&S.sm.mm?{n:Object.keys(S.sm.mm.fill).length,miss:Object.keys(S.sm.mm.miss).filter(k=>S.sm.mm.miss[k]).length}:null,bg:P.bg&&S.sm.bg?P.bg.map((q,i)=>({ok:S.sm.bg[i]===q.a,pick:S.sm.bg[i]!=null?S.sm.bg[i]+1:null,trap:q.trap})):null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null};
+    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,mm:P.mm&&S.sm.mm?{n:Object.keys(S.sm.mm.fill).length,miss:Object.keys(S.sm.mm.miss).filter(k=>S.sm.mm.miss[k]).length}:null,bg:P.bg&&S.sm.bg?P.bg.map((q,i)=>({ok:S.sm.bg[i]===q.a,pick:S.sm.bg[i]!=null?S.sm.bg[i]+1:null,trap:q.trap})):null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null,rd:P.rd&&S.rd?P.rd.map((D,i)=>{const o=S.rd[i];if(!o||!o.chk)return null;const f=S.rdf||{a:[]},fp=D.flow?f.a[i]:null;return {n:D.sum.a.length,ok:o.a,miss:(o.m1||[]).filter(Boolean),flow:D.flow&&fp!=null?{ok:fp===D.flow.a,pick:D.flow.o[fp],trap:D.flow.tr[fp]||null}:null}}):null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
@@ -398,6 +398,34 @@ function vEn(){const k=STEPS.findIndex(x=>x.k==='en');if(S.done[k]&&!S.enAgain)r
 window.addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||!m||m.clubEn!=='done'||!P||m.id!==P.id)return;
   const k=STEPS.findIndex(x=>x.k==='en');if(k<0||G.i!==k)return;S.done[k]=true;S.enAgain=false;S.en={n:m.n,ok:m.ok,ms:m.ms,rd:m.rd||null};save();setTimeout(()=>goL(k+1),1200)});
 
+/* ① 문단마다 정리(엄마 12/10 「문단별 요약이나 변화 이어지는 그런 것」, 견본 과학 12): 문단 다 읽으면
+   ㉠ 한 줄 요약 빈칸에 블록 넣기(가짜 블록 섞임, ✓확인 두 번) → ㉡ 앞 문단과 어떻게 이어지나(4개 중, 두 번 기회) */
+function seedSh(a,seed){a=a.slice();let h=seed>>>0;for(const c of P.id)h=(h*31+c.charCodeAt(0))>>>0;for(let i=a.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function rdSt(p){S.rd=S.rd||{};const D=P.rd[p].sum;let o=S.rd[p];if(!o){o=S.rd[p]={pl:D.a.map(()=>null),lk:D.a.map(()=>false),miss:D.a.map(()=>null),chk:0,a:null,sel:null}}
+  S.rdf=S.rdf||{a:[],x:[]};return o}
+function vRd(p,pa,np){const D=P.rd[p],Q=D.sum,o=rdSt(p),fk=Object.fromEntries(Q.fake),used=w=>o.pl.includes(w);
+  const sdone=o.chk>=2||(o.chk>0&&o.lk.every(Boolean)),blocks=seedSh(Q.a.concat(Q.fake.map(f=>f[0])),p+7);
+  let h=`<p class="para sm" style="background:#f6f8fb;border-radius:10px;padding:8px 12px">${pa.map(t=>esc(t)).join(' ')}</p>
+   <div class="ask">✏️ 이 문단을 한 줄로 줄여요. 블록을 누르고 → 빈칸을 눌러요. <b>가짜 블록</b>도 섞여 있어요.</div>`;
+  if(!sdone)h+=`<div class="nav" style="flex-wrap:wrap;margin:8px 0">${blocks.map(b=>{const u=used(b);return `<button class="opt2" data-rb="${esc(b)}" ${u?'disabled':''} style="font-size:20px;padding:6px 14px;${o.sel===b?'background:var(--b);color:#fff;border-color:var(--b)':''}${u?';opacity:.35':''}">${esc(b)}</button>`}).join('')}</div>`;
+  const parts=Q.s.split(/\{(\d)\}/);
+  h+=`<div style="font-size:21px;line-height:2.3;margin:6px 0">${parts.map((x,i)=>{if(i%2===0)return esc(x);const k=+x,v=o.pl[k],good=o.lk[k],show=sdone&&!good;
+    return `<button class="opt2" data-rs="${k}" ${good||sdone?'disabled':''} style="min-width:90px;font-size:19px;padding:3px 10px;${good?'background:var(--oks);border-color:var(--ok);color:var(--ok);font-weight:700':show?'background:var(--oks);border-color:var(--ok)':v?'background:#e9f0fb;border-color:var(--b)':'border-style:dashed'}">${good||show?esc(Q.a[k]):v?esc(v):'　'}</button>${o.miss[k]&&!good?`<span class="small" style="color:var(--no)">✗${esc(o.miss[k])}</span>`:''}`}).join('')}</div>`;
+  if(!sdone){const full=o.pl.every(x=>x!=null);h+=(o.chk===1?`<div class="fb bad">빨간 ✗ 칸은 다시 넣어 봐요. 맞은 칸은 초록으로 고정됐어요. 문단을 다시 보고 견줘 봐요.</div>`:'')+`<div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button><button class="btn" id="rck" ${full?'':'disabled'}>${full?'✓ 확인하기':'빈칸을 다 채워요'}</button></div>`;return h}
+  const why=[...new Set((o.m1||[]).concat(o.miss).filter(Boolean))].map(m=>`<div class="small">✗ 「${esc(m)}」 — ${esc(fk[m]||'이 블록은 다른 빈칸 자리예요.')}</div>`).join('');
+  h+=`<div class="fb" style="background:#f1f5fb">${o.a===Q.a.length?'✅ 한 번에 다 맞혔어요!':`빈칸 ${Q.a.length}개 중 <b>${o.a}개</b> 한 번에 맞혔어요.`}${why}</div>`;
+  if(D.flow){const F=D.flow,f=S.rdf,t=tries(f,p,F.a),ord=seedSh(F.o.map((x,i)=>i),p+31);
+    h+=`<div class="ask" style="margin-top:12px">🔗 이 문단은 <b>앞 문단(${p}문단)</b>과 어떻게 이어지나요?</div>`+ord.map((i,n)=>{const picked=t.px.includes(i),c=t.done&&i===F.a?'background:var(--oks);border-color:var(--ok);font-weight:700':picked?'background:#fdecea;border-color:var(--no)':'';
+      return `<button class="opt2" data-rf="${i}" ${t.done||picked?'disabled':''} style="display:block;width:100%;text-align:left;font-size:19px;margin:6px 0;${c}">${'①②③④'[n]} ${esc(F.o[i])}</button>`}).join('');
+    if(!t.done&&t.px.length)h+=`<div class="fb bad">아니에요. 두 문단을 나란히 놓고 한 번 더 골라 봐요.</div>`;
+    if(t.done)h+=t.ok&&t.px.length===1?`<div class="fb ok">✅ 맞아요!</div>`:`<div class="fb ${t.ok?'ok':'bad'}">${t.ok?'✅ 두 번째에 맞혔어요.':'초록 보기가 정답이에요.'}${t.px.filter(i=>i!==F.a).map(i=>`<div class="small">✗ ${esc(F.tr[i])}</div>`).join('')}</div>`;
+    if(!t.done)return h+`<div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button></div>`}
+  return h+`<div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button><button class="btn" id="rnp">${p<np-1?'다음 문단 →':'다 읽었어요 ✓'}</button></div>`}
+function bRd(p){const Q=P.rd[p].sum,o=rdSt(p),re=()=>{save();draw()};
+  document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{o.sel=o.sel===b.dataset.rb?null:b.dataset.rb;re()});
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const k=+b.dataset.rs;if(o.sel&&!o.pl.includes(o.sel)){o.pl[k]=o.sel;o.sel=null}else if(o.pl[k]!=null)o.pl[k]=null;re()});
+  const c=$('#rck');if(c)c.onclick=()=>{o.chk++;Q.a.forEach((a,k)=>{if(o.pl[k]===a)o.lk[k]=true;else{o.miss[k]=o.pl[k];if(o.chk<2)o.pl[k]=null}});if(o.chk===1){o.a=o.lk.filter(Boolean).length;o.m1=o.miss.slice()}re()};
+  document.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{pick2(S.rdf,p,+b.dataset.rf);re()})}
 /* ① 읽기: 한 문장씩 → 문단 끝에서 「가장 중요한 문장」 누르기(뼈대 찾기) */
 function vRead(){const R=S.read,np=P.paras.length;
   if(R.p>=np&&P.sum)return `<div class="box"><h2>📖 다 읽었어요</h2><div class="right"><button class="btn ghost" id="rre">📖 처음부터 다시 읽기</button><button class="btn" id="rgo">② 한자어 →</button></div></div>`;   /* 엄마 12/4: 뼈대 고르기는 애매해서 뺌(역사 02부터) */
@@ -407,7 +435,8 @@ function vRead(){const R=S.read,np=P.paras.length;
   const pa=P.paras[R.p];
   let h=`<div class="box"><div class="nav" style="justify-content:space-between"><h2>📖 ${esc(P.title)}</h2><span class="sub">${R.p+1}번째 문단 / ${np}</span></div>`;
   if(!R.end){h+=`<p class="para" id="rpara" style="cursor:pointer">${pa.map((t,si)=>`<span class="s ${si===R.s?'now':si<R.s?'past':'next'}">${esc(t)}</span>`).join(' ')}</p>
-    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':P.sum?(R.p<np-1?'다음 문단 ▶':'다 읽었어요 ✓'):'문단 끝 ✓'}</button></div>`}
+    <div class="right"><span class="sub" style="align-self:center;margin-right:auto">글을 눌러도 다음 문장으로 가요.</span><button class="btn ghost" id="rback" ${R.p===0&&R.s===0?'disabled':''}>◀ 앞 문장</button><button class="btn" id="rnx">${R.s<pa.length-1?'다음 문장 ▶':P.rd&&P.rd[R.p]?'문단 끝 ✓':P.sum?(R.p<np-1?'다음 문단 ▶':'다 읽었어요 ✓'):'문단 끝 ✓'}</button></div>`}
+  else if(P.rd&&P.rd[R.p])h+=vRd(R.p,pa,np);
   else{const B=P.bones[R.p],got=S.bone[R.p]!==undefined,miss=S.bmiss[R.p]||0,show=got;
     h+=`<div class="ask">🦴 이 문단에서 <b>가장 중요한 문장</b> 하나를 눌러요.</div>
      <p class="para">${pa.map((t,si)=>{let c='tap';if(show&&B.key.includes(si))c='ans';else if(R.wp===si)c='wrongpick';return `<span class="s ${c}" data-si="${si}">${esc(t)}</span>`}).join(' ')}</p>
@@ -415,7 +444,8 @@ function vRead(){const R=S.read,np=P.paras.length;
      <div class="right"><button class="btn ghost" id="rre1">◀ 이 문단 다시 읽기</button>${got?`<button class="btn" id="rnp">${R.p<np-1?'다음 문단 →':'🦴 뼈대 보기 →'}</button>`:''}</div>`}
   return h+'</div>'}
 function bRead(){const R=S.read,re=()=>{save();draw()};
-  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else if(P.sum){R.p++;R.s=0;scrollTo(0,0)}else R.end=true;re()};
+  const nx=$('#rnx');if(nx)nx.onclick=()=>{if(R.s<P.paras[R.p].length-1)R.s++;else if(P.rd&&P.rd[R.p]){R.end=true;scrollTo(0,0)}else if(P.sum){R.p++;R.s=0;scrollTo(0,0)}else R.end=true;re()};
+  if(R.end&&P.rd&&P.rd[R.p])bRd(R.p);
   const rp=$('#rpara');if(rp&&nx)rp.onclick=()=>nx.onclick();   /* 엄마 12/3 「다음 누르기 번거로움」: 글을 눌러도 다음 문장 */
   const bk=$('#rback');if(bk)bk.onclick=()=>{if(R.s>0)R.s--;else if(R.p>0){R.p--;R.s=P.paras[R.p].length-1}re()};
   const r1=$('#rre1');if(r1)r1.onclick=()=>{R.end=false;R.s=0;R.wp=null;re()};
