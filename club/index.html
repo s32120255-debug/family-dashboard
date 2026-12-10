@@ -333,7 +333,7 @@ function enRec(){const o={ps:{},pp:{}};try{for(let i=0;i<localStorage.length;i++
   const c=window.__enCloud;if(c){Object.assign(o.ps,c.ps||{});Object.assign(o.pp,c.pp||{})}return o}
 function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.hq?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:'③ 요약'}];
+  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.hq?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:P.sum?'③ 독해 문제':'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
   /* 12/4 엄마 「여기선 영어 빼자 그냥」: ④ 영어는 독서클럽에서 뺌(영어는 그림책 앱에서). 예전 기록은 리포트에 그대로 */
   if(false&&window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
@@ -344,7 +344,7 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tag=p=>`${p.subj} ${String(p.no).padStart(2,'0')}`;
 /* 단계 칩은 ① 읽기 ② 한자어 ③ 말하기 (③ 쓰기)만. 한자어 낱말은 줄줄이 늘어놓지 않음(엄마 12/3) */
-function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['hq','🔍 헷갈리는 낱말'],['fill','🧩 낱말 넣기'],['say','③ 요약'],['write','③ 쓰기'],['en','④ 영어']];
+function GROUPS(){const L=[['read','① 읽기'],['word','② 한자어'],['hq','🔍 헷갈리는 낱말'],['fill','🧩 낱말 넣기'],['say',P&&P.sum?'③ 독해 문제':'③ 요약']   /* 엄마 12/10 「3번 제목을 바꾸자」: 요약 말고도 쪼개기·관계·맞지 않는 말이 다 있어서 */,['write','③ 쓰기'],['en','④ 영어']];
   return L.map(([k,lab])=>({lab,ks:STEPS.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0)})).filter(g=>g.ks.length)}
 function go(i){if(SMIC){const r=SMIC;SMIC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}if(RC){const r=RC.r;RC=null;r.onend=r.onresult=null;try{r.abort()}catch(e){}}G.i=Math.max(0,Math.min(STEPS.length-1,i));save();draw();scrollTo(0,0)}
 function goL(l){if(l>=STEPS.length){finish();return}go(l)}
