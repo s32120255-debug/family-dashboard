@@ -794,12 +794,12 @@ function render(){const app=$('#app');
     const solved=q&&(S.picked.includes(q.ans)||S.tries>=2),last=ph<2&&S.ci>=(ph===0?ec.length:EASY?easyQ(S.i).length:ri.length)-1;
     const nxt=ph<2&&!last?(EASY&&ph===1?'동사 찾기 ▶':'다음 덩어리 ▶'):ph===0?(EASY?'주어·동사 찾기 ▶':'뼈대 찾기 ▶'):ph===1?(EASY?'다 보기 ▶':'형식 고르기 ▶'):ph===2?'품사 고르기 ▶':'다 보기 ▶';
     body='<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">직독직해·구문 분석 '+(S.i+1)+' / '+SENT.length+'</div>'+
-      (done?'':'<div class="sent en" style="font-size:24px;color:var(--fade)">'+esc(plain(s.m))+'</div>'+top+'<div class="q">'+q.t+'</div><div class="opts row">'+q.o.map(o=>{let c='opt';if(S.picked.includes(o))c+=o===q.ans?' ok':' no';else if(S.tries>=2&&o===q.ans)c+=' ok';return '<button class="'+c+'" data-o="'+esc(o)+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
+      (done?'':'<div class="sent en" style="font-size:24px;color:var(--fade)">'+esc(plain(s.m))+'</div>'+top+(ph===0?gtList(S.i).filter(t=>{const k=gtChunk(S.i,t);return k<S.ci||(k===S.ci&&solved)}).map(gtBox).join(''):'')+'<div class="q">'+q.t+'</div><div class="opts row">'+q.o.map(o=>{let c='opt';if(S.picked.includes(o))c+=o===q.ans?' ok':' no';else if(S.tries>=2&&o===q.ans)c+=' ok';return '<button class="'+c+'" data-o="'+esc(o)+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
         (S.tries===1&&!S.picked.includes(q.ans)?'<div class="msg no">다시 골라 봐요.</div>':'')+
         (solved?'<div class="why">'+(S.picked.includes(q.ans)?'맞았어요. ':'정답은 <b>'+esc(q.ans)+'</b>예요. ')+esc(q.why)+'</div><div class="nav"><button class="b p r" id="anext">'+nxt+'</button></div>':''))+
       (done?'<div class="sent en an">'+esc(plain(s.m))+'</div><div class="lbl" style="margin-top:6px">문장의 뼈대</div><div class="kk">'+chunkHTML(a.mk)+'</div>'+
         (EB.memo?'<div class="why">'+esc(String(a.gr||'').replace(/\s*\(?\d형식\)?/g,''))+'</div>':'<div class="why"><b>'+a.f+'형식</b> · '+esc(a.gr)+'</div>')+
-        (glOk?'<div class="lbl" style="margin-top:10px">직독직해 (앞에서부터 덩어리로)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div>':s.gl?'<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl)+'</div>':'')+'<div class="ko-line">'+esc(s.ko)+'</div>'+
+        (glOk?'<div class="lbl" style="margin-top:10px">직독직해 (앞에서부터 덩어리로)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div>':s.gl?'<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl)+'</div>':'')+'<div class="ko-line">'+esc(s.ko)+'</div>'+gtList(S.i).map(gtBox).join('')+
         '<div class="rec"><button class="b" id="say">🔊 듣기</button></div>':'')+
       '<div class="grow"></div>'+(done||TRY?navHtml():'')+'</div></div>'}
   else if(S.step===3&&EB.qs[S.i].k==='np'){body=npBody(EB.qs[S.i])}
@@ -813,6 +813,27 @@ function render(){const app=$('#app');
       '<div class="grow"></div>'+navHtml()+'</div></div>'}
   app.innerHTML=head+body;bind();if(S.step===1||S.step===4)drawFollow()}
 
+/* 🔑 문법 짚기(엄마 12/10·12/11 문법 한 장 정리 자료: 2형식 동사·be동사·준동사·수동태·시제): 쉬운 판 문장에 그 문법이 나오면 ④ 직독직해에서 상자로 짧게 짚어 줘요. 누를 것 없음.
+   어느 문장에 무엇이 있는지는 gtip.js(GTIP[책][문장] = [[종류, 낱말, …]]). be 뜻·시제는 책마다 종류별 첫 번만 들어 있어요. */
+const GT_LV={s:['상태','「~인 채로 있다」','be · lie · stay · stand · remain · keep'],c:['변화','「~해지다」(명사가 오면 「~이 되다」)','become · get · grow · turn · go · come · run · fall'],f:['감각','「~하게 보이다 · 들리다 · 느껴지다 · 맛이 나다 · 냄새가 나다」','look · sound · feel · taste · smell']};
+function gtList(i){if(!EASY)return[];const G=(window.GTIP||{})[ID];const L=(G&&G[i])||[];const s=' '+plain(SENT[i].m).toLowerCase().replace(/[^a-z0-9' -]/g,' ')+' ';
+  return L.filter(t=>s.includes(' '+String(t[1]).toLowerCase().split(' ').pop()+' '))}
+function gtChunk(i,t){const ec=chunks(SENT[i].m),w=String(t[1]).toLowerCase().split(' ').pop();const k=ec.findIndex(c=>(' '+c.toLowerCase().replace(/[^a-z0-9' -]/g,' ')+' ').includes(' '+w+' '));return k<0?0:k}
+function gtBox(t){const B=x=>'<b class="en">'+esc(x)+'</b>';let h='',b='';const w=t[1];
+  if(t[0]==='lv'){const g=GT_LV[t[2]];h='2형식 동사 · '+g[0];b=B(w)+' 뒤에 상태·모양을 말하는 말(보어)이 오면 '+g[1]+'.<br>뒤에는 <b>형용사</b>가 와요(-ly 아님).<div class="gts">'+g[0]+': '+g[2]+'</div>'}
+  else if(t[0]==='bec'){h='be동사 뜻 ① ②';b=B(w)+' + 명사 = 「~이다」 · '+B(w)+' + 형용사 = 「~하다」<div class="gts">He is a student. 그는 학생이다. · She is happy. 그녀는 행복하다.</div>'}
+  else if(t[0]==='bepl'){h='be동사 뜻 ③';b=B(w)+' + 장소 = 「~에 있다」<div class="gts">He is in the library. 그는 도서관에 있다.</div>'}
+  else if(t[0]==='there'){h='be동사 뜻 ④';b=B('There '+w)+' + 명사 = 「~가 있다」. There는 「거기」가 아니에요.<br>진짜 주어는 be 뒤 명사: 하나면 is, 여럿이면 are.'}
+  else if(t[0]==='prog'){h='진행형';b=B(w)+' + ~ing = '+(t[2]==='p'?'「~하고 <b>있었다</b>」(과거진행)':'「~하고 있다」(현재진행)')}
+  else if(t[0]==='pass'){h='수동태';b=B(w)+' = be + p.p. → 「~되다 · ~당하다 · ~받다」<br>주어가 직접 하는 게 아니라 <b>당하는 쪽</b>이에요.'+(t[2]?'<div class="gts">by ~ = 「~에 의해」 (한 사람)</div>':'<div class="gts">by ~가 없어요: 누가 했는지 중요하지 않거나 모를 때 빼요.</div>')}
+  else if(t[0]==='will'){h='시제 · 미래';b=B('will')+' + 동사원형 = 「~할 것이다」'}
+  else if(t[0]==='past'){h='시제 · 과거';b=B(w)+' = 동사 과거형 → 「~했다」 (이미 지난 일)<div class="gts">-ed가 붙거나(studied) 모양이 바뀌어요(make → made).</div>'}
+  else if(t[0]==='tov'){h='준동사 · to부정사';const M={n:'「~하는 것 · ~하기를」 (명사처럼)',a:'「~할 · ~하는」 앞의 명사를 꾸며요 (형용사처럼)',d:'「~하기 위해 · ~하기에」 (부사처럼)',c:'동사 + 누구 + to ~ = 「누가 ~하도록 · ~하라고」'};b=B(w)+' = to + 동사원형 → '+M[t[2]]+'<div class="gts">문장의 진짜 동사는 따로 있어요.</div>'}
+  else if(t[0]==='gers'){h='준동사 · 동명사';b=B(w)+' ~ = 「~하는 것」이 문장의 주어예요.<div class="gts">동명사 주어는 하나로 세요 → is · was</div>'}
+  else if(t[0]==='gero'){h='준동사 · 동명사';b='동사 뒤 '+B(w)+' = 「~하는 것을」 (목적어)'}
+  else if(t[0]==='part'){h='준동사 · 분사';b=(t[3]==='p'?B(w)+' = p.p. → 「~된 · ~받은」':B(w)+' = ~ing → 「~하는 · ~하고 있는」')+'<br>'+(t[2]==='b'?'<b>뒤에서</b> 앞의 명사 '+B(t[4])+'를 꾸며요.':'앞에서 명사 '+B(t[4])+'를 꾸며요.')}
+  else if(t[0]==='emo'){h='준동사 · 감정 분사';b=t[2]==='p'?B(w)+' (p.p.) = 그렇게 <b>느끼는</b> 쪽 「~한 기분이 든」':B(w)+' (~ing) = 그렇게 <b>느끼게 하는</b> 쪽 「~한」'}
+  return '<div class="gt"><div class="gth">🔑 '+h+'</div>'+b+'</div>'}
 /* 엄마 12/8 「독해 문제는 맞추면 왜 맞았는지 한국어로 해석하고 넘어가자」: 이유(r)에 나온 문장 번호의 영어 문장과 우리말 해석을 같이 보여 줘요 */
 function qEvid(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b&&ns.length<4;n++)if(SENT[n-1]&&!ns.includes(n))ns.push(n)});
   return ns.length?'<div style="margin-top:8px">'+ns.map(n=>'<div style="margin-top:4px"><b class="en">'+n+'. '+esc(plain(SENT[n-1].m))+'</b><br><span style="color:#3d4a63">'+esc(SENT[n-1].ko||'')+'</span></div>').join('')+'</div>':''}
