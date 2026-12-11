@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="45";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="46";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -455,7 +455,7 @@ function endHTML(){const d=RUN.day;let h=resultCard(d,RUN.date)+vsHTML();
   h+=`<div class="card"><b>🔊 내 목소리 · 정답 소리</b><table>${RUN.res.map((r,i)=>r?`<tr><td>${r.clean?'':'<span class="sub">🔁 </span>'}${esc(r.en)}<div class="sub" style="font-size:13px">${esc(r.ko)}${r.pron!=null?` · 🎯 발음 <b style="color:var(--ink)">${r.pron}</b>${r.pw?' · 다시 들어 볼 단어: '+r.pw.map(esc).join(', '):''}`:''}</div></td><td style="white-space:nowrap">${RUN.blobs[i]?`<button class="play" data-act="mine" data-i="${i}">내 목소리</button>`:''}<button class="play" data-act="ans" data-i="${i}">정답</button></td></tr>`:'').join('')}</table><p class="sub" style="margin:8px 0 0">🔁 = 막혔던 문장</p></div>
   <button class="fin" data-act="home">끝 ✓</button>`;return h}
 // 📊 기록 탭(엄마 11/26 「기록 볼 수 있는 탭 따로」): 아이디마다 지금 단계, 올라가는 기준과 얼마나 왔는지, 날짜별 기록, 엑셀 내려받기
-function tabsHTML(on){return `<div class="tabs"><button class="${on==='home'?'on':''}" data-act="home">⚡ 말하기</button><button class="${on==='log'?'on':''}" data-act="log">📊 기록</button></div>`}
+function tabsHTML(on){return `<div class="tabs"><button class="${on==='home'?'on':''}" data-act="home">⚡ 말하기</button><button data-act="irr">🔤 불규칙 동사</button><button class="${on==='log'?'on':''}" data-act="log">📊 기록</button></div>`}
 // 달력(엄마 11/26 「달력으로 보이게, 그 밑에 단계」): 한 날짜 칸 = 그날 단계 + 회색/한글만 + 통과. 날짜를 누르면 그날 문장별 기록
 let CALM=0,CALSEL={};
 // 🔒 관리자 모드(엄마 11/26 「엑셀은 관리자 모드에만」): 비밀번호는 코드에 그대로 두지 않고 SHA-256 값으로만 비교. 이 탭을 닫으면 풀림.
@@ -652,6 +652,7 @@ const ACT={
   calsel(b){const k=b.dataset.k,d=b.dataset.d;CALSEL[k]=CALSEL[k]===d?null:d;render()},
   async install(){if(INSTALL){INSTALL.prompt();try{await INSTALL.userChoice}catch(e){}INSTALL=null;render()}},
   try(){location.hash='try';location.reload()},
+  irr(){location.href='irr.html'+(TRY?'#try':'')},
   mine(b){const bl=RUN.blobs[+b.dataset.i];if(bl){try{const a=new Audio(URL.createObjectURL(bl));a.play()}catch(e){}}},
   ans(b){const r=RUN.res[+b.dataset.i];if(r)speak(r.en)}
 };
