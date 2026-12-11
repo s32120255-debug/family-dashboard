@@ -466,6 +466,10 @@ async function renderSpeed(){
     <p class="muted" style="font-size:13px">한 번에 맞힘 = 처음 말한 게 맞음 · 막힘 없이 = 힌트 없이 바로 말함 · 안 들려서 넘어간 문장은 빼고 셈</p></div>`;
   const W=ks.slice(0,14).map(k=>[k,cnt(st.days[k]).wrong]).filter(([,w])=>w.length);
   h+=`<div class="card"><h2>틀린 문장 (최근 14일)</h2>${W.length?W.map(([k,w])=>`<details${k===ks[0]?' open':''}><summary><b>${md(k)}</b> · ${w.length}문장</summary><ul>${w.map(x=>`<li>${esc(x.en||x.id)}<br><span class="muted">${esc(x.ko||'')}${x.heard?` · 들린 말: ${esc(x.heard)}`:''}</span></li>`).join('')}</ul></details>`).join(''):'<p class="muted">틀린 문장이 없어요.</p>'}</div>`;
+  // 🔤 불규칙 동사 코너(speed/irr, 엄마 12/11)
+  const ir=L.find(x=>x.id==='irr');
+  if(ir){if(!window.IRR)await loadScript('../sihun-speed/irr-data.js');if(!window.IRR_REPORT)await loadScript('../sihun-speed/irr-report.js');
+    if(window.IRR_REPORT)h+=`<style>.irr .stat{display:inline-block;background:#f3f1e7;border-radius:12px;padding:8px 12px;margin:4px 4px 0 0;text-align:center}.irr .stat b{display:block;font-size:22px}.irr .stat small,.irr .sub{color:#6b6860;font-size:13px}.irr .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.irr .chips span{border-radius:8px;padding:2px 7px;font-size:14px;background:#f3f1e7;color:#6b6860}.irr .chips .rv{background:#e3ebf7;color:#2f5fa3}.irr .chips .dn{background:#e3f4ea;color:#24804f}.irr .chips .hard{outline:2px solid #a8321c}.irr table{width:100%}</style><div class="irr">${window.IRR_REPORT(ir)}</div>`}
   M.innerHTML=h+labEnd();
 }
 
