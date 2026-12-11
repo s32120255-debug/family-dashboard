@@ -13,7 +13,7 @@ function head(t){return '<div class="top"><h1>📚 '+esc(t)+'</h1><div class="ch
   '<a class="ic" href="./'+(TRY?'#try':'')+'" title="책장">🏠</a><a class="ic" href="#mom" title="엄마">🔒</a></div></div>'}
 async function openBook(id){
   try{await ES.load('../en-book/p/art.js?v='+(window.EB_V||1));await ES.load('../en-book/p/'+id+'.enc.js?v='+(window.EB_V||1))}catch(e){ES.box('<div>책을 못 불러왔어요. 인터넷을 확인해 주세요.</div>');return false}
-  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 영어 구문 독해를 한 번 열어 주세요.</div>');return false}
+  if(!await ES.unlock(window.EB_ENC)){ES.box('<div>열쇠가 없어요. 오냥이 영어 독해를 한 번 열어 주세요.</div>');return false}
   EB=window.EB;ID=id;PG=[{cover:1}];
   EB.sents.forEach((x,i)=>{const k=EB.picOf&&EB.picOf[i];const last=PG[PG.length-1];if(last.k===k&&!last.cover)last.s.push(i);else PG.push({k,s:[i]})});
   return true}
@@ -43,10 +43,15 @@ function render(){
   on('#play',()=>{playPage();if(!TRY)ES.log({k:'ptap',b:ID,n:-S.i})});
   on('#ko',()=>{S.ko=!S.ko;render();if(S.ko&&!TRY)ES.log({k:'pko',b:ID,n:S.i})});
   document.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{playing++;const n=+e.dataset.n;mark(n);ES.say(plain(EB.sents[n].en));if(!TRY)ES.log({k:'ptap',b:ID,n})})}
-/* 책장 */
-function home(){const ord=window.EB_MOM||ES.order();const nx=ord.find(id=>!(ST.pb[id]&&ST.pb[id].done));
+/* 책장(엄마 12/7 「그림책은 어려운 버전만? 쉬운 판도 넣자」): 위에 「쉬운 판 / 원래 판」 탭. 쉬운 판 = 구문 독해 1단계 책(EB_EASY), 과학 먼저·역사 뒤 */
+function lvGet(){try{return sessionStorage.getItem('enpic:lv')||'e'}catch(e){return 'e'}}
+function easyOrd(){const n=id=>parseInt(id.replace(/\D/g,''),10);const E=(window.EB_EASY||[]).slice();
+  return E.filter(x=>x.startsWith('esci')).sort((a,b)=>n(a)-n(b)).concat(E.filter(x=>x.startsWith('ehis')).sort((a,b)=>n(a)-n(b)))}
+function home(){const lv=lvGet(),ord=lv==='e'?easyOrd():(window.EB_MOM||ES.order());const nx=ord.find(id=>!(ST.pb[id]&&ST.pb[id].done));
   const row=id=>{const p=ST.pb[id]||{};return '<a href="?p='+id+(TRY?'#try':'')+'"'+(id===nx?' style="border-color:var(--b);border-width:2.5px"':'')+'><b>'+esc(ES.titleOf(id))+'</b>'+(p.done?' <span class="wok">✓ 다 읽음</span>':p.at?' <span class="lbl">· '+p.at+'쪽까지 읽음</span>':'')+'</a>'};
-  $('#app').innerHTML=head('영어 그림책')+'<div class="main"><div class="card"><div class="lbl" style="font-size:19px">읽고 싶은 책을 골라요. 문장을 누르면 소리가 나와요.</div><div class="list">'+ord.map(row).join('')+'</div></div></div>'}
+  const tab=(k,t)=>'<button class="b'+(lv===k?' p':'')+'" data-lv="'+k+'" style="flex:1">'+t+'</button>';
+  $('#app').innerHTML=head('영어 그림책')+'<div class="main"><div class="card"><div class="nav" style="margin:0 0 8px">'+tab('e','쉬운 판')+tab('o','원래 판')+'</div><div class="lbl" style="font-size:19px">읽고 싶은 책을 골라요. 문장을 누르면 소리가 나와요.</div><div class="list">'+ord.map(row).join('')+'</div></div></div>';
+  document.querySelectorAll('[data-lv]').forEach(x=>x.onclick=()=>{try{sessionStorage.setItem('enpic:lv',x.dataset.lv)}catch(e){}home()})}
 /* 📊 엄마 리포트 */
 async function momView(){let D;try{D=await ES.readAll(ES.SIHUN)}catch(e){ES.box('<div>기록을 못 읽었어요.</div>');return}
   const by={};(D.log||[]).forEach(r=>{if(!/^p(g|tap|ko|done)$/.test(r.k))return;const key=r.d+'|'+r.b;const o=by[key]=by[key]||{d:r.d,b:r.b,pg:new Set(),tap:0,ko:0,end:0,t0:r.t,t1:r.t};

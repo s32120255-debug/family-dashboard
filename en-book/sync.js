@@ -33,10 +33,23 @@ function apply(m){const D=window.EBDB;const tgt=D||readLocal();
   /* 이어 하기 자리: 책마다 더 나중에 바뀐 쪽을 써요 */
   if(m.at){tgt.at=tgt.at||{};Object.keys(m.at).forEach(k=>{if(!tgt.at[k]||(m.at[k].t||0)>(tgt.at[k].t||0))tgt.at[k]=m.at[k]})}
   try{localStorage.setItem(KEY,JSON.stringify(tgt))}catch(e){}}
-async function push(){if(!ME)return;const D=window.EBDB||readLocal();
-  try{await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:D._t||0,at:JSON.stringify(D.at||{})});
-    const by={};D.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
-    for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;await setDoc(doc(db,'enBook',ME,'days',d),{log:by[d]});pushed.set(d,by[d].length)}}catch(e){}}
+/* 올리기 전에 서버 것을 먼저 읽어 합쳐요(엄마 12/6 「기록 다 날아갔어」): 다른 기기·탭에 예전부터 열려 있던 앱이 저장해도
+   오늘 기록(days)과 이어 하기 자리(at)를 덮어쓰지 않게. 기록은 둘 다 남기고, 이어 하기는 책마다 더 나중 것 */
+let pushing=false,again=false;
+async function push(){if(!ME)return;if(pushing){again=true;return}pushing=true;const D=window.EBDB||readLocal();
+  try{let rm={};try{const s=await getDoc(doc(db,'enBook',ME));rm=s.exists()?s.data():{}}catch(e){}
+    let rat={};try{rat=rm.at?JSON.parse(rm.at):{}}catch(e){}
+    D.at=D.at||{};Object.keys(rat).forEach(k=>{if(!D.at[k]||(rat[k].t||0)>(D.at[k].t||0))D.at[k]=rat[k]});
+    if((rm._t||0)>(D._t||0)){D.lv=rm.lv||0;if(rm.base==null)delete D.base;else D.base=rm.base}
+    await setDoc(doc(db,'enBook',ME),{lv:D.lv||0,base:D.base==null?null:D.base,_t:Math.max(D._t||0,rm._t||0),at:JSON.stringify(D.at)});
+    const by={};D.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});let grew=false;
+    for(const d of Object.keys(by)){if(pushed.get(d)===by[d].length)continue;
+      let rl=[];try{const s=await getDoc(doc(db,'enBook',ME,'days',d));rl=s.exists()?(s.data().log||[]):[]}catch(e){}
+      const m=mergeLogs(by[d],rl);if(m.length>by[d].length)grew=true;
+      await setDoc(doc(db,'enBook',ME,'days',d),{log:m});pushed.set(d,m.length);by[d]=m}
+    if(grew){const all=Object.keys(by).sort().flatMap(d=>by[d]);D.log.splice(0,D.log.length,...mergeLogs(D.log,all));D.wd=wdOf(D.log)}
+    try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}catch(e){}
+  pushing=false;if(again){again=false;push()}}
 /* 🎤 문장 읽기 점수(엄마 12/4 「녹음은 그림책앱에서」): 독서클럽과 같은 서버 pron 함수(Azure 발음 평가).
    sihun/data/pron/{날짜-임의} 에 {at,ref,app,audio} → 서버가 같은 문서에 res(점수)를 채우고 소리는 지워요(소리 파일 저장 안 함) */
 window.__pron=(audio,refText)=>new Promise(async res=>{const U=await FB;if(!U||!CUR)return res({err:'off'});
@@ -44,15 +57,23 @@ window.__pron=(audio,refText)=>new Promise(async res=>{const U=await FB;if(!U||!
   const r=doc(db,'sihun/data/pron/'+at+'-'+Math.random().toString(36).slice(2,10));try{await setDoc(r,{at,ref:refText,app:'enbook',audio})}catch(e){return res({err:'save'})}
   let off=()=>{};const t=setTimeout(()=>{off();res({err:'timeout'})},40000);
   off=onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
-window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(push,1500)};
+/* ✍ ④ 내 문장 쓰기 획(엄마 12/7 「앱에도 종이에도」): enBook/{시훈}/ink/{책} */
+window.__ebInk=async(id,o)=>{if(IS_TRY)return;const U=await FB;if(!U||!CUR)return;try{await setDoc(doc(db,'enBook',ME,'ink',id),{l:JSON.stringify(o.l),d:!!o.d,t:o.t})}catch(e){}};
+window.__ebPush=()=>{if(IS_TRY)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;push()},1500)};
+/* 엄마 12/7 「독서클럽에서 넘어가서 했는데 기록 없음」: 앱을 닫거나 다른 앱·화면으로 가면 1.5초 기다리지 않고 바로 올려요 */
+const flushNow=()=>{if(timer){clearTimeout(timer);timer=null;push()}};addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
+let syncTry=0;
 async function startSync(u){
-  const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
-  const TABLET=Math.min(screen.width||0,screen.height||0)>=600;
-  const id=(isS||TABLET)?'s-'+SIHUN:u.uid;
-  let r;try{r=await readRemote(id)}catch(e){return}
+  /* 엄마 12/6: 폰·엄마 계정으로 해도 늘 시훈 기록(단어앱·독서앱과 같게). 엄마 확인은 👀 미리보기(기록 안 남음) */
+  const id='s-'+SIHUN;
+  /* 처음 서버 읽기가 안 되면(인터넷이 잠깐 끊김 등) 그날 기록이 하나도 안 올라가던 것 → 다시 시도해요 */
+  let r;try{r=await readRemote(id)}catch(e){syncTry=(syncTry||0)+1;if(syncTry<20)setTimeout(()=>{if(!ME)startSync(u)},Math.min(30000,3000*syncTry));return}
+  const r0=r.log.slice();
+  /* 예전에 폰·다른 계정으로 한 기록(enBook/{uid})도 시훈 기록에 합쳐요(지우지 않음) */
+  try{if(u.uid){const o=await readRemote(u.uid);if(o.log.length){r.log=mergeLogs(r.log,o.log);Object.keys(o.at||{}).forEach(k=>{if(!r.at[k]||(o.at[k].t||0)>(r.at[k].t||0))r.at[k]=o.at[k]})}}}catch(e){}
   ME=id;const L=window.EBDB||readLocal();
-  const by={};r.log.forEach(x=>{by[x.d]=(by[x.d]||0)+1});Object.keys(by).forEach(d=>pushed.set(d,by[d]));
-  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}push()}
+  const by={};r0.forEach(x=>{by[x.d]=(by[x.d]||0)+1});Object.keys(by).forEach(d=>pushed.set(d,by[d]));
+  apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}try{window.__ebToc&&window.__ebToc()}catch(e){}push()}
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
@@ -71,14 +92,18 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
-  return '<div class="big-q" style="color:#2f5fa3">📚 영어 구문 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
+  return '<div class="big-q" style="color:#2f5fa3">📚 오냥이 영어 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
    '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
-   bwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
+   bwTxt(log)+mwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>직독직해·구문 분석 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 낭독</th></tr>'+
    ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
    (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 단어 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
+/* 주요 문장 쓰기 단계: app.js mwCalc와 같은 셈(같은 단계 최근 12문장 중 10 맞으면 +1, 최근 6문장 중 4 틀리면 -1) */
+function mwTxt(log){let lv=1,h=[],n=0,ok=0;const seen=new Set();log.forEach(o=>{if(o.k!=='memow')return;const key=o.d+'|'+o.id+'|'+o.n;if(seen.has(key))return;seen.add(key);n++;if(o.ok)ok++;
+  h.push(!!o.ok);const t12=h.slice(-12),t6=h.slice(-6);if(lv<3&&t12.length>=12&&t12.filter(x=>x).length>=10){lv++;h=[]}else if(lv>1&&t6.length>=6&&t6.filter(x=>!x).length>=4){lv--;h=[]}});
+  return '<p>주요 문장 쓰기: 지금 <b>'+lv+'단계</b>('+['','빈칸 1~2개','빈칸 절반','통째 쓰기'][lv]+') · 처음에 맞게 쓴 문장 '+ok+' / '+n+' <span style="font-size:15px;color:#5d6b85">(이 단계에서 최근 12문장 중 10문장 맞으면 저절로 올라가요)</span></p>'}
 /* 기본 단어: app.js bwState와 같은 셈(처음 한 번에 맞히면 2, 다른 날 맞히면 +1, 틀리면 0, 3이면 졸업) */
 function bwTxt(log){const st={};log.forEach(o=>{if(o.k!=='bw')return;const r=st[o.b]=st[o.b]||{c:0,n:0,days:{},miss:0};if(r.days[o.d])return;r.days[o.d]=1;r.n++;if(o.ok)r.c+=r.n===1?2:1;else{r.c=0;r.miss++}});
   const E=Object.entries(st);if(!E.length)return '<p>기본 단어: 아직 기록 없음</p>';const done=E.filter(x=>x[1].c>=3),learn=E.filter(x=>x[1].c<3).sort((a,b)=>b[1].miss-a[1].miss);
