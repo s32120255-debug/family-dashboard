@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1796622281";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1797067953";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3135,7 +3135,7 @@ function stepThink(id){const T=TYPES[id],stp=tst(id).step||0,key=id+":"+stp;if(C
 function conceptCard(id){const T=TYPES[id],st=tst(id),th=stepThink(id),W=concOf(id);let lab="";try{if(STEPT(T))lab=stepLabel(T,st.step||0)}catch(e){}
   const wh=W.map((w,i)=>{const b=w.replace(/\(.*\)$/,""),H=HJD[w]||HJD[b],C=CONC[w];return `<span class="ccw"><b class="ccn">${b}</b>${H?` <span class="cch">${H[0]}</span> <span class="small muted">${H[1]}</span>`:""}<span class="ccd">${C?esc(C[0]):H?H[2]:""}</span>${C&&C[1]?`<span class="small muted" style="display:block">예) ${esc(C[1])}</span>`:""}${i===0&&C&&C[2]&&C[3]?`<span class="small" style="display:block">⚠ 틀리기 쉬운 생각: “${esc(C[3])}” → ${esc(C[2])}</span>`:""}</span>`}).join("");
   const sh=lab||th.G.length?`<span class="ccw ccs">${lab?`<span class="pill new">이번 단계</span> <b>${lab}</b>`:""}${th.G.map(g=>`${g.ex&&g.ex!==lab?`<span class="small muted" style="display:block;margin-top:4px">예) ${esc(g.ex)}</span>`:""}${g.hs.map(h=>`<span class="small" style="display:block">· ${h}</span>`).join("")}`).join("")}</span>`:"";
-  return `<button class="card hjc" data-act="start"><b>🐾 개념 읽고 시작하기</b>${sh}${wh||`<span class="ccw"><span class="ccd">${T.idea||""}</span></span>`}<span class="ccgo">다 읽었으면 여기를 누른다냥 ▶</span></button>`}
+  return `<button class="card hjc" data-act="start"><b>🐾 개념 읽고 시작하기</b>${sh}${T.cards?T.cards():wh||`<span class="ccw"><span class="ccd">${T.idea||""}</span></span>`}<span class="ccgo">다 읽었으면 여기를 누른다냥 ▶</span></button>`}
 /* 11/28 sy: 약수는 순서가 엉망 → "1부터 올리며 짝(1×12 → 2×6 → 3×4), 두 수가 만나면 멈춤"을 먼저 몸에 붙이는 단계 */
 const APP=N=>{const r=[];for(let a=1;a*a<=N;a++)if(N%a===0)r.push([a,N/a]);return r},AP2=[6,8,10,14,15,21,22,26,27,33,34,35],AP3=[12,18,20,28,32,44,45,50],APS=[4,9,16,25,49],AP4=[24,30,40,42,54,56];
 const apSkip=(N,a0,a1)=>{const sk=[];for(let x=a0+1;x<a1;x++)sk.push(x);return sk.length?`${sk.join(", ")}${eun(sk[sk.length-1])} 나누어떨어지지 않아서 건너뛴다냥.`:"바로 다음 수다냥."};
@@ -3296,6 +3296,77 @@ EL("CQ",{n:"경우의 수와 확률 2",c:"중2-2",ex:"적어도 한 번 맞힐 �
  ["또는",()=>{const s=ri(2,11);return{s,k:ri(s+1,12)}},({s,k})=>{const N=v=>6-Math.abs(7-v);return{q:[`~주사위 2개를 던질 때`,`눈의 합이 ${s} 또는 ${k}일 확률 [[0]]`],a:[FA(N(s)+N(k),36)],fr:true,st:[[`합이 ${s}인 경우 [[0]]가지`,N(s),"(1, □)부터 차례로 센다냥.",1],[`합이 ${k}인 경우 [[0]]가지`,N(k),"같은 방법이다옹.",1],[`더해서 36으로 나누면 [[0]]`,FA(N(s)+N(k),36),"'또는'은 더한다냥.",1]]}}],
 ]);
 
+/* 12/12 sy 손글씨 메모 「함수 공부는 무조건 정의역·치역·공역부터」 → 초3용: 이름(정의역·공역·치역)은 아직 안 쓰고 쉬운 말만
+   넣는 수(정의역) · 나올 수 있는 수(공역) · 실제로 나온 수(치역). 화살표 그림 → 모두 찾기 → 상자 → 점 그래프. 수는 한 자리(키패드로 빠르게) */
+const DRN=["넣는 수","나올 수 있는 수","실제로 나온 수"];
+const drPickSet=(n,lo,hi)=>{const s=new Set();while(s.size<n)s.add(ri(lo,hi));return [...s].sort((a,b)=>a-b)};
+const drRange=p=>[...new Set(p.xs.map((x,i)=>p.f[i]))].sort((a,b)=>a-b);
+const drSame=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+/* 화살표 그림 하나 만들기. 오른쪽에 화살을 못 받는 수가 꼭 하나 이상, 왼쪽·오른쪽·받은 수 세 모음이 서로 다르게 */
+function drMap(nx,ny,join){for(let g=0;g<400;g++){const xs=drPickSet(nx,1,9),ys=drPickSet(ny,1,9);const f=xs.map(()=>pick(ys)),p={xs,ys,f},R=drRange(p);
+  if(R.length>=ys.length)continue;if(join===true&&R.length===xs.length)continue;if(join===false&&R.length<xs.length)continue;
+  if(drSame(xs,R)||drSame(xs,ys))continue;return p}return{xs:[1,2],ys:[3,5,7],f:[3,5]}}
+/* 화살표 그림 SVG. hl: 노랗게 칠할 수 [쪽,값] 목록 */
+function drSVG(p,hl){const H=hl||[],nx=p.xs.length,ny=p.ys.length,h=Math.max(nx,ny)*46+70,yx=i=>h/2+(i-(nx-1)/2)*46,yy=i=>h/2+(i-(ny-1)/2)*46;
+  const on=(s,v)=>H.some(z=>z[0]===s&&z[1]===v);
+  let o=`<svg class="wide" viewBox="0 0 320 ${h}" role="img" aria-label="화살표 그림"><defs><marker id="drA" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#2f5fa3"/></marker></defs><rect width="320" height="${h}" fill="#fff"/>`;
+  o+=`<ellipse cx="70" cy="${h/2+8}" rx="44" ry="${h/2-14}" fill="#fff" stroke="#1d2a3a" stroke-width="2.5"/><ellipse cx="250" cy="${h/2+8}" rx="44" ry="${h/2-14}" fill="#fff" stroke="#1d2a3a" stroke-width="2.5"/>`;
+  o+=`<text x="70" y="18" text-anchor="middle" font-size="16" fill="#1d2a3a">넣는 쪽</text><text x="250" y="18" text-anchor="middle" font-size="16" fill="#1d2a3a">나오는 쪽</text>`;
+  p.xs.forEach((x,i)=>{const yv=p.ys.indexOf(p.f[i]);o+=`<line x1="88" y1="${yx(i)+8}" x2="226" y2="${yy(yv)+8}" stroke="#2f5fa3" stroke-width="2.5" marker-end="url(#drA)"/>`});
+  const num=(cx,cy,v,s)=>`${on(s,v)?`<circle cx="${cx}" cy="${cy}" r="17" fill="#fbd75b"/>`:""}<text x="${cx}" y="${cy+9}" text-anchor="middle" font-size="26" font-weight="700" fill="#1d2a3a">${v}</text>`;
+  p.xs.forEach((x,i)=>o+=num(70,yx(i)+8,x,"x"));p.ys.forEach((y,i)=>o+=num(250,yy(i)+8,y,"y"));return o+"</svg>"}
+/* 점 그래프 SVG (가로 = 넣는 수, 세로 = 나온 수, 1~9 눈금) */
+function drDots(xs,ys){const W=300,Hh=262,x0=34,y0=230,dx=28,dy=22,X=v=>x0+v*dx,Y=v=>y0-v*dy;let o=`<svg class="wide" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="점 그래프"><rect width="${W}" height="${Hh}" fill="#fff"/>`;
+  for(let v=1;v<=9;v++){o+=`<line x1="${X(v)}" y1="${Y(9)}" x2="${X(v)}" y2="${y0}" stroke="#dde5f0"/><line x1="${x0}" y1="${Y(v)}" x2="${X(9)}" y2="${Y(v)}" stroke="#dde5f0"/><text x="${X(v)}" y="${y0+20}" text-anchor="middle" font-size="15" fill="#1d2a3a">${v}</text><text x="${x0-10}" y="${Y(v)+5}" text-anchor="middle" font-size="15" fill="#1d2a3a">${v}</text>`}
+  o+=`<line x1="${x0}" y1="${y0}" x2="${X(9)+10}" y2="${y0}" stroke="#1d2a3a" stroke-width="2"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${Y(9)-10}" stroke="#1d2a3a" stroke-width="2"/>`;
+  xs.forEach((x,i)=>o+=`<circle cx="${X(x)}" cy="${Y(ys[i])}" r="7" fill="#2f5fa3"/>`);
+  return o+`<text x="${X(9)+6}" y="${y0-6}" text-anchor="end" font-size="13" fill="#555">넣는 수 →</text><text x="${x0+6}" y="${Y(9)-14}" font-size="13" fill="#555">↑ 나온 수</text></svg>`}
+const drSet=a=>`{ ${a.join(", ")} }`;
+const drMulti=(L,q,need,fig,text)=>({kind:"multi",big:q,need:need.map(String),fig,text});
+TYPES.DRG={optional:true,isNew:true,name:"넣는 수 · 나온 수",code:"함수",ex:"{1, 2} → {3, 5, 7}: 실제로 나온 수 3, 5",sec:4,n:10,
+  why:"함수의 첫걸음. 고등학교의 정의역·공역·치역을 쉬운 말로 먼저 익혀요.",
+  idea:"왼쪽 전부 = 넣는 수, 오른쪽 전부 = 나올 수 있는 수, 화살을 받은 것만 = 실제로 나온 수다냥. 두 화살이 한 곳에 꽂혀도 한 번만 센다옹.",
+  lv:["이름 붙이기 (O/X)","넣는 수 모두","실제로 나온 수 모두","안 나온 수 모두","실제로 나온 수 몇 개","상자로: 실제로 나온 수","점 그래프: 실제로 나온 수"],
+  secAt:b=>[4,6,8,8,6,8,8][Math.min(b,6)]||8,
+  rand:L=>{L=Math.min(L,6);
+    if(L===0){const p=drMap(ri(2,3),ri(3,4)),w=ri(0,2),ask=Math.random()<.5?w:pick([0,1,2].filter(k=>k!==w));return{L,...p,w,ask}}
+    if(L===1)return{L,...drMap(ri(2,4),ri(3,5))};
+    if(L===2)return{L,...drMap(ri(3,4),ri(3,5),Math.random()<.6)};
+    if(L===3)return{L,...drMap(ri(2,4),ri(4,5))};
+    if(L===4)return{L,...drMap(ri(3,4),ri(4,5),Math.random()<.7)};
+    if(L===5){for(let g=0;g<200;g++){const op=pick(["+","×"]),k=op==="+"?ri(1,5):ri(2,3),xs=drPickSet(ri(2,3),1,op==="+"?9-k:Math.floor(9/k));if(xs.length)return{L,op,k,xs}}return{L,op:"+",k:2,xs:[1,2,3]}}
+    const xs=drPickSet(ri(3,4),1,8),ys=xs.map(()=>ri(1,9));if(new Set(ys).size===ys.length&&Math.random()<.5)ys[ri(1,ys.length-1)]=ys[0];return{L,xs,ys}},
+  key:p=>JSON.stringify(p),
+  make:p=>{const{L}=p;
+    if(L===0){const sets=[p.xs.map(v=>["x",v]),p.ys.map(v=>["y",v]),drRange(p).map(v=>["y",v])];return{html:`노란 수들은 「${DRN[p.ask]}」?`,a:[p.w===p.ask?"O":"X"],kind:"ox",cls:"txt",fig:drSVG(p,sets[p.w]),text:`노란 수에 이름 붙이기 (「${DRN[p.ask]}」?)`}}
+    if(L===1)return drMulti(L,"넣는 수를 모두",p.xs,drSVG(p),`넣는 수 ${drSet(p.xs)}`);
+    if(L===2)return drMulti(L,"실제로 나온 수를 모두",drRange(p),drSVG(p),`실제로 나온 수 ${drSet(drRange(p))}`);
+    if(L===3){const R=drRange(p),no=p.ys.filter(y=>!R.includes(y));return drMulti(L,"나올 수 있는데 안 나온 수를 모두",no,drSVG(p),`안 나온 수 ${drSet(no)}`)}
+    if(L===4){const R=drRange(p);return{html:"실제로 나온 수는 [[0]]개",a:[String(R.length)],kind:"num",cls:"txt",fig:drSVG(p),text:`실제로 나온 수 ${R.length}개 (화살 ${p.xs.length}개)`}}
+    if(L===5){const F=v=>p.op==="+"?v+p.k:v*p.k,R=p.xs.map(F);return drMulti(L,`넣는 수 ${drSet(p.xs)} → <span class="fbox cat">${p.op}${p.k}</span> → 실제로 나온 수를 모두`,R,"",`상자 ${p.op}${p.k}, 넣는 수 ${drSet(p.xs)}`)}
+    const R=[...new Set(p.ys)].sort((a,b)=>a-b);return drMulti(L,"점 그래프에서 실제로 나온 수를 모두",R,drDots(p.xs,p.ys),`점 그래프 나온 수 ${drSet(R)}`)},
+  steps:p=>{const{L}=p,R=L===5?null:L===6?[...new Set(p.ys)].sort((a,b)=>a-b):drRange(p);
+    const arrows=()=>p.xs.map((x,i)=>({h:`${x}에서 나간 화살은 [[0]]에 꽂힌다`,a:[String(p.f[i])],hints:[`${x}에서 출발하는 화살을 따라가 봐.`]}));
+    if(L===0){const side=["화살이 떠나는 왼쪽 수 전부","오른쪽 수 전부","오른쪽에서 화살을 받은 수만"][p.w];
+      return{head:`노란 수들은 「${DRN[p.ask]}」?`,fig:drSVG(p,[p.xs.map(v=>["x",v]),p.ys.map(v=>["y",v]),drRange(p).map(v=>["y",v])][p.w]),list:[
+        {h:`노란 수들은 ${side}이다냥. 맞아?`,a:["O"],kind:"ox",hints:["노란 동그라미가 어느 쪽에 있는지, 화살을 받았는지 봐."]},
+        {h:`${side} = 「${DRN[p.w]}」. 그럼 「${DRN[p.ask]}」 맞아?`,a:[p.w===p.ask?"O":"X"],kind:"ox",hints:["왼쪽 전부 = 넣는 수, 오른쪽 전부 = 나올 수 있는 수, 화살 받은 것만 = 실제로 나온 수."]}]}}
+    if(L===1)return{head:"넣는 수를 모두",fig:drSVG(p),list:[{h:`넣는 수는 왼쪽에 있는 수 전부. 모두 [[0]]개`,a:[String(p.xs.length)],hints:["왼쪽 동그라미 안의 수를 세어 봐."]},{h:`작은 수부터: ${p.xs.map((_,i)=>`[[${i}]]`).join(", ")}`,a:p.xs.map(String),hints:["왼쪽 수를 차례로."]}]};
+    if(L===2||L===4){const list=arrows();list.push({h:`꽂힌 곳에서 같은 수는 한 번만 → 실제로 나온 수는 [[0]]개`,a:[String(R.length)],hints:["두 화살이 같은 수에 꽂혔으면 그 수는 한 번만 센다냥."]});
+      if(L===2)list.push({h:`작은 수부터: ${R.map((_,i)=>`[[${i}]]`).join(", ")}`,a:R.map(String),hints:["화살을 받은 수만."]});return{head:L===2?"실제로 나온 수를 모두":"실제로 나온 수는 몇 개?",fig:drSVG(p),list}}
+    if(L===3){const no=p.ys.filter(y=>!R.includes(y)),list=arrows();list.push({h:`화살을 받은 수: ${R.map((_,i)=>`[[${i}]]`).join(", ")}`,a:R.map(String),hints:["위에서 꽂힌 곳을 모아."]});
+      list.push({h:`오른쪽에서 화살을 못 받은 수: ${no.map((_,i)=>`[[${i}]]`).join(", ")}`,a:no.map(String),hints:["오른쪽 수 중에서 위에 없는 것."]});return{head:"나올 수 있는데 안 나온 수를 모두",fig:drSVG(p),list}}
+    if(L===5){const F=v=>p.op==="+"?v+p.k:v*p.k;return{head:`넣는 수 ${drSet(p.xs)} → ${p.op}${p.k} 상자`,list:p.xs.map(x=>({h:`${x} ${p.op} ${p.k} = [[0]]`,a:[String(F(x))],hints:[p.op==="+"?"더해 봐.":"곱해 봐."]})).concat([{h:`나온 수를 모으면 모두 [[0]]개`,a:[String(p.xs.length)],hints:["넣은 수마다 하나씩 나온다냥."]}])}}
+    return{head:"점 그래프에서 실제로 나온 수",fig:drDots(p.xs,p.ys),list:p.xs.map((x,i)=>({h:`넣는 수 ${x} 위의 점 → 나온 수 [[0]]`,a:[String(p.ys[i])],hints:["점에서 왼쪽 세로 눈금을 읽어."]})).concat([{h:`같은 수는 한 번만 → 실제로 나온 수는 [[0]]개`,a:[String(R.length)],hints:["같은 높이의 점은 같은 수다냥."]}])}},
+  pat:p=>["이름 붙이기","넣는 수","실제로 나온 수","안 나온 수","나온 수 개수","상자","점 그래프"][Math.min(p.L,6)]};
+/* 처음 개념 카드 4장 (개념 → 기준 → 예시 → 판별법) */
+const DRCARDS=()=>{const ex={xs:[1,2,3],ys:[4,5,6,7],f:[4,6,6]};
+  const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
+  return card("① 자판기","단추를 누르면 음료가 나온다냥.<br>· 누를 수 있는 단추 = <b>넣는 수</b><br>· 자판기 안에 든 음료 = <b>나올 수 있는 수</b><br>· 진짜로 나온 음료 = <b>실제로 나온 수</b><br>단추 두 개가 둘 다 콜라를 줄 수도 있다냥. 그래도 나온 음료는 콜라 한 가지!")
+   +card("② 기준","왼쪽 전부 → 넣는 수 · 오른쪽 전부 → 나올 수 있는 수 · 화살을 받은 것만 → 실제로 나온 수")
+   +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${drSVG(ex,[[ "y",4],["y",6]])}</span><span class="ccd">넣는 수 {1, 2, 3} · 나올 수 있는 수 {4, 5, 6, 7} · 실제로 나온 수 {4, 6} (노란 것). 5와 7은 화살을 못 받았다냥.</span></span>`
+   +card("④ 판별법","1. 화살이 떠나는 쪽인가, 받는 쪽인가?<br>2. 받는 쪽이면: 오른쪽 전부인가, 화살 받은 것만인가?<br>3. 같은 수에 화살 두 개 → 한 번만 센다냥.")};
+TYPES.DRG.cards=DRCARDS;
 const NEWT=["MJ","DJ","MN","PR","CD","GC","CM","LC","B4","B9","B7","B12","B11","DA","DC","E3","E4","U1","U2"];
 /* 단계 잘게: [이름, 기본 단계, 조건] */
 const REF=(id,list)=>{const T=TYPES[id];if(!T)return;const r=T.rand;T.lv=list.map(x=>x[0]);T.rand=L=>{const it=list[Math.min(L,list.length-1)];let p,g=0;do{p=r(it[1])}while(it[2]&&!it[2](p)&&g++<600);return p}};
@@ -3387,7 +3458,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
  NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
- CL:["보충","달력 (2-2 시각과 시간)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
+ CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
  HP:["공통수학1","다항식"],HR:["공통수학1","다항식 (항등식과 나머지정리)"],HF:["공통수학1","다항식 (인수분해)"],HC:["공통수학1","방정식과 부등식 (복소수)"],HQ:["공통수학1","방정식과 부등식 (이차방정식)"],HM:["공통수학1","방정식과 부등식 (이차방정식과 이차함수)"],HE:["공통수학1","방정식과 부등식 (여러 가지 방정식)"],HI:["공통수학1","방정식과 부등식 (여러 가지 부등식)"],HK:["공통수학1","경우의 수"],HX:["공통수학1","행렬"],
@@ -3416,8 +3487,9 @@ const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 �
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
-const PLAN0={A1:2,A3:1,B5:2,AP:1,A6:1,T12:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1};
+const PLAN0={A1:2,A3:1,B5:2,AP:1,A6:1,T12:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3466,6 +3538,7 @@ function loadFix(){
   if(!S.cfg.guAdd){S.cfg.guAdd=true;const o=S.cfg.order,i=o.indexOf("GU");if(i>=0)o.splice(i,1);o.splice(o.indexOf("T12")+1,0,"GU");if(!S.cfg.plan.GU){S.cfg.plan.GU=1;if((S.cfg.plan.CK||0)>=2)S.cfg.plan.CK-=1}try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.clAdd){S.cfg.clAdd=true;const o=S.cfg.order,i=o.indexOf("CL");if(i>=0)o.splice(i,1);o.splice(o.indexOf("CK")+1,0,"CL");if(!S.cfg.plan.CL)S.cfg.plan.CL=1;if(S.cfg.weSet&&!S.cfg.weSet.includes("CL"))S.cfg.weSet.push("CL")}
   if(!S.cfg.v55Add){S.cfg.v55Add=true;const o=S.cfg.order,put=(id,ref,af)=>{const i=o.indexOf(id);if(i>=0)o.splice(i,1);const k=o.indexOf(ref);o.splice(k<0?o.length:k+(af?1:0),0,id)};put("CT","CK",1);put("BN","CK",1);put("GB","GA",0);put("LX","EV",0);put("EW","EQ",1);["BN","GB","GA"].forEach(id=>{if(!S.cfg.plan[id])S.cfg.plan[id]=1});if(S.cfg.weSet)["GB","GA"].forEach(id=>{if(!S.cfg.weSet.includes(id))S.cfg.weSet.push(id)})}
+  if(!S.cfg.drgAdd){S.cfg.drgAdd=true;const o=S.cfg.order,i=o.indexOf("DRG");if(i>=0)o.splice(i,1);const k=o.indexOf("BX");o.splice(k<0?o.length:k+1,0,"DRG");if(!S.cfg.plan.DRG)S.cfg.plan.DRG=1;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.apAdd){S.cfg.apAdd=true;const o=S.cfg.order,i=o.indexOf("AP");if(i>=0)o.splice(i,1);const k=o.indexOf("A6");o.splice(k<0?o.length:k,0,"AP");if(!S.cfg.plan.AP)S.cfg.plan.AP=1}
   if(!S.cfg.wkS){S.cfg.wkS=true;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
