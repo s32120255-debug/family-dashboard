@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="47";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="48";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,7 +158,8 @@ function pairDone(pid,ok,d){let c=ST.pairs[pid];if(!c)c=ST.pairs[pid]={box:0,due
 
 // ---------- 화면 ----------
 let V={view:'home'},R=null,STEPUI={};
-function tabs(on){return `<div class="tabs"><a href="./">⚡ 말하기</a><button class="${on==='home'?'on':''}" data-act="home">🔤 불규칙 동사</button><button class="${on==='log'?'on':''}" data-act="log">📊 기록</button></div>`}
+function tabs(on){return on==='log'?`<div style="margin-bottom:6px"><button class="link" data-act="home">← 처음으로</button></div>`:`<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · <b style="color:var(--en)">① 불규칙 동사</b> → ② 말하기</div>`}
+const toSpeak=()=>TRY?'':`<a class="big" href="./${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 말하기 ▶</a>`;
 function stats(){const L=[1,2,3].map(lv=>{const all=D.G.filter(g=>g.lv===lv).flatMap(g=>g.v.map(v=>v.b));return {lv,n:all.length,in:all.filter(introduced).length,done:all.filter(b=>ST.cards[b]&&ST.cards[b].done).length}});return L}
 const STEPN={rev:'🔁 복습',intro:'🎵 새 묶음',learn:'🎵 새 묶음',write:'✍️ 쓰기',pick:'👀 알아보기',trap:'🪤 함정',sent:'📖 문장',back:'🔄 거꾸로',pair:'⚠ 짝',test:'📝 시험',done:'완료'};
 function stepName(s){return s.rev?'🔁 복습':STEPN[s.t]}
@@ -169,13 +170,14 @@ function homeHTML(){const d=today(),day=ST.days[d];let h=tabs('home')+`<h1>🔤 
   h+=`<div class="card"><div>${L.map(x=>`<span class="stat"><b>${x.in}/${x.n}</b><small>${x.lv}단계${x.lv===3?' (알아보기)':''}</small></span>`).join('')}<span class="stat"><b>${L.reduce((a,x)=>a+x.done,0)}</b><small>졸업</small></span></div></div>`;
   if(TRY){h+=`<div class="card"><h2>묶음 골라 해 보기</h2><select id="tg" style="width:100%">${ORDER.map(g=>`<option value="${g.id}">${g.lv}단계 · ${esc(g.name)} (${g.v.map(v=>v.b).join(', ')})</option>`).join('')}</select>
     <button class="big" data-act="tryGo">이 묶음으로 해 보기</button><button class="light" data-act="tryPairs">⚠ 헷갈리는 짝 해 보기</button></div>`;return h}
-  if(day&&day.end){h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok)">✅ 오늘 완료</h2><p class="sub">새 동사 ${day.nv?day.nv.length:0}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 ${day.rv?day.rv[0]+'/'+day.rv[1]:'0'}</p><p class="sub">내일 또 만나요.</p></div>`;return h}
+  if(day&&day.end){h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok)">✅ 오늘 완료</h2><p class="sub">새 동사 ${day.nv?day.nv.length:0}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 ${day.rv?day.rv[0]+'/'+day.rv[1]:'0'}</p></div>`+toSpeak()+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;return h}
   let cur=ST.cur&&ST.cur.date===d?ST.cur:null;
-  const plan=cur||buildDay(d);const cnt=t=>plan.steps.filter(s=>t(s)).length;
+  const plan=cur||buildDay(d);
+  if(!cur&&plan.steps.length===1&&!TRY){ST.days[d]={end:new Date().toISOString(),nv:[],score:null,rv:[0,0],items:[]};save(true);return homeHTML()}const cnt=t=>plan.steps.filter(s=>t(s)).length;
   const nv=plan.nv||[],gs=[...new Set(nv.map(b=>GOF[b].id))].map(id=>D.G.find(g=>g.id===id));
   h+=`<div class="card"><h2>오늘 할 것</h2><p style="margin:4px 0">🔁 복습 <b>${cnt(s=>s.rev)}</b>개</p>${nv.length?`<p style="margin:4px 0">🎵 새 동사 <b>${nv.length}</b>개 · ${gs.map(g=>esc(g.name)).join(', ')}</p>`:'<p class="sub">새로 배울 동사를 다 배웠어요. 복습만 해요.</p>'}
     <div class="steps">${['🔁 복습','🎵 새 묶음','📖 문장','🔄 거꾸로','⚠ 짝','📝 시험'].filter(n=>plan.steps.some(s=>stepName(s)===n||(n==='🎵 새 묶음'&&['write','pick','trap'].includes(s.t)&&!s.rev))).map(n=>`<span>${n}</span>`).join('')}</div>
-    <button class="big" data-act="start">${cur&&cur.i>0?'이어 하기 ▶':'시작 ▶'}</button></div>`;
+    <button class="big" data-act="start">${cur&&cur.i>0?'이어 하기 ▶':'시작 ▶'}</button></div><p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;
   return h}
 
 function navHTML(){return `<div class="nav"><button data-act="first">⏮ 처음</button><button data-act="prev">◀ 이전</button><button data-act="next">다음 ▶</button></div>`}
@@ -240,7 +242,7 @@ function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
       ${u.score!=null?`<div class="msg ${u.score>=90?'ok':'bad'}">첫 번 점수 ${u.score}점 ${u.score>=90?'· ✅ 통과!':'· 90점이 안 돼요. 틀린 칸만 다시!'}</div>`:''}<div class="msg bad">${esc(u.msg)}</div>
       ${done?`<button class="big" data-act="next">끝내기 ▶</button>`:`<button class="big" data-act="tcheck">채점</button>`}</div>`}}
   else if(s.t==='done'){const day=ST.days[R.date]||R.sum||{};h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok);font-size:30px">✅ 오늘 완료</h2><p>새 동사 ${R.nv.length}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 맞힘 ${day.rv?day.rv[0]+'/'+day.rv[1]:'-'}</p>
-    <p class="sub">오늘 배운 동사는 내일 다시 나와요(1·3·7·14·30일).</p><button class="big" data-act="home">처음 화면으로</button></div>`}
+    <p class="sub">오늘 배운 동사는 내일 다시 나와요(1·3·7·14·30일).</p>${toSpeak()||'<button class="big" data-act="home">처음 화면으로</button>'}</div>`}
   return h+navHTML()}
 
 function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='step')h=stepHTML();else if(V.view==='log')h=tabs('log')+IRR_REPORT(ST,{admin:ADMIN,ask:ADMIN_ASK,msg:ADMIN_MSG,self:true});else if(V.view==='lock')h=lockHTML();
