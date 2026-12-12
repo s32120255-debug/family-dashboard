@@ -85,8 +85,9 @@ function pinPage(){shell('<div style="text-align:center"><div class="big-q">엄�
   const p=document.getElementById('pin');p.focus();const go=async()=>{if(await pinOk(p.value)){sessionStorage.setItem('enbook:mom','1');momPage()}else document.getElementById('pm').textContent='번호가 달라요.'};
   document.getElementById('pk').onclick=go;p.onkeydown=e=>{if(e.key==='Enter')go()}}
 function report(D,src){const log=D.log||[],wd=wdOf(log);
-  const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0,pr:[]};
+  const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0,pr:[],ev:[0,0],qf:{},em:[]};
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}
+    if(r.k==='q'||r.k==='np')o.qf[r.n]=!!r.first;if(r.k==='ev'){o.ev[1]++;if(r.first)o.ev[0]++;else o.em.push(r.n)}
     if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(['pos','form','role','glc','dx'].includes(r.k)){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec'||r.k==='read')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
   const prTxt=o=>{if(!o.pr.length)return '-';const L=Object.values(Object.fromEntries(o.pr.map(x=>[x.n,x])));const av=k=>{const v=L.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'-'};const T=L.filter(x=>x.sec>0&&x.w),sw=T.reduce((a,x)=>a+x.w,0),ss=T.reduce((a,x)=>a+x.sec,0);return L.length+'문장 · 발음 '+av('pron')+' (정확 '+av('acc')+' · 유창 '+av('flu')+' · 강세억양 '+av('pros')+')'+(ss?' · 읽기 빠르기 '+Math.round(sw/ss*60)+'단어/분':'')};
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
@@ -97,9 +98,11 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
    bwTxt(log)+mwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>직독직해·구문 분석 처음 맞힘</th><th>문제 처음 맞힘</th><th>문장 읽기 점수(평균)</th><th>전체 낭독</th></tr>'+
-   ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
+   ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+evTxt(o)+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
    (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 단어 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
+/* 🔎 근거 표시(12/12): 근거를 처음에 찾은 수 · 답은 처음에 맞혔는데 근거는 처음에 못 찾은 문제 = 찍었을 수도 */
+function evTxt(o){if(!o.ev[1])return '';const g=o.em.filter(n=>o.qf[n]).length;return '<br><span style="font-size:14px">🔎 근거 '+o.ev[0]+' / '+o.ev[1]+(g?' · <b style="color:#b5452b">⚠ 찍었을 수도 '+g+'</b>':'')+'</span>'}
 /* 주요 문장 쓰기 단계: app.js mwCalc와 같은 셈(같은 단계 최근 12문장 중 10 맞으면 +1, 최근 6문장 중 4 틀리면 -1) */
 function mwTxt(log){let lv=1,h=[],n=0,ok=0;const seen=new Set();log.forEach(o=>{if(o.k!=='memow')return;const key=o.d+'|'+o.id+'|'+o.n;if(seen.has(key))return;seen.add(key);n++;if(o.ok)ok++;
   h.push(!!o.ok);const t12=h.slice(-12),t6=h.slice(-6);if(lv<3&&t12.length>=12&&t12.filter(x=>x).length>=10){lv++;h=[]}else if(lv>1&&t6.length>=6&&t6.filter(x=>!x).length>=4){lv--;h=[]}});
