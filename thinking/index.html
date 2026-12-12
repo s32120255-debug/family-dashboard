@@ -3304,7 +3304,8 @@ const ready = () => window.__thinkReady ? Promise.resolve() : new Promise(r => w
       let j = x.j || ''; for (let i = 1; i < x.parts; i++) { const y = await F.getDoc(iref(k, i)); j += y.exists() ? y.data().j : ''; }
       try { await window.thinkInk.put(k, JSON.parse(j), x._t || Date.now()); } catch (e) { }
     }
-    for (const [k, v] of local) { const r = remote[k]; if (!r || (T[k] || 0) > (r._t || 0)) await inkWrite(k, v, T[k] || Date.now()); }
+    let old = {}; try { old = JSON.parse(localStorage.getItem('thinking:oldInk') || '{}') || {}; } catch (e) { }
+    for (const [k, v] of local) { if (old[k] != null && (T[k] || 0) <= old[k]) continue; const r = remote[k]; if (!r || (T[k] || 0) > (r._t || 0)) await inkWrite(k, v, T[k] || Date.now()); }
   }
   window.cloudLogin = async () => { const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await U.signInWithPopup(auth, p); } catch (e) { } };
   U.onAuthStateChanged(auth, async u => {
@@ -3312,15 +3313,20 @@ const ready = () => window.__thinkReady ? Promise.resolve() : new Promise(r => w
     if (!u) { C.state = 'out'; C.ref = null; window.thinkRepaint(); block('<p>가족 구글 계정으로 로그인해야 시작해요.<br>기록과 손글씨가 가족 서버에 저장돼요.</p><button id="gLogin" style="font-size:20px;padding:12px 26px;border:0;border-radius:12px;background:#2f5fa3;color:#fff;margin-top:8px">☁ 구글 로그인</button>'); return; }
     C.state = 'wait'; window.thinkRepaint();
     const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
-    const id = (isS || TABLET) ? 's-' + SIHUN : u.uid;
+    /* 엄마 12/12 「모든 곳에 시훈 기록(스피드연산 빼고)」: 어느 기기·계정으로 들어와도 시훈 기록 */
+    const id = 's-' + SIHUN;
+    /* 이 기기에 남은 기록이 다른 계정(예전 엄마 폰) 것이면 시훈 기록에 섞지 않아요(예전 계정 서버에 그대로 있음). 그때 있던 손글씨 쪽도 올리지 않아요 */
+    const own = localStorage.getItem('thinking:who'), useLocal = own === id || (!own && (isS || TABLET));
+    if (!useLocal) { try { localStorage.setItem('thinking:oldInk', JSON.stringify(Object.assign({}, window.thinkInk.times()))); } catch (e) { } }
     let remote = null;
     try { remote = await read(id); }
     catch (e) { C.state = String(e.code || '').includes('permission') ? 'deny' : 'off'; window.thinkRepaint();
       block(C.state === 'deny' ? '<p>이 구글 계정(' + (u.email || '') + ')은 가족 목록에 없어요.</p><button id="gOut" style="font-size:18px;padding:10px 22px;border:0;border-radius:12px;background:#2f5fa3;color:#fff">다른 계정으로 로그인</button>' : '<p>가족 서버에 못 들어갔어요. 잠시 뒤 앱을 다시 열어 주세요.</p>');
       const o = gate.querySelector('#gOut'); if (o) o.onclick = async () => { try { await U.signOut(auth); } catch (e) { } }; return; }
-    C.ref = id; C.label = isS ? '시훈' : TABLET ? '시훈(태블릿)' : (u.email || ''); C.state = 'on';
+    C.ref = id; C.label = isS ? '시훈' : TABLET ? '시훈(태블릿)' : ('시훈 기록 · ' + (u.email || '')); C.state = 'on'; try { localStorage.setItem('thinking:who', id); } catch (e) { }
     const local = window.thinkState();
-    if (remote && (remote._t || 0) > (local._t || 0)) await window.thinkAdopt(remote);
+    if (!useLocal) { if (remote) await window.thinkAdopt(remote); }
+    else if (remote && (remote._t || 0) > (local._t || 0)) await window.thinkAdopt(remote);
     else write(local);
     await inkSync();
     unblock(); window.thinkRepaint();

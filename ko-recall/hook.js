@@ -22,7 +22,8 @@ const skipHash = () => /^#(try|mom|admin|parent)/.test(location.hash) || /[?&](t
     started = true;
     const TABLET = Math.min(screen.width || 0, screen.height || 0) >= 600;
     const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
-    const id = (isS || TABLET) ? 's-' + SIHUN : u.uid;
+    /* 엄마 12/12 「모든 곳에 시훈 기록(스피드연산 빼고)」: 어느 기기·계정으로 들어와도 시훈 기록 */
+    const id = 's-' + SIHUN;
     let P; try { P = await prepare(F, fs, id) } catch (e) { return }
     if (skipHash() || !needToday(P.rec, P.avail)) return;
     if (!today(P.rec, P.avail)) return;
