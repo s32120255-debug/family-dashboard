@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="47";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="48";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -412,6 +412,7 @@ function homeHTML(){const d=ST.days[today()];
   if(TRY){h+=`<div class="note">👀 <b>미리 해 보기</b> · 기록이 남지 않아요. 작은 단계와 단어 수준을 골라 보세요.</div>
     <div class="row" style="justify-content:flex-start"><select id="tryU" style="max-width:100%">${TK.STAGES.map((x,i)=>`<optgroup label="${i+1}. ${esc(x.t)}">${UNITS.filter(u=>u.s===i+1).map(u=>`<option value="${u.key}"${u.key===unitKey()?' selected':''}>${esc(uName(u))} · ${esc(uEx(u)||'섞기')}</option>`).join('')}</optgroup>`).join('')}</select>
     <select id="tryLap">${[1,2,3,4].map(l=>`<option value="${l}"${l===lapOf()?' selected':''}>${LAPS[l]}</option>`).join('')}</select></div>`}
+  if(!TRY){h+=flowHTML();if(!irrDone())return h+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`}
   if(d&&d.end&&!TRY){h+=resultCard(d,today())+vsHTML();if(ADMIN)h+=`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`;h+=installHTML();return h}
   const uk=unitKey(),u=unitOfKey(uk)||UNITS[0],n=u.s,st=TK.STAGES[n-1];
   h+=`<div class="card"><span class="stage">${n}단계 · 작은 단계 ${esc(uName(u).replace(/^\d+-/,''))}${TRY?' · '+LAPS[lapOf()]:''}</span><h2 style="font:400 26px 'Jua';margin:8px 0 2px">${esc(st.t)}</h2>${u.mix?`<div class="ex">이 단계 꼴을 섞어서</div>`:uEx(u)?`<div class="ex">${esc(uEx(u))}</div>`:''}
@@ -419,7 +420,7 @@ function homeHTML(){const d=ST.days[today()];
       :`<p class="sub" style="margin:14px 0 0;color:var(--ink);font-weight:700">오늘은 어떤 단어로 할까? 골라서 바로 시작!</p><div class="lvgrid">${[1,2,3,4].map(l=>`<button class="big${l===lapOf()?' last':''}" data-act="start" data-lv="${l}">🎤 ${LAPS[l]}</button>`).join('')}</div>`}
     ${MIME||MOCK||TRY?'':`<div class="heard">이 기기는 녹음이 안 돼요. 안드로이드 Chrome으로 열어 주세요.</div>`}
     <p class="hint">모르는 낱말은 말하기 전에 눌러서 들어요. 🔊 문장 듣기는 맨 마지막 방법!</p></div>`;
-  if(!TRY)h+=stagesHTML()+(ADMIN?`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`:'')+`<button class="link" data-act="try">👀 미리 해 보기(엄마)</button>`;
+  if(!TRY)h+=`<p style="text-align:center;margin:6px 0 0"><button class="link" data-act="log">📊 기록</button></p>`+stagesHTML()+(ADMIN?`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`:'')+`<button class="link" data-act="try">👀 미리 해 보기(엄마)</button>`;
   h+=installHTML();
   return h}
 // 🎯 그날 발음: 점수 받은 문장 평균 · 70점 넘은 문장 수
@@ -455,7 +456,11 @@ function endHTML(){const d=RUN.day;let h=resultCard(d,RUN.date)+vsHTML();
   h+=`<div class="card"><b>🔊 내 목소리 · 정답 소리</b><table>${RUN.res.map((r,i)=>r?`<tr><td>${r.clean?'':'<span class="sub">🔁 </span>'}${esc(r.en)}<div class="sub" style="font-size:13px">${esc(r.ko)}${r.pron!=null?` · 🎯 발음 <b style="color:var(--ink)">${r.pron}</b>${r.pw?' · 다시 들어 볼 단어: '+r.pw.map(esc).join(', '):''}`:''}</div></td><td style="white-space:nowrap">${RUN.blobs[i]?`<button class="play" data-act="mine" data-i="${i}">내 목소리</button>`:''}<button class="play" data-act="ans" data-i="${i}">정답</button></td></tr>`:'').join('')}</table><p class="sub" style="margin:8px 0 0">🔁 = 막혔던 문장</p></div>
   <button class="fin" data-act="home">끝 ✓</button>`;return h}
 // 📊 기록 탭(엄마 11/26 「기록 볼 수 있는 탭 따로」): 아이디마다 지금 단계, 올라가는 기준과 얼마나 왔는지, 날짜별 기록, 엑셀 내려받기
-function tabsHTML(on){return `<div class="tabs"><button class="${on==='home'?'on':''}" data-act="home">⚡ 말하기</button><button data-act="irr">🔤 불규칙 동사</button><button class="${on==='log'?'on':''}" data-act="log">📊 기록</button></div>`}
+// 엄마 12/12 「탭 없애고 불규칙 동사 → 말하기까지 가는 구조로」: 탭 대신 처음 화면에 오늘 순서. 기록 화면엔 「처음으로」만.
+function tabsHTML(on){return on==='home'?'':`<div class="row" style="justify-content:flex-start;margin-top:0"><button class="link" style="margin:0" data-act="home">← 처음으로</button><a class="link" style="margin:0" href="irr.html#log">🔤 불규칙 동사 기록</a></div>`}
+let IRRST=null;const irrDone=()=>!!(IRRST&&IRRST.days&&IRRST.days[today()]&&IRRST.days[today()].end);
+function flowHTML(){const a=irrDone(),b=!!(ST.days[today()]&&ST.days[today()].end);const st=(on,ok,t)=>`<div style="display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:17px;background:${ok?'var(--ok-soft)':on?'var(--en-soft)':'var(--chip)'}${on&&!ok?';outline:2px solid var(--en)':''}">${t}${ok?' ✓':''}</div>`;
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:22px">오늘 순서</h2>${st(!a,a,'① 🔤 불규칙 동사')}${st(a&&!b,b,'② ⚡ 말하기 '+DAY_N+'문장')}${a?'':`<button class="big" data-act="irr">① 불규칙 동사 시작 ▶</button>`}</div>`}
 // 달력(엄마 11/26 「달력으로 보이게, 그 밑에 단계」): 한 날짜 칸 = 그날 단계 + 회색/한글만 + 통과. 날짜를 누르면 그날 문장별 기록
 let CALM=0,CALSEL={};
 // 🔒 관리자 모드(엄마 11/26 「엑셀은 관리자 모드에만」): 비밀번호는 코드에 그대로 두지 않고 SHA-256 값으로만 비교. 이 탭을 닫으면 풀림.
@@ -652,7 +657,7 @@ const ACT={
   calsel(b){const k=b.dataset.k,d=b.dataset.d;CALSEL[k]=CALSEL[k]===d?null:d;render()},
   async install(){if(INSTALL){INSTALL.prompt();try{await INSTALL.userChoice}catch(e){}INSTALL=null;render()}},
   try(){location.hash='try';location.reload()},
-  irr(){location.href='irr.html'+(TRY?'#try':'')},
+  irr(){location.href='irr.html'+(TRY?'#try':MOCK?'#mock':'')},
   mine(b){const bl=RUN.blobs[+b.dataset.i];if(bl){try{const a=new Audio(URL.createObjectURL(bl));a.play()}catch(e){}}},
   ans(b){const r=RUN.res[+b.dataset.i];if(r)speak(r.en)}
 };
@@ -754,7 +759,7 @@ function finishDay(){const R=RUN;pauseClock();micClose();
 (async function boot(){$('#app').innerHTML='<p class="sub" style="text-align:center;margin-top:40px">여는 중…</p>';
   if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));
   if(/log/.test(location.hash))V={view:'log'};
-  DB=await window.__SP.ready;USER=window.__SP.user||{email:'',name:'나'};WHO=keyOf(USER.email);await tabletSihun();ST=await load();await loadFlags();if(!TRY){PLAN=await getPlan(WHO);syncPlan()}await loadOther();if(TRY){V.tryU=ST.u||firstUnit(ST.stage||1).key;V.tryLap=ST.lap||1}render()})();
+  DB=await window.__SP.ready;USER=window.__SP.user||{email:'',name:'나'};WHO=keyOf(USER.email);await tabletSihun();ST=await load();if(DB&&!TRY){try{IRRST=await DB.get('speed/irr')}catch(e){}}else if(MOCK){try{IRRST=JSON.parse(localStorage.getItem('mockdbspeed/irr')||'null')}catch(e){}}await loadFlags();if(!TRY){PLAN=await getPlan(WHO);syncPlan()}await loadOther();if(TRY){V.tryU=ST.u||firstUnit(ST.stage||1).key;V.tryLap=ST.lap||1}render()})();
 </script>
 <script src="../lab/home.js" defer></script>
 </body>
