@@ -110,7 +110,7 @@ body.fit .nav h1{font-size:24px}body.fit #app{padding-top:8px;padding-bottom:8px
 <div id="app"></div>
 <script src="../club-en/data.js?v=24"></script>
 <script src="../club-en/data-g.js?v=4"></script><script>if(window.CEG)Object.assign(window.CE.P,window.CEG.P)</script>
-<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=10"></script><script src="v2.js?v=2"></script><script src="v3.js?v=1"></script>
+<script src="pass.js?v=4"></script><script src="culture.js?v=1"></script><script>document.write('<script src="../en-book/p/list.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script><script src="suneung.js?v=10"></script><script src="v2.js?v=2"></script><script src="v3.js?v=1"></script><script src="lt.js?v=2"></script>
 <script>
 /* ───────── 자료: 과학 01 (교재 「비문학 독서클럽 · 과학」 1번, 낱말은 「비문학독서클럽 한자어」 과학 01-1~5) ───────── */
 const SCI01={id:'sci01',subj:'과학',no:1,title:'과학이란 무엇인가?',paras:[
@@ -327,6 +327,8 @@ ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.
 /* 12/10 엄마 「단계 줄이고 이것만 매일」: v3.js 글은 ① 읽기(문단 요약+흐름) → ② → 🔍 → 🧩 → ③ 🚫 보기마다 ○·×·글에 없음 → 🗺 마인드맵(카드 이름 스스로)만.
    관계 찾기·문단 한 줄·구조·요약·배경지식·문장 쪼개기·표는 뺌 */
 ALL.forEach(p=>{const V=(window.CLUBV3||{})[p.id];if(!V||!p.sum)return;p.v3=true;p.rd=V.rd;p.ck={it:V.ck};p.mm=V.mm;p.rels=null;p.bg=null;p.pr=null;p.map=null;p.tbl=null;delete p.opp;p.sum=Object.assign({},p.sum,{split:null})});
+/* 12/12 📐 긴 문장 표로 정리하기 견본(lt.js, 과학 28): 🚫 앞에 한 단계 */
+ALL.forEach(p=>{const X=(window.CLUBLT||{})[p.id];if(!X||!p.v3)return;p.lt=X;p.wb=Object.assign({},p.wb,{lt:X.wb})});
 const KEY='club:v5';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let G=preDone(load()||{cur:null,i:0,ps:{},day:{d:'',n:0,list:[]}});
@@ -339,9 +341,9 @@ function save(){if(TRY)return;G._t=Date.now();try{localStorage.setItem(KEY,JSON.
 function logDone(){const L=G.log=G.log||[];const sx=id=>{const [a,b]=id.split('.').map(Number);return P.paras[a][b]};
   const rec={d:today(),at:Date.now(),id:P.id,subj:P.subj,no:P.no,title:P.title,
     bones:P.sum?[]:P.paras.map((pa,pi)=>({ok:!S.bmiss[pi],key:pa[P.bones[pi].key[0]],pick:S.bmiss[pi]&&S.bwp&&S.bwp[pi]!=null?pa[S.bwp[pi]]:null})),
-    words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.v===2?S.hq.a[j]:null,Q2=P.mq2&&P.mq2[W.w];return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,hq:Q2&&hp!=null?{pick:Q2.o[hp],ok:hp===Q2.a,trap:Q2.tr[hp]||null}:null}}),
+    words:P.words.map((W,j)=>{const d=S.wd[j]||{},hp=S.hq&&S.hq.v===2?S.hq.a[j]:null,Q2=mqQ(W),p0=d.mqx&&d.mqx.length?d.mqx[0]:hp;return{w:W.w,m:W.m,guess:d.known?'':(d.guess||''),known:!!d.known,self:d.self||null,auto:d.mqx&&!d.guess?1:0,hq:Q2&&p0!=null?{pick:Q2.o[p0],ok:p0===Q2.a,trap:Q2.tr[p0]||null}:null}}),
     fill:P.fill&&S.fl?{n:P.fill.length,ok:P.fill.filter((x,i)=>S.fl.a[i]===x[1]).length,miss:P.fill.map((x,i)=>S.fl.a[i]!=null&&S.fl.a[i]!==x[1]?{s:x[0],a:x[1],pick:S.fl.a[i]}:null).filter(Boolean)}:null,
-    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,ck:S.sm.cks&&Object.keys(S.sm.cks).length?Object.entries(S.sm.cks).filter(([k,C])=>C.a).map(([k,C])=>{const it=k==='q1'?P.ck.it:P.bg[+k.slice(2)].ck;return{k,n:it.length,ok:it.filter((x,i)=>C.a[i]===x.o&&(x.o==='n'||x.k.includes(C.ae[i]))).length,mk:it.filter((x,i)=>C.a[i]===x.o).length,common:it.filter((x,i)=>x.o==='n'&&C.a[i]!=='n').length,nN:it.filter(x=>x.o==='n').length,miss:it.map((x,i)=>C.a[i]!==x.o?{t:x.t,o:x.o,pick:C.a[i]}:null).filter(Boolean)}}):null,v3:!!P.v3,mm:P.mm&&S.sm.mm?{n:Object.keys(S.sm.mm.fill).length,miss:Object.keys(S.sm.mm.miss).filter(k=>S.sm.mm.miss[k]).length,cn:P.mm.cf?P.mm.br.length:0,cmiss:Object.keys(S.sm.mm.cx||{}).length}:null,bg:P.bg&&S.sm.bg?P.bg.map((q,i)=>({ok:S.sm.bg[i]===q.a,pick:S.sm.bg[i]!=null?S.sm.bg[i]+1:null,trap:q.trap})):null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null,card:S.sm.prc&&S.sm.prc.a[i]!=null?S.sm.prc.a[i]:null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null,rd:P.rd&&S.rd?P.rd.map((D,i)=>{const o=S.rd[i];if(!o||!o.chk)return null;const f=S.rdf||{a:[]},fp=D.flow?f.a[i]:null;return {n:D.sum.a.length,ok:o.a,miss:(o.m1||[]).filter(Boolean),flow:D.flow&&fp!=null?{ok:fp===D.flow.a,pick:D.flow.o[fp],trap:D.flow.tr[fp]||null}:null}}):null};
+    picks:(S.pk||[]).map(sx),sm:P.sum&&S.sm?{split:P.sum.split&&S.sm.sp?{s:P.sum.split.parts.map(x=>x[0]).join(' '),ok:3-S.sm.sp.miss.filter(Boolean).length,flip:P.opp===undefined?S.sm.sp.fl===P.sum.split.fp:null,opp:P.opp&&S.sm.sp.op?{pair:P.opp.o[P.opp.a].join(' ↔ '),ok:S.sm.sp.op.p===P.opp.a,diff:S.sm.sp.op.b===P.opp.ba}:null}:null,ox:P.sum.ox?P.sum.ox.map((x,i)=>({t:x.t,o:x.o,trap:x.trap||null,a:S.sm.ox[i],e:(S.sm.oxe||[])[i]!=null?(S.sm.oxe[i]===x.k):null})):null,rels:P.rels&&S.sm.rels?P.rels.map((q,i)=>{const r=S.sm.rels[i];if(!r||!r.t)return null;const [a,b]=q[q.ss||'b'].split('.').map(Number),w=(P.paras[a][b].split(' ')[r.sg]||'').replace(/[,.?!]/g,'');return {t:q.t,pick:r.t,ok:r.t===q.t,sig:q.sig,sgOk:w===q.sig}}).filter(Boolean):null,tb:P.tbl?(()=>{const TB=P.tbl.rows.flatMap(r=>r.filter(c=>typeof c==='object'));return TB.map((c,i)=>({ans:c.o[c.a],pick:S.sm.tb&&S.sm.tb.a[i]!=null?c.o[S.sm.tb.a[i]]:null,ok:!!S.sm.tb&&S.sm.tb.a[i]===c.a}))})():null,trap:P.sum.q1.trap||null,ck:S.sm.cks&&Object.keys(S.sm.cks).length?Object.entries(S.sm.cks).filter(([k,C])=>C.a).map(([k,C])=>{const it=k==='q1'?P.ck.it:P.bg[+k.slice(2)].ck;return{k,n:it.length,ok:it.filter((x,i)=>C.a[i]===x.o&&(x.o==='n'||x.k.includes(C.ae[i]))).length,mk:it.filter((x,i)=>C.a[i]===x.o).length,common:it.filter((x,i)=>x.o==='n'&&C.a[i]!=='n').length,nN:it.filter(x=>x.o==='n').length,miss:it.map((x,i)=>C.a[i]!==x.o?{t:x.t,o:x.o,pick:C.a[i]}:null).filter(Boolean)}}):null,v3:!!P.v3,lt:P.lt&&S.sm.lt?{pair:S.sm.lt.pr[0]===P.lt.pair.a,crit:S.sm.lt.c1||0,cn:P.lt.crit.a.length,rows:P.lt.rows.filter((r,i)=>(S.sm.lt.ro[i]||[])[0]===r.a).length,rn:P.lt.rows.length,cause:P.lt.cause?S.sm.lt.ca[0]===P.lt.cause.a:null}:null,mm:P.mm&&S.sm.mm?{n:Object.keys(S.sm.mm.fill).length,miss:Object.keys(S.sm.mm.miss).filter(k=>S.sm.mm.miss[k]).length,cn:P.mm.cf?P.mm.br.length:0,cmiss:Object.keys(S.sm.mm.cx||{}).length}:null,bg:P.bg&&S.sm.bg?P.bg.map((q,i)=>({ok:S.sm.bg[i]===q.a,pick:S.sm.bg[i]!=null?S.sm.bg[i]+1:null,trap:q.trap})):null,pr:P.pr?P.pr.map((q,i)=>({c:q.c,ok:(S.sm.pr||[])[i]===q.a,pick:q.o[(S.sm.pr||[])[i]]||null,card:S.sm.prc&&S.sm.prc.a[i]!=null?S.sm.prc.a[i]:null})):null,map:P.map&&S.sm.mp!=null?{ok:S.sm.mp===P.map.a,pick:P.map.o[S.sm.mp].t}:null,no:S.sm.a1===P.sum.q1.ans,noPick:P.sum.q1.opts[S.sm.a1]||'',tap:!S.sm.tapMiss,sum:S.sm.a2===0,sumPick:(P.sum.q2.opts[S.sm.a2]||[''])[0],word:S.sm.say||'',wordOk:!!S.sm.sayOk,ans:P.sum.q2.word}:null,say:S.say||'',sayN:S.sayN||0,en:S.en||null,rd:P.rd&&S.rd?P.rd.map((D,i)=>{const o=S.rd[i];if(!o||!o.chk)return null;const f=S.rdf||{a:[]},fp=D.flow?f.a[i]:null;return {n:D.sum.a.length,ok:o.a,miss:(o.m1||[]).filter(Boolean),flow:D.flow&&fp!=null?{ok:fp===D.flow.a,pick:D.flow.o[fp],trap:D.flow.tr[fp]||null}:null}}):null};
   const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=rec;else L.push(rec)}
 function nextOf(sub){return TRACK[sub].find(p=>!(G.ps[p.id]&&G.ps[p.id].fin))}   /* 그 과목에서 아직 안 끝낸 첫 지문(건너뛰기 없음) */
 let P=null,S=null,STEPS=[];
@@ -352,7 +354,8 @@ function enRec(){const o={ps:{},pp:{}};try{for(let i=0;i<localStorage.length;i++
   const c=window.__enCloud;if(c){Object.assign(o.ps,c.ps||{});Object.assign(o.pp,c.pp||{})}return o}
 function setCur(id){P=ALL.find(p=>p.id===id)||stubP(id);G.ps[id]=G.ps[id]||fresh();S=G.ps[id];
   S.write=false;   /* 엄마 12/3: 세 문장 쓰기는 뺌(과부하) */
-  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.mq2?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:P.sum?'③ 독해 문제':'③ 요약'}];
+  /* 엄마 12/12 「어휘 간소화 → 헷갈리는 낱말 빼기」: 🔍 단계는 이미 시작한 글에만 남겨요(단계 번호가 밀리지 않게) */
+  STEPS=P.stub?[]:[{k:'read',lab:'① 읽기·뼈대'},...P.words.map((w,j)=>({k:'word',j,lab:'② '+w.w})),...(P.mq2&&S.hq?[{k:'hq',lab:'② 헷갈리는 낱말'}]:[]),...(P.fill?[{k:'fill',lab:'② 낱말 넣기'}]:[]),{k:'say',lab:P.sum?'③ 독해 문제':'③ 요약'}];
   /* ④ 영어로 다시 읽기(엄마 12/3 「합쳐 줘」): ③ 다음에 그 글의 영어(../club-en/?p=글id). 영어 문장이 준비된 글만 */
   /* 12/4 엄마 「여기선 영어 빼자 그냥」: ④ 영어는 독서클럽에서 뺌(영어는 그림책 앱에서). 예전 기록은 리포트에 그대로 */
   if(false&&window.CE&&CE.P[id]){STEPS.push({k:'en',lab:'④ 영어'});
@@ -503,6 +506,36 @@ function ckKey(m){return m.st===1&&P.ck?'q1':m.st===1.5&&P.bg&&P.bg[m.bi||0]&&P.
 function ckIt(k){return k==='q1'?P.ck.it:P.bg[+k.slice(2)].ck}
 function ckSt(m,k){k=k||ckKey(m);const n=ckIt(k).length;m.cks=m.cks||{};if(k==='q1'&&m.ck&&!m.cks.q1)m.cks.q1=m.ck;return m.cks[k]=m.cks[k]||{mk:Array(n).fill(null),ev:Array(n).fill(null),lk:Array(n).fill(false),rw:Array(n).fill(false),chk:0,a:null,ae:null,cur:null}}
 /* 풀이 빈칸(엄마 12/10 「밑에 글 안 읽음」): 풀이를 읽기만 하지 않고 블록을 빈칸에 넣어 완성. 칸마다 두 번 기회, 두 번 틀리면 답이 들어가요. 다 채워야 다음 */
+/* 📐 긴 문장 표로 정리하기(엄마 12/12, 견본 과학 28): 무엇과 무엇 → 기준 → 같다·다르다 → 까닭 → 한 줄. 두 번 기회, 두 번 틀리면 답+이유 */
+function ltSt(m){return m.lt=m.lt||{pr:[],cs:[],cl:[],ck:0,c1:null,ro:P.lt.rows.map(()=>[]),ca:[]}}
+function ltDone(a,x){return a.includes(x)||a.length>=2}
+function ltOpts(arr,a,o,key,lab){const d=ltDone(arr,a);return `<div class="nav" style="flex-wrap:wrap">${o.map((t,k)=>{const hit=d&&k===a,bad=arr.includes(k)&&k!==a;return `<button class="opt2" data-${key}="${k}" ${d||bad?'disabled':''} style="font-size:20px;padding:8px 16px;${hit?'background:var(--ok);color:#fff;border-color:var(--ok)':bad?'background:var(--nos)':''}">${lab?lab(t):esc(t)}</button>`}).join('')}</div>`}
+function ltFb(arr,a,why){if(!arr.length)return '';if(!ltDone(arr,a))return `<div class="fb bad">문장을 다시 보고 한 번 더 골라 봐요.</div>`;
+  return `<div class="fb" style="background:#f1f5fb">${arr[0]===a?'✅ 맞아요. ':arr.includes(a)?'✅ 두 번 만에 맞혔어요. ':'답은 초록이에요. '}💡 ${esc(why)}</div>`}
+function ltView(m){const X=P.lt,L=ltSt(m),sen=X.s,AB=X.pair.o[X.pair.a].split(' ↔ ');
+  const pD=ltDone(L.pr,X.pair.a),cD=pD&&L.cl.length>=X.crit.a.length,rD=X.rows.map((r,i)=>cD&&ltDone(L.ro[i],r.a)),allR=rD.every(Boolean),zD=allR&&(!X.cause||ltDone(L.ca,X.cause.a)),ri=rD.indexOf(false);
+  let s=esc(sen);X.rows.forEach((r,i)=>{if(rD[i]&&r.hl)s=s.split(esc(r.hl)).join(`<b style="background:var(--y);padding:0 3px;border-radius:5px">${esc(r.hl)}</b>`)});
+  const ph=!pD?0:!cD?1:!allR?2:3,PH=['① 무엇과 무엇?','② 어떤 기준?','③ 같다·다르다',X.cause?'④ 까닭은?':'④ 한 줄로'];
+  let h=`<div class="ask">📐 뜻이 많이 담긴 긴 문장은 <b>표로 정리</b>하면 쉬워요.</div><div class="small">이 글 내용을 한 문장에 꽉 담았어요.</div><div class="fb" style="background:#fff;border:1.5px solid var(--line);font-size:20px;line-height:1.7">${s}</div>
+  <div class="nav" style="flex-wrap:wrap;margin:6px 0">${PH.map((t,i)=>`<span class="small" style="padding:2px 8px;border-radius:8px;${i===ph&&!zD?'background:var(--b);color:#fff':i<ph||zD?'color:var(--ok)':'color:#888'}">${i<ph||zD?'✓ ':''}${t}</span>`).join('')}</div>
+  <table class="tbx"><tr><th style="width:30%">기준</th><th>${pD?esc(AB[0]):'?'}</th><th>${pD?esc(AB[1]):'?'}</th></tr>${X.rows.map((r,i)=>{const cur=cD&&i===ri,v=rD[i]?r.o[r.a]:null;
+    return `<tr><td style="background:#eef3fb;font-weight:700">${cD?esc(X.crit.a[i]):pD&&L.cl.length?'…':'?'}${rD[i]&&r.inf?'<div class="small" style="color:var(--no)">⟷ 반대로 추론</div>':''}</td>${[0,1].map(j=>`<td style="${cur?'background:var(--y);font-weight:700':''}">${v?esc(v[j]):cur?'?':''}</td>`).join('')}</tr>`}).join('')}</table>`;
+  if(ph===0)h+=`<div class="ask" style="margin-top:10px">① 이 문장은 무엇과 무엇을 견줘요?</div>`+ltOpts(L.pr,X.pair.a,X.pair.o,'ltp')+ltFb(L.pr,X.pair.a,X.pair.why);
+  else if(ph===1){h+=ltFb(L.pr,X.pair.a,X.pair.why)+`<div class="ask" style="margin-top:10px">② 무엇을 기준으로 견줘요? 블록 ${X.crit.a.length}개를 골라요.</div><div class="nav" style="flex-wrap:wrap">${seedSh(X.crit.a.concat(X.crit.f),28).map(w=>{const lk=L.cl.includes(w),on=L.cs.includes(w);return `<button class="opt2" data-ltc="${esc(w)}" ${lk?'disabled':''} style="font-size:20px;padding:8px 14px;${lk?'background:var(--ok);color:#fff;border-color:var(--ok)':on?'background:var(--b);color:#fff;border-color:var(--b)':''}">${esc(w)}</button>`}).join('')}</div>`;
+    if(L.ck)h+=`<div class="fb bad">초록 블록은 맞아요. 남은 것을 문장에서 다시 찾아 골라요.</div>`;
+    h+=`<div class="right"><button class="btn" id="ltck" ${L.cs.length+L.cl.length<X.crit.a.length?'disabled':''}>✓ 확인</button></div>`}
+  else{const cf=`<div class="fb" style="background:#f1f5fb">${L.cm?'답은 초록이에요. ':L.ck===1?'✅ 맞아요. ':'✅ 두 번 만에 맞혔어요. '}💡 ${esc(X.crit.why)}</div>`;
+    if(ph===2){const r=X.rows[ri],pv=ri>0?X.rows[ri-1]:null;h+=(pv?ltFb(L.ro[ri-1],pv.a,pv.why):cf)+`<div class="ask" style="margin-top:10px">③ 「${esc(X.crit.a[ri])}」 줄을 채워요. (${esc(AB[0])} · ${esc(AB[1])})</div><div class="small">👆 문장에서 알려 주는 말을 찾아요. 문장에 없으면 👈 글에서 찾아요.</div>`+ltOpts(L.ro[ri],r.a,r.o,'ltr',t=>`${esc(t[0])} · ${esc(t[1])}`)+(L.ro[ri].length?ltFb(L.ro[ri],r.a,r.why):'')}
+    else{const lr=X.rows[X.rows.length-1],lf=ltFb(L.ro[X.rows.length-1],lr.a,lr.why);h+=X.cause?(zD?'':lf)+`<div class="ask" style="margin-top:10px">④ ${esc(X.cause.q)}</div>`+ltOpts(L.ca,X.cause.a,X.cause.o,'ltz')+ltFb(L.ca,X.cause.a,X.cause.why):lf;
+      if(zD){const B=wbBox('lt');h+=`<div class="ask" style="margin-top:10px">✏️ 표를 한 줄로 말해요.</div>`+B.h+(B.done?`<div class="right"><button class="btn" id="ltn">🚫 글과 맞지 않는 말 →</button></div>`:'')}}}
+  return `<div class="ltw">${h}</div>`}
+function ltBind(m,re){const X=P.lt,L=ltSt(m),q=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
+  q('[data-ltp]',b=>{L.pr.push(+b.dataset.ltp);re()});
+  q('[data-ltc]',b=>{const w=b.dataset.ltc;if(L.cl.includes(w))return;const i=L.cs.indexOf(w);if(i>=0)L.cs.splice(i,1);else if(L.cs.length+L.cl.length<X.crit.a.length)L.cs.push(w);re()});
+  const c=$('#ltck');if(c)c.onclick=()=>{L.ck++;const ok=L.cs.filter(w=>X.crit.a.includes(w));if(L.c1==null)L.c1=ok.length;L.cl=L.cl.concat(ok);L.cs=[];if(L.cl.length<X.crit.a.length&&L.ck>=2){L.cl=X.crit.a.slice();L.cm=1}re()};
+  q('[data-ltr]',b=>{const i=X.rows.findIndex((r,j)=>!ltDone(L.ro[j],r.a));if(i>=0)L.ro[i].push(+b.dataset.ltr);re()});
+  q('[data-ltz]',b=>{L.ca.push(+b.dataset.ltz);re()});
+  const n=$('#ltn');if(n)n.onclick=()=>{m.st=1;re();scrollTo(0,0)}}
 function wbOn(k){return !!(P.wb&&P.wb[k])}
 function wbBox(k){const W=P.wb[k],m=S.sm,o=(m.wb=m.wb||{})[k]=m.wb[k]||{pl:W.a.map(()=>null),ms:W.a.map(()=>0),sel:null,msg:''},done=o.pl.every(x=>x!=null);
   const bl=seedSh(W.a.concat(W.f),k.length*7+W.a.length),parts=W.s.split(/\{(\d)\}/);
@@ -516,8 +549,8 @@ function bWb(){const m=S.sm;if(!m||!m.wb)return;
   document.querySelectorAll('[data-wbb]').forEach(b=>b.onclick=()=>{const o=m.wb[b.dataset.wk];o.sel=o.sel===b.dataset.wbb?null:b.dataset.wbb;o.msg='';save();draw()});
   document.querySelectorAll('[data-wbs]').forEach(b=>b.onclick=()=>{const k=b.dataset.wk,o=m.wb[k],W=P.wb[k],j=+b.dataset.wbs;if(o.sel==null){o.msg='먼저 블록을 하나 눌러요.';save();draw();return}
     if(o.sel===W.a[j]){o.pl[j]=o.sel;o.msg=''}else{o.ms[j]++;if(o.ms[j]>=2){o.pl[j]=W.a[j];o.msg='두 번 틀려서 답을 넣었어요. 초록 문장과 견줘 봐요.'}else o.msg='그 칸이 아니에요. 초록 문장을 보고 한 번 더 해 봐요.'}o.sel=null;save();draw()})}
-function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:P.rels?0.5:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
-  if(P.v3&&m.st!==1&&m.st!==3)m.st=1;   /* 줄인 흐름: 하던 중이던 다른 단계는 🚫로 */
+function vSum(){const Q=P.sum,m=S.sm=S.sm||{st:Q.split?-1:P.rels?0.5:P.lt?0.8:1,sp:{i:0,miss:[],fl:null},oi:0,ox:[],a1:null,tap:null,tapMiss:0,a2:null,say:'',sayOk:null};
+  if(P.v3&&m.st!==1&&m.st!==3&&!(m.st===0.8&&P.lt))m.st=1;   /* 줄인 흐름: 하던 중이던 다른 단계는 🚫로 */
   m.oxe=m.oxe||[];m.tb=m.tb||{i:0,a:[]};m.pr=m.pr||[];m.ri=m.ri||0;m.rels=m.rels||(m.rel?[m.rel]:[]);
   if(m.st===0&&!Q.ox)m.st=P.rels?0.5:1;if(m.st===0.5&&!P.rels)m.st=1;   /* O/X 하던 중이던 기록은 관계 찾기로 */
   const RQ=P.rels&&P.rels[Math.min(m.ri,P.rels.length-1)];
@@ -531,11 +564,12 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
   const EV=new Set();{const sp=m.sp;if(CK&&CK.chk>=2&&CK.cur!=null)CKI[CK.cur].k.forEach(k=>EV.add(k));
     if(m.st===-1&&Q.split&&sp.i>=3){if(P.opp&&sp.op&&sp.op.p!=null&&P.opp.k)EV.add(P.opp.k);else{const c=findSent(Q.split.parts.map(x=>x[0]).join(' '));if(c)EV.add(c)}}
     if(m.st===0.5&&RQ){const r=m.rels[m.ri];if(r&&r.tp&&(r.tp.includes(RQ.t)||r.tp.length>=2)){EV.add(RQ.a);EV.add(RQ.b)}}
+    if(m.st===0.8&&P.lt){const L=ltSt(m);P.lt.rows.forEach((r,i)=>{if(L.cl.length>=P.lt.crit.a.length&&ltDone(L.ro[i],r.a))[].concat(r.k).forEach(k=>EV.add(k))});if(P.lt.cause&&ltDone(L.ca,P.lt.cause.a))[].concat(P.lt.cause.k||[]).forEach(k=>EV.add(k))}
     if(m.st===1.5&&P.bg){const bi=m.bi||0,q=P.bg[bi],bx=m.bgx&&m.bgx[bi]||[];if(bx.includes(q.a)||bx.length>=2)(q.k||[findSent(q.o[q.a])]).forEach(k=>k&&EV.add(k))}
     if(m.st===2&&!(prOn>=0)&&!(P.map&&(m.mp==null||m.mpShow))&&D2){const c=findSent(Q.q2.blank.join(Q.q2.word));if(c)EV.add(c)}
     if(m.st===3&&m.mm&&m.mm.last){const c=findSent(m.mm.last);if(c)EV.add(c)}}
   const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${ckTap?` · <b style="color:var(--b)">${CK.cur+1}번 보기의 근거 문장을 눌러요</b>`:oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}${CKB[id]||''}<span class="s ${tapOn||ckTap?'tapc':''} ${oxk===id||hit||EV.has(id)?'ev':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id||EV.has(id)?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
-  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rels?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기 ${P.rels.length>1?(m.st===0.5?(m.ri+1)+' / ':'')+P.rels.length:''}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span>${P.bg?`<span class="pill" style="${m.st===1.5?'background:var(--b);color:#fff':''}">🧠 배경지식 ${P.bg.length}</span>`:''}${P.v3?'':`<span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span>`}${P.mm?`<span class="pill" style="${m.st===3?'background:var(--b);color:#fff':''}">🗺 마인드맵</span>`:''}</div>`;
+  let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rels?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기 ${P.rels.length>1?(m.st===0.5?(m.ri+1)+' / ':'')+P.rels.length:''}</span>`:''}${P.lt?`<span class="pill" style="${m.st===0.8?'background:var(--b);color:#fff':''}">📐 긴 문장 표로</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span>${P.bg?`<span class="pill" style="${m.st===1.5?'background:var(--b);color:#fff':''}">🧠 배경지식 ${P.bg.length}</span>`:''}${P.v3?'':`<span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span>`}${P.mm?`<span class="pill" style="${m.st===3?'background:var(--b);color:#fff':''}">🗺 마인드맵</span>`:''}</div>`;
   if(m.st===-1){const q=Q.split,sp=m.sp,RL=['주어','목적어','서술어'],TIP={'주어':'누가·무엇이 (~은/는/이/가)','목적어':'무엇을 (~을/를)','서술어':'어찌하다·어떠하다 (문장 끝)'};
     R+=`<div class="sub">이 글의 중심 문장이에요.</div><div class="nav" style="margin-top:8px">${q.parts.map(([t,r],k)=>{const done=sp.i>RL.indexOf(r);return `<button class="opt2" data-spk="${k}" ${sp.i>=3?'disabled':''} style="font-size:24px;padding:12px 18px;${done?'background:#e2f3ea;border-color:var(--ok)':''}${sp.bad===k&&!done?';background:var(--nos)':''}">${esc(t)}${done?`<div class="small" style="color:var(--ok)">${r}</div>`:''}</button>`}).join('')}</div>`;
     if(sp.i<3)R+=`<div class="ask" style="margin-top:12px">👆 <b>${RL[sp.i]}</b>는 어디예요? <span class="small">${TIP[RL[sp.i]]}</span></div>${sp.miss[sp.i-1]?`<div class="fb bad">초록이 ${RL[sp.i-1]}예요.</div>`:''}`;
@@ -557,6 +591,7 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
     if(cur)R+=`<div class="nav" style="margin-top:10px">${cur.c.o.map((o,k)=>`<button class="opt2" data-tb="${k}" style="font-size:20px">${esc(o)}</button>`).join('')}</div>`;
     const last=tb.a.length?TB[tb.a.length-1]:null;if(last&&tb.a[tb.a.length-1]!==last.c.a)R+=`<div class="fb bad">「${esc(last.c.o[tb.a[tb.a.length-1]])}」가 아니라 「${esc(last.c.o[last.c.a])}」예요. 초록 문장을 봐요.</div>`;else if(last)R+=`<div class="small" style="color:var(--ok)">✅ 맞아요. 근거는 초록 문장이에요.</div>`;
     if(!cur)R+=`<div class="sub" style="margin-top:8px">이렇게 표로 모으면 문단이 여러 개여도 한눈에 보여요.</div><div class="right"><button class="btn" id="tbn">${P.rels?'🔗 관계 찾기 →':'🚫 글과 맞지 않는 말 →'}</button></div>`}
+  else if(m.st===0.8&&P.lt)R+=ltView(m);
   else if(m.st===0){const x=Q.ox[m.oi],a=m.ox[m.oi];R+=`<div class="small">${m.oi+1} / ${Q.ox.length}</div><div class="ask">${esc(x.t)}</div>
     <div class="nav">${[[true,'⭕ 맞아요'],[false,'❌ 틀려요']].map(([v,l])=>`<button class="opt2" data-ox="${v?1:0}" ${a!=null?'disabled':''} style="font-size:24px;padding:12px 26px;${a!=null&&m.oxe[m.oi]==null?(v===a?'background:var(--bs);border-color:var(--b)':''):a!=null&&v===x.o?'background:var(--ok);color:#fff;border-color:var(--ok)':a!=null&&v===a?'background:var(--nos)':''}">${l}</button>`).join('')}</div>`;
     if(a!=null&&m.oxe[m.oi]==null)R+=`<div class="fb" style="background:#f1f5fb">👈 왜 그렇게 골랐어요? <b>근거 문장</b>을 글에서 눌러요.</div>`;
@@ -641,6 +676,7 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};bWb();
   document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{m.sp.op.p=+b.dataset.op;re()});
   document.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{m.sp.op.b=+b.dataset.ob;re()});
   document.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{m.tb.a.push(+b.dataset.tb);re()});
+  if(m.st===0.8&&P.lt)ltBind(m,re);
   const tbn=$('#tbn');if(tbn)tbn.onclick=()=>{m.st=P.rels?0.5:1;re()};
   document.querySelectorAll('[data-prc]').forEach(b=>b.onclick=()=>{m.prc=m.prc||{a:[],x:[]};const j=m.pr.length-1;pick2(m.prc,j,b.dataset.prc);re()});
   document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{m.pr.push(+b.dataset.pr);m.prShow=true;re()});
@@ -756,24 +792,20 @@ function vWord(j){const W=P.words[j],d=S.wd[j]=S.wd[j]||{found:null,miss:0,guess
     <div id="fb">${d.miss>=2?`<div class="fb bad">💬 밑줄 친 문장 안에 있어요.</div>`:d.miss?`<div class="fb bad">💬 「${esc(W.w)}」 두 글자로 시작하는 낱말을 찾아봐요.</div>`:''}</div>`;
   else{r+=`<div class="fb" style="background:#f1f5fb">🔎 글에서: “${esc(fs)}”</div>
     <div class="ask" style="margin-top:10px">💬 ${esc(W.hz[0][1])} + ${esc(W.hz[1][1])}, 그리고 이 문장 → 「${esc(W.w)}」은 무슨 뜻일까?</div>`;
-   if(!d.shown){const on=RC&&RC.k===P.id+':'+j;
-    r+=`<div class="sub">두 한자의 뜻과 문장을 보고 <b>내 생각</b>을 내 문장으로 먼저 말해요. 틀려도 괜찮아요.</div>
-    ${HASREC?`<div class="nav" style="margin-top:8px;align-items:center"><button class="btn" id="grec" style="${on?'background:var(--no)':''}">${on?'■ 다 말했어요':'🎤 말하기'}</button>${on?'<span class="sub">듣는 중… 말하면 아래에 글자로 적혀요</span>':''}</div>`:''}
-    <textarea id="gs" rows="2" placeholder="🎤 내 생각: ${esc(W.w)}은 …">${esc(d.guess)}</textarea><div id="fb"></div>`;r+=`
-    <div class="right"><button class="btn ghost" id="gknow">이건 알아요</button><button class="btn" id="gshow">말했어요 → ${P.mq&&P.mq[W.w]?'뜻 고르기':'사전적 뜻 보기'}</button></div>
-    <div class="small" style="text-align:right">「이건 알아요」를 누르면 뜻만 확인하고 넘어가요. 다음 날 복습에서 다시 물어봐요.</div>`}
-   else if(P.mq&&P.mq[W.w]&&!mqT(W,d).done)r+=vMq(W,d);
-   else r+=(P.mq&&P.mq[W.w]?mqLine(W,d):'')+`<div class="cmp"><div class="cb"><div class="small">🙋 내 생각</div><div class="ct">${d.known?'이건 알아요':esc(d.guess)}</div></div><div class="cb ans"><div class="small">📖 사전적 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
+   /* 엄마 12/12 「자기 생각 쓰기도 빼고 헷갈리는 단어로 뜻 유추하게, 시간 줄이기」: 내 생각 말하기·스스로 견주기 뺌 → 한자 뜻+문장 보고 바로 🔍 헷갈리는 뜻 4개 중 고르기(두 번 기회) → 사전적 뜻 */
+   const Q=mqQ(W);
+   if(Q&&!mqT(W,d).done)r+=vMq(W,d);
+   else r+=(Q?mqLine(W,d):'')+`<div class="cmp"><div class="cb ans"><div class="small">📖 사전적 뜻</div><div class="ct"><b>${esc(W.m)}</b></div></div></div>
     <div class="fb" style="background:#f1f5fb">💡 ${esc(W.why)}</div>
-    <div class="ask" style="margin-top:12px">내 생각이 사전적 뜻과 어땠어요?</div>
-    <div class="nav"><button class="opt2 ${d.self==='same'?'on':''}" data-sf="same">⭕ 거의 맞았어요</button><button class="opt2 ${d.self==='part'?'on':''}" data-sf="part">🔺 반쯤 맞았어요</button><button class="opt2 ${d.self==='diff'?'on':''}" data-sf="diff">❌ 달랐어요</button></div>`
+    <div class="right"><button class="btn" id="wnx">${j+1<P.words.length?'다음 한자어 →':'다음 →'}</button></div>`
 }
   let h=`<div class="split">${wordPsg(W,d)}<div class="box wr">${r}</div></div>`;
   return h}
 /* 🔍 뜻 고르기(엄마 12/10 「감으로 찍지 않게」, 견본 과학 12): 내 생각 → 아주 비슷한 뜻 4개 중 고르기(두 번 기회) → 그다음 사전적 뜻·견주기 */
-function mqT(W,d){const q=P.mq[W.w],x=d.mqx||[];return {q,x,ok:x.includes(q.a),done:x.includes(q.a)||x.length>=2}}
+function mqQ(W){return (P.mq&&P.mq[W.w])||(P.mq2&&P.mq2[W.w])||null}
+function mqT(W,d){const q=mqQ(W),x=d.mqx||[];return {q,x,ok:x.includes(q.a),done:x.includes(q.a)||x.length>=2}}
 function vMq(W,d){const T=mqT(W,d),q=T.q;
-  return `<div class="ask" style="margin-top:12px">🔍 그럼 「${esc(W.w)}」의 뜻은 어느 것일까요? <span class="small">한 군데만 다른 보기가 섞여 있어요. 두 한자의 뜻과 글의 문장을 따져 봐요.</span></div>`
+  return `<div class="ask" style="margin-top:12px">🔍 「${esc(W.w)}」의 뜻은 어느 것일까요? <span class="small">한 군데만 다른 보기가 섞여 있어요. 두 한자의 뜻과 글의 문장을 따져 봐요.</span></div>`
    +q.o.map((o,k)=>{const bad=T.x.includes(k)&&k!==q.a;return `<button class="opt ${bad?'wrong':''}" data-mq="${k}" ${bad?'disabled':''}>${'①②③④'[k]} ${esc(o)}</button>`}).join('')
    +(T.x.length?`<div class="fb bad">아니에요. 🪤 ${esc(q.tr[T.x[T.x.length-1]]||'')} — 어디가 다른지 찾아보고 한 번 더 골라 봐요.</div>`:'')}
 function mqLine(W,d){const T=mqT(W,d),q=T.q,w=T.x.filter(k=>k!==q.a);
@@ -788,6 +820,7 @@ function bWord(j){const W=P.words[j],d=S.wd[j];
   const gk=$('#gknow');if(gk)gk.onclick=()=>{d.known=true;d.shown=true;save();draw()};
   /* 스스로 견주기를 누르면 바로 다음 한자어로(엄마 12/3 「다음 누르기 번거로움」) */
   /* 엄마 12/10 「실제 뜻이랑 자기 꺼 차이 누르는 건 하지 말자」: 🔑 핵심 낱말 누르기 뺌 → 다섯 낱말 뒤 🔍 헷갈리는 낱말로 확인 */
+  const wn=$('#wnx');if(wn)wn.onclick=()=>{if(!d.self){const T=mqQ(W)?mqT(W,d):null;d.self=!T?'same':T.x[0]===T.q.a?'same':T.ok?'part':'diff'}d.shown=true;S.done[1+j]=true;save();goL(2+j)};
   document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{d.self=b.dataset.sf;S.done[1+j]=true;save();goL(2+j)});
 }
 

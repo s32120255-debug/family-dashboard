@@ -650,7 +650,7 @@ function enCard(E,L){if(!E)return '';
   <p class="muted" style="font-size:14px">첫 시도 정답 = 뜻 블록을 한 번도 틀리지 않고 순서대로 맞춘 문장. 글별 소리 내어 읽기 결과는 아래 날짜별 기록에 있어요.</p></div>`}
 const ckey=d=>{const [y,m,dd]=String(d).split('-').map(Number);return `${y}-${pad(m)}-${pad(dd)}`};
 /* 🔑 엄마 12/4: ⭕라고 했는데 내 생각에 핵심 낱말이 없으면 「맞다고 착각」 */
-const wFake=w=>!!(w&&w.self==='same'&&!w.known&&((w.key&&!w.key.has)||(w.hq&&!w.hq.ok)));   /* 12/10부터는 🔍 헷갈리는 낱말을 틀렸는데 「거의 맞았어요」면 착각 */
+const wFake=w=>!!(w&&w.auto?(w.hq&&!w.hq.ok):w&&w.self==='same'&&!w.known&&((w.key&&!w.key.has)||(w.hq&&!w.hq.ok)));   /* 12/10부터는 🔍 헷갈리는 낱말을 틀렸는데 「거의 맞았어요」면 착각 */
 const CSELF={same:'⭕ 거의 맞음',part:'🔺 반쯤',diff:'❌ 달랐음'};
 function old3(x){if(!(x.picks||[]).length&&!x.say)return '';return `<p style="margin:8px 0 2px"><b>③ 요약</b> 고른 문장 ${(x.picks||[]).length}개 · 설명한 문장 ${x.sayN||0}개</p>${(x.picks||[]).map((t,i)=>`<div class="muted" style="font-size:14px">${i+1}. ${esc(t)}</div>`).join('')}
   ${x.say?`<p style="background:#fff6d6;border-radius:10px;padding:8px 12px;margin:6px 0 0">🎤 ${esc(x.say)}</p>`:''}`}
@@ -664,6 +664,7 @@ function clubSm(m){const ox=m.ox||[],ok=ox.filter(o=>o.a===o.o).length;
     +(m.map?`<div>🗺 글 구조 ${m.map.ok?'⭕':'❌ (고른 것: '+esc(m.map.pick)+')'}</div>`:'');
   return `<p style="margin:8px 0 2px"><b>③ ${m.v3?'독해 문제':'요약'}</b></p>${sx}${m.split?`<div>✂ 문장 쪼개기 ${m.split.ok} / 3${m.split.opp?` · ⚖ 맞서는 짝 ${m.split.opp.ok?'⭕':'❌'} 「${esc(m.split.opp.pair)}」 · 다른 점 ${m.split.opp.diff?'⭕':'❌'}`:m.split.flip==null?'':` · 바뀐 곳 찾기 ${m.split.flip?'⭕':'❌'}`} <span class="muted" style="font-size:14px">(${esc(m.split.s)})</span></div>`:''}${ox.length?`<div>⭕❌ O/X ${ok} / ${ox.length}${ox.some(o=>o.e!=null)?` · 근거 문장 ${ox.filter(o=>o.e).length} / ${ox.filter(o=>o.e!=null).length}`:''}${ox.filter(o=>o.a===o.o&&o.e===false).map(o=>`<div class="muted" style="font-size:14px">🎲 답은 맞았는데 근거를 못 찾음(찍었을 수도): 「${esc(o.t)}」</div>`).join('')}${ox.filter(o=>o.a!==o.o).map(o=>`<div class="muted" style="font-size:14px">❌ 「${esc(o.t)}」 → 정답 ${o.o?'⭕':'❌'}</div>`).join('')}</div>`:''}
   ${m.rels&&m.rels.length?`<div>🔗 관계 찾기 ${m.rels.filter(r=>r.ok).length} / ${m.rels.length} · 알려 주는 말 ${m.rels.filter(r=>r.sgOk).length} / ${m.rels.length}${m.rels.map(r=>r.ok&&r.sgOk?'':`<div class="muted" style="font-size:14px">${r.ok?'⭕':'❌'} 「${esc(r.t)}」${r.ok?'':' (고른 것: '+esc(r.pick)+')'} · 알려 주는 말 「${esc(r.sig)}」 ${r.sgOk?'⭕':'❌'}</div>`).join('')}</div>`:''}
+  ${m.lt?`<div>📐 긴 문장 표로: 견주는 것 ${m.lt.pair?'⭕':'❌'} · 기준 ${m.lt.crit}/${m.lt.cn} · 칸 ${m.lt.rows}/${m.lt.rn} 한 번에 ${m.lt.cause==null?'':' · 까닭 '+(m.lt.cause?'⭕':'❌')}</div>`:''}
   ${m.mm?`<div>🗺 마인드맵 칸 ${m.mm.n}개 중 ${m.mm.n-m.mm.miss}개 한 번에${m.mm.cn?` · 🏷 카드 이름 ${m.mm.cn}개 중 ${m.mm.cn-m.mm.cmiss}개 한 번에`:''}</div>`:''}
   ${m.bg?`<div>🧠 배경지식(수능식 5지선다) ${m.bg.filter(b=>b.ok).length} / ${m.bg.length}${m.bg.map((b,i)=>b.ok?'':`<div class="muted" style="font-size:14px">❌ ${i+1}번: 고른 선지 ${b.pick||'-'} · 함정 「${esc(b.trap)}」에 걸림</div>`).join('')}</div>`:''}
   ${m.rel?`<div>🔗 관계 찾기 ${m.rel.ok?'⭕':'❌ (고른 것: '+esc(m.rel.pick)+')'} 「${esc(m.rel.t)}」 · 알려 주는 말 ${m.rel.sgOk?'⭕':'❌'} 「${esc(m.rel.sig)}」</div>`:''}
