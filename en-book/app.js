@@ -835,6 +835,7 @@ function gtBox(t){const B=x=>'<b class="en">'+esc(x)+'</b>';let h='',b='';const 
   else if(t[0]==='gers'){h='준동사 · 동명사';b=B(w)+' ~ = 「~하는 것」이 문장의 주어예요.<div class="gts">동명사 주어는 하나로 세요 → is · was</div>'}
   else if(t[0]==='gero'){h='준동사 · 동명사';b='동사 뒤 '+B(w)+' = 「~하는 것을」 (목적어)'}
   else if(t[0]==='part'){h='준동사 · 분사';b=(t[3]==='p'?B(w)+' = p.p. → 「~된 · ~받은」':B(w)+' = ~ing → 「~하는 · ~하고 있는」')+'<br>'+(t[2]==='b'?'<b>뒤에서</b> 앞의 명사를 꾸며요':'명사 앞에서 꾸며요')+' (꾸미는 명사: '+B(t[4])+')'}
+  else if(t[0]==='pv'){h='구동사·숙어';b=B(t[2])+' = 「'+esc(t[3])+'」 (낱말이 모여 새 뜻 하나)'+(t[4]==='a'?'<div class="gts">목적어가 it · them이면 가운데: turn it on ✓ · turn on it ✗</div>':t[4]==='p'?'<div class="gts">동사 + 전치사는 떼어 쓰지 않아요: look after him ✓</div>':'<div class="gts">목적어 없이 혼자 끝나요.</div>')}
   else if(t[0]==='rel'){h='관계대명사';b=B(w)+' ~ 덩어리가 앞의 명사를 뒤에서 꾸며요 (꾸미는 명사: '+B(t[3])+').<br>'+(t[2]==='o'?'뒤에 주어 + 동사 = 목적격 「~가 ~하는」':'뒤에 바로 동사 = 주격 「~하는」')+'<div class="gts">사람 who · 사물 which · 둘 다 that · ~의 whose</div>'}
   else if(t[0]==='emo'){h='준동사 · 감정 분사';b=t[2]==='p'?B(w)+' (p.p.) = 그렇게 <b>느끼는</b> 쪽 「~한 기분이 든」':B(w)+' (~ing) = 그렇게 <b>느끼게 하는</b> 쪽 「~한」'}
   return '<div class="gt"><div class="gth">🔑 '+h+'</div>'+b+'</div>'}
