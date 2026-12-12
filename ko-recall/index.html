@@ -122,7 +122,8 @@ onAuthStateChanged(auth, async (u) => {
   if (!u) return gate();
   const TABLET = Math.min(screen.width || 0, screen.height || 0) >= 600;
   const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
-  ID = (isS || TABLET) ? 's-' + SIHUN : u.uid; WHO = isS ? '시훈' : TABLET ? '시훈(태블릿)' : (u.email || '');
+  /* 엄마 12/12 「모든 곳에 시훈 기록(스피드연산 빼고)」: 어느 기기·계정으로 들어와도 시훈 기록 */
+  ID = 's-' + SIHUN; WHO = isS ? '시훈' : TABLET ? '시훈(태블릿)' : ('시훈 기록 · ' + (u.email || ''));
   try { P = await prepare(F, fs, ID) } catch (e) { return gate('가족 서버에 못 이었어요') }
   const h = location.hash; history.replaceState(null, '', location.pathname);
   if (h === '#mom') return report();

@@ -22,7 +22,7 @@
 html,body{margin:0;min-height:100%}
 body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:'Gowun Dodum',system-ui,sans-serif;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
-#app{max-width:980px;margin:0 auto;padding:12px 16px 60px}
+#app{max-width:1240px;margin:0 auto;padding:12px 16px 60px}
 h1,h2,.dh{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0}
 h1{font-size:28px;color:var(--b)}
 h2{font-size:24px}
@@ -46,7 +46,7 @@ h2{font-size:24px}
 .s{border-radius:6px;padding:1px 2px}
 .s.now{background:var(--y);color:var(--ink)}
 .s.past{color:#36425a}
-.s.next{color:#b7c0d0}
+.s.next{color:#7d889c}
 .s.tap{cursor:pointer;border-bottom:2px dashed #9bb3da}
 .s.pick{background:var(--bs);border-bottom:2px solid var(--b)}
 .s.ans{background:var(--oks);border-bottom:2px solid var(--ok)}
@@ -73,8 +73,20 @@ textarea{width:100%;font:400 21px 'Gowun Dodum',sans-serif;line-height:1.7;paddi
 .cmp{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.cb{flex:1;min-width:260px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.cb.ans{border-color:var(--ok);background:var(--oks)}.ct{font-size:21px;margin-top:4px}
 .kt{display:inline-block;padding:4px 6px;margin:2px;border-radius:8px;border:1.5px dashed var(--line);background:#fff;cursor:pointer}.kt.key{background:#fff3c4;border:2px solid #b8860b;font-weight:700}.kt.kpk{outline:2px solid var(--b)}
 .opt2{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;font-size:19px}.opt2.on{background:var(--b);color:#fff;border-color:var(--b)}
-.split{display:flex;gap:12px;align-items:flex-start}.split .wl{flex:1.1;margin-top:12px;max-height:78vh;overflow:auto}.split .wr{flex:1}
-@media (max-width:760px){.split{flex-direction:column}.split .wl{max-height:none}}
+/* 엄마 12/12 「지문 보는 게 불편, 같이 높이면」: 글(왼쪽)과 문제(오른쪽)를 화면 높이에 꽉 맞춰 나란히 — 둘이 따로 스크롤, 글이 위로 사라지지 않아요.
+   세로로 든 태블릿(폭 900 아래)은 글 위 · 문제 아래로 반씩. 높이는 fitSplit()이 맞춰요 */
+.split{display:flex;gap:12px;align-items:stretch;margin-top:10px}
+.split .wl,.split .wr{margin-top:0;overflow:auto;overscroll-behavior:contain}
+.split .wl{flex:1.15;background:#fff;border:2px solid #9bb3da;padding:0 22px 18px;counter-reset:pp}
+.split .wr{flex:1;background:#f1f5fb;border:2px solid var(--line)}
+.split .wl>.sub:first-child{position:sticky;top:0;z-index:2;background:#fff;margin:0 -22px 10px!important;padding:10px 22px 8px;border-bottom:1.5px solid var(--line);font:400 20px 'Do Hyeon',sans-serif;color:var(--b)}
+.split .wl .para.sm{font-size:20px;line-height:1.95;margin:0 0 14px;padding-left:34px;position:relative;color:#16213a}
+.split .wl .para.sm::before{counter-increment:pp;content:counter(pp);position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:7px;background:var(--bs);color:var(--b);font:400 15px/24px 'Do Hyeon',sans-serif;text-align:center}
+.split .wl .para.sm+.para.sm{border-top:1px dashed var(--line);padding-top:12px}
+.split .wl .para.sm+.para.sm::before{top:17px}
+.split .wr .opt,.split .wr [data-ckc]{background:#fff}
+body.fit .nav h1{font-size:24px}body.fit #app{padding-top:8px;padding-bottom:8px}body.fit .steps{margin-top:6px}
+@media (max-width:900px){.split{flex-direction:column}.split .wl{flex:0 0 46%}.split .wr{flex:1 1 0}}
 .para.sm .s{border:0;border-radius:0;padding:0}.para.sm .s.pick{background:#eef3fb;border:0}.para.sm.pg{cursor:pointer;padding:6px 8px;border-radius:10px;border:2px solid transparent}.para.sm.pg.sel{border-color:var(--b);background:#fff}.para.sm.pg.did{opacity:.75}
 .s.tapc{cursor:pointer}
 .para.sm{font-size:18px;line-height:1.85;margin:0 0 8px}.wd{cursor:pointer;border-radius:4px}.wd.got{background:#cfe0f7;font-weight:700}.wd.bad{background:var(--nos)}.s.near{border-bottom:2px solid #9bb3da}
@@ -385,12 +397,17 @@ function home(){const col=sub=>{const pre=PRE[sub],ids=TOC[sub].map((t,k)=>pre+S
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.go;setCur(G.cur);G.i=S.i||0;save();draw();scrollTo(0,0)})}
 
 /* ───────── 화면 ───────── */
+/* 글·문제 나란히 화면(엄마 12/12): .split 높이를 화면 끝까지 맞춰요. 다시 그려도 두 칸의 스크롤 자리는 그대로 */
+let SPK={l:'',r:''};
+function fitSplit(){const sp=$('.split');document.body.classList.toggle('fit',!!sp);if(!sp)return;const top=sp.getBoundingClientRect().top+scrollY;sp.style.height=Math.max(420,innerHeight-top-10)+'px'}
+addEventListener('resize',fitSplit);
 function draw(){if(VIEW==='toc'){vToc();return}if(VIEW==='pin'){vPin();return}if(VIEW==='admin'){vAdmin();return}if(!G.cur){home();return}setCur(G.cur);if(G.i>=STEPS.length&&STEPS.length){if(S.done[STEPS.length-1]&&!S.fin){finish();return}G.i=STEPS.length-1}S.i=G.i;const st=STEPS[G.i];
   let h=`${TRY?'<div class="box" style="background:var(--y);border-color:#e8d48a;padding:8px 16px">👀 <b>미리 해보기 (엄마용)</b> · 시훈이 기록에는 남지 않아요. 🏠 누르면 관리자 화면으로 돌아가요.</div>':''}<div class="nav"><h1>📚 비문학 독서클럽</h1><span class="sub"><b>${tag(P)}</b> · ${esc(P.title)}</span></div>
   <div class="nav" style="margin-top:8px"><button class="nb" id="home">🏠 고르는 화면</button><button class="nb" id="first">⏮ 처음으로</button><button class="nb" id="prev" ${G.i?'':'disabled'}>◀ 이전</button><button class="nb main" id="next" ${G.i<STEPS.length-1?'':'disabled'}>다음 ▶</button></div>
   <div class="steps">${GROUPS().map(g=>{const on=g.ks.includes(G.i),dn=g.ks.every(k=>S.done[k]);return `<span class="st ${on?'on':dn?'done':''}" data-gk="${g.ks[0]}" style="cursor:pointer">${dn&&!on?'✓ ':''}${g.lab}</span>`}).join('')}</div>`;
   h+=st.k==='hq'?vHq():st.k==='fill'?vFill():st.k==='read'?vRead():st.k==='say'?(P.sum?vSum():vSay()):st.k==='write'?vWrite():st.k==='en'?vEn():vWord(st.j);
-  $('#app').innerHTML=h;
+  const sk=P.id+':'+G.i,wk=sk+':'+(S.sm?S.sm.st:''),ow=$('.split .wl'),or=$('.split .wr'),ws=ow&&SPK.l===sk?ow.scrollTop:0,rs=or&&SPK.r===wk?or.scrollTop:0;
+  $('#app').innerHTML=h;fitSplit();{const a=$('.split .wl'),b=$('.split .wr');if(a)a.scrollTop=ws;if(b)b.scrollTop=rs;SPK={l:sk,r:wk}}
   document.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>go(+b.dataset.gk));
   $('#home').onclick=()=>{if(TRY){endTry();return}G.cur=null;save();draw();scrollTo(0,0)};
   $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(G.i-1);$('#next').onclick=()=>go(G.i+1);
@@ -517,7 +534,7 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
     if(m.st===1.5&&P.bg){const bi=m.bi||0,q=P.bg[bi],bx=m.bgx&&m.bgx[bi]||[];if(bx.includes(q.a)||bx.length>=2)(q.k||[findSent(q.o[q.a])]).forEach(k=>k&&EV.add(k))}
     if(m.st===2&&!(prOn>=0)&&!(P.map&&(m.mp==null||m.mpShow))&&D2){const c=findSent(Q.q2.blank.join(Q.q2.word));if(c)EV.add(c)}
     if(m.st===3&&m.mm&&m.mm.last){const c=findSent(m.mm.last);if(c)EV.add(c)}}
-  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${ckTap?` · <b style="color:var(--b)">${CK.cur+1}번 보기의 근거 문장을 눌러요</b>`:oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${P.pr&&m.st===2?`<b style="color:var(--b)">${pi+1}문단</b> `:''}${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}${CKB[id]||''}<span class="s ${tapOn||ckTap?'tapc':''} ${oxk===id||hit||EV.has(id)?'ev':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id||EV.has(id)?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
+  const L=`<div class="box wl"><div class="sub" style="margin-bottom:6px">📖 ${esc(P.title)}${ckTap?` · <b style="color:var(--b)">${CK.cur+1}번 보기의 근거 문장을 눌러요</b>`:oxTap?' · <b style="color:var(--b)">왜 그런지, 근거 문장을 눌러요</b>':tapOn?' · <b style="color:var(--b)">부딪히는 문장을 눌러요</b>':''}</div>${P.paras.map((pa,pi)=>`<p class="para sm" style="${pi===prOn?'background:var(--y);border-radius:10px;padding:6px 8px':''}">${pa.map((t,si)=>{const id=pi+'.'+si,hit=m.tap!=null&&Q.q1.keys.includes(id),bad=m.tapBad===id||oxBad===id;const rl=m.st===0.5&&RQ?(id===RQ.a?'가':id===RQ.b?'나':''):'';return `${rl?`<b style="color:var(--b)">[${rl}]</b>`:''}${CKB[id]||''}<span class="s ${tapOn||ckTap?'tapc':''} ${oxk===id||hit||EV.has(id)?'ev':''}" data-tp="${id}" style="${rl==='가'?'background:#e9f0fb;':rl==='나'?'background:var(--y);':''}${oxk===id||EV.has(id)?'background:#e2f3ea;border-bottom:2px solid var(--ok)':hit?'background:#e2f3ea;border-bottom:2px solid var(--ok)':bad?'background:var(--nos)':''}">${esc(t)}</span>`}).join(' ')}</p>`).join('')}</div>`;
   let R=`<div class="box wr"><div class="nav" style="margin-bottom:6px">${Q.split?`<span class="pill" style="${m.st===-1?'background:var(--b);color:#fff':''}">✂ 문장 쪼개기</span>`:''}${P.tbl?`<span class="pill" style="${m.st===-0.5?'background:var(--b);color:#fff':''}">📋 표 채우기</span>`:''}${Q.ox?`<span class="pill" style="${m.st===0?'background:var(--b);color:#fff':''}">⭕❌ O/X ${Q.ox.length}</span>`:''}${P.rels?`<span class="pill" style="${m.st===0.5?'background:var(--b);color:#fff':''}">🔗 관계 찾기 ${P.rels.length>1?(m.st===0.5?(m.ri+1)+' / ':'')+P.rels.length:''}</span>`:''}<span class="pill" style="${m.st===1?'background:var(--b);color:#fff':''}">🚫 글과 맞지 않는 말</span>${P.bg?`<span class="pill" style="${m.st===1.5?'background:var(--b);color:#fff':''}">🧠 배경지식 ${P.bg.length}</span>`:''}${P.v3?'':`<span class="pill" style="${m.st===2?'background:var(--b);color:#fff':''}">📝 ${P.pr?'문단 한 줄 · 구조 · ':''}요약</span>`}${P.mm?`<span class="pill" style="${m.st===3?'background:var(--b);color:#fff':''}">🗺 마인드맵</span>`:''}</div>`;
   if(m.st===-1){const q=Q.split,sp=m.sp,RL=['주어','목적어','서술어'],TIP={'주어':'누가·무엇이 (~은/는/이/가)','목적어':'무엇을 (~을/를)','서술어':'어찌하다·어떠하다 (문장 끝)'};
     R+=`<div class="sub">이 글의 중심 문장이에요.</div><div class="nav" style="margin-top:8px">${q.parts.map(([t,r],k)=>{const done=sp.i>RL.indexOf(r);return `<button class="opt2" data-spk="${k}" ${sp.i>=3?'disabled':''} style="font-size:24px;padding:12px 18px;${done?'background:#e2f3ea;border-color:var(--ok)':''}${sp.bad===k&&!done?';background:var(--nos)':''}">${esc(t)}${done?`<div class="small" style="color:var(--ok)">${r}</div>`:''}</button>`}).join('')}</div>`;
@@ -867,16 +884,20 @@ const ready=()=>window.__clubReady?Promise.resolve():new Promise(r=>window.addEv
     if(!u){C.state='out';C.ref=null;gate();window.clubRepaint();return}
     C.state='wait';C.mail=u.email||'';gate();window.clubRepaint();
     const isS=(await h16('u-'+String(u.email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')))===SIHUN;
-    const id=(isS||TABLET)?'s-'+SIHUN:u.uid;
+    /* 엄마 12/12 「모든 곳에 시훈 기록(스피드연산 빼고)」: 어느 기기·계정으로 들어와도 시훈 기록 */
+    const id='s-'+SIHUN;
+    /* 이 기기에 남은 기록이 다른 계정(예전 엄마 폰 = 엄마 계정) 것이면 시훈 기록에 섞지 않아요. 그 기록은 예전 계정 서버에 그대로 있어요 */
+    const own=localStorage.getItem('club:who'),useLocal=own===id||(!own&&(isS||TABLET));
     let remote=null;
     try{const s=await F.getDoc(dref(id));if(s.exists())remote=JSON.parse(s.data().j||'null')}
     catch(e){C.state=String(e.code||'').includes('permission')?'deny':'err';gate();window.clubRepaint();return}
     /* 영어 앱 기록도 같이 읽어요(끝난 글 표시 연동, 엄마 12/3) */
     try{const e=await F.getDoc(F.doc(fs,'clubEn',id));if(e.exists()){const d=e.data();window.__enCloud={ps:d.ps||{},pp:d.pp||{}}}}catch(e){}
-    C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':(u.email||'');C.state='on';
+    C.ref=id;C.label=isS?'시훈':TABLET?'시훈(태블릿)':'시훈 기록 · '+(u.email||'');C.state='on';try{localStorage.setItem('club:who',id)}catch(e){}
     const local=window.clubState();
     /* 엄마 12/4 「기존 기록 그대로 가지?」: 덮어쓰지 않고 합쳐요(이 기기에만 있던 글·기록도 서버로) */
-    if(remote){const nw=(remote._t||0)>(local._t||0),A=nw?remote:local,B=nw?local:remote,M=JSON.parse(JSON.stringify(A));M.ps=M.ps||{};
+    if(!useLocal){if(remote){window.clubAdopt(remote)}}
+    else if(remote){const nw=(remote._t||0)>(local._t||0),A=nw?remote:local,B=nw?local:remote,M=JSON.parse(JSON.stringify(A));M.ps=M.ps||{};
       for(const [id,st] of Object.entries(B.ps||{})){const a=M.ps[id];if(!a||(st.fin&&!a.fin)||(!a.fin&&!st.fin&&Object.keys(st.done||{}).length>Object.keys(a.done||{}).length))M.ps[id]=st}
       const seen=new Set((M.log||[]).map(x=>x.id+'|'+x.at));M.log=(M.log||[]).concat((B.log||[]).filter(x=>!seen.has(x.id+'|'+x.at)));
       M._t=Date.now();window.clubAdopt(M);write(M)}else write(local);
