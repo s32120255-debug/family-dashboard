@@ -406,6 +406,7 @@ function inkInit(){const c=$('#ink');if(!c)return;inkDraw();const pt=e=>{const r
   c.onpointermove=e=>{if(!INK.cur)return;INK.cur.push(...pt(e));inkDraw()};
   const up=()=>{if(!INK.cur)return;if(INK.cur.length>2)INK.lines.push(INK.cur);INK.cur=null;INK.msg='';inkSave();inkDraw()};c.onpointerup=up;c.onpointercancel=up}
 function q4Bind(q){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  if(evUse(q)){evBind(q);return}
   if(q.k==='np'){npBind(q);return}
   if(q.k==='you'){document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{const j=+b.dataset.y;if(PR.on||PR.wait)return;if(Y.pick!==j){Y.pick=j;delete PR.res.you;PR.note='';PR.srvErr=false}render();say(q.o[j][0],.85)});if(Y.pick!=null)readBind()}
   if(q.k==='write'){inkInit();on('#iundo',()=>{if(INK.done)return;INK.lines.pop();inkSave();inkDraw()});on('#iclr',()=>{if(INK.done||!INK.lines.length||!confirm('다 지울까요?'))return;INK.lines=[];inkSave();inkDraw()});
@@ -499,6 +500,7 @@ function autoNext(ms){if(EASY&&!AUTO_OK.has(S.step))return;const st=S.step,i=S.i
 const KEEP={};
 function go(step,i){GQ.pick={};MM.bv={};MWL=null;MM.ph=0;MM.hint=0;MM.msg='';MM.dict='';MM.r=null;if(S.step!==step)KEEP[S.step]={i:S.i,ph:S.ph,ci:S.ci,tries:S.tries,picked:S.picked.slice(),ko:S.ko,koOn:S.koOn};S.moved=true;LS.on=false;LS.k=-1;LS.t++;LS.p=0;LS.auto=step===11;leaveWrite();pronCancel();stopFollow();hush();if(R.on&&R.mr)R.mr.stop();SR.t0=0;S.step=step;S.i=i||0;S.tries=0;S.picked=[];S.ph=0;S.ci=0;S.koOn=false;S.ko={};S.bub='';F.result=null;{const k=KEEP[step];if(k&&k.i===S.i){S.ph=k.ph;S.ci=k.ci;S.tries=k.tries;S.picked=k.picked;S.ko=k.ko;S.koOn=k.koOn}delete KEEP[step]}render();keepAt();window.scrollTo(0,0)}
 function passBlock(){if(S.step===16&&!TRY){const o=saList()[S.i];if(o&&!(S.picked.includes(o.en)||S.tries>=2)){if(!S.ph){S.ph=1;render();say(o.w,.8)}return true}}if(S.step===14&&!TRY&&S.i>0&&S.i<=VTN()&&VTS.got.length<3){S.bub='pdneed';render();return true}if(S.step===14&&!TRY&&S.i>VTN()&&S.i<=VTN()+PDN()&&PDS.got.length!==EB.gram.pd[S.i-1-VTN()].b.split(' ').length){S.bub='pdneed';render();return true}if(S.step===15&&!TRY){const L=fxList(),i=L[S.i];if(i!=null){const ans=EB.an[i].f+'형식';if(S.ph!==1||!S.picked.includes(ans)&&S.tries<2){S.bub='fxneed';render();return true}}}if(S.step===3&&!TRY&&EB.qs[S.i]&&EB.qs[S.i].k){const k=EB.qs[S.i].k;
+    if(k==='np'&&evUse(EB.qs[S.i])){evReset();if(evDone())return false;EV.msg=EV.msg||'먼저 답과 근거를 골라요.';render();return true}
     if(k==='np'){if(npSolved(EB.qs[S.i]))return false;NP.msg=NP.find!=null?NP.msg:'먼저 문제를 풀어요.';render();return true}
     if(k==='you'){const r=PR.res.you;if((r&&r.pron>=PASS)||PR.srvErr||(NOREC&&Y.pick!=null))return false;PR.note=Y.pick==null?'먼저 내 생각과 가장 가까운 문장을 골라요.':r?'아직 '+sc(r.pron)+'점이에요. '+PASS+'점이 넘으면 다음으로 가요.':'🎤를 눌러 고른 문장을 소리 내어 읽어요.';render();return true}
     if(k==='write'){if(INK.done)return false;INK.msg=INK.lines.length?'다 쓰면 「✍ 다 썼어요」를 눌러요.':'S펜으로 네 줄 칸에 문장을 써요.';render();return true}}
@@ -802,11 +804,12 @@ function render(){const app=$('#app');
         (glOk?'<div class="lbl" style="margin-top:10px">직독직해 (앞에서부터 덩어리로)</div><div class="jj">'+ec.map((c,k)=>'<span class="jb"><b class="en">'+esc(c)+'</b><small>'+esc(gc[k])+'</small></span>').join('')+'</div>':s.gl?'<div class="lbl" style="margin-top:10px">직독직해</div><div class="gl">'+esc(s.gl)+'</div>':'')+'<div class="ko-line">'+esc(s.ko)+'</div>'+gtList(S.i).map(gtBox).join('')+
         '<div class="rec"><button class="b" id="say">🔊 듣기</button></div>':'')+
       '<div class="grow"></div>'+(done||TRY?navHtml():'')+'</div></div>'}
+  else if(S.step===3&&evUse(EB.qs[S.i])){body=evBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='np'){body=npBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='you'){body=youBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='write'){body=writeBody(EB.qs[S.i])}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
-    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
+    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+evSec(q)+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
       '<div class="opts">'+q.o.map((o,j)=>{let c='opt en';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(S.tries>=2&&j===q.a)c+=' ok';return '<button class="'+c+'" data-q="'+j+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
       (S.picked.includes(q.a)?(EASY&&q.r?'<div class="why"><b>맞았어요.</b> '+esc(q.r)+qEvid(q.r)+'</div>':'<div class="msg ok">맞았어요.</div>'):S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
       (S.tries>=2&&!S.picked.includes(q.a)?'<div class="why">정답은 <b class="en">'+esc(q.o[q.a])+'</b> 예요. '+esc(q.r)+(EASY?qEvid(q.r):'')+'</div>':'')+
@@ -838,6 +841,56 @@ function gtBox(t){const B=x=>'<b class="en">'+esc(x)+'</b>';let h='',b='';const 
 /* 엄마 12/8 「독해 문제는 맞추면 왜 맞았는지 한국어로 해석하고 넘어가자」: 이유(r)에 나온 문장 번호의 영어 문장과 우리말 해석을 같이 보여 줘요 */
 function qEvid(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b&&ns.length<4;n++)if(SENT[n-1]&&!ns.includes(n))ns.push(n)});
   return ns.length?'<div style="margin-top:8px">'+ns.map(n=>'<div style="margin-top:4px"><b class="en">'+n+'. '+esc(plain(SENT[n-1].m))+'</b><br><span style="color:#3d4a63">'+esc(SENT[n-1].ko||'')+'</span></div>').join('')+'</div>':''}
+/* 🔎 근거 표시(엄마 12/12 「오냥이 독해도 체크하는 방식」, 선생님 방식: 객관식은 늘 지문에 근거를 표시하고 답 고르기):
+   ⑦ 독해 문제에서 왼쪽에 책 글 전체 → ① 답 고르기 + ② 글에서 근거 문장 누르기 → ✓ 확인. 답·근거 둘 다 맞아야 끝.
+   한 번 틀리면 다시, 두 번 틀리면 정답(엄마 12/10 규칙). 근거 번호는 이유(r)의 「N번 문장」, 새 글은 q.e[보기].
+   리포트: 답은 처음에 맞혔는데 근거를 처음에 못 찾으면 「찍었을 수도」.  */
+/* 엄마 12/12 견본 OK 「100권 전체도」 → 새 흐름 쉬운 판 전체 */
+const EVON=EASY&&!!EB.memo;
+const EV={q:-1,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]};
+function evReset(){if(EV.q!==S.i||EV.id!==ID){Object.assign(EV,{q:S.i,id:ID,seen:-1,sc:null,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]})}}
+function evNums(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 (?:째 )?문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b;n++)if(SENT[n-1]&&!ns.includes(n-1))ns.push(n-1)});return ns}
+function evOf(q){return q.k==='np'?((q.e||[])[q.a]||[]):evNums(q.r)}
+/* 엄마 12/12 「지문 보고 푸는 거랑 구분하자」→「칸을 둘로」: 책 문제 = 🧠 기억으로 풀기(글 없이, 예전 그대로), 새 글 문제 = 📖 글 보고 풀기(답 + 근거 문장) */
+const evUse=q=>EVON&&q.k==='np'&&evOf(q).length>0;
+const evDone=()=>EV.ans&&EV.evd;
+/* 글 한 덩어리: 문단마다 묶고 문장마다 누를 수 있게. ev = 정답 근거(다 푼 뒤 초록), sel = 내가 누른 것 */
+function evPassage(list,ev,showKo){const fin=evDone(),ps=[];list.forEach((x,k)=>{const p=x.p||0;(ps[p]=ps[p]||[]).push(k)});
+  return ps.filter(Boolean).map(ks=>'<p class="evp">'+ks.map(k=>{const x=list[k],on=EV.sel.includes(k),good=fin&&ev.includes(k),bad=fin&&on&&!ev.includes(k);
+    return '<span class="evs'+(on?' on':'')+(good?' good':'')+(bad?' bad':'')+(fin?'':' live')+'" data-ev="'+k+'"><sup>'+(k+1)+'</sup>'+esc(x.en)+'</span>'+(showKo&&fin?'<span class="evko">'+esc(x.ko||'')+'</span>':' ')}).join('')+'</p>').join('')}
+function evHint(){if(evDone())return '';const a=EV.ans;
+  return '<div class="evh"><span class="'+(a||EV.pick!=null?'did':'')+'">① 답 고르기</span><span class="'+(EV.sel.length?'did':'')+'">② 왼쪽 글에서 근거 문장 누르기</span></div>'}
+function evCheckBtn(){if(evDone())return '';const ok=(EV.ans||EV.pick!=null)&&EV.sel.length;return '<div class="rec"><button class="b p" id="evok"'+(ok?'':' disabled')+'>✓ 확인</button></div>'}
+function evBody(q){evReset();const np=q.k==='np',ev=evOf(q),list=np?q.t.map((x,k)=>({en:x[0],ko:x[1],p:0})):SENT.map(s=>({en:plain(s.m),ko:s.ko,p:s.p||0}));
+  const fin=evDone(),lock=EV.ans||fin;
+  const left='<div class="card side scr evl" style="flex:1.15"><div class="pg">'+(np?esc(q.lb):'📖 글에서 근거 찾기')+'</div>'+(np?'<div style="font-weight:700;font-size:22px;margin-bottom:4px" class="en">'+esc(q.title)+'</div>':'')+
+    '<div class="en evt'+(fin?'':' live')+'">'+evPassage(list,ev,false)+'</div>'+(np&&q.fn?'<div style="font-size:15px;color:#5d6b85;margin-top:8px">'+q.fn.map(f=>'* <span class="en">'+esc(f[0])+'</span> '+esc(f[1])).join('  ')+'</div>':'')+'</div>';
+  const opt=(o,j)=>{let c='opt'+(np&&!q.ok?'':' en');if(S.picked.includes(j))c+=' no';if(lock&&j===q.a)c+=' ok';else if(!lock&&EV.pick===j)c+=' pk';
+    return '<button class="'+c+'" style="text-align:left" data-evo="'+j+'"'+(lock?' disabled':'')+'>'+(np?NUM[j]+' ':'')+esc(o)+'</button>'};
+  const why=fin?'<div class="why">'+(S.tries===0&&EV.et===0?'<b>맞았어요! 근거도 정확해요.</b> ':S.tries>=2?'정답은 <b class="en">'+(np?NUM[q.a]:esc(q.o[q.a]))+'</b> 예요. ':'<b>맞았어요.</b> ')+esc(np?q.why:q.r)+(np?'':qEvid(q.r))+'<div style="margin-top:6px;font-size:16px;color:#3d4a63">초록 문장이 근거예요.</div></div>':'';
+  const right='<div class="card side scr"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+evSec(q)+(q.lb&&!np?'<div class="lbl">'+esc(q.lb)+'</div>':'')+'<div class="q'+(np?'':' en')+'">'+esc(q.q)+'</div>'+
+    evHint()+(EV.msg?'<div class="msg '+(/^✓/.test(EV.msg)?'ok':'no')+'">'+esc(EV.msg)+'</div>':'')+'<div class="opts">'+q.o.map(opt).join('')+'</div>'+evCheckBtn()+why+'<div class="grow"></div>'+navHtml()+'</div>';
+  return '<div class="main">'+left+right+'</div>'}
+function evSec(q){if(!EVON)return '';const np=q.k==='np',L=EB.qs.filter(x=>np?x.k==='np':!x.k),k=L.indexOf(q)+1;
+  return '<div class="evsec '+(np?'look':'mem')+'">'+(np?'📖 글 보고 풀기 · 답과 근거 문장':'🧠 기억으로 풀기 · 글 없이')+' <small>'+k+' / '+L.length+'</small></div>'}
+function evCheck(q){const ev=evOf(q),hit=EV.sel.some(k=>ev.includes(k)),n=S.i+1;
+  if(!EV.ans){const j=EV.pick;if(j==null)return;
+    if(j===q.a){EV.ans=true;log({k:q.k==='np'?'np':'q',n,first:S.tries===0})}
+    else{S.picked.push(j);S.tries++;EV.pick=null;
+      if(S.tries>=2){log({k:q.k==='np'?'np':'q',n,first:false});log({k:'ev',n,first:false,np:q.k==='np'?1:0});EV.ans=true;EV.evd=true;EV.msg='';return}
+      const ej=q.k==='np'?((q.e||[])[j]||[]):[],hj=EV.sel.filter(k=>ej.includes(k));
+      if(hj.length){EV.msg='✓ 그 문장을 잘 찾았어요. 「'+(q.t[hj[0]][1])+'」 그러니까 '+NUM[j]+'번은 답이 아니에요. 답을 다시 골라 봐요.'}
+      else EV.msg='답이 아니에요. 글을 다시 읽고, 답과 근거를 다시 골라 봐요.';EV.sel=[];return}}
+  if(hit){EV.evd=true;EV.msg='';log({k:'ev',n,first:EV.et===0,np:q.k==='np'?1:0});return}
+  EV.et++;if(EV.et>=2){EV.evd=true;EV.msg='';log({k:'ev',n,first:false,np:q.k==='np'?1:0});return}
+  EV.sel=[];EV.msg='답은 맞았어요. 그런데 고른 문장에는 근거가 없어요. 답이 나오는 문장을 다시 찾아 눌러 봐요.'}
+function evBind(q){evReset();const L=document.querySelector('.evl'),R=document.querySelector('.evl+.card');if(L&&EV.sc!=null){L.scrollTop=EV.sc[0];if(R)R.scrollTop=EV.sc[1]}
+  const keep=f=>()=>{EV.sc=[L?L.scrollTop:0,R?R.scrollTop:0];f()};
+  document.querySelectorAll('[data-evo]').forEach(b=>b.onclick=keep(()=>{if(EV.ans)return;const j=+b.dataset.evo;if(S.picked.includes(j))return;EV.pick=EV.pick===j?null:j;EV.msg='';render()}));
+  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=keep(()=>{const k=+b.dataset.ev;const list=q.k==='np'?q.t.map(x=>x[0]):SENT.map(s=>plain(s.m));
+    if(evDone()){say(list[k],.85);return}const i=EV.sel.indexOf(k);if(i>=0)EV.sel.splice(i,1);else{if(EV.sel.length>=3)EV.sel.shift();EV.sel.push(k)}EV.msg='';render()}));
+  const c=$('#evok');if(c)c.onclick=keep(()=>{evCheck(q);render()});
+  const g=document.querySelector('.evs.good');if(g&&EV.seen!==S.i){EV.seen=S.i;g.scrollIntoView({block:'center'})}}
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
   on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
@@ -873,7 +926,7 @@ function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   else if(S.step===7){on('#say',()=>say(plain(SENT[S.i].m)));on('#anext',anext);
     document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o,ans=anAns();if(S.picked.includes(o))return;S.picked.push(o);
       const k=['glc','role','form','pos'][S.ph];if(o===ans){log({k,n:S.i+1,first:S.tries===0});if(S.ph<2&&S.tries===0){anext();return}}else{S.tries++;if(S.tries>=2)log({k,n:S.i+1,first:false})}render()})}
-  if(S.step===3&&S.i<EB.qs.length&&EB.qs[S.i].k)q4Bind(EB.qs[S.i]);
+  if(S.step===3&&S.i<EB.qs.length&&evUse(EB.qs[S.i]))evBind(EB.qs[S.i]);else if(S.step===3&&S.i<EB.qs.length&&EB.qs[S.i].k)q4Bind(EB.qs[S.i]);
   if(S.step===3&&S.i<EB.qs.length){const q=EB.qs[S.i];document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const j=+b.dataset.q;if(S.picked.includes(j))return;S.picked.push(j);
       if(j===q.a){log({k:'q',n:S.i+1,first:S.tries===0})}else{S.tries++;if(S.tries>=2)log({k:'q',n:S.i+1,first:false})}render();if(j===q.a&&S.tries===0)autoNext(1200)})}
   if(S.step===9){on('#pinok',async()=>{if(await pinOk($('#pin').value)){S.mom=true;render()}else{$('#pinmsg').textContent='번호가 달라요.'}});on('#momx',()=>go(ORDER[0],0));on('#rebase',()=>{delete DB.base;save();render()});on('#lvup',()=>{DB.lv++;save();render()});on('#lvdn',()=>{DB.lv=DB.lv-1;save();render()});
