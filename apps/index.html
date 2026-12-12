@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>앱 주소 모음</title>
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#1d2a36;--sub:#6b7c8c;--line:#dfe6ed;--accent:#3d6f96;--accent2:#e8f0f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:22px}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.3px}
+header p{margin:4px 0 0;color:var(--sub);font-size:13px}
+#q{flex:0 1 260px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+#q:focus{outline:2px solid var(--accent2);border-color:var(--accent)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+nav a{font-size:13px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+nav a:hover{border-color:var(--accent);color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:12px;color:var(--sub);font-weight:400}
+h3{font-size:12px;font-weight:600;color:var(--accent);margin:0 0 6px;letter-spacing:.2px}
+.sub{margin-bottom:14px}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+li a{display:block;padding:9px 11px;border-radius:8px;background:var(--bg);text-decoration:none;color:var(--ink);border:1px solid transparent}
+li a:hover{border-color:var(--accent);background:var(--accent2)}
+li b{display:block;font-size:14px;font-weight:600}
+li span{display:block;font-size:11.5px;color:var(--sub);margin-top:1px;word-break:break-all}
+li em{font-style:normal;font-size:10.5px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}
+.hide{display:none!important}
+footer{color:var(--sub);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>앱 주소 모음</h1><p>kmsysh-fa740.web.app 아래 앱들. 누르면 새 탭에서 열려요.</p></div>
+  <input id="q" type="search" placeholder="앱 이름으로 찾기" autocomplete="off">
+</header>
+<nav id="nav"></nav>
+<main id="list"></main>
+<footer>앱을 새로 만들면 이 페이지(apps/index.html)의 목록에 한 줄 추가.</footer>
+</div>
+<script>
+// [대분류, 설명, [[소분류, [[이름, 경로, 표시]]]]]
+const DATA=[
+ ["우리집","식구 모두",[
+  ["가족 보드",[["우리집 기지",""]]],
+  ["살림",[["우리집 푸드","food/","잠금"],["우리집 냉장고","fridge/"],["우리집 물건","items/"]]]
+ ]],
+ ["서윤","나만 쓰는 것",[
+  ["보드",[["서윤 보드","seoyun/","잠금"],["서윤 보드 미리보기","seoyun/#demo","저장 안 됨"]]],
+  ["돈",[["지출 가계부","gagyebu/"],["가계부 미리보기","gagyebu/#demo","저장 안 됨"]]]
+ ]],
+ ["시훈 생활","하루 관리",[
+  ["보드",[["시훈이 대시보드","sihun-board/"]]],
+  ["기록",[["하루 리포트","report/"]]]
+ ]],
+ ["시훈 공부","과목별",[
+  ["입구",[["시훈 공부방","sihun/"],["학습랩","lab/"]]],
+  ["수학",[["계단수학","step-math/"],["스피드 연산","math/"],["수학 개념 나무","concept/"],["사고력 공책","thinking/"]]],
+  ["국어·글쓰기",[["계단국어","step-ko/"],["계단글쓰기","step-write/"],["국어 꺼내기","ko-recall/"],["문학 개념어 지도","lit/"],["비문학 독서클럽","club/"]]],
+  ["영어",[["계단영어","step-en/"],["스피드 영어","sihun-speed/"],["영어 단어","en-word/"],["영어 그림책","en-pic/"],["영어 독서","en-read/"],["오냥이 영어 독해","en-book/"],["비문학 독서클럽(영어)","club-en/"]]],
+  ["사회·역사",[["세시풍속 지킴이","sesi/"],["조선 왕 지도","joseon/"],["세계사 생각 지도","history/"],["세계 랜선 투어","heritage/"]]],
+  ["코딩",[["코딩방","code/"]]]
+ ]],
+ ["그 밖","",[
+  ["옛 버전",[["오늘의 공부(Claude 아티팩트)","https://claude.ai/artifact/1MTzG655j9K3nseEUp1kvB"]]]
+ ]]
+];
+const BASE=new URL("../",location.href).href;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nav=document.getElementById("nav"),list=document.getElementById("list");
+DATA.forEach(([big,desc,subs],i)=>{
+  const n=subs.reduce((a,s)=>a+s[1].length,0);
+  nav.insertAdjacentHTML("beforeend",`<a href="#c${i}">${esc(big)}</a>`);
+  list.insertAdjacentHTML("beforeend",`<section id="c${i}"><h2>${esc(big)}<small>${esc(desc)}${desc?" · ":""}${n}개</small></h2>`+
+   subs.map(([sub,apps])=>`<div class="sub"><h3>${esc(sub)}</h3><ul>`+apps.map(([name,path,tag])=>{
+     const url=/^https?:/.test(path)?path:BASE+path;
+     const show=url.replace(/^https?:\/\//,"");
+     return `<li data-k="${esc((big+" "+sub+" "+name+" "+path).toLowerCase())}"><a href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(name)}${tag?`<em>${esc(tag)}</em>`:""}</b><span>${esc(show)}</span></a></li>`}).join("")+`</ul></div>`).join("")+`</section>`);
+});
+document.getElementById("q").addEventListener("input",e=>{
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll("li").forEach(li=>li.classList.toggle("hide",!!q&&!li.dataset.k.includes(q)));
+  document.querySelectorAll(".sub").forEach(d=>d.classList.toggle("hide",!d.querySelector("li:not(.hide)")));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("hide",!s.querySelector("li:not(.hide)")));
+});
+</script>
+</body>
+</html>
