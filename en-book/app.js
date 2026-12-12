@@ -809,7 +809,7 @@ function render(){const app=$('#app');
   else if(S.step===3&&EB.qs[S.i].k==='you'){body=youBody(EB.qs[S.i])}
   else if(S.step===3&&EB.qs[S.i].k==='write'){body=writeBody(EB.qs[S.i])}
   else if(S.step===3){const q=EB.qs[S.i];const solved=S.picked.includes(q.a)||S.tries>=2;
-    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
+    body='<div class="main"><div class="card side" style="flex:1"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+evSec(q)+(q.lb?'<div class="lbl">'+esc(q.lb)+'</div>':q.t?'<div class="lbl">육하원칙 · '+esc(q.t)+'</div>':'')+'<div class="q en">'+esc(q.q)+'</div>'+
       '<div class="opts">'+q.o.map((o,j)=>{let c='opt en';if(S.picked.includes(j))c+=j===q.a?' ok':' no';else if(S.tries>=2&&j===q.a)c+=' ok';return '<button class="'+c+'" data-q="'+j+'"'+(solved?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+
       (S.picked.includes(q.a)?(EASY&&q.r?'<div class="why"><b>맞았어요.</b> '+esc(q.r)+qEvid(q.r)+'</div>':'<div class="msg ok">맞았어요.</div>'):S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+
       (S.tries>=2&&!S.picked.includes(q.a)?'<div class="why">정답은 <b class="en">'+esc(q.o[q.a])+'</b> 예요. '+esc(q.r)+(EASY?qEvid(q.r):'')+'</div>':'')+
@@ -850,7 +850,8 @@ const EV={q:-1,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]};
 function evReset(){if(EV.q!==S.i||EV.id!==ID){Object.assign(EV,{q:S.i,id:ID,seen:-1,sc:null,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]})}}
 function evNums(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 (?:째 )?문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b;n++)if(SENT[n-1]&&!ns.includes(n-1))ns.push(n-1)});return ns}
 function evOf(q){return q.k==='np'?((q.e||[])[q.a]||[]):evNums(q.r)}
-const evUse=q=>EVON&&evOf(q).length>0;
+/* 엄마 12/12 「지문 보고 푸는 거랑 구분하자」→「칸을 둘로」: 책 문제 = 🧠 기억으로 풀기(글 없이, 예전 그대로), 새 글 문제 = 📖 글 보고 풀기(답 + 근거 문장) */
+const evUse=q=>EVON&&q.k==='np'&&evOf(q).length>0;
 const evDone=()=>EV.ans&&EV.evd;
 /* 글 한 덩어리: 문단마다 묶고 문장마다 누를 수 있게. ev = 정답 근거(다 푼 뒤 초록), sel = 내가 누른 것 */
 function evPassage(list,ev,showKo){const fin=evDone(),ps=[];list.forEach((x,k)=>{const p=x.p||0;(ps[p]=ps[p]||[]).push(k)});
@@ -866,9 +867,11 @@ function evBody(q){evReset();const np=q.k==='np',ev=evOf(q),list=np?q.t.map((x,k
   const opt=(o,j)=>{let c='opt'+(np&&!q.ok?'':' en');if(S.picked.includes(j))c+=' no';if(lock&&j===q.a)c+=' ok';else if(!lock&&EV.pick===j)c+=' pk';
     return '<button class="'+c+'" style="text-align:left" data-evo="'+j+'"'+(lock?' disabled':'')+'>'+(np?NUM[j]+' ':'')+esc(o)+'</button>'};
   const why=fin?'<div class="why">'+(S.tries===0&&EV.et===0?'<b>맞았어요! 근거도 정확해요.</b> ':S.tries>=2?'정답은 <b class="en">'+(np?NUM[q.a]:esc(q.o[q.a]))+'</b> 예요. ':'<b>맞았어요.</b> ')+esc(np?q.why:q.r)+(np?'':qEvid(q.r))+'<div style="margin-top:6px;font-size:16px;color:#3d4a63">초록 문장이 근거예요.</div></div>':'';
-  const right='<div class="card side scr"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+(q.lb&&!np?'<div class="lbl">'+esc(q.lb)+'</div>':'')+'<div class="q'+(np?'':' en')+'">'+esc(q.q)+'</div>'+
+  const right='<div class="card side scr"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+evSec(q)+(q.lb&&!np?'<div class="lbl">'+esc(q.lb)+'</div>':'')+'<div class="q'+(np?'':' en')+'">'+esc(q.q)+'</div>'+
     evHint()+(EV.msg?'<div class="msg '+(/^✓/.test(EV.msg)?'ok':'no')+'">'+esc(EV.msg)+'</div>':'')+'<div class="opts">'+q.o.map(opt).join('')+'</div>'+evCheckBtn()+why+'<div class="grow"></div>'+navHtml()+'</div>';
   return '<div class="main">'+left+right+'</div>'}
+function evSec(q){if(!EVON)return '';const np=q.k==='np',L=EB.qs.filter(x=>np?x.k==='np':!x.k),k=L.indexOf(q)+1;
+  return '<div class="evsec '+(np?'look':'mem')+'">'+(np?'📖 글 보고 풀기 · 답과 근거 문장':'🧠 기억으로 풀기 · 글 없이')+' <small>'+k+' / '+L.length+'</small></div>'}
 function evCheck(q){const ev=evOf(q),hit=EV.sel.some(k=>ev.includes(k)),n=S.i+1;
   if(!EV.ans){const j=EV.pick;if(j==null)return;
     if(j===q.a){EV.ans=true;log({k:q.k==='np'?'np':'q',n,first:S.tries===0})}
