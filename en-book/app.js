@@ -844,8 +844,9 @@ function qEvid(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[�
 /* 🔎 근거 표시(엄마 12/12 「오냥이 독해도 체크하는 방식」, 선생님 방식: 객관식은 늘 지문에 근거를 표시하고 답 고르기):
    ⑦ 독해 문제에서 왼쪽에 책 글 전체 → ① 답 고르기 + ② 글에서 근거 문장 누르기 → ✓ 확인. 답·근거 둘 다 맞아야 끝.
    한 번 틀리면 다시, 두 번 틀리면 정답(엄마 12/10 규칙). 근거 번호는 이유(r)의 「N번 문장」, 새 글은 q.e[보기].
-   리포트: 답은 처음에 맞혔는데 근거를 처음에 못 찾으면 「찍었을 수도」. 견본은 EV_BOOKS 책만(엄마 OK 오면 전체). */
-const EV_BOOKS=['esci06'];const EVON=EASY&&!!EB.memo&&EV_BOOKS.includes(ID);
+   리포트: 답은 처음에 맞혔는데 근거를 처음에 못 찾으면 「찍었을 수도」.  */
+/* 엄마 12/12 견본 OK 「100권 전체도」 → 새 흐름 쉬운 판 전체 */
+const EVON=EASY&&!!EB.memo;
 const EV={q:-1,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]};
 function evReset(){if(EV.q!==S.i||EV.id!==ID){Object.assign(EV,{q:S.i,id:ID,seen:-1,sc:null,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]})}}
 function evNums(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 (?:째 )?문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b;n++)if(SENT[n-1]&&!ns.includes(n-1))ns.push(n-1)});return ns}
