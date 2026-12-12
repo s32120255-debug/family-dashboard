@@ -71,9 +71,9 @@ ES.cfg=async()=>{try{const r=await F.getDoc(F.doc(F.db,'enStudyCfg','main'));ret
 ES.setCfg=async o=>{await F.setDoc(F.doc(F.db,'enStudyCfg','main'),Object.assign({},o,{_t:Date.now()}))};
 ES.me=()=>ME;ES.F=()=>F;ES.SIHUN='s-'+SIHUN;
 /* 🎤 발음 점수: 그림책과 같은 서버 pron(Azure). 소리는 저장 안 함 */
-ES.pron=(audio,refText)=>new Promise(async res=>{if(!F)return res({err:'off'});
+ES.pron=(audio,refText,app)=>new Promise(async res=>{if(!F)return res({err:'off'});
   const at=ES.today(),r=F.doc(F.db,'sihun/data/pron/'+at+'-'+Math.random().toString(36).slice(2,10));
-  try{await F.setDoc(r,{at,ref:refText,app:'enread',audio})}catch(e){return res({err:'save'})}
+  try{await F.setDoc(r,{at,ref:refText,app:app||'enread',audio})}catch(e){return res({err:'save'})}
   let off=()=>{};const t=setTimeout(()=>{off();res({err:'timeout'})},40000);
   off=F.onSnapshot(r,s=>{let x=s.data();if(x&&typeof x._j==='string')x=JSON.parse(x._j);if(x&&x.res){clearTimeout(t);off();res(x.res)}},()=>{})});
 /* 🔊 영어 소리(0.85배) */

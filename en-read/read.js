@@ -162,7 +162,7 @@ function bindQ(){const q=QS[S.i];if(q.ref){const e=document.getElementById('ps'+
 /* ── 끝 ── */
 function endView(){
   $('#app').innerHTML=head(ES.titleOf(ID))+'<div class="main"><div class="card"><div class="wc"><div class="wko">다 읽었어요! 🎉</div><div class="lbl">'+esc(ES.titleOf(ID))+'</div>'+
-  '<div class="nav"><a class="b p" style="text-decoration:none" href="../en-word/'+(TRY?'#try':'')+'">📝 단어앱으로</a></div>'+
+  '<div class="nav"><a class="b p" style="text-decoration:none" href="../en-talk/?p='+ID+(TRY?'#try':'')+'">🗣 이 책으로 영어 대화하기</a><a class="b" style="text-decoration:none" href="../en-word/'+(TRY?'#try':'')+'">📝 단어앱으로</a></div>'+
   '<div class="nav"><a class="b" style="text-decoration:none" href="./'+(TRY?'#try':'')+'">처음 화면</a></div></div></div></div>'}
 
 /* ── 첫 화면 ── */
