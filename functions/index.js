@@ -1810,3 +1810,46 @@ exports.pron = onDocumentCreated(
     }
   }
 );
+
+// ----- 귀 트이는 영어(ears/): 듣기 문제 원어민 음성 만들기 (Azure 음성 합성, 같은 키 AZURE_SPEECH_KEY) -----
+// 앱이 earsTtsReq/{id} 에 {l: [[목소리, 문장], ...], r: 빠르기, key} 를 만들면 mp3를 earsTts/{key} 에 한 번만 저장해요.
+// 같은 문장·빠르기는 다시 만들지 않아요(모든 기기가 저장된 소리를 씀). 무료 F0 한도 안에서만 써요.
+const EARS_VOICE = { M: "en-US-GuyNeural", W: "en-US-JennyNeural", N: "en-US-AriaNeural" };
+const EARS_DAY_LIMIT = 300; // 하루 새 소리 만들기 상한
+const xmlEsc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+exports.earsTts = onDocumentCreated(
+  { document: "earsTtsReq/{id}", region: "asia-northeast3", secrets: [AZURE_SPEECH_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 3 },
+  async (event) => {
+    const snap = event.data;
+    const req = snap && snap.data();
+    if (!req || req.res) return;
+    const db = getFirestore();
+    const fin = (res) => snap.ref.set({ ...req, res: { ...res, atRes: Date.now() } });
+    const l = Array.isArray(req.l) ? req.l.slice(0, 40).map((x) => [String((x && x[0]) || "M"), String((x && x[1]) || "").slice(0, 1500)]) : [];
+    const r = /^[+-]\d{1,2}%$/.test(String(req.r || "")) ? String(req.r) : "+0%";
+    if (!l.length || l.reduce((n, x) => n + x[1].length, 0) > 4000) return fin({ err: "bad" });
+    const key = crypto.createHash("sha1").update(JSON.stringify({ l, r })).digest("hex").slice(0, 24);
+    if (key !== req.key) return fin({ err: "key" });
+    const cache = db.doc("earsTts/" + key);
+    if ((await cache.get()).exists) return fin({ ok: true, cached: true });
+    const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if ((await db.collection("earsTtsReq").where("day", "==", day).get()).size > EARS_DAY_LIMIT) return fin({ err: "limit" });
+    const body = l.map((x, i) => `<voice name="${EARS_VOICE[x[0]] || EARS_VOICE.M}"><prosody rate="${r}">${xmlEsc(x[1])}</prosody>${i < l.length - 1 ? '<break time="700ms"/>' : ""}</voice>`).join("");
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+    try {
+      const res = await fetch("https://koreacentral.tts.speech.microsoft.com/cognitiveservices/v1", {
+        method: "POST",
+        headers: { "Ocp-Apim-Subscription-Key": AZURE_SPEECH_KEY.value().trim(), "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-16khz-32kbitrate-mono-mp3", "User-Agent": "family-dashboard-ears" },
+        body: ssml,
+      });
+      if (!res.ok) { const t = (await res.text()).slice(0, 200); console.error("earsTts http", res.status, t); return fin({ err: "http " + res.status }); }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 700000) return fin({ err: "big" });
+      await cache.set({ b64: buf.toString("base64"), bytes: buf.length, sec: Math.round((buf.length * 8 / 32000) * 10) / 10, words: l.reduce((n, x) => n + (x[1].match(/[A-Za-z]+(?:'[a-z]+)?/g) || []).length, 0), r, at: Date.now() });
+      return fin({ ok: true });
+    } catch (e) {
+      console.error("earsTts", e && e.message);
+      return fin({ err: String((e && e.message) || e).slice(0, 200) });
+    }
+  }
+);
