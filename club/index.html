@@ -105,6 +105,7 @@ body.fit .nav h1{font-size:24px}body.fit #app{padding-top:8px;padding-bottom:8px
 .mslot{display:block;border:2px dashed #8aa3c8;border-radius:8px;padding:3px 8px;margin-top:4px;min-height:32px;color:#8aa3c8;font-size:16px;width:100%;text-align:left;background:#fff}.mslot.sel{border-color:var(--b);background:#e9f0fb}.mslot.fill{border:2px solid var(--ok);background:var(--oks);color:var(--ink)}.mslot .rl{font-size:13px;color:var(--b);margin-right:6px}
 .mtray{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 /* 엄마 12/13 「블록이 바로 안 보임」: 블록 묶음을 문제 칸 맨 위에 붙여 둬요(내려도 보임). 쓴 블록은 숨겨 자리 줄임 */
+.mcur{background:var(--y)!important;border:3px solid #d9a400!important;color:var(--ink)!important;font-weight:700}
 .mstick{position:sticky;top:-18px;z-index:3;background:#f1f5fb;margin:0 -20px;padding:8px 20px 8px;border-bottom:2px solid var(--line)}.mstick .mtray{margin:0}.mstick .mblk{padding:6px 10px;font-size:16px}.mstick .mblk.used{display:none}
 /* 세로 화면: 글 칸 접기·펴기 */
 .psgf{float:right;font:400 15px 'Gowun Dodum',sans-serif;border:1.5px solid var(--b);color:var(--b);background:#fff;border-radius:10px;padding:1px 10px;margin-top:2px}
@@ -665,10 +666,11 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
   else if(m.st===3){const M=P.mm,B=mmState(m),CD=!!M.cf,card=i=>M.br[i].l.split(' · ')[1]||'',pre=i=>M.br[i].l.split(' · ')[0];B.cd=B.cd||{};B.cx=B.cx||{};
     const cDone=!CD||M.br.every((b,i)=>B.cd[i]!=null),all=cDone&&M.br.every((b,i)=>b.s.every((x,j)=>B.fill[i+'.'+j]));
     const cards=CD?seedSh(M.br.map((b,i)=>card(i)).concat(M.cf),11):[],usedC=c=>Object.values(B.cd).includes(c);
-    R+=`<div class="ask">🗺 글을 마인드맵으로 정리해요. <span class="small">${cDone?'블록을 누르고 → 들어갈 칸을 눌러요. 가짜 블록도 섞여 있어요.':'🏷 먼저 가지마다 <b>카드 이름</b>을 붙여요. 카드를 누르고 → 가지 이름 칸을 눌러요. 가짜 카드도 있어요.'}</span></div>
-    <div class="mstick">${cDone?'':`<div class="mtray">${cards.map(c=>`<button class="mblk ${B.csel===c?'sel':''} ${usedC(c)?'used':''}" data-mcb="${esc(c)}" ${usedC(c)?'disabled':''}>🏷 ${esc(c)}</button>`).join('')}</div>`}
-    <div class="mtray" style="${cDone?'':'display:none'}">${B.blocks.map((b,k)=>`<button class="mblk ${B.sel===k?'sel':''} ${b.used?'used':''}" data-mb="${k}" ${b.used?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>${B.msg?`<div class="fb ${B.mk==='ok'?'':'bad'}" style="margin:6px 0 0;${B.mk==='ok'?'background:var(--oks)':''}">${B.msg}</div>`:''}</div>
-    <div class="mmap"><div class="mcenter">${esc(M.c)}</div>${M.br.map((b,i)=>`<div class="mbr"><div class="bl">${CD?`${esc(pre(i))} · ${B.cd[i]!=null?`<b>${esc(card(i))}</b>`:`<button class="opt2" data-mcs="${i}" style="font-size:15px;padding:1px 10px;border-style:dashed;${B.csel!=null?'background:#fff8dc':''}">🏷 ?</button>`}`:esc(b.l)}</div>${b.s.map(([rl,t],j)=>{const id=i+'.'+j;return B.fill[id]?`<div class="mslot fill"><span class="rl">${esc(rl)}</span>${esc(typeof B.fill[id]==='string'?B.fill[id]:t)}</div>`:`<button class="mslot ${B.sel>=0?'sel':''}" data-ms="${id}"><span class="rl">${esc(rl)}</span>${B.sel>=0?'여기에 넣기':'?'}</button>`}).join('')}</div>`).join('')}</div>`
+    const CU=mmCur(M,B),cOn=CU&&CU.t==='c';
+    R+=`<div class="ask">🗺 글을 마인드맵으로 정리해요. <span class="small">1문단부터 차례대로 <b>노란 칸</b> 하나씩 채워요. 들어갈 것을 아래에서 <b>한 번만</b> 눌러요. 가짜도 섞여 있어요.</span></div>
+    <div class="mstick">${CU?`<div class="small" style="margin-bottom:6px;color:var(--ink)">👉 지금: <b style="color:var(--b)">${esc(pre(CU.i)||M.br[CU.i].l)}</b> · ${cOn?'🏷 가지 이름(문단이 하는 일)':'<b>'+esc(M.br[CU.i].s[+CU.id.split('.')[1]][0])+'</b> 칸'}</div>`:''}${!cOn?'':`<div class="mtray">${cards.map(c=>`<button class="mblk ${B.csel===c?'sel':''} ${usedC(c)?'used':''}" data-mcb="${esc(c)}" ${usedC(c)?'disabled':''}>🏷 ${esc(c)}</button>`).join('')}</div>`}
+    <div class="mtray" style="${CU&&!cOn?'':'display:none'}">${B.blocks.map((b,k)=>`<button class="mblk ${B.sel===k?'sel':''} ${b.used?'used':''}" data-mb="${k}" ${b.used?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>${B.msg?`<div class="fb ${B.mk==='ok'?'':'bad'}" style="margin:6px 0 0;${B.mk==='ok'?'background:var(--oks)':''}">${B.msg}</div>`:''}</div>
+    <div class="mmap"><div class="mcenter">${esc(M.c)}</div>${M.br.map((b,i)=>`<div class="mbr"><div class="bl">${CD?`${esc(pre(i))} · ${B.cd[i]!=null?`<b>${esc(card(i))}</b>`:`<span class="opt2 ${cOn&&CU.i===i?'mcur':''}" style="font-size:15px;padding:1px 10px;border-style:dashed">🏷 ${cOn&&CU.i===i?'여기!':'?'}</span>`}`:esc(b.l)}</div>${b.s.map(([rl,t],j)=>{const id=i+'.'+j;return B.fill[id]?`<div class="mslot fill"><span class="rl">${esc(rl)}</span>${esc(typeof B.fill[id]==='string'?B.fill[id]:t)}</div>`:`<div class="mslot ${CU&&CU.id===id?'mcur':''}"><span class="rl">${esc(rl)}</span>${CU&&CU.id===id?'👉 여기에 들어갈 블록은?':'?'}</div>`}).join('')}</div>`).join('')}</div>`
     +(all?`<div class="fb" style="background:#f1f5fb">✅ 다 채웠어요. 칸 ${Object.keys(B.fill).length}개 중 ${Object.keys(B.fill).length-Object.keys(B.miss).filter(k=>B.miss[k]).length}개를 한 번에 넣었어요. 가운데 낱말 → 문단 → 예 순서로 한 번 소리 내어 말해 봐요.</div><div class="right"><button class="btn" id="mmfin">다 했어요 ✓</button></div>`:'')}
   /* 🧠 배경지식(엄마 12/10 수능식): <보기> 새 글 + 윗글로 이해한 것 중 적절하지 않은 것 5지선다. 틀리면 바로 정답+함정 이름+이유 */
   else if(m.st===1.5){const bi=m.bi||0,q=P.bg[bi];m.bgx=m.bgx||[];if(m.bg&&m.bg[bi]!=null&&!m.bgx[bi])m.bgx[bi]=m.bg[bi]===q.a?[q.a]:[m.bg[bi],m.bg[bi]];const bx=m.bgx[bi]||[],ok=bx.includes(q.a),dn=ok||bx.length>=2;
@@ -694,6 +696,8 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
       if(m.sayOk==null)R+=`<div class="nav" style="margin-top:10px;align-items:center">${HASREC?`<button class="btn" id="smic" style="${SMIC?'background:var(--no)':''}">${SMIC?'■ 다 말했어요':'🎤 말하기'}</button>`:''}<input id="sw" value="${esc(m.say)}" placeholder="낱말 하나" style="font-size:22px;padding:8px 12px;border:2px solid #9bb3da;border-radius:12px;width:160px"><button class="nb" id="swok">확인</button></div>`;
       else R+=(m.sayOk?`<div class="fb" style="background:var(--oks)">✅ 「${esc(m.say)}」 맞아요! 이제 요약을 한 번 소리 내어 읽어 봐요.</div>`:`<div class="fb bad">🎤 「${esc(m.say)}」 → 정답은 <b>${esc(q.word)}</b>예요. ${q.where}</div>`)+`<div class="right"><button class="btn" id="smfin">다 했어요 ✓</button></div>`}}
   return `<div class="split">${L}${R}</div></div>`}
+/* 🗺 엄마 12/13 「순서 고정」: 1문단 카드 이름 → 1문단 칸들 → 2문단 … 차례로 한 칸씩. 지금 칸이 노랗게, 아래 묶음에서 한 번만 누르면 들어가요 */
+function mmCur(M,B){const CD=!!M.cf;for(let i=0;i<M.br.length;i++){if(CD&&(B.cd||{})[i]==null)return {t:'c',i};for(let j=0;j<M.br[i].s.length;j++)if(!B.fill[i+'.'+j])return {t:'s',i,id:i+'.'+j}}return null}
 function mmState(m){if(!m.mm){const M=P.mm,bl=[];M.br.forEach((b,i)=>b.s.forEach(([rl,t],j)=>bl.push({t,id:i+'.'+j})));M.fake.forEach(([t,why])=>bl.push({t,id:null,why}));
   let h=0;for(const c of P.id)h=(h*31+c.charCodeAt(0))>>>0;for(let i=bl.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[bl[i],bl[j]]=[bl[j],bl[i]]}m.mm={blocks:bl,fill:{},miss:{},sel:-1,msg:''}}return m.mm}
 function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};bWb();const GS=m&&m.st===1.7&&P.gr?grSt(m):null;
@@ -742,17 +746,16 @@ function bSum(){const Q=P.sum,m=S.sm,re=()=>{save();draw()};bWb();const GS=m&&m.
     r.onend=()=>{SMIC=null;const x=$('#sw');m.say=(fin.trim()||(x?x.value:'')).trim();if(m.say)chk();else draw()};try{r.start();draw();const x=$('#sw');if(x)x.value=''}catch(e){SMIC=null}};
   const f=$('#smfin');if(f)f.onclick=()=>{if(P.mm){m.st=3;re();scrollTo(0,0);return}S.done[G.i]=true;goL(G.i+1)};
   if(m.st===3){const M=P.mm,B=mmState(m),txt=id=>{const [i,j]=id.split('.').map(Number);return M.br[i].s[j][1]},lab=id=>M.br[+id.split('.')[0]].l;
-    document.querySelectorAll('[data-mb]').forEach(e=>e.onclick=()=>{B.sel=+e.dataset.mb;B.msg='';re()});
-    document.querySelectorAll('[data-ms]').forEach(e=>e.onclick=()=>{const s=e.dataset.ms;if(B.sel<0){B.msg='먼저 아래 블록을 하나 눌러요.';B.mk='';re();return}const b=B.blocks[B.sel];
+    document.querySelectorAll('[data-mb]').forEach(e=>e.onclick=()=>{const CU=mmCur(M,B);if(!CU||CU.t!=='s')return;const s=CU.id;B.sel=+e.dataset.mb;const b=B.blocks[B.sel];
       if(b.id===s){B.fill[s]=1;b.used=1;B.sel=-1;B.last=b.t;B.msg='✅ 딱 맞아요. 👈 왼쪽 초록 문장이 근거예요.';B.mk='ok'}
       else if(b.id===null){B.miss[s]=(B.miss[s]||0)+1;b.used=1;B.sel=-1;B.msg='🪤 가짜 블록이에요. '+esc(b.why);B.mk='';B.last=null}
       else if(b.id.split('.')[0]===s.split('.')[0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]===M.br[+b.id.split('.')[0]].s[+b.id.split('.')[1]][0]&&M.br[+s.split('.')[0]].s[+s.split('.')[1]][0]!=='중심'){B.fill[s]=b.t;b.used=1;B.sel=-1;B.last=b.t;B.msg='✅ 딱 맞아요. 👈 왼쪽 초록 문장이 근거예요.';B.mk='ok'}
       else{B.miss[s]=(B.miss[s]||0)+1;if(B.miss[s]>=2){const r=B.blocks.find(x=>x.id===s&&!x.used);if(r)r.used=1;else{const q=B.blocks.find(x=>x.id&&!x.used&&x.id.split('.')[0]===s.split('.')[0]);if(q)q.used=1}B.fill[s]=1;B.sel=-1;B.last=txt(s);B.msg='이 칸에는 「'+esc(txt(s))+'」이(가) 들어가요. 고른 블록은 「'+esc(lab(b.id))+'」 가지 말이에요.';B.mk=''}
-        else{B.sel=-1;B.msg='이 칸이 아니에요. 문단을 다시 보고 다른 칸이나 다른 블록을 골라 봐요.';B.mk=''}}
+        else{B.sel=-1;B.msg='이 칸에 들어갈 말이 아니에요. 문단을 다시 보고 한 번 더 골라 봐요.';B.mk=''}}
       re()});
-    document.querySelectorAll('[data-mcb]').forEach(e=>e.onclick=()=>{B.csel=B.csel===e.dataset.mcb?null:e.dataset.mcb;B.msg='';re()});
-    document.querySelectorAll('[data-mcs]').forEach(e=>e.onclick=()=>{const i=+e.dataset.mcs,c=M.br[i].l.split(' · ')[1];if(B.csel==null){B.msg='먼저 아래 🏷 카드를 하나 눌러요.';B.mk='';re();return}
-      if(B.csel===c){B.cd[i]=c;B.msg='✅ 딱 맞아요.';B.mk='ok'}else{B.cx[i]=(B.cx[i]||0)+1;if(B.cx[i]>=2){B.cd[i]=c;B.msg=`이 가지는 「${esc(c)}」예요. 문단이 하는 일을 다시 봐요.`;B.mk=''}else{B.msg='이 가지 이름이 아니에요. 왼쪽 문단을 보고 한 번 더 해 봐요.';B.mk=''}}B.csel=null;re()});
+        document.querySelectorAll('[data-mcb]').forEach(e=>e.onclick=()=>{const CU=mmCur(M,B);if(!CU||CU.t!=='c')return;const i=CU.i,c=M.br[i].l.split(' · ')[1];B.csel=e.dataset.mcb;
+      if(B.csel===c){B.cd[i]=c;B.msg='✅ 딱 맞아요.';B.mk='ok'}else{B.cx[i]=(B.cx[i]||0)+1;if(B.cx[i]>=2){B.cd[i]=c;B.msg=`이 가지는 「${esc(c)}」예요. 문단이 하는 일을 다시 봐요.`;B.mk=''}else{B.msg='이 가지 이름이 아니에요. 그 문단을 다시 보고 한 번 더 골라 봐요.';B.mk=''}}B.csel=null;re()});
+    {const c=$('.split .wr .mcur'),w=$('.split .wr'),st=$('.mstick');if(c&&w){const r=c.getBoundingClientRect(),wr=w.getBoundingClientRect(),top=wr.top+(st?st.offsetHeight:0);if(r.top<top||r.bottom>wr.bottom)w.scrollTop+=r.top-top-(wr.bottom-top)/3}else if(w&&$('#mmfin'))w.scrollTop=w.scrollHeight}
     const mf=$('#mmfin');if(mf)mf.onclick=()=>{S.done[G.i]=true;goL(G.i+1)}}}
 function countS(t){return (t.trim().match(/[^.?!。]+(?:[.?!。]+|$)/g)||[]).filter(x=>x.replace(/\s/g,'').length>=4).length}
 
