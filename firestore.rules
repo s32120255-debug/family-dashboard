@@ -58,6 +58,17 @@ service cloud.firestore {
       allow update: if isSihunBoard() && col != 'log';
       allow delete: if isSihunBoard();
     }
+    // 영어 듣기 무대(listen/): 가족 + 허락한 손님 계정
+    function isListenGuest() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'yewonheo58@gmail.com'
+        ];
+    }
+    match /listenEn/{uid} {
+      allow read, write: if isFamily() || (isListenGuest() && request.auth.uid == uid);
+    }
     // 가족 대시보드: 가족 모두 (seoyun, sihunBoard 는 빼고)
     match /{col}/{document=**} {
       allow read, write: if isFamily() && col != 'seoyun' && col != 'sihunBoard' && col != 'gagyebu';
