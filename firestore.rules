@@ -69,6 +69,17 @@ service cloud.firestore {
     match /listenEn/{uid} {
       allow read, write: if isFamily() || (isListenGuest() && request.auth.uid == uid);
     }
+    // 귀 트이는 영어(ears/): 로그인한 사람은 자기 기록만, 가족은 모두(리포트)
+    match /ears/{uid} {
+      allow read, write: if isFamily() || (request.auth != null && request.auth.uid == uid);
+    }
+    // 듣기 음성: 로그인하면 듣기만(만드는 건 서버 함수), 만들기 요청은 로그인하면 가능
+    match /earsTts/{key} {
+      allow read: if request.auth != null;
+    }
+    match /earsTtsReq/{id} {
+      allow create: if request.auth != null;
+    }
     // 가족 대시보드: 가족 모두 (seoyun, sihunBoard 는 빼고)
     match /{col}/{document=**} {
       allow read, write: if isFamily() && col != 'seoyun' && col != 'sihunBoard' && col != 'gagyebu';
