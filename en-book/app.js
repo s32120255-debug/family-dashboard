@@ -244,10 +244,54 @@ function dHint(w,want,t,V){const lw=w.toLowerCase(),lt=String(want).toLowerCase(
     if(/ed$/.test(lt)&&/ed$/.test(c(w)))return /([bcdfgklmnprstvz])\1ed$/.test(lt)?'철자를 봐요. 짧은 모음 + 자음으로 끝나는 동사는 자음을 한 번 더 써요(stop → stopped).':'철자를 봐요. 동사원형에 -ed만 붙여요.';
     return '어제 한 일(과거)이에요. 지금 모양이 아니라 과거 모양을 찾아요.'}
   if(/현재/.test(t)&&V)return '지금·늘 하는 일이에요. 주어가 한 사람·한 개면 동사원형에 -s가 붙어요. 여럿이나 I·you면 동사원형 그대로예요.';
+  if(c(w)==='has'&&lt==='have')return 'does·do 뒤에는 has가 아니라 have를 써요. has는 have에 -s가 붙은 꼴이에요.';
   if(c(w)===lt+'s'||c(w)===lt+'es')return 'does·do 뒤에는 -s 없이 동사원형을 써요.';
   if(/의문/.test(t)&&/^(do|does)$/i.test(want))return '묻는 문장은 Do/Does가 맨 앞에 와요.';
   if(/부정/.test(t)&&lt==='not')return 'do/does 바로 뒤에 not이 와요.';
   return '「'+w+'」 자리가 아니에요. 다음에 올 말을 원래 문장과 견주어 봐요.'}
+/* 엄마 12/14 「has가 왜 have로 바뀌어? 저런 변화가 있을 때 간략히 알려 주면」: 바꾼 문장에서 동사 모양이 달라진 곳마다 까닭 한 줄(문장 완성 뒤에만) */
+const PW_IRR=(()=>{const m={},r={};'cut/cut/cut hit/hit/hit hurt/hurt/hurt let/let/let put/put/put set/set/set shut/shut/shut cost/cost/cost quit/quit/quit spread/spread/spread read/read/read come/came/come become/became/become run/ran/run bring/brought/brought buy/bought/bought fight/fought/fought think/thought/thought catch/caught/caught teach/taught/taught keep/kept/kept sleep/slept/slept sweep/swept/swept feel/felt/felt mean/meant/meant leave/left/left meet/met/met feed/fed/fed lead/led/led shoot/shot/shot light/lit/lit lay/laid/laid pay/paid/paid say/said/said bend/bent/bent lend/lent/lent send/sent/sent spend/spent/spent build/built/built learn/learned/learned smell/smelled/smelled spill/spilled/spilled hang/hung/hung swing/swung/swung stick/stuck/stuck dig/dug/dug win/won/won stand/stood/stood understand/understood/understood sell/sold/sold tell/told/told have/had/had make/made/made hear/heard/heard hold/held/held get/got/got lose/lost/lost sit/sat/sat shine/shone/shone find/found/found sing/sang/sung drink/drank/drunk ring/rang/rung sink/sank/sunk swim/swam/swum begin/began/begun blow/blew/blown grow/grew/grown know/knew/known throw/threw/thrown fly/flew/flown draw/drew/drawn break/broke/broken speak/spoke/spoken steal/stole/stolen freeze/froze/frozen choose/chose/chosen wake/woke/woken forget/forgot/forgotten write/wrote/written ride/rode/ridden drive/drove/driven rise/rose/risen bite/bit/bitten hide/hid/hidden take/took/taken shake/shook/shaken mistake/mistook/mistaken give/gave/given forgive/forgave/forgiven eat/ate/eaten be/was/been do/did/done go/went/gone see/saw/seen show/showed/shown fall/fell/fallen lie/lay/lain tear/tore/torn wear/wore/worn bet/bet/bet burst/burst/burst cast/cast/cast broadcast/broadcast/broadcast forecast/forecast/forecast shed/shed/shed split/split/split upset/upset/upset thrust/thrust/thrust rid/rid/rid creep/crept/crept weep/wept/wept kneel/knelt/knelt deal/dealt/dealt dwell/dwelt/dwelt dream/dreamed/dreamed leap/leaped/leaped lean/leaned/leaned burn/burned/burned spell/spelled/spelled spoil/spoiled/spoiled bleed/bled/bled breed/bred/bred flee/fled/fled speed/sped/sped slide/slid/slid mislead/misled/misled bind/bound/bound grind/ground/ground wind/wound/wound seek/sought/sought cling/clung/clung fling/flung/flung sting/stung/stung string/strung/strung spin/spun/spun wring/wrung/wrung shrink/shrank/shrunk spring/sprang/sprung stink/stank/stunk strike/struck/struck bear/bore/born swear/swore/sworn weave/wove/woven tread/trod/trodden awake/awoke/awoken forbid/forbade/forbidden sew/sewed/sewn mow/mowed/mown sow/sowed/sown swell/swelled/swollen prove/proved/proven overcome/overcame/overcome overtake/overtook/overtaken overhear/overheard/overheard oversleep/overslept/overslept oversee/oversaw/overseen undergo/underwent/undergone undertake/undertook/undertaken withdraw/withdrew/withdrawn withstand/withstood/withstood withhold/withheld/withheld uphold/upheld/upheld foresee/foresaw/foreseen foretell/foretold/foretold misunderstand/misunderstood/misunderstood rewrite/rewrote/rewritten rebuild/rebuilt/rebuilt outgrow/outgrew/outgrown outdo/outdid/outdone befall/befell/befallen arise/arose/arisen beat/beat/beaten dive/dived/dived spit/spat/spat sneak/sneaked/sneaked abide/abode/abode beseech/besought/besought behold/beheld/beheld cleave/cleaved/cleaved forsake/forsook/forsaken rend/rent/rent slay/slew/slain smite/smote/smitten stride/strode/stridden strive/strove/striven sling/slung/slung slink/slunk/slunk shear/sheared/shorn thrive/thrived/thrived hew/hewed/hewn chide/chided/chided bereave/bereaved/bereaved gild/gilded/gilded forgo/forwent/forgone bid/bid/bid wed/wed/wed can/could/could'.split(' ').forEach(x=>{const [b,p,pp]=x.split('/');m[b]=[p,pp];r[p]=r[p]||b;r[pp]=r[pp]||b});return {m,r}})();
+function pwS(b){if(b==='have')return 'has';if(b==='be')return 'is';if(b==='do')return 'does';if(b==='go')return 'goes';if(/[^aeiou]y$/.test(b))return b.slice(0,-1)+'ies';if(/(s|x|z|ch|sh|o)$/.test(b))return b+'es';return b+'s'}
+function pwEd(b){if(/e$/.test(b))return [b+'d','e'];if(/[^aeiou]y$/.test(b))return [b.slice(0,-1)+'ied','y'];return [b+'ed','']}
+function pwIng(b){if(/ie$/.test(b))return [b.slice(0,-2)+'ying'];if(/[^e]e$/.test(b))return [b.slice(0,-1)+'ing'];return [b+'ing',b+b.slice(-1)+'ing']}
+/* 낱말 w가 원형 b의 어떤 꼴인지: base·s·past·pp·ing (아니면 '') */
+function pwKind(w,b){const I=PW_IRR.m[b],B=b==='be';
+  if(w===b)return 'base';if(B&&/^(am|is|are)$/.test(w))return 'pres';if(w===pwS(b))return 's';
+  if(B&&/^(was|were)$/.test(w))return 'past';if(I){if(w===I[0])return 'past';if(w===I[1])return 'pp'}
+  else{const e=pwEd(b)[0],d=b+b.slice(-1)+'ed';if(w===e||w===d)return 'ed'}
+  if(pwIng(b).includes(w))return 'ing';return ''}
+function pwBases(w){const c=[w];if(PW_IRR.r[w])c.push(PW_IRR.r[w]);if(/^(am|is|are|was|were|been)$/.test(w))c.push('be');if(w==='has')c.push('have');if(w==='does')c.push('do');
+  [[/ies$/,'y'],[/es$/,''],[/s$/,''],[/ied$/,'y'],[/ed$/,''],[/ed$/,'e'],[/d$/,''],[/ing$/,''],[/ing$/,'e']].forEach(([re,t])=>{if(re.test(w))c.push(w.replace(re,t))});
+  c.slice().forEach(x=>{if(/([^aeiou])\1$/.test(x))c.push(x.slice(0,-1))});return [...new Set(c)]}
+function pdWhy(a,b){const cl=w=>w.toLowerCase().replace(/[.?!,;:"]/g,''),A=a.split(' ').map(cl),T=b.split(' '),B=T.map(cl),out=[],used=new Set();
+  const rem=A.filter(w=>!B.includes(w));
+  B.forEach((v,j)=>{if(A.includes(v))return;
+    if(v==='cannot'&&rem.includes('can')){out.push(['can → cannot','can 뒤에 not을 붙일 땐 띄우지 않고 cannot으로 붙여 써요.']);return}
+    for(const w of rem){if(used.has(w))continue;const base=pwBases(w).find(x=>pwKind(w,x)&&pwKind(v,x));if(!base)continue;
+      let kw=pwKind(w,base),kv=pwKind(v,base);const irr=!!PW_IRR.m[base]||base==='be';
+      let aux='';for(let k=j-1;k>=0;k--){if(/^(do|does|did|will|can|could|must|should|would|to|has|have|had|am|is|are|was|were|be|been)$/.test(B[k])){aux=B[k];break}}
+      if(kv==='ed')kv=/^(am|is|are|was|were|be|been|being|has|have|had)$/.test(aux)?'pp':'past';
+      if(kw==='ed')kw='past';if(kv==='base'&&!aux&&kw==='s'&&PW_IRR.m[base]&&PW_IRR.m[base][0]===base)kv='past';if(kv==='pres'&&kw==='past')kv='nowbe';
+      const arrow=w+' → '+v,ax=(T[B.lastIndexOf(aux,j)]||aux).replace(/[.?!,;:"]/g,''),ex=w==='has'?' (has = have + s)':'',ip=irr?' ('+w+' = '+base+'의 과거)':'';let why='';
+      const reg=v===pwEd(base)[0]||v===base+base.slice(-1)+'ed';
+      if(kv==='base'&&/^(does|do|did)$/.test(aux)){
+        if(kw==='s')why=ax+'가 -s를 가져가요. 그래서 뒤의 동사는 원래 모양(동사원형)이에요.'+ex;
+        else if(kw==='past')why=ax+'가 과거를 맡아요. 그래서 뒤의 동사는 원래 모양(동사원형)이에요.'+(reg?'':ip);}
+      else if(kv==='base'&&aux)why=ax+' 뒤에는 원래 모양(동사원형)이 와요.'+(kw==='s'?' -s는 빠져요.':'')+ex+(kw==='past'&&!reg?ip:'');
+      else if(kv==='past'){const S=kw==='s'&&base!=='be'&&base!=='have'?'-s는 빼고 ':'';
+        if(base==='be')why='지난 일이라 과거 꼴이에요. '+w+'의 과거 = '+v;
+        else if(base==='can')why='지난 일이라 과거 꼴이에요. can의 과거 = could';
+        else if(reg){const e=pwEd(base)[1];why='지난 일이라 과거 꼴이에요. '+S+(v===base+base.slice(-1)+'ed'?'끝 자음을 한 번 더 쓰고 -ed':e==='e'?'e로 끝나서 -d만':e==='y'?'y를 i로 바꾸고 -ed':'-ed')+' 붙여요.'}
+        else why='지난 일이라 과거 꼴이에요. '+base+'의 과거 = '+v+(v===base?' (모양이 그대로예요)':' (불규칙)');}
+      else if(kv==='pp'){const pp=reg?'':' '+base+'의 p.p. = '+v;
+        why=/^(has|have|had)$/.test(aux)?ax+' 뒤에는 p.p.(과거분사)가 와요.'+pp:'「~되다」는 be + p.p.(과거분사)예요.'+pp}
+      else if(kv==='ing'){const sp=/[^e]e$/.test(base)?' e를 빼고 -ing':v===base+base.slice(-1)+'ing'?' 끝 자음을 한 번 더 쓰고 -ing':'';
+        why=/^(am|is|are|was|were|be)$/.test(aux)?ax+' 뒤에 -ing가 오면 「~하는 중」이에요.'+(sp?sp+'예요.':''):j===0?'동사에 -ing를 붙이면 「~하기」가 돼요.'+(sp?sp+'예요.':''):'동사에 -ing를 붙이면 「~하는」 꾸밈말이 돼요.'+(sp?sp+'예요.':'');}
+      else if(kv==='s')why='주어가 하나라 동사에 -s가 붙어요.'+(base==='have'?' have는 has가 돼요.':'');
+      else if(kv==='nowbe')why='지금 일이라 지금 꼴이에요. '+w+'의 지금 꼴 = '+v;
+      else if(kv==='base'&&kw==='past')why='지금 일이라 과거 꼴을 원래 모양으로 바꿔요.';
+      if(why){used.add(w);out.push([arrow,why])}break}});
+  return out}
 const PDN=()=>((EB.gram&&EB.gram.pd)||[]).length,PDS={i:-1,got:[],tries:0,bad:''};
 /* 엄마 12/8 「블록으로 조합하기, 틀린 블록도 넣어 놓고」: 바꾼 문장 낱말 블록 + 틀린 블록(D.x)을 섞어, 순서대로 눌러 만들기 */
 function pdPool(){const D=EB.gram.pd[S.i-1-VTN()],T=D.b.split(' '),P=T.map((w,k)=>({w,k})).concat((D.x||[]).map((w,j)=>({w,k:-1-j})));return P.map((o,j)=>[o,(j*7+S.i*5)%13]).sort((x,y)=>x[1]-y[1]||0).map(x=>x[0])}
@@ -256,7 +300,7 @@ function pdHtml(){const D=EB.gram.pd[S.i-1-VTN()],pic=EB.pics[EB.picOf[0]];if(PD
   return '<div class="main"><div class="card pic">'+pic.s+'</div><div class="card side scr"><div class="pg">문장 바꾸기 드릴 '+(S.i-VTN())+' / '+PDN()+'</div><div class="lbl" style="font-size:20px;color:#2f5fa3"><b>'+esc(D.t)+'</b>(으)로 바꿔요</div>'+
     '<div class="sent en" style="font-size:26px;margin:6px 0">'+esc(D.a)+' <button class="b" id="pda" style="padding:4px 10px">🔊</button></div>'+
     '<div class="card en" style="min-height:56px;background:#f6f8fc;padding:10px;font-size:24px;margin:6px 0">'+(PDS.got.length?PDS.got.map(k=>{const w=T[k];return A.has(w.toLowerCase().replace(/[.?!,]/g,''))?'<span style="display:inline-block;white-space:nowrap;margin-right:8px">'+esc(w)+'</span>':'<b style="display:inline-block;white-space:nowrap;color:#b5452b;margin-right:8px">'+esc(w)+'</b>'}).join(''):'<span style="color:#8a94a8;font-size:18px">블록을 순서대로 눌러 문장을 만들어요</span>')+'</div>'+
-    (done?'<div class="lbl" style="color:#5d6b85">'+esc(D.ko)+'</div><div class="msg ok">✓ '+(PDS.tries?'완성!':'한 번에 맞았어요!')+'</div><div class="rec"><button class="b p" id="pdb">🔊 듣고 따라 말하기</button></div>'
+    (done?'<div class="lbl" style="color:#5d6b85">'+esc(D.ko)+'</div><div class="msg ok">✓ '+(PDS.tries?'완성!':'한 번에 맞았어요!')+'</div>'+(()=>{const W=pdWhy(D.a,D.b);return W.length?'<div class="why" style="line-height:1.6">'+W.map(x=>'💡 <b class="en">'+esc(x[0])+'</b><br>'+esc(x[1])).join('<div style="height:8px"></div>')+'</div>':''})()+'<div class="rec"><button class="b p" id="pdb">🔊 듣고 따라 말하기</button></div>'
       :'<div class="opts row">'+pdPool().map((o,j)=>o.k>=0&&PDS.got.includes(o.k)?'':'<button class="opt en" style="width:auto;padding:8px 14px;font-size:21px" data-pb="'+j+'">'+esc(o.w)+'</button>').join('')+'</div>'+
         (PDS.bad?'<div class="msg no">💡 '+esc(PDS.bad)+'</div>':''))+
     (S.bub==='pdneed'&&!done?'<div class="msg no">먼저 문장을 완성해요.</div>':'')+
