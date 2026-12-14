@@ -77,7 +77,7 @@ async function startSync(u){
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
-  return (b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+(x?' '+x.t:'')};
+  return (b.startsWith('my')?'씽커블 '+(+b.replace(/\D/g,'')):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
 const wpmOf=lv=>Math.round(60*Math.pow(1.1,lv));
 const shell=h=>{document.getElementById('app').innerHTML='<div class="mom" style="max-width:980px;margin:24px auto;padding:22px;background:#fff;border:2px solid #dbe4f2;border-radius:18px">'+h+'</div>'};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
@@ -90,7 +90,7 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
     if(r.k==='q'||r.k==='np')o.qf[r.n]=!!r.first;if(r.k==='np'){o.np[1]++;if(r.first)o.np[0]++}if(r.k==='ev'){o.ev[1]++;if(r.first)o.ev[0]++;else o.em.push(r.n)}
     if(r.k==='q'){o.q[1]++;if(r.first)o.q[0]++}if(['pos','form','role','glc','dx'].includes(r.k)){o.a[1]++;if(r.first)o.a[0]++}if(r.k==='rec'||r.k==='read')o.rec++;if(r.k==='end')o.end=1;if(r.k==='pron'&&r.pron!=null)o.pr.push(r)});
   const prTxt=o=>{if(!o.pr.length)return '-';const L=Object.values(Object.fromEntries(o.pr.map(x=>[x.n,x])));const av=k=>{const v=L.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):'-'};const T=L.filter(x=>x.sec>0&&x.w),sw=T.reduce((a,x)=>a+x.w,0),ss=T.reduce((a,x)=>a+x.sec,0);return L.length+'문장 · 발음 '+av('pron')+' (정확 '+av('acc')+' · 유창 '+av('flu')+' · 강세억양 '+av('pros')+')'+(ss?' · 읽기 빠르기 '+Math.round(sw/ss*60)+'단어/분':'')};
-  const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
+  const doneIds=new Set(log.filter(r=>(r.k==='end'||r.k==='q')&&!/^emy/.test(r.id)).map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
   return '<div class="big-q" style="color:#2f5fa3">📚 오냥이 영어 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+

@@ -29,16 +29,17 @@ async function login(next){
 /* 엄마 12/5 「1단계 100편을 다 하고 2단계로」: 1단계 = 쉬운 판(e…, AR 1~2점대), 2단계 = 원래 판. 2단계는 1단계 100편을 다 끝내야 열려요(👀 미리보기는 열림) */
 function toc(){let D={};try{D=JSON.parse(localStorage.getItem('enbook:v1'))||{}}catch(e){}
   const done=new Set((D.log||[]).filter(r=>r.k==='end').map(r=>r.id));
-  const L1=LIST.filter(x=>x.id[0]==='e'),L2=LIST.filter(x=>x.id[0]!=='e'),n1=L1.filter(x=>done.has(x.id)).length,open2=TRYH||(L1.length>0&&n1>=L1.length);
-  let lv=1;try{lv=+(sessionStorage.getItem('enbook:lv')||1)}catch(e){}if(lv===2&&!open2)lv=1;
-  const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+(TRYH?'#try':'')+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px'+(done.has(x.id)?';background:#f3f7f1':'')+'"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+'</b>'+x.t+(done.has(x.id)?' <span style="color:#2d6a2d">✓</span>':'')+'</a>'};
+  /* 📥 씽커블 뜯어먹기(엄마 12/14): 엄마가 올린 씽커블 글(id emy…)은 쉬운 판 흐름 그대로, 3번째 칸에. 1단계 100편 세기에는 안 들어가요 */
+  const MY=x=>x.id.startsWith('emy'),L1=LIST.filter(x=>x.id[0]==='e'&&!MY(x)),L2=LIST.filter(x=>x.id[0]!=='e'),L3=LIST.filter(MY),n1=L1.filter(x=>done.has(x.id)).length,open2=TRYH||(L1.length>0&&n1>=L1.length);
+  let lv=1;try{lv=+(sessionStorage.getItem('enbook:lv')||1)}catch(e){}if(lv===2&&!open2)lv=1;if(lv===3&&!L3.length)lv=1;
+  const row=x=>{const b=x.id.replace(/^e/,'');return '<a href="?p='+x.id+(TRYH?'#try':'')+'" style="display:block;text-align:left;padding:12px 16px;margin:8px 0;border:1.5px solid #d6dfee;border-radius:12px;color:#1d2a44;text-decoration:none;font-size:19px'+(done.has(x.id)?';background:#f3f7f1':'')+'"><b style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-weight:400;margin-right:8px">'+(b.startsWith('my')?'씽커블 '+(+b.replace(/\D/g,'')):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+'</b>'+x.t+(done.has(x.id)?' <span style="color:#2d6a2d">✓</span>':'')+'</a>'};
   const tab=(n,t)=>'<button data-lv="'+n+'" style="flex:1;font-size:18px;padding:10px 6px;border-radius:12px;border:2px solid #2f5fa3;font-family:\'Do Hyeon\',sans-serif;'+(lv===n?'background:#2f5fa3;color:#fff':'background:#fff;color:#2f5fa3')+'">'+t+'</button>';
-  const L=lv===1?L1:L2,g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
+  const L=lv===1?L1:lv===3?L3:L2,g=k=>L.filter(x=>x.id.replace(/^e/,'').startsWith(k));
   box((TRYH?'<div style="background:#fdf0e3;color:#a0522d;border-radius:10px;padding:6px 10px;margin-bottom:8px">👀 미리보기 · 기록이 남지 않아요 · <a href="./" style="color:#a0522d">끝내기</a></div>':'')+'<div style="font-size:40px">📚</div><h2 style="color:#2f5fa3;font-family:\'Do Hyeon\',sans-serif;font-size:28px;margin:6px 0 14px">오냥이 영어 독해<div style="font-size:15px;color:#5d6b85;font-family:inherit">구문 독해</div></h2>'
-   +'<div style="display:flex;gap:8px;margin-bottom:6px">'+tab(1,'1단계 · 쉬운 판')+tab(2,(open2?'':'🔒 ')+'2단계 · 원래 판')+'</div>'
+   +'<div style="display:flex;gap:8px;margin-bottom:6px">'+tab(1,'1단계 · 쉬운 판')+tab(2,(open2?'':'🔒 ')+'2단계 · 원래 판')+(L3.length?tab(3,'📥 씽커블'):'')+'</div>'
    +(lv===1?'<div style="color:#5d6b85;font-size:16px">1단계 100편을 다 하면 2단계가 열려요 ('+n1+' / '+L1.length+')</div>':'')
    +(L.length?'':'<div style="color:#5d6b85;margin:18px 0">아직 준비 중이에요</div>')
-   +(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
+   +(lv===3?'<div style="color:#5d6b85;font-size:16px">씽커블에서 들은 글을 뜯어먹어요</div>'+L3.map(row).join(''):'')+(g('sci').length?'<div style="text-align:left;color:#5d6b85;margin-top:10px">과학</div>'+g('sci').map(row).join(''):'')+(g('his').length?'<div style="text-align:left;color:#5d6b85;margin-top:14px">역사</div>'+g('his').map(row).join(''):''));
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;if(n===2&&!open2){alert('1단계 100편을 다 끝내면 열려요.');return}try{sessionStorage.setItem('enbook:lv',n)}catch(e){}toc()})}
 /* 서버 기록을 받은 뒤 목차 ✓를 다시 그려요(다른 기기·주소에서 한 것도 보이게) */
 window.__ebToc=()=>{if(!ID&&location.hash!=='#mom'&&!TRYH)toc()};
