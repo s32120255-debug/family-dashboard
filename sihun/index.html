@@ -1417,7 +1417,7 @@ async function mapWTrans(){const d=mapDay(),W=d.write;W.tr='wait';save();render(
 // 블록 방식 날 순서(11/26 엄마: 원리 먼저): 원리 카드 → 블록 → 문법 문제 → 자신 있는 문장 골라 쓰기 → 복습 → 말하기 → 카츄 영어 → 카츄 가르치기 → 내 이야기
 // 🤖 영어 AI 끄기(엄마 11/27 「AI 기능은 다 빼 봐, 다지고 다시 만들자」 · 영어만): 자신 있는 문장 쓰기(손글씨 읽기 enhand) · 카츄 대화(enchat) · 카츄 가르치기(enTeach) · 내 이야기(enwrite) 건너뜀. 코드는 그대로, true로 바꾸면 다시 켜짐. 말하기 받아쓰기(stt)는 그대로.
 const EN_AI=false;
-function mapStepNew(d){if(!d.ruleAt)return 'rule';if(!d.blkAt)return 'blk';if((d.quiz||[]).length<mapQuiz().length)return 'quiz';if(EN_AI&&!d.pickDone)return 'pick';if(!d.spoke&&mapRevLeft(d))return 'rev';if(!d.spoke)return 'speak';if(EN_AI&&!chatDone(dayRec(today())))return 'chat';if(EN_AI&&!d.teachAt&&mapTeach().length)return 'teach';if(EN_AI&&!(d.write&&d.write.at))return 'write';if(MAPSET[d.set]&&MAPSET[d.set].leaf&&!(d.tree&&d.tree.at))return 'tree';if(MAPSET[d.set]&&MAPSET[d.set].leaf&&!(d.cm&&d.cm.at)&&cmPick(d))return 'cmap';return 'end'}
+function mapStepNew(d){if(!d.ruleAt)return 'rule';if(!d.blkAt)return 'blk';if((d.quiz||[]).length<mapQuiz().length)return 'quiz';if(EN_AI&&!d.pickDone)return 'pick';if(!d.spoke&&mapRevLeft(d))return 'rev';if(!d.spoke&&EN_SPEAK)return 'speak';if(EN_AI&&!chatDone(dayRec(today())))return 'chat';if(EN_AI&&!d.teachAt&&mapTeach().length)return 'teach';if(EN_AI&&!(d.write&&d.write.at))return 'write';if(MAPSET[d.set]&&MAPSET[d.set].leaf&&!(d.tree&&d.tree.at))return 'tree';if(MAPSET[d.set]&&MAPSET[d.set].leaf&&!(d.cm&&d.cm.at)&&cmPick(d))return 'cmap';return 'end'}
 // ✍️ 자신 있는 문장 골라 쓰기(엄마 11/25): 1개 쓰면 성공 · 하나 더는 원하는 만큼 · 자신 있게 고른 걸 다르게 쓰면 보너스 라운드(다시 외우고 다시 쓰기 + 새 문장 1개). 처음에 게임 규칙처럼 안내
 function mapPadPref(){if(!window.__padPref){let v=null;try{v=JSON.parse(localStorage.getItem('en50:padPref')||'null')}catch(e){}window.__padPref=v&&v.pw!=null?v:{pw:1,ew:1}}return window.__padPref}
 const PADW=[2,3.5,5.5],PADE=[10,20,36];
@@ -1907,7 +1907,7 @@ function mapTreeHTML(d,S,T){if(!MZ.tr)mapTrInit(T);if(MZ.step==='tree')return ma
   else{const again=tr.round===1&&tr.wrong.length;h+=`<div class="row" style="justify-content:center"><button class="btn big" data-act="${again?'mapTrAgain':MZ.step==='tree'?'mapTreeOk':'mapRuleOk'}">${again?'틀렸던 줄 한 번 더 ▶':MZ.step==='tree'?'나무 다 채웠어 ▶':'알겠어 ▶'}</button></div>`}
   return h}
 
-function map(){const d=mapDay();if(!d||!MZ){V={view:'home'};render();return}const S=mapSetOf(d),cs=S.cells,M=mapS();let h=topbar('🗺️ 내 지도 채우기',true)+'<div class="card">';
+function map(){const d=mapDay();if(!d||!MZ){V={view:'home'};render();return}if(MZ.step==='speak'&&!EN_SPEAK){if(!d.spoke){d.spoke='off';save()}MZ.step=mapStepNew(d);if(MZ.step==='chat'){V={view:'chat'};render();return}}const S=mapSetOf(d),cs=S.cells,M=mapS();let h=topbar('🗺️ 내 지도 채우기',true)+'<div class="card">';
   if(MZ.step==='blk'){const c=cs[MZ.i],b=mapBlks(c);if(!MZ.bo)mapBlkInit();h+=`<div class="tip">🧱 블록 ${MZ.i+1} / ${cs.length} · ${esc(S.t)} · 한국어를 보고 블록을 순서대로 눌러요</div><div style="font:800 24px 'Noto Sans KR';text-align:center;margin:12px 0 6px">${esc(c.ko)}</div>${c.h?`<div class="tip" style="text-align:center;background:#fffbe8;border-radius:10px;padding:6px 10px;margin:4px 0">💡 ${esc(c.h)}</div>`:''}
     <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0">${b.map((x,j)=>{const R=BROLE[x[1]]||['','#555'],on=j<MZ.bp;return `<div style="min-width:64px;border:2px ${on?'solid':'dashed'} ${R[1]};border-radius:12px;padding:6px 10px;text-align:center;background:${on?R[1]+'1f':'#fff'}"><div style="font:800 18px 'Noto Sans KR';min-height:24px;color:#1f2330">${on?esc(x[0]):'&nbsp;'}</div><div style="font:700 12px 'Noto Sans KR';color:${R[1]}">${R[0]}</div></div>`}).join('')}</div>`;
     if(MZ.bmsg)h+=`<div class="notice" style="text-align:center">${MZ.bmsg}</div>`;
@@ -2321,6 +2321,7 @@ function vLeft(){return VW&&VC?VW.words.filter(w=>w.map&&!(VC.words||{})[w.w]).l
 // 다시 볼 단어: 몰랐던 단어 중 오늘 전에 본 것
 function vDue(){if(!VW||!VC)return [];const K=VC.words||{};return VW.words.filter(w=>w.map&&K[w.w]&&K[w.w].known===false&&HUB.dkey(K[w.w].ts)<today()).sort((a,b)=>(K[a.w].ts||'').localeCompare(K[b.w].ts||''))}
 function vday(){VC.days=VC.days||{};return VC.days[today()]||(VC.days[today()]={n:0,known:0})}
+var EN_SPEAK=false; // 엄마 12/14 「말하기는 빼」: 계단영어 🗣️ 말하기 단계 끔(기록 그대로). 되살리려면 true
 var EN_WORDS=false; // 엄마 12/14 「계단영어에서 단어는 없애자」: 단어 단계 끔(기록 VC는 그대로 둠). 되살리려면 true
 function vNeedToday(){if(!EN_WORDS)return false;if(!VW||!VC)return false;if(window.HUBTRY&&window.__vTryDone===today())return false;const s=VS();if(s){const left=s.queue.some(w=>!s.res[w])||(s.rev||[]).some(w=>!(s.revRes||{})[w]);return left||(!!window.HUBTRY&&!s.sim)}const D=(VC.days||{})[today()];if(D&&D.end&&!D.forced)return false;return vLeft()>0||vReview().length>0}
 function vTricky(w){return vNeed(w)>=2||/(gh|kn|wr|ph|ea|ou|ie|ei|ck|ture|tion)/.test(w.w)}
@@ -10771,7 +10772,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
     else{const st=stats(s.k);
       const btn=s.k==='write'?`<button class="go ko" data-h="open" data-app="write">▶ 글쓰기 열기</button>`:s.k==='ko'?koPlan(st):s.k==='en'?`<button class="go en" data-h="open" data-app="en">${st.done?'영어 다시 보기':st.main?'▶ 이어서 하기':'▶ 시작'}</button>`
         :(M32()?`<button class="go math" data-h="open" data-app="m32">▶ 3-2 이어서 하기</button><button class="link" data-h="open" data-app="m32" data-v="preview">👀 미리보기 (엄마용 · 문제와 답)</button>`:`<button class="go math" data-h="plan">${st.n?'▶ 큰 수 이어서 하기':'▶ 시작'}</button><button class="go light" data-h="open" data-app="m32">3-2 복습 열기</button>`)+`<button class="go light" data-h="open" data-app="concept">개념 확인 열기</button>`;
-      body=`<div class="focus"><div class="ic">${s.ic}</div><h2>${s.name}</h2><p>${s.k==='math'?MSUB():s.k==='en'&&stats('en').mode==='map'?'원리 → 🧱 블록 → 📝 문법 → 🔁 복습 → 말하기 → 🌳 나무 → 🧭 계통도':s.sub}</p>${status(s.k)}${btn}</div>`}
+      body=`<div class="focus"><div class="ic">${s.ic}</div><h2>${s.name}</h2><p>${s.k==='math'?MSUB():s.k==='en'&&stats('en').mode==='map'?'원리 → 🧱 블록 → 📝 문법 → 🔁 복습 → 🌳 나무 → 🧭 계통도':s.sub}</p>${status(s.k)}${btn}</div>`}
     return body}
   const CATIMG='<img src="icons/cat-study.svg?v=1" alt="" style="width:60px;height:60px;border-radius:16px;vertical-align:middle;margin-right:10px">';
   // 과목 화면: 과목 방(주소로 연 창) 또는 메인에서 칸을 눌렀을 때
