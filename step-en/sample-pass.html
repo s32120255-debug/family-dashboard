@@ -66,7 +66,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 /* 계단영어 새 설계 견본 (엄마 12/14 「몰러 일단 해봐」): 수동태 잎 하나.
    흐름: 🔁 꺼내기 5 → 📌 원리 한 장 → 🔎 판별 5 → 📝 내신 10 → ✍ 작문 3 → 🌳 잎 붙이기 → 결과.
    견본이라 기록은 남기지 않아요(새로 고치면 처음부터). 진짜 판은 가족 Firebase에 저장. */
-const STEPS=[['r','🔁 꺼내기'],['rule','📌 원리'],['d','🔎 판별'],['n','📝 내신'],['w','✍ 작문'],['t','🌳 잎']];
+const STEPS=[['r','🔁 꺼내기'],['p','🔍 배우기'],['s','🧩 내가 정리'],['d','🔎 판별'],['n','📝 내신'],['w','✍ 작문']];
 // 보기는 첫 번째가 정답(화면에서는 섞음)
 const R=[ // 꺼내기: 지난 잎(3형식 목적어 · 불규칙 p.p. · be 수 맞추기 · 목적어 있는 동사)
  {k:'3형식',q:'"She wrote a letter." 에서 목적어는?',o:['a letter','She','wrote'],why:'wrote(썼다)의 대상 = a letter → 목적어'},
@@ -81,27 +81,79 @@ const RULE=[
  ['<b class="k">be가 시제·수</b>를 맡아요. p.p.는 모양이 안 변해요.<br>지금 is / are made · 과거 was / were made · 미래 <b>will be</b> made',['The windows are cleaned every day.','창문은 매일 닦여.'],['The bridge will be built next year.','그 다리는 내년에 지어질 거야.']],
  ['누가 했는지 모르거나 일반 사람들이면 <b>by ~를 빼요</b>.',['English is spoken all over the world.','영어는 온 세계에서 쓰여.']],
  ['<b class="k">목적어가 없는 동사</b>(happen · arrive · appear · disappear)는 수동태가 <b>없어요</b>.',['The accident happened.','그 사고가 일어났어. (was happened ✗)']]];
+const P=[ // 배우기 (엄마 12/14 「원리를 저리 두면 안 읽을 거야」「가르치는 과정이 많아야지」): 읽지 않고 한 칸씩 답하며 규칙을 찾고(rule 있는 칸), 바로 그 규칙으로 연습(rule 없는 칸)
+ {pt:'① 받는 쪽이 주어',k:'비교',ex:[['A','The girl hit the ball.'],['B','The ball was hit by the girl.']],q:'두 문장에서 공을 친 사람은?',o:['둘 다 the girl','A는 the girl, B는 the ball','둘 다 the ball'],rule:'뜻은 같아요. B는 <b>맞은 쪽(공)</b>을 주어 자리에 세운 문장이에요.'},
+ {pt:'① 받는 쪽이 주어',k:'이름 붙이기',ex:[['A','The girl hit the ball.'],['B','The ball was hit by the girl.']],q:'받는 쪽이 주어인 B 같은 문장의 이름은?',o:['수동태','능동태','진행형'],rule:'<b>수동태</b> = 받는 쪽이 주어 · <b>능동태</b> = 하는 쪽이 주어'},
+ {pt:'① 받는 쪽이 주어',k:'연습',q:'"The cake was eaten by Tom." 에서 케이크를 먹은 사람은?',o:['Tom','the cake','알 수 없어요'],why:'by 뒤가 한 사람. 케이크는 먹힌 쪽'},
+ {pt:'① 받는 쪽이 주어',k:'연습',q:'"Tom ate the cake." 는?',o:['능동태 · Tom이 하는 쪽','수동태 · Tom이 받는 쪽','수동태 · by가 빠짐'],why:'ate = 그냥 과거 동사 → Tom이 먹은 쪽'},
+ {pt:'② be + p.p.',k:'무엇이 바뀌었나',ex:[['A','The girl <u>hit</u> the ball.'],['B','The ball <u>was hit</u> by the girl.']],q:'B에서 동사는 어떻게 바뀌었나요?',o:['앞에 was가 붙었어요','뒤에 -ing가 붙었어요','바뀌지 않았어요'],rule:'수동태 동사 = <b>be + p.p.</b> (hit의 p.p.는 hit)'},
+ {pt:'② be + p.p.',k:'반례',ex:[['?','The ball was hitting.']],q:'이 문장은 「공이 맞았다」는 뜻일까요?',o:['아니요. be + -ing는 「~하고 있다」(진행형)','네, 공이 맞았다는 뜻','by가 없어서 몰라요'],rule:'be 뒤가 <b>-ing</b>면 진행형, <b>p.p.</b>면 수동태'},
+ {pt:'② be + p.p.',k:'연습',q:'The letter was ___ by Mina.',ko:'그 편지는 미나가 썼어.',o:['written','wrote','write'],why:'be + p.p. → write – wrote – written'},
+ {pt:'② be + p.p.',k:'연습',q:'The song is ___ by many kids.',ko:'그 노래는 많은 아이들이 불러.',o:['sung','sang','singing'],why:'be + p.p. → sing – sang – sung'},
+ {pt:'② be + p.p.',k:'연습',q:'The house was ___ in 1990.',ko:'그 집은 1990년에 지어졌어.',o:['built','build','building'],why:'be + p.p. → build – built – built'},
+ {pt:'③ 바꾸는 세 단계',k:'예측',ex:[['','Mom made the cake.']],q:'케이크를 주어로 세우면?',o:['The cake was made by Mom.','The cake made Mom.','The cake was make by Mom.'],rule:'① 목적어 → 주어 ② 동사 → be + p.p. ③ 하던 사람 → <b>by ~</b>'},
+ {pt:'③ 바꾸는 세 단계',k:'예측',ex:[['','Tom saw her.']],q:'그녀를 주어로 세우면? She was seen by ___.',o:['Tom','her','she'],rule:'하던 사람(Tom)이 by 뒤로 가요.'},
+ {pt:'③ 바꾸는 세 단계',k:'반례',ex:[['','They helped me.'],['?','I was helped by they.']],q:'by they가 맞을까요?',o:['아니요. by them','네, 맞아요','by their'],rule:'by 뒤에는 <b>me · him · her · us · them</b> (by they ✗ · by she ✗)'},
+ {pt:'③ 바꾸는 세 단계',k:'연습',ex:[['','Dad washed the car.']],q:'차를 주어로 세우면?',o:['The car was washed by Dad.','The car washed Dad.','The car was wash by Dad.'],why:'car → 주어, washed → was washed, Dad → by Dad'},
+ {pt:'③ 바꾸는 세 단계',k:'연습',ex:[['','He invited us.']],q:'We were invited by ___.',o:['him','he','his'],why:'by 뒤 → him'},
+ {pt:'④ be가 시제·수',k:'예측',ex:[['','Someone cleans the windows every day.']],q:'The windows ___ cleaned every day.',o:['are','is','was'],rule:'be가 <b>시제·수</b>를 맡아요. 지금 + 여럿 → are. p.p.는 그대로.'},
+ {pt:'④ be가 시제·수',k:'예측',ex:[['','They will build the bridge next year.']],q:'The bridge ___ built next year.',o:['will be','will','is'],rule:'과거 <b>was / were</b> + p.p. · 미래 <b>will be</b> + p.p.'},
+ {pt:'④ be가 시제·수',k:'연습',q:'The rooms ___ cleaned yesterday.',ko:'그 방들은 어제 청소됐어.',o:['were','was','are'],why:'yesterday(과거) + rooms(여럿) → were'},
+ {pt:'④ be가 시제·수',k:'연습',q:'The door ___ locked every night.',ko:'그 문은 매일 밤 잠겨.',o:['is','are','were'],why:'every night(지금 늘) + door(하나) → is'},
+ {pt:'④ be가 시제·수',k:'연습',q:'The results ___ announced tomorrow.',ko:'결과는 내일 발표될 거야.',o:['will be','will','are'],why:'tomorrow(미래) → will be + p.p.'},
+ {pt:'⑤ 아니야 · 질문',k:'예측',ex:[['','The window was broken.']],q:'「깨지지 않았어」는?',o:['The window was not broken.','The window did not broken.','The window not was broken.'],rule:'아니라고 할 땐 <b>be 뒤에 not</b> (did 쓰지 않아요)'},
+ {pt:'⑤ 아니야 · 질문',k:'예측',ex:[['','The window was broken.']],q:'「깨졌어?」 하고 물으면?',o:['Was the window broken?','Did the window broken?','Was broken the window?'],rule:'물을 땐 <b>be를 맨 앞</b>으로'},
+ {pt:'⑤ 아니야 · 질문',k:'연습',q:'「그 차는 어제 세차되지 않았어.」',o:['The car was not washed yesterday.','The car did not washed yesterday.','The car was washed not yesterday.'],why:'be 뒤에 not → was not washed'},
+ {pt:'⑤ 아니야 · 질문',k:'연습',q:'「그 편지는 엄마가 썼어?」',o:['Was the letter written by Mom?','Did the letter written by Mom?','Was written the letter by Mom?'],why:'be를 맨 앞 → Was the letter written ~?'},
+ {pt:'⑥ 수동태가 없는 동사',k:'반례',ex:[['','The accident happened.'],['?','The accident was happened.']],q:'아래 문장도 될까요?',o:['안 돼요. happen에는 받는 쪽(목적어)이 없어요','돼요. 사고가 일어난 거니까요','by를 붙이면 돼요'],rule:'받는 쪽(목적어)이 없는 동사 <b>happen · arrive · appear · disappear</b>는 수동태가 없어요.'},
+ {pt:'⑥ 수동태가 없는 동사',k:'연습',q:'바른 문장은?',o:['He arrived late.','He was arrived late.','He was arrive late.'],why:'arrive는 목적어가 없는 동사 → arrived'},
+ {pt:'⑥ 수동태가 없는 동사',k:'연습',q:'바른 문장은?',o:['A star appeared in the sky.','A star was appeared in the sky.','A star was appear in the sky.'],why:'appear는 목적어가 없는 동사 → appeared'},
+ {pt:'⑦ by ~를 빼는 때',k:'반례',ex:[['','English is spoken all over the world.']],q:'by ~가 없어요. 틀린 문장일까요?',o:['아니에요. 말하는 건 그냥 사람들이라 뺐어요','네, by가 꼭 있어야 해요','영어가 말을 한다는 뜻이에요'],rule:'누가 했는지 모르거나 뻔하면 <b>by ~를 빼요</b>.'},
+ {pt:'⑦ by ~를 빼는 때',k:'연습',q:'"My bag was stolen." 에 by ~가 없는 까닭은?',o:['누가 훔쳤는지 몰라서','틀린 문장이라서','가방이 훔쳐서'],why:'훔친 사람을 모르면 by ~를 빼요'}];
+// 🧩 내가 정리 (엄마 12/14 「그래서 자기가 정리해 볼 수 있는 과정」): 빈 정리표를 블록으로 채움. 줄마다 가짜 블록, 두 번 틀리면 정답을 채우고 다시 나올 줄로 표시
+const SUM=[['개념','수동태 = 받는 쪽이 ( )','주어'],['모양','동사 = be + ( )','p.p.'],['모양','하던 사람 = ( ) + me · him · her · them','by'],['시제','과거 = ( ) + p.p.','was / were'],['시제','미래 = ( ) + p.p.','will be'],
+ ['아니야 · 질문','아니야 = be 뒤에 ( )','not'],['아니야 · 질문','질문 = ( )를 맨 앞으로','be'],['예외','수동태가 없는 동사 = ( )','happen · arrive · appear'],['예외','by ~를 빼는 때 = 누가 했는지 ( )','모르거나 뻔할 때'],['판별법','be 뒤가 p.p.면 수동태, -ing면 ( )','진행형']];
+const SUMX=['목적어','-ing','with','did','will','do not','did','make · write · build','중요할 때','능동태'];
 const D=[ // 판별: 하는 쪽? 받는 쪽?
  {q:'"The window was broken." 에서 주어 the window는?',o:['동작을 받는 쪽 (수동태)','동작을 하는 쪽 (능동태)','알 수 없어요'],why:'was broken = be + p.p. → 창문은 깨진 쪽'},
  {q:'"Tom broke the window." 에서 주어 Tom은?',o:['동작을 하는 쪽 (능동태)','동작을 받는 쪽 (수동태)','알 수 없어요'],why:'broke = 그냥 과거 동사 → Tom이 깬 쪽'},
  {q:'"The boy is reading a book." 은?',o:['진행형 · 주어가 하는 쪽','수동태 · 주어가 받는 쪽','수동태 · by가 빠짐'],why:'be + -ing = 진행형(하고 있다). 수동태는 be + p.p.'},
  {q:'"The song is loved by many kids." 은?',o:['수동태 · 노래가 사랑을 받음','능동태 · 노래가 사랑함','진행형 · 사랑하고 있음'],why:'is loved = be + p.p. → 노래는 사랑받는 쪽'},
- {q:'"The bridge was built in 2005." 에서 다리를 지은 사람은?',o:['문장에 없어요 (by ~를 뺌)','the bridge','2005'],why:'누가 지었는지 중요하지 않아서 by ~를 뺐어요'}];
+ {q:'"The bridge was built in 2005." 에서 다리를 지은 사람은?',o:['문장에 없어요 (by ~를 뺌)','the bridge','2005'],why:'누가 지었는지 중요하지 않아서 by ~를 뺐어요'},
+ {q:'"My bike was stolen yesterday." 에서 주어 my bike는?',o:['동작을 받는 쪽 (수동태)','동작을 하는 쪽 (능동태)','알 수 없어요'],why:'was stolen = be + p.p. → 자전거는 도둑맞은 쪽'},
+ {q:'"She is cooking dinner." 은?',o:['진행형 · 주어가 하는 쪽','수동태 · 주어가 받는 쪽','수동태 · by가 빠짐'],why:'is cooking = be + -ing → 그녀가 요리하고 있음'},
+ {q:'"Dinner is cooked by my dad." 은?',o:['수동태 · 저녁이 요리되는 쪽','능동태 · 저녁이 요리함','진행형 · 요리하고 있음'],why:'is cooked = be + p.p. → 저녁은 요리되는 쪽, 요리한 사람은 by my dad'},
+ {q:'"The letters were written by Grandma." 에서 편지를 쓴 사람은?',o:['Grandma','the letters','문장에 없어요'],why:'by 뒤가 한 사람 → Grandma'},
+ {q:'"The baby smiled." 은?',o:['능동태 · smile은 받는 쪽이 없어요','수동태 · by가 빠짐','진행형 · 웃고 있음'],why:'smiled = 그냥 과거 동사. smile은 목적어가 없는 동사'}];
 const N=[ // 내신: 어법 5지선다 4 · 고쳐 쓰기 3 · 배열 3
  {t:'c',k:'어법',q:'어법상 <b>틀린</b> 문장은?',o:['The accident was happened last night.','The cake was made by my dad.','This picture was painted by her.','The windows are cleaned every day.','English is spoken in many countries.'],why:'happen은 목적어가 없는 동사 → 수동태 없음. The accident happened last night.'},
  {t:'c',k:'어법',q:'어법상 <b>바른</b> 문장은?',o:['The doors were closed by the guard.','The letter was wrote by Mina.','The song is sing by kids.','The house built in 1990.','The books was read by many people.'],why:'wrote → written, sing → sung, built 앞에 was, books(여럿) → were'},
  {t:'c',k:'어법',q:'빈칸에 알맞은 것은?<br><span class="en">These pictures ___ by my grandfather last year.</span>',o:['were taken','was taken','are taken','took','were took'],why:'last year(과거) + pictures(여럿) → were + taken(p.p.)'},
  {t:'c',k:'어법',q:'어법상 <b>틀린</b> 문장은?',o:['The window was broken by she.','The cookies were baked by him.','The room is cleaned by them every day.','Rice is grown in Korea.','The rainbow appeared after the rain.'],why:'by 뒤는 me · him · her · them → by her'},
+ {t:'c',k:'어법',q:'어법상 <b>틀린</b> 문장은?',o:['The letter was send yesterday.','The game was won by our team.','The rooms are cleaned every morning.','Many songs were sung at the party.','The bag was found under the bed.'],why:'send – sent – sent → was sent'},
+ {t:'c',k:'어법',q:'어법상 <b>바른</b> 문장은?',o:['He was born in 2017.','The door was open by Tom.','The trees was cut down.','The movie is loving by kids.','She was appeared on TV.'],why:'open → opened, trees(여럿) → were, loving → loved, appear는 수동태 없음 → appeared'},
+ {t:'c',k:'어법',q:'빈칸에 알맞은 것은?<br><span class="en">The new school ___ next year.</span>',ko:'새 학교는 내년에 문을 열게 될 거야.',o:['will be opened','will opened','is opened','was opened','will open by'],why:'next year(미래) + 학교는 열리는 쪽 → will be + opened'},
+ {t:'c',k:'어법',q:'빈칸에 알맞은 것은?<br><span class="en">This bridge ___ by many people every day.</span>',o:['is used','are used','was used','uses','is use'],why:'every day(지금 늘) + bridge(하나) → is + used'},
  {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">The car <u>washed</u> by my dad yesterday.</span>',ko:'그 차는 어제 아빠가 세차했어.',a:['was washed'],hint:'차는 씻긴 쪽이에요. be가 빠지지 않았나요?',why:'차는 씻긴 쪽 + 어제(과거) → was washed'},
  {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">The new library <u>will built</u> next year.</span>',ko:'새 도서관은 내년에 지어질 거야.',a:['will be built'],hint:'미래 수동태는 will 다음에 무엇이 와야 할까요?',why:'미래 수동태 = will be + p.p. → will be built'},
  {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">He <u>was arrived</u> at school at eight.</span>',ko:'그는 8시에 학교에 도착했어.',a:['arrived'],hint:'arrive 뒤에 목적어가 있나요?',why:'arrive는 목적어가 없는 동사 → 수동태 없음 → arrived'},
+ {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">The window <u>was break</u> by the wind.</span>',ko:'그 창문은 바람에 깨졌어.',a:['was broken'],hint:'be 뒤에는 동사의 어떤 모양이 와야 할까요?',why:'be + p.p. → break – broke – broken → was broken'},
+ {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">These cookies <u>was made</u> by my sister.</span>',ko:'이 쿠키들은 언니가 만들었어.',a:['were made'],hint:'cookies는 하나일까요, 여럿일까요?',why:'cookies(여럿) + 과거 → were made'},
+ {t:'f',k:'고쳐 쓰기',q:'밑줄 친 부분을 바르게 고쳐 쓰세요.<br><span class="en">The song <u>is singing</u> by many children.</span>',ko:'그 노래는 많은 아이들이 불러.',a:['is sung'],hint:'노래가 부르는 쪽일까요, 불리는 쪽일까요?',why:'노래는 불리는 쪽 → be + p.p. → sing – sang – sung → is sung'},
  {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'이 책은 많은 학생들에게 읽혀.',b:['This book','is read','by','many students.'],x:'reads',why:'책은 읽히는 쪽 → is read, 읽는 사람 → by many students'},
  {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'그 창문은 어제 깨졌어.',b:['The window','was','broken','yesterday.'],x:'broke',why:'be + p.p. → was broken (broke는 과거형)'},
- {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'그 편지는 내일 보내질 거야.',b:['The letter','will','be','sent','tomorrow.'],x:'sending',why:'미래 수동태 = will be + p.p. → will be sent'}];
+ {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'그 편지는 내일 보내질 거야.',b:['The letter','will','be','sent','tomorrow.'],x:'sending',why:'미래 수동태 = will be + p.p. → will be sent'},
+ {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'그 지갑은 공원에서 발견됐어.',b:['The wallet','was','found','in the park.'],x:'finded',why:'find – found – found → was found'},
+ {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'영어는 많은 나라에서 쓰여.',b:['English','is','spoken','in many countries.'],x:'speaks',why:'영어는 쓰이는(말해지는) 쪽 → is spoken'},
+ {t:'a',k:'배열',q:'우리말에 맞게 배열하세요. (필요 없는 블록 하나)',ko:'그 사진들은 아빠가 찍었어.',b:['The pictures','were','taken','by my dad.'],x:'was',why:'pictures(여럿) + 과거 → were taken'}];
+// 쉬운 것 → 어려운 것 (엄마 12/14 「이걸 바로 풀 수 있어야 하나?」): 빈칸 한 문장 → 고쳐 쓰기 → 배열 → 다섯 문장 어법 판단은 맨 끝
+const NRK=x=>x.t==='c'?(/빈칸/.test(x.q)?0:3):x.t==='f'?1:2;N.sort((a,b)=>NRK(a)-NRK(b));
 const W=[ // 작문
  {ko:'이 그림은 피카소가 그렸어. (피카소에 의해 그려졌어)',help:'paint – painted – painted',a:['this picture was painted by picasso','this painting was painted by picasso'],hint:'그림이 주어예요. 그려진 쪽 → be + p.p. + by ~',show:'This picture was painted by Picasso.'},
  {ko:'그 문은 매일 아침 닫혀.',help:'close – closed – closed',a:['the door is closed every morning','every morning the door is closed','every morning, the door is closed'],hint:'문이 주어 · 지금 늘 그래요 → is + p.p.',show:'The door is closed every morning.'},
- {ko:'그 노래는 많은 사람들에게 사랑받아.',help:'love – loved – loved',a:['the song is loved by many people','that song is loved by many people','the song is loved by lots of people','the song is loved by a lot of people'],hint:'노래가 주어 · 사랑받는 쪽 → is + p.p. + by ~',show:'The song is loved by many people.'}];
+ {ko:'그 노래는 많은 사람들에게 사랑받아.',help:'love – loved – loved',a:['the song is loved by many people','that song is loved by many people','the song is loved by lots of people','the song is loved by a lot of people'],hint:'노래가 주어 · 사랑받는 쪽 → is + p.p. + by ~',show:'The song is loved by many people.'},
+ {ko:'그 창문은 어제 깨졌어.',help:'break – broke – broken',a:['the window was broken yesterday','yesterday the window was broken','yesterday, the window was broken'],hint:'창문이 주어 · 어제(과거) → was + p.p.',show:'The window was broken yesterday.'},
+ {ko:'이 책들은 많은 아이들에게 읽혀.',help:'read – read – read',a:['these books are read by many children','these books are read by many kids','these books are read by lots of children','these books are read by a lot of children','these books are read by lots of kids','these books are read by a lot of kids'],hint:'책들(여럿)이 주어 · 지금 늘 → are + p.p. + by ~',show:'These books are read by many children.'}];
 const T=[ // 잎 붙이기: 한 줄 정리 빈칸
  {q:'수동태 = be + ( ? )',o:['p.p.','-ing','동사원형'],why:'be + -ing는 진행형'},
  {q:'하는 사람은 ( ? ) + me · him · her · them',o:['by','with','to'],why:'하는 사람 = by ~'},
@@ -111,44 +163,52 @@ const shuf=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floo
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 // 화면 목록
-const PAGES=[];R.forEach((x,i)=>PAGES.push({s:'r',i}));PAGES.push({s:'rule'});D.forEach((x,i)=>PAGES.push({s:'d',i}));N.forEach((x,i)=>PAGES.push({s:'n',i}));W.forEach((x,i)=>PAGES.push({s:'w',i}));T.forEach((x,i)=>PAGES.push({s:'t',i}));PAGES.push({s:'end'});
-const ITEM=p=>({r:R,d:D,n:N,w:W,t:T}[p.s]||[])[p.i];
+const PAGES=[];R.forEach((x,i)=>PAGES.push({s:'r',i}));P.forEach((x,i)=>PAGES.push({s:'p',i}));PAGES.push({s:'s'});D.forEach((x,i)=>PAGES.push({s:'d',i}));N.forEach((x,i)=>PAGES.push({s:'n',i}));W.forEach((x,i)=>PAGES.push({s:'w',i}));PAGES.push({s:'end'});
+const ITEM=p=>({r:R,p:P,d:D,n:N,w:W,t:T}[p.s]||[])[p.i];
 const ST={}; // 화면별 상태: tries, done, first(첫 시도 맞힘), order, line, val
-PAGES.forEach((p,k)=>{const it=ITEM(p);const s=ST[k]={tries:0,done:false,first:null,show:false,fb:''};if(it&&it.o)s.order=shuf(it.o.map((_,j)=>j));if(it&&it.b)s.pool=shuf(it.b.concat([it.x]).map((w,j)=>({w,j}))),s.line=[]});
+PAGES.forEach((p,k)=>{const it=ITEM(p);const s=ST[k]={tries:0,done:false,first:null,show:false,fb:''};if(p.s==='s'){s.row=0;s.res=[];s.miss=0;s.pool=shuf(SUM.map(r=>r[2]).concat(SUMX.filter((x,i)=>SUMX.indexOf(x)===i)))}if(it&&it.o)s.order=shuf(it.o.map((_,j)=>j));if(it&&it.b)s.pool=shuf(it.b.concat([it.x]).map((w,j)=>({w,j}))),s.line=[]});
 let cur=0;
 function stepBar(){const ps=PAGES[cur].s;return '<div class="steps">'+STEPS.map(([k,n])=>{const idx=PAGES.map((p,i)=>p.s===k?i:-1).filter(i=>i>=0);const all=idx.every(i=>k==='rule'?ST[i].done:ST[i].done);return `<span class="${ps===k?'on':all?'done':''}">${n}</span>`}).join('')+'</div>'}
 function nav(){return `<div class="nav"><button class="btn light" data-a="first">⏮ 처음으로</button><span><button class="btn light" data-a="prev" ${cur?'':'disabled'}>◀ 이전</button> <button class="btn light" data-a="next" ${cur<PAGES.length-1?'':'disabled'}>다음 ▶</button></span></div>`}
 function count(s){const idx=PAGES.map((p,i)=>p.s===s?i:-1).filter(i=>i>=0);return {n:idx.length,first:idx.filter(i=>ST[i].first===true).length,done:idx.filter(i=>ST[i].done).length}}
-function fbHTML(s,it){if(!s.fb)return '';if(s.fb==='ok')return `<div class="fb ok">⭕ 맞아요${s.tries>1?' · 이제 찾았어요':''}</div>`;if(s.fb==='try')return `<div class="fb try">다시 한번 봐요.${it.hint?' '+esc(it.hint):''}</div>`;
+function fbHTML(s,it){if(!s.fb)return '';if(it.rule&&(s.fb==='ok'||s.fb==='show'))return `<div class="fb ${s.fb==='ok'?'ok':'show'}">${s.fb==='ok'?'⭕ 찾았어요!':'정답: <b>'+esc(it.o[0])+'</b>'}<br>💡 ${it.rule}<div style="margin-top:8px"><button class="btn" data-a="next">다음 ▶</button></div></div>`;if(s.fb==='ok')return `<div class="fb ok">⭕ 맞아요${s.tries>1?' · 이제 찾았어요':''}</div>`;if(s.fb==='try')return `<div class="fb try">다시 한번 봐요.${it.hint?' '+esc(it.hint):''}</div>`;
   return `<div class="fb show">정답: <b class="en">${esc(it.show||(it.o?it.o[0]:it.a?it.a[0]:it.b.join(' ')))}</b><br>${esc(it.why||'')}<br><span class="muted">이 문제는 내일 꺼내기에 다시 나와요(2번 연속 맞힐 때까지).</span><div style="margin-top:8px"><button class="btn" data-a="next">다음 ▶</button></div></div>`}
 function render(){const p=PAGES[cur],s=ST[cur],it=ITEM(p);let h=`<div class="top"><h1>🪜 계단영어 · 수동태</h1><span class="tag">견본 · 기록 안 남아요</span></div>`+stepBar();
-  const head={r:`🔁 꺼내기 ${p.i+1} / ${R.length} <span class="muted">지난 잎에서 (1·3·7·14·30일)</span>`,d:`🔎 판별 ${p.i+1} / ${D.length} <span class="muted">하는 쪽? 받는 쪽?</span>`,n:`📝 내신 문법 ${p.i+1} / ${N.length}`,w:`✍ 작문 ${p.i+1} / ${W.length} <span class="muted">한국어 보고 영어로 쓰기</span>`,t:`🌳 잎 붙이기 ${p.i+1} / ${T.length} <span class="muted">오늘 잎 한 줄 정리</span>`}[p.s];
-  if(p.s==='rule'){s.done=true;h+=`<div class="card"><h2>📌 오늘의 잎: 수동태 be + p.p.</h2><ul class="rule">${RULE.map(r=>`<li>${r[0]}${r.slice(1).map(e=>`<div class="ex"><span class="en">${esc(e[0])}</span>${e[1]?`<br><span class="muted">${esc(e[1])}</span>`:''}</div>`).join('')}</li>`).join('')}</ul><div style="margin-top:12px"><button class="btn" data-a="next">다 읽었어요 ▶ 판별</button></div></div>`}
+  const head={p:`🔍 배우기 ${it&&it.pt?esc(it.pt):''} <span class="muted">${p.i+1} / ${P.length}</span>`,r:`🔁 꺼내기 ${p.i+1} / ${R.length} <span class="muted">지난 잎에서 (1·3·7·14·30일)</span>`,d:`🔎 판별 ${p.i+1} / ${D.length} <span class="muted">하는 쪽? 받는 쪽?</span>`,n:`📝 내신 문법 ${p.i+1} / ${N.length}`,w:`✍ 작문 ${p.i+1} / ${W.length} <span class="muted">한국어 보고 영어로 쓰기</span>`,t:`🌳 잎 붙이기 ${p.i+1} / ${T.length} <span class="muted">오늘 잎 한 줄 정리</span>`}[p.s];
+  if(p.s==='s'){h+=sumHTML(s)}
   else if(p.s==='end'){h+=endHTML()}
-  else{h+=`<div class="card"><h2>${head}</h2>`;if(it.k)h+=`<div class="kind">${esc(it.k)}</div>`;h+=`<div class="q ${/^"|[a-z]{3}/.test(it.q)&&!/[가-힣]/.test(it.q)?'en':''}">${it.q}</div>`;if(it.ko)h+=`<div class="ko">${esc(it.ko)}</div>`;
+  else{h+=`<div class="card"><h2>${head}</h2>`;if(it.k)h+=`<div class="kind">${esc(it.k)}</div>`;h+=`<div class="q ${/^"|[a-z]{3}/.test(it.q)&&!/[가-힣]/.test(it.q)?'en':''}">${it.q}</div>`;if(it.ex)h+=it.ex.map(e=>`<div class="ex">${e[0]?`<b>${e[0]}</b> `:''}<span class="en">${e[1]}</span></div>`).join('')+'<div style="height:8px"></div>';if(it.ko)h+=`<div class="ko">${esc(it.ko)}</div>`;
     if(it.o){h+='<div class="opts">'+s.order.map((j,n)=>{const cls=s.done||s.show?(j===0?'ok':''):(s.picked&&s.picked.includes(j)?'no':'');return `<button class="opt ${cls} ${/[a-zA-Z]{3}/.test(it.o[j])&&!/[가-힣]/.test(it.o[j])?'en':''}" data-o="${j}" ${s.done||s.show||(s.picked&&s.picked.includes(j))?'disabled':''}>${it.o.length>3?'①②③④⑤'[n]+' ':''}${esc(it.o[j])}</button>`}).join('')+'</div>'}
     else if(it.b){h+=`<div class="line">${s.line.map((b,n)=>`<button class="blk en" data-ln="${n}" ${s.done||s.show?'disabled':''}>${esc(b.w)}</button>`).join('')||'<span class="muted">블록을 순서대로 눌러요</span>'}</div><div class="blocks">${s.pool.map(b=>`<button class="blk en ${s.line.includes(b)?'used':''}" data-bk="${b.j}" ${s.line.includes(b)||s.done||s.show?'disabled':''}>${esc(b.w)}</button>`).join('')}</div>`;
       if(!s.done&&!s.show)h+=`<button class="btn" data-a="check" ${s.line.length?'':'disabled'}>확인</button>`}
     else{if(it.help)h+=`<div class="muted">도움: ${esc(it.help)}</div>`;h+=`<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.val||'')}" ${s.done||s.show?'disabled':''} placeholder="영어로 써요">`;if(!s.done&&!s.show)h+=`<div style="margin-top:10px"><button class="btn" data-a="check">확인</button></div>`}
     h+=fbHTML(s,it)+'</div>'}
   h+=nav();document.getElementById('app').innerHTML=h;const a=document.getElementById('ans');if(a&&!a.disabled)a.focus()}
+function sumHTML(s){let g='',h=`<div class="card"><h2>🧩 내가 정리하기 <span class="muted">오늘 배운 것을 내 손으로 채워요</span></h2>`;
+  SUM.forEach((r,i)=>{if(r[0]!==g){g=r[0];h+=`<div class="kind" style="margin-top:10px"><b>${esc(g)}</b></div>`}const x=s.res[i];const fill=x?`<b class="${x==='show'?'':'k'}" style="${x==='show'?'color:#b5452b':''}">${esc(r[2])}</b>`:(i===s.row?'<b style="border-bottom:3px solid #2f5fa3;padding:0 18px">?</b>':'<span class="muted">(　　)</span>');
+    h+=`<div class="ex" style="${i===s.row&&!x?'border:2px solid #2f5fa3':''}">${esc(r[1]).replace('( )',fill)}${x==='show'?' <span class="muted">· 다시 나와요</span>':''}</div>`});
+  if(s.row<SUM.length){h+=`${s.fb?`<div class="fb try">${s.fb}</div>`:''}<div class="blocks" style="margin-top:12px">${s.pool.map((w,j)=>`<button class="blk" data-sb="${j}" ${s.res.some((x,i)=>x&&SUM[i][2]===w)?'disabled style="opacity:.25"':''}>${esc(w)}</button>`).join('')}</div>`}
+  else h+=`<div class="fb ok">✅ 정리표 완성! 내가 채운 줄 ${s.res.filter(x=>x==='ok').length} / ${SUM.length}<div style="margin-top:8px"><button class="btn" data-a="next">▶ 판별로</button></div></div>`;
+  return h+'</div>'}
 function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return (d.getMonth()+1)+'/'+d.getDate()}
 function endHTML(){const d=count('d'),n=count('n'),r=count('r'),w=count('w');const tot=d.n+n.n,got=d.first+n.first,need=Math.ceil(tot*0.9),pass=got>=need;
-  const wrong=PAGES.map((p,i)=>({p,i})).filter(x=>['r','d','n','w'].includes(x.p.s)&&ST[x.i].first===false);
+  const wrong=PAGES.map((p,i)=>({p,i})).filter(x=>['r','p','d','n','w'].includes(x.p.s)&&ST[x.i].first===false);
   return `<div class="card"><h2>🌳 오늘 잎 결과</h2>
-   <table><tr><th>단계</th><th>첫 시도에 맞힘</th></tr><tr><td>🔁 꺼내기</td><td>${r.first} / ${r.n}</td></tr><tr><td>🔎 판별</td><td>${d.first} / ${d.n}</td></tr><tr><td>📝 내신 문법</td><td>${n.first} / ${n.n}</td></tr><tr><td>✍ 작문</td><td>${w.first} / ${w.n}</td></tr></table>
+   <table><tr><th>단계</th><th>첫 시도에 맞힘</th></tr><tr><td>🔁 꺼내기</td><td>${r.first} / ${r.n}</td></tr><tr><td>🔍 배우기</td><td>${count('p').first} / ${count('p').n}</td></tr><tr><td>🧩 내가 정리</td><td>${(()=>{const k=PAGES.findIndex(x=>x.s==='s');return (ST[k].res||[]).filter(x=>x==='ok').length})()} / ${SUM.length} 줄</td></tr><tr><td>🔎 판별</td><td>${d.first} / ${d.n}</td></tr><tr><td>📝 내신 문법</td><td>${n.first} / ${n.n}</td></tr><tr><td>✍ 작문</td><td>${w.first} / ${w.n}</td></tr></table>
    <p style="margin-top:14px">판별 + 내신 첫 시도 <b>${got} / ${tot}</b> (첫날 기준 ${need}개 이상) → ${pass?'✅ 첫날 기준 통과':'🟡 첫날 기준 아직'}</p>
    <p><span class="leaf">🍃 수동태 · 🟡 익히는 중</span></p>
    <p class="muted">✓ 초록 잎이 되려면: ① 첫날 첫 시도 90% 이상 ② ${addDays(3)} · ${addDays(7)} 꺼내기에서 수동태 문제를 첫 시도에 다 맞히기 ③ 틀린 문제는 2번 연속 맞힐 때까지 다시 나와요.<br>중등 잎이 전부 ✓가 되어야 고등 잎이 열려요.</p>
    ${(()=>{const sk=PAGES.filter((x,i)=>['r','d','n','w'].includes(x.s)&&ST[i].first===null).length;return sk?`<p class="muted">건너뛴 문제 ${sk}개 · 안 푼 문제도 다시 나와요</p>`:''})()}
+   ${(()=>{const k=PAGES.findIndex(x=>x.s==='s');const m=SUM.filter((r,i)=>(ST[k].res||[])[i]==='show'||(ST[k].res||[])[i]==='late');return m.length?`<p><b>다시 채울 정리 줄 ${m.length}개</b></p><ul>${m.map(r=>`<li class="muted">${esc(r[1])}</li>`).join('')}</ul>`:''})()}
    ${wrong.length?`<p><b>다시 나올 문제 ${wrong.length}개</b></p><ul>${wrong.map(x=>{const it=ITEM(x.p);return `<li class="muted">${esc((it.ko&&x.p.s==='w'?it.ko:it.q).replace(/<[^>]+>/g,' '))}</li>`}).join('')}</ul>`:'<p>틀린 문제 없음 👍</p>'}
    <button class="btn light" data-a="reset">처음부터 다시 해 보기</button></div>`}
-function finish(ok){const s=ST[cur];if(s.first===null)s.first=ok&&s.tries===1;if(ok){s.done=true;s.fb='ok';render();const k=cur;setTimeout(()=>{if(cur===k&&ST[k].fb==='ok')go(cur+1)},900);return}
+function finish(ok){const s=ST[cur];if(s.first===null)s.first=ok&&s.tries===1;if(ok){s.done=true;s.fb='ok';render();if(PAGES[cur].s==='p'&&ITEM(PAGES[cur]).rule)return;const k=cur;setTimeout(()=>{if(cur===k&&ST[k].fb==='ok')go(cur+1)},900);return}
   if(s.tries>=2){s.show=true;s.fb='show'}else s.fb='try';render()}
 function go(k){if(k<0||k>=PAGES.length)return;cur=k;window.scrollTo(0,0);render()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const p=PAGES[cur],s=ST[cur],it=ITEM(p);
   if(t.dataset.a==='first')return go(0);if(t.dataset.a==='prev')return go(cur-1);if(t.dataset.a==='next')return go(cur+1);if(t.dataset.a==='reset')return location.reload();
   if(t.dataset.o!=null){const j=+t.dataset.o;s.tries++;if(j===0)return finish(true);(s.picked=s.picked||[]).push(j);return finish(false)}
+  if(t.dataset.sb!=null&&p.s==='s'){const w=s.pool[+t.dataset.sb],r=SUM[s.row];if(w===r[2]){s.res[s.row]=s.miss?'late':'ok';s.row++;s.miss=0;s.fb=''}else{s.miss++;if(s.miss>=2){s.res[s.row]='show';s.row++;s.miss=0;s.fb=''}else s.fb='다시 한번 봐요. 배우기에서 찾은 규칙을 떠올려요.'}if(s.row>=SUM.length){s.done=true;s.first=s.res.every(x=>x==='ok')}return render()}
   if(t.dataset.bk!=null){const b=s.pool.find(b=>b.j===+t.dataset.bk);s.line.push(b);s.fb='';return render()}
   if(t.dataset.ln!=null){s.line.splice(+t.dataset.ln,1);s.fb='';return render()}
   if(t.dataset.a==='check'){if(it.b){s.tries++;const ok=s.line.map(b=>b.w).join(' ')===it.b.join(' ');if(!ok)s.line=[];return finish(ok)}
