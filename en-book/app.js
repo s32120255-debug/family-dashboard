@@ -266,30 +266,36 @@ function pwBases(w){const c=[w];if(PW_IRR.r[w])c.push(PW_IRR.r[w]);if(/^(am|is|a
 function pdWhy(a,b){const cl=w=>w.toLowerCase().replace(/[.?!,;:"]/g,''),A=a.split(' ').map(cl),T=b.split(' '),B=T.map(cl),out=[],used=new Set();
   const rem=A.filter(w=>!B.includes(w));
   B.forEach((v,j)=>{if(A.includes(v))return;
-    if(v==='cannot'&&rem.includes('can')){out.push(['can → cannot','can 뒤에 not을 붙일 땐 띄우지 않고 cannot으로 붙여 써요.']);return}
+    if(v==='cannot'&&rem.includes('can')){out.push(['can → cannot','can + not은 한 낱말 cannot으로 붙여 쓰기로 약속했어요(영어 쓰는 법).']);return}
     for(const w of rem){if(used.has(w))continue;const base=pwBases(w).find(x=>pwKind(w,x)&&pwKind(v,x));if(!base)continue;
       let kw=pwKind(w,base),kv=pwKind(v,base);const irr=!!PW_IRR.m[base]||base==='be';
       let aux='';for(let k=j-1;k>=0;k--){if(/^(do|does|did|will|can|could|must|should|would|to|has|have|had|am|is|are|was|were|be|been)$/.test(B[k])){aux=B[k];break}}
       if(kv==='ed')kv=/^(am|is|are|was|were|be|been|being|has|have|had)$/.test(aux)?'pp':'past';
       if(kw==='ed')kw='past';if(kv==='base'&&!aux&&kw==='s'&&PW_IRR.m[base]&&PW_IRR.m[base][0]===base)kv='past';if(kv==='pres'&&kw==='past')kv='nowbe';
       const arrow=w+' → '+v,ax=(T[B.lastIndexOf(aux,j)]||aux).replace(/[.?!,;:"]/g,''),ex=w==='has'?' (has = have + s)':'',ip=irr?' ('+w+' = '+base+'의 과거)':'';let why='';
-      const reg=v===pwEd(base)[0]||v===base+base.slice(-1)+'ed';
-      if(kv==='base'&&/^(does|do|did)$/.test(aux)){
-        if(kw==='s')why=ax+'가 -s를 가져가요. 그래서 뒤의 동사는 원래 모양(동사원형)이에요.'+ex;
-        else if(kw==='past')why=ax+'가 과거를 맡아요. 그래서 뒤의 동사는 원래 모양(동사원형)이에요.'+(reg?'':ip);}
-      else if(kv==='base'&&aux)why=ax+' 뒤에는 원래 모양(동사원형)이 와요.'+(kw==='s'?' -s는 빠져요.':'')+ex+(kw==='past'&&!reg?ip:'');
-      else if(kv==='past'){const S=kw==='s'&&base!=='be'&&base!=='have'?'-s는 빼고 ':'';
-        if(base==='be')why='지난 일이라 과거 꼴이에요. '+w+'의 과거 = '+v;
-        else if(base==='can')why='지난 일이라 과거 꼴이에요. can의 과거 = could';
-        else if(reg){const e=pwEd(base)[1];why='지난 일이라 과거 꼴이에요. '+S+(v===base+base.slice(-1)+'ed'?'끝 자음을 한 번 더 쓰고 -ed':e==='e'?'e로 끝나서 -d만':e==='y'?'y를 i로 바꾸고 -ed':'-ed')+' 붙여요.'}
-        else why='지난 일이라 과거 꼴이에요. '+base+'의 과거 = '+v+(v===base?' (모양이 그대로예요)':' (불규칙)');}
-      else if(kv==='pp'){const pp=reg?'':' '+base+'의 p.p. = '+v;
-        why=/^(has|have|had)$/.test(aux)?ax+' 뒤에는 p.p.(과거분사)가 와요.'+pp:'「~되다」는 be + p.p.(과거분사)예요.'+pp}
-      else if(kv==='ing'){const sp=/[^e]e$/.test(base)?' e를 빼고 -ing':v===base+base.slice(-1)+'ing'?' 끝 자음을 한 번 더 쓰고 -ing':'';
-        why=/^(am|is|are|was|were|be)$/.test(aux)?ax+' 뒤에 -ing가 오면 「~하는 중」이에요.'+(sp?sp+'예요.':''):j===0?'동사에 -ing를 붙이면 「~하기」가 돼요.'+(sp?sp+'예요.':''):'동사에 -ing를 붙이면 「~하는」 꾸밈말이 돼요.'+(sp?sp+'예요.':'');}
-      else if(kv==='s')why='주어가 하나라 동사에 -s가 붙어요.'+(base==='have'?' have는 has가 돼요.':'');
-      else if(kv==='nowbe')why='지금 일이라 지금 꼴이에요. '+w+'의 지금 꼴 = '+v;
-      else if(kv==='base'&&kw==='past')why='지금 일이라 과거 꼴을 원래 모양으로 바꿔요.';
+      const reg=v===pwEd(base)[0]||v===base+base.slice(-1)+'ed',regW=w===pwEd(base)[0]||w===base+base.slice(-1)+'ed',one=/^(every|each)$/.test(B[j-1]||'')||B.slice(0,j).some(x=>/^(every|each)$/.test(x));
+      const IR=' (자주 쓰는 동사라 -ed를 안 붙이고 모양이 바뀌어요: '+base+'의 과거 = ';
+      if(kv==='base'&&/^(does|do)$/.test(aux)&&kw==='s')
+        why='영어는 「한 사람·한 개가 지금 한다」는 표시 -s를 문장에 딱 한 번만 붙여요. '+ax+'(do + es)가 이미 그 표시를 달고 있어요. 그래서 뒤의 동사는 표시를 떼고 원래 모양으로 돌아가요.'+(w==='has'?' (has = have에 -s 표시가 붙은 꼴)':'');
+      else if(kv==='base'&&aux==='did'&&kw==='past')
+        why='「지난 일」 표시도 문장에 딱 한 번만 붙여요. '+ax+'(do의 과거)가 이미 그 표시를 달고 있어요. 그래서 뒤의 동사는 표시를 떼고 원래 모양으로 돌아가요.'+(regW?'':' ('+w+' = '+base+'의 과거)');
+      else if(kv==='base'&&aux==='to')
+        why='to 뒤의 동사는 「누가·언제」 표시를 달지 않아요. 그래서 늘 원래 모양이에요.'+(kw==='past'&&!regW?' ('+w+' = '+base+'의 과거)':'');
+      else if(kv==='base'&&aux)
+        why=ax+(/^(will|can)$/i.test(ax)?'은':'는')+' 동사를 도와주는 말이에요. 「한 사람」 「지난 일」 같은 표시는 '+ax+' 쪽이 맡고, 뒤의 동사는 늘 원래 모양이에요.'+(w==='has'?' (has = have에 -s 표시가 붙은 꼴)':'');
+      else if(kv==='past'){const S=kw==='s'&&base!=='be'&&base!=='have'?' 지금 일 표시 -s는 지난 일에선 빠져요.':'';
+        if(base==='be')why='is·are도 지난 일이면 과거 모양으로 바뀌어요. 하나면 was, 여럿이면 were예요.';
+        else if(base==='can')why='can도 지난 일이면 과거 모양 could로 바뀌어요.';
+        else if(reg){const e=pwEd(base)[1],dbl=v===base+base.slice(-1)+'ed';
+          why='영어는 동사 끝에 -ed를 붙여 「지난 일」이라고 알려요.'+S+(dbl?' 짧은 소리 + 자음으로 끝나면 자음을 한 번 더 써요. 그래야 앞 소리가 그대로 짧게 읽혀요.':e==='e'?' 이미 e로 끝나는 동사라 -d만 붙여요.':e==='y'?' 자음 뒤 y는 -ed를 만나면 i로 바뀌어요.':'')}
+        else why='영어는 「지난 일」을 동사 모양으로 알려요.'+S+(v===base?' 이 동사는 과거도 모양이 그대로예요(자주 쓰는 짧은 동사).':IR+v+')');}
+      else if(kv==='pp'){const pp=reg?' (규칙 동사는 p.p.가 과거 모양과 같아요)':' ('+base+'의 p.p. = '+v+')';
+        why=/^(has|have)$/.test(aux)?ax+' + p.p.는 「전부터 지금까지 ~해 왔다」는 뜻이에요. 그래서 동사가 p.p. 모양이 돼요.'+pp:'주인공이 하는 쪽이 아니라 「~되는」 쪽이면 be + p.p.로 써요.'+pp}
+      else if(kv==='ing'){const sp=/[^e]e$/.test(base)?' (e로 끝나서 e를 빼고 -ing)':v===base+base.slice(-1)+'ing'?' (자음을 한 번 더 쓰고 -ing)':'';
+        why=/^(am|is|are|was|were|be)$/.test(aux)?ax+' + -ing는 「'+(/^(was|were)$/.test(aux)?'그때':'지금')+' ~하고 있는 중」이에요. 그래서 동사에 -ing가 붙어요.'+sp:j===0?'동사는 그대로 주어가 될 수 없어서 -ing를 붙여 「~하기」로 바꿔요.'+sp:'동사에 -ing를 붙이면 「~하는」이 되어 앞뒤 낱말을 꾸며 줄 수 있어요.'+sp;}
+      else if(kv==='s')why=(one?'every·each는 「하나하나 모두」라서 한 개로 쳐요. ':'주어가 한 개예요. ')+'한 개가 지금 하는 일이면 동사에 -s 표시를 붙여요.'+(base==='have'?' have는 has가 돼요.':'');
+      else if(kv==='nowbe')why='지금 일이라 지난 일 모양을 지금 모양으로 바꿔요.';
+      else if(kv==='base'&&kw==='past')why='지금·늘 하는 일이라 「지난 일」 표시를 떼고 원래 모양으로 돌아가요.';
       if(why){used.add(w);out.push([arrow,why])}break}});
   return out}
 const PDN=()=>((EB.gram&&EB.gram.pd)||[]).length,PDS={i:-1,got:[],tries:0,bad:''};
