@@ -14,7 +14,7 @@ const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>fmt(window.ET_NOW?new Date(window.ET_NOW):new Date());
 const addD=(ds,n)=>{const [y,m,d]=ds.split('-').map(Number);return fmt(new Date(y,m-1,d+n))};
 const md=ds=>ds?(+ds.slice(5,7))+'/'+(+ds.slice(8)):'';
-const SEC={p:'P',d:'D',n:'N'};
+const SEC={t:'T',p:'P',d:'D',n:'N'};
 const NL=Object.keys(window.LES).map(Number).sort((a,b)=>a-b);
 const app=()=>document.getElementById('app');
 
@@ -31,11 +31,11 @@ const pid=p=>p.s==='s'||p.s==='end'?p.s:p.s+p.i;
 const unpid=x=>x==='s'||x==='end'?{s:x}:{s:x[0],i:+x.slice(1)};
 const iid=(n,p)=>n+p.s+p.i; // 문제 id: 3d4
 function buildPages(n,kind){const L=LES[n],out=[];const add=(s,arr)=>arr.forEach((x,i)=>out.push({s,i}));
-  if(kind==='learn'){add('p',L.P);out.push({s:'s'});add('d',L.D);add('n',L.N)}
+  if(kind==='learn'){add('t',L.T||[]);add('p',L.P);out.push({s:'s'});add('d',L.D);add('n',L.N)}
   else if(kind==='retry'){add('d',L.D);add('n',L.N)}
   else{const W=Object.keys(Lr(n).wrong||{}).filter(id=>+id[0]===n).map(id=>({s:id[1],i:+id.slice(2)})).filter(p=>ITEMn(n,p));
     if(kind==='review'){out.push({s:'s'});const pool=[];L.D.forEach((x,i)=>pool.push({s:'d',i}));L.N.forEach((x,i)=>pool.push({s:'n',i}));
-      const pick=shuf(pool.filter(p=>!W.some(w=>w.s===p.s&&w.i===p.i))).slice(0,10);out.push(...shuf(pick.concat(W)))}
+      const pick=shuf(pool.filter(p=>!W.some(w=>w.s===p.s&&w.i===p.i))).slice(0,10);const tp=[];(L.T||[]).forEach((x,i)=>{if(!x.rule&&!W.some(w=>w.s==='t'&&w.i===i))tp.push({s:'t',i})});pick.push(...shuf(tp).slice(0,4));out.push(...shuf(pick.concat(W)))}
     else out.push(...shuf(W))}
   out.push({s:'end'});return out}
 function ITEMn(n,p){const k=SEC[p.s];return k?LES[n][k][p.i]:null}
@@ -55,7 +55,7 @@ function start(n,kind,opt){opt=opt||{};LS=LES[n];const L=Lr(n);
   window.scrollTo(0,0);render()}
 
 /* ---------- 문제 화면 ---------- */
-function groups(){const L=LS;return {learn:[['p','🔍 배우기'],['s','🧩 내가 정리'],['d',L.dName],['n','📝 종합 문제']],retry:[['d',L.dName],['n','📝 종합 문제']],review:[['s','🧩 정리표 다시'],['q','📅 다시 보기 문제']],wrong:[['q','✏ 틀린 문제 다시']]}[RUN.kind]}
+function groups(){const L=LS;return {learn:[['t','📖 용어 익히기'],['p','🔍 배우기'],['s','🧩 내가 정리'],['d',L.dName],['n','📝 종합 문제']],retry:[['d',L.dName],['n','📝 종합 문제']],review:[['s','🧩 정리표 다시'],['q','📅 다시 보기 문제']],wrong:[['q','✏ 틀린 문제 다시']]}[RUN.kind]}
 function grp(p){if(p.s==='s'||p.s==='end')return p.s;return RUN.kind==='review'||RUN.kind==='wrong'?'q':p.s}
 function stepBar(){const g=grp(PAGES[cur]);return '<div class="steps">'+groups().map(([k,nm])=>{const idx=PAGES.map((p,i)=>grp(p)===k?i:-1).filter(i=>i>=0);const all=idx.length&&idx.every(i=>ST[i].done||ST[i].show);return `<span class="${g===k?'on':all?'done':''}">${nm}</span>`}).join('')+'</div>'}
 function canNext(){const s=ST[cur];return RUN.preview||s.done||s.show}
@@ -69,7 +69,7 @@ function render(){const p=PAGES[cur],s=ST[cur],it=ITEM(p);const kname={learn:'',
   if(p.s==='s')h+=sumHTML(s);
   else if(p.s==='end')h+=endHTML();
   else{const g=grp(p),idx=PAGES.map((x,i)=>grp(x)===g?i:-1).filter(i=>i>=0),no=idx.indexOf(cur)+1;
-    const head=g==='q'?`${RUN.kind==='wrong'?'✏ 틀린 문제':'📅 다시 보기'} ${no} / ${idx.length}`:{p:`🔍 배우기 ${it.pt?esc(it.pt):''} <span class="muted">${no} / ${idx.length}</span>`,d:`${LS.dName} ${no} / ${idx.length}`,n:`📝 종합 문제 ${no} / ${idx.length}`}[p.s];
+    const head=g==='q'?`${RUN.kind==='wrong'?'✏ 틀린 문제':'📅 다시 보기'} ${no} / ${idx.length}`:{t:`📖 용어 익히기 <span class="muted">${no} / ${idx.length}</span>`,p:`🔍 배우기 ${it.pt?esc(it.pt):''} <span class="muted">${no} / ${idx.length}</span>`,d:`${LS.dName} ${no} / ${idx.length}`,n:`📝 종합 문제 ${no} / ${idx.length}`}[p.s];
     h+=`<div class="card"><h2>${head}</h2>`;if(it.k)h+=`<div class="kind">${esc(it.k)}</div>`;h+=`<div class="q">${it.q}</div>`;
     if(it.ex)h+=it.ex.map(e=>`<div class="ex">${e[0]?`<b>${e[0]}</b> `:''}<span class="en">${e[1]}</span></div>`).join('')+'<div style="height:8px"></div>';
     h+='<div class="opts">'+s.order.map((j,n)=>{const cls=s.done||s.show?(j===0?'ok':''):(s.picked&&s.picked.includes(j)?'no':'');return `<button class="opt ${cls}" data-o="${j}" ${s.done||s.show||(s.picked&&s.picked.includes(j))?'disabled':''}>${it.o.length>3?'①②③④⑤'[n]+' ':''}${esc(it.o[j])}</button>`}).join('')+'</div>';
@@ -85,8 +85,8 @@ function sumHTML(s){let g='',h=`<div class="card"><h2>🧩 내가 정리하기 <
 /* ---------- 결과 · 기록 ---------- */
 function collect(){const out=[];let sum=null;PAGES.forEach((p,k)=>{const s=ST[k];if(p.s==='s'){sum={ok:s.res.filter(x=>x==='ok').length,n:LS.SUM.length};return}if(p.s==='end')return;const it=ITEM(p);if(it.rule)return;out.push({id:iid(RUN.n,p),s:p.s,first:s.first===true})});return {items:out,sum}}
 function finalize(){const n=RUN.n,L=Lr(n),R=rec(),t=today(),{items,sum}=collect();
-  const dn=RUN.kind==='learn'||RUN.kind==='retry'?items.filter(x=>x.s!=='p'):items;const got=dn.filter(x=>x.first).length,tot=dn.length;
-  const pi=items.filter(x=>x.s==='p');const res={kind:RUN.kind,got,tot,sum,pg:pi.filter(x=>x.first).length,pn:pi.length};
+  const dn=RUN.kind==='learn'||RUN.kind==='retry'?items.filter(x=>x.s==='d'||x.s==='n'):items;const got=dn.filter(x=>x.first).length,tot=dn.length;
+  const pi=items.filter(x=>x.s==='p'),ti=items.filter(x=>x.s==='t');const res={kind:RUN.kind,got,tot,sum,pg:pi.filter(x=>x.first).length,pn:pi.length,tg:ti.filter(x=>x.first).length,tn:ti.length};
   L.wrong=L.wrong||{};
   if(RUN.kind==='learn'||RUN.kind==='retry'){res.need=Math.ceil(tot*0.9);res.ok=got>=res.need;
     if(RUN.kind==='learn')L.day1={d:t,got,tot,pg:res.pg,pn:res.pn,sum:sum?sum.ok:0,sn:sum?sum.n:0};else L.retries=(L.retries||0)+1;
@@ -97,11 +97,11 @@ function finalize(){const n=RUN.n,L=Lr(n),R=rec(),t=today(),{items,sum}=collect(
   L.last=t;
   if(L.ok3&&L.ok7&&!Object.keys(L.wrong).length&&!L.pass){L.pass=t;R.pass['l'+n]=t;res.passed=true}
   res.left=Object.keys(L.wrong).length;
-  R.log.push({d:t,n,k:RUN.kind,got,tot,pg:res.pg,pn:res.pn,sm:sum?sum.ok:-1,sn:sum?sum.n:0});if(R.log.length>400)R.log=R.log.slice(-400);
+  R.log.push({d:t,n,k:RUN.kind,got,tot,tg:res.tg,tn:res.tn,pg:res.pg,pn:res.pn,sm:sum?sum.ok:-1,sn:sum?sum.n:0});if(R.log.length>400)R.log=R.log.slice(-400);
   delete L.run;RUN.res=res;save()}
-function endHTML(){if(!RUN.res){if(RUN.preview){const {items,sum}=collect();const dn=RUN.kind==='learn'||RUN.kind==='retry'?items.filter(x=>x.s!=='p'):items;const got=dn.filter(x=>x.first).length,tot=dn.length,pi=items.filter(x=>x.s==='p');RUN.res={kind:RUN.kind,got,tot,sum,pg:pi.filter(x=>x.first).length,pn:pi.length,need:Math.ceil(tot*0.9),preview:1};RUN.res.ok=RUN.kind==='learn'||RUN.kind==='retry'?got>=RUN.res.need:got===tot}else finalize()}
+function endHTML(){if(!RUN.res){if(RUN.preview){const {items,sum}=collect();const dn=RUN.kind==='learn'||RUN.kind==='retry'?items.filter(x=>x.s==='d'||x.s==='n'):items;const got=dn.filter(x=>x.first).length,tot=dn.length,pi=items.filter(x=>x.s==='p');RUN.res={kind:RUN.kind,got,tot,sum,pg:pi.filter(x=>x.first).length,pn:pi.length,need:Math.ceil(tot*0.9),preview:1};RUN.res.ok=RUN.kind==='learn'||RUN.kind==='retry'?got>=RUN.res.need:got===tot}else finalize()}
   const r=RUN.res,n=RUN.n,L=Lr(n),t=today();let h=`<div class="card"><h2>📚 ${esc(LS.n)} 결과</h2><table><tr><th>단계</th><th>첫 시도에 맞힘</th></tr>`;
-  if(r.kind==='learn')h+=`<tr><td>🔍 배우기</td><td>${r.pg} / ${r.pn}</td></tr><tr><td>🧩 내가 정리</td><td>${r.sum?r.sum.ok:0} / ${LS.SUM.length} 줄</td></tr>`;
+  if(r.kind==='learn')h+=`${r.tn?`<tr><td>📖 용어 익히기</td><td>${r.tg} / ${r.tn}</td></tr>`:''}<tr><td>🔍 배우기</td><td>${r.pg} / ${r.pn}</td></tr><tr><td>🧩 내가 정리</td><td>${r.sum?r.sum.ok:0} / ${LS.SUM.length} 줄</td></tr>`;
   if(r.kind==='review')h+=`<tr><td>🧩 정리표 다시</td><td>${r.sum?r.sum.ok:0} / ${LS.SUM.length} 줄</td></tr>`;
   h+=`<tr><td>${r.kind==='learn'||r.kind==='retry'?LS.dName+' + 📝 종합':r.kind==='review'?'📅 다시 보기 문제':'✏ 틀린 문제'}</td><td><b>${r.got} / ${r.tot}</b></td></tr></table>`;
   if(r.kind==='learn'||r.kind==='retry')h+=`<p style="margin-top:14px">기준 ${r.need}개 이상 → ${r.ok?`✅ 통과! ${n<NL[NL.length-1]?`<b>${n+1}강이 열렸어요.</b>`:''}<br>${md(L.d3||'')} · ${md(L.d7||'')}에 다시 보기가 있어요.`:'🟡 아직이에요. 내일 「다시 도전」에서 문장 속 + 종합을 한 번 더 풀어요.'}</p>`;
@@ -134,7 +134,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
 function task(n){const L=Lr(n),t=today();
   if(n>NL[0]&&!Lr(n-1).ok90)return {lock:1,txt:`🔒 ${n-1}강 첫날 기준을 넘으면 열려요`};
   if(L.run){const k=L.run.kind;return {go:'r',kind:k,btn:'▶ 이어 하기',txt:{learn:'배우던 곳부터',retry:'다시 도전 이어서',review:'다시 보기 이어서',wrong:'틀린 문제 이어서'}[k]}}
-  if(!L.day1)return {go:'n',kind:'learn',btn:'▶ 시작',txt:'배우기 → 내가 정리 → 문제'};
+  if(!L.day1)return {go:'n',kind:'learn',btn:'▶ 시작',txt:'용어 익히기 → 배우기 → 내가 정리 → 문제'};
   if(!L.ok90)return t>=L.retryOn?{go:'n',kind:'retry',btn:'🔁 다시 도전',txt:'문장 속 + 종합 다시 (90%면 통과)'}:{txt:`🟡 ${md(L.retryOn)} 다시 도전`};
   if(!L.ok3&&t>=L.d3)return {go:'n',kind:'review',btn:'📅 3일 다시 보기',txt:'정리표 + 문제 10개 + 틀린 문제'};
   if(L.ok3&&!L.ok7&&t>=L.d7)return {go:'n',kind:'review',btn:'📅 7일 다시 보기',txt:'정리표 + 문제 10개 + 틀린 문제'};
@@ -164,7 +164,7 @@ function report(){RUN=null;CFG.homeFn=report;const R=rec(),t=today();let h=topHT
   h+=`</table><p class="muted">첫날 기준 = 첫 시도 90% 이상 · 다시 보기는 첫 시도에 다 맞혀야 ✅ · 🔔 = 오늘 할 차례</p></div>`;
   NL.forEach(n=>{const W=Object.keys(Lr(n).wrong||{});if(!W.length)return;h+=`<div class="card"><h2>❗ ${esc(LES[n].short)} · 남은 틀린 문제 ${W.length}개</h2><ul>${W.map(id=>{const it=ITEMn(n,{s:id[1],i:+id.slice(2)});return it?`<li>${esc(strip(it.q))} <span class="muted">→ ${esc(it.o[0])} · 연속 ${Lr(n).wrong[id]}/2</span></li>`:''}).join('')}</ul></div>`});
   const lg=R.log.slice().reverse().slice(0,60);
-  h+=`<div class="card"><h2>🗓 날짜별</h2>${lg.length?`<table><tr><th>날짜</th><th>강</th><th>무엇</th><th>첫 시도</th></tr>${lg.map(x=>`<tr><td>${md(x.d)}</td><td>${x.n}강</td><td>${{learn:'배우기',retry:'다시 도전',review:'다시 보기',wrong:'틀린 문제'}[x.k]}</td><td>${x.got}/${x.tot}${x.k==='learn'?` <span class="muted">(배우기 ${x.pg}/${x.pn} · 정리 ${x.sm}/${x.sn})</span>`:''}</td></tr>`).join('')}</table>`:'<p class="muted">아직 기록이 없어요.</p>'}</div>`;
+  h+=`<div class="card"><h2>🗓 날짜별</h2>${lg.length?`<table><tr><th>날짜</th><th>강</th><th>무엇</th><th>첫 시도</th></tr>${lg.map(x=>`<tr><td>${md(x.d)}</td><td>${x.n}강</td><td>${{learn:'배우기',retry:'다시 도전',review:'다시 보기',wrong:'틀린 문제'}[x.k]}</td><td>${x.got}/${x.tot}${x.k==='learn'?` <span class="muted">(${x.tn?`용어 ${x.tg}/${x.tn} · `:''}배우기 ${x.pg}/${x.pn} · 정리 ${x.sm}/${x.sn})</span>`:''}</td></tr>`).join('')}</table>`:'<p class="muted">아직 기록이 없어요.</p>'}</div>`;
   h+=`<div class="foot"><button class="lnk" data-a="back">🏠 처음 화면으로</button></div>`;app().innerHTML=h;window.scrollTo(0,0)}
 
 window.ET={boot(cfg){CFG=Object.assign(CFG,cfg);const m=cfg.mode;if(m==='mom')return report();if(m==='try')return preview();home()},start,home,preview,report,_st:()=>({RUN,cur,ST,PAGES})};
