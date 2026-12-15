@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="49";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="50";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -557,7 +557,7 @@ function logHTML(){let h=tabsHTML('log')+`<h1>📊 기록</h1>`;
 // model: 정답 소리 · fready/frec: 따라 말하기 · good: 따라 말하기 맞음
 function drillHTML(){const R=RUN,it=IT(R.ids[R.i]),ph=R.ph,fol=ph[0]==='f',k=R.kinds[R.i];
   if(!it)return `<div class="err">이 문장을 못 불러왔어요.</div><button class="fin" data-act="skip">다음 ▶</button>`;
-  let h=`<div class="top"><div class="prog"><b style="width:${Math.round(R.i/R.ids.length*100)}%"></b></div><span class="cnt">${R.i+1} / ${R.ids.length}</span><button class="x" data-act="quit">그만</button></div>`;
+  let h=`<div class="top"><div class="prog"><b style="width:${Math.round(R.i/R.ids.length*100)}%"></b></div><span class="cnt">${R.i+1} / ${R.ids.length}</span>${TRY&&!/think/.test(R.ph)?'<button class="x" data-act="tryskip" title="안 풀고 넘어가기">⏭ 건너뛰기</button> ':''}<button class="x" data-act="quit">그만</button></div>`;
   const sn=it.stage||0;
   h+=`<div class="base">${k==='a'||k==='r'||k==='v'?`<span class="tag re">🔁 ${k==='a'?'다시':k==='v'?'다지기':'한 번 더'}</span>`:k==='z'?`<span class="tag">👯 짝 연습</span>`:''}<small>${sn?sn+'단계 · '+esc(stName(sn)):''}</small></div>`;
   h+=`<div class="ko">${esc(it.ko)}</div>`;
@@ -638,6 +638,8 @@ const ACT={
   nextq(){if(RUN&&RUN.ph==='model')next()},
   tryNext(){const R=RUN;if(!TRY||!R)return;try{speechSynthesis.cancel()}catch(e){}R.skipped='try';next()},
   skip(){const R=RUN;if(R.ph[0]!=='f')R.skipped=R.tries===0?'quiet':'wrong';next()},
+  /* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 이 문장 안 하고 다음 문장으로 */
+  tryskip(){const R=RUN;if(!TRY||!R||/think/.test(R.ph))return;recCancel();try{speechSynthesis.cancel()}catch(e){}R.skipped='try';next()},
   quit(){RUN.quit=true;recCancel();try{speechSynthesis.cancel()}catch(e){}pauseClock();keepCur();micClose();V={view:'home',tryU:V.tryU,tryLap:V.tryLap};render()},
   home(){V={view:'home',tryU:V.tryU,tryLap:V.tryLap};render()},
   async log(){V={view:'log'};render();if(!TRY){await loadOther();if(V.view==='log')render()}},

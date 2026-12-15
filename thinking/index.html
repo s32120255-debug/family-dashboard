@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1795913192";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("tv")===String(j.v))return;sessionStorage.setItem("tv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1797300470";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("tv")===String(j.v))return;sessionStorage.setItem("tv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>
@@ -1747,11 +1747,13 @@ function stratBar(s, title, extra = '') {
   return `<div class="bar"><button class="nb${s.preview ? ' pri' : ''}" data-act="home">${s.preview ? '미리보기 끝' : '저장하고 나가기'}</button>
     <button class="nb" data-act="sprev" ${s.cur === 0 ? 'disabled' : ''}>이전</button>
     <span class="where">${title}</span>
-    <button class="nb pri" data-act="snext">${s.steps[s.cur].k === 'done' ? '끝내기' : '다음'}</button>
+    <button class="nb pri" data-act="snext">${s.steps[s.cur].k === 'done' ? '끝내기' : '다음'}</button>${s.preview && s.steps[s.cur].k !== 'done' ? '<button class="nb" data-act="sskip" title="안 풀고 넘어가기">⏭ 건너뛰기</button>' : ''}
     <span class="sp"></span>${extra}<span class="sprog tab">${s.cur + 1} / ${n}</span></div>`;
 }
 function wireStratBar(app, s, canNext) {
   $('[data-act="home"]', app).onclick = () => { wakeOff(); if (s.preview) return endPreview(s); saveAndExit(); };
+  /* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 묻지 않고 다음 화면으로 */
+  const sk = $('[data-act="sskip"]', app); if (sk) sk.onclick = () => { if (s.preview && s.cur < s.steps.length - 1) { s.cur++; go('session'); } };
   const pv = $('[data-act="sprev"]', app); if (pv) pv.onclick = () => { s.cur = Math.max(0, s.cur - 1); save(); go('session'); };
   $('[data-act="snext"]', app).onclick = () => {
     const why = canNext ? canNext() : null;

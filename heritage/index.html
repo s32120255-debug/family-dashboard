@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="24";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="25";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("htv")===String(j.v))return;sessionStorage.setItem("htv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,7 +145,7 @@ function mapCard(p){if(!p.geo)return '';const[la,ln]=p.geo;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;const w=b.closest('.card').querySelector('.mapw');
   w.innerHTML=`<div class="vid map"><iframe src="${b.dataset.map}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="구글 지도"></iframe></div>`});
 
-function nav(btns){$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
+function nav(btns){/* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 「다음 ▶」과 같은 곳으로 */const nx=btns.find(b=>b[0]==='다음 ▶'&&!b[2]);if(nx&&PV())btns=btns.concat([['⏭ 건너뛰기',nx[1]]]);$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
   $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{micStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
 
 /* 🏠 첫 화면: 대륙 → 나라 → 곳 */
