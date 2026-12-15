@@ -78,7 +78,7 @@ async function startSync(u){
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
-  return (b.startsWith('my')?(/^my\d{4}$/.test(b)?(+b.slice(2,4))+'주차 '+(+b.slice(4)):'씽커블 '+(+b.replace(/\D/g,''))):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
+  return (b.startsWith('my')?(/^my[pmsh]?\d{4}$/.test(b)?({p:'LA+ ',m:'수학 ',s:'과학 ',h:'사회 '}[b.slice(2,-4)]||'')+(+b.slice(-4,-2))+'주차 '+(+b.slice(-2)):'씽커블 '+(+b.replace(/\D/g,''))):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
 const wpmOf=lv=>Math.round(60*Math.pow(1.1,lv));
 const shell=h=>{document.getElementById('app').innerHTML='<div class="mom" style="max-width:980px;margin:24px auto;padding:22px;background:#fff;border:2px solid #dbe4f2;border-radius:18px">'+h+'</div>'};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
@@ -105,7 +105,7 @@ function report(D,src){const log=(D.log||[]).filter(r=>!r.id||/^emy/.test(r.id)=
 /* 🔎 근거 표시(12/12): 근거를 처음에 찾은 수 · 답은 처음에 맞혔는데 근거는 처음에 못 찾은 문제 = 찍었을 수도 */
 function evTxt(o){if(!o.ev[1])return '';const g=o.em.filter(n=>o.qf[n]).length;return '<br><span style="font-size:14px">📖 글 보고 '+o.np[0]+' / '+o.np[1]+' · 🔎 근거 '+o.ev[0]+' / '+o.ev[1]+(g?' · <b style="color:#b5452b">⚠ 찍었을 수도 '+g+'</b>':'')+'</span>'}
 /* 씽커블 수준 이야기(emyWWNN): 최근 14일 첫 시도 정답률 — 2주 뒤 60% 밑이면 이야기를 쉽게(엄마 12/15) */
-function gr2Txt(log){const t0=new Date(Date.now()-14*864e5).toISOString().slice(0,10);const L=log.filter(r=>/^emy\d{4}$/.test(r.id||'')&&r.d>=t0);
+function gr2Txt(log){const t0=new Date(Date.now()-14*864e5).toISOString().slice(0,10);const L=log.filter(r=>/^emy[pmsh]?\d{4}$/.test(r.id||'')&&r.d>=t0);
   const rate=ks=>{const x=L.filter(r=>ks.includes(r.k));return x.length?[x.filter(r=>r.first).length,x.length]:null};const A=rate(['glko','pos','form','role','glc','dx']),T=rate(['tr']),Q=rate(['np']),W=rate(['word']);
   const f=(n,v)=>v?n+' <b>'+Math.round(100*v[0]/v[1])+'%</b> ('+v[0]+' / '+v[1]+')':n+' -';const all=[A,Q].filter(Boolean),s0=all.reduce((a,v)=>a+v[0],0),s1=all.reduce((a,v)=>a+v[1],0);
   return '<p style="background:#eef3fb;padding:10px 14px;border-radius:12px">🎯 씽커블 수준 이야기 · 최근 14일 첫 시도 정답률<br>'+f('단어',W)+' · '+f('직독직해',A)+' · '+f('보기 해석',T)+' · '+f('퀴즈식',Q)+(s1?'<br>직독직해+퀴즈 합쳐서 <b>'+Math.round(100*s0/s1)+'%</b> — 60% 밑이 2주 이어지면 이야기를 더 쉽게 해요':'')+'</p>'}
