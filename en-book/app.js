@@ -22,12 +22,12 @@ const STEPS=EB.an?['② 단어','듣기','표지','④ 독해 문제','눈으로
 /* 엄마 12/4 「빨리 읽기는 안 돼, 직독직해할 때 음성 분석까지, 모든 문장」: 듣기·눈으로 읽기·문장 읽기 단계를 빼고, 문장마다 분석 끝에 소리 내어 읽기(Azure) */
 /* 엄마 12/5 쉬운 판: 표지 → ① 단어(기본+책 단어 한 탭) → ② 전체 듣기 → ③ 직독직해(덩어리 뜻 → 주어·동사 → 나머지 역할·형식 보기) → ④ 독해 문제 → ⑤ 전체 낭독 */
 /* 씽커블 예습(엄마 12/15 「선생님 문장은 알아들을 방법, 이야기는 구문독해」): EB.skill.flow가 있으면 그 단계만 (예: [17,7,15]) */
-const FLOW=EB.skill&&EB.skill.flow;
+/* 5형식은 영문법 용어 앱 3강 첫 90%↑(enTerms ok90.l3) 뒤에 씽커블 예습에서 다시 켬 */const FX=/^emy/.test(ID)&&(()=>{try{return localStorage.getItem('eb:fx3')}catch(e){return null}})();const FLOW=EB.skill&&EB.skill.flow&&(FX&&EB.skill.flow.includes(7)&&!EB.skill.flow.includes(15)?EB.skill.flow.flatMap(k=>k===7?[7,15]:[k]):EB.skill.flow);
 /* 엄마 12/15 카드 「형식은 따로 배우고, 그때까진 주어·동사만」: 씽커블 예습(emy)은 ⑤ 형식 고르기 뺌 — ④ 직독직해에서 주어·동사만 고르고 나머지 역할·형식은 보여 줌. 계단영어 5형식 잎이 생기면 그걸 통과한 뒤 다시 켜기 */
-const ORDER=FLOW?FLOW.slice():EASY?(EB.cover?[2]:[]).concat(EB.skill?[17]:[],EB.memo?[10,0].concat(EB.wx?[16]:[],[11],EB.gram?[14]:[],/^emy/.test(ID)?[7,13,3]:[7,15,13,3]):[10,0,11,7,3,8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
+const ORDER=FLOW?FLOW.slice():EASY?(EB.cover?[2]:[]).concat(EB.skill?[17]:[],EB.memo?[10,0].concat(EB.wx?[16]:[],[11],EB.gram?[14]:[],(/^emy/.test(ID)&&!FX)?[7,13,3]:[7,15,13,3]):[10,0,11,7,3,8]):EB.an?(EB.cover?[2]:[]).concat([10,0,7,3,8]):[0,1,2,3,4,8,5];
 STEPS[12]='🔁 오늘 복습';STEPS[17]='⓪ 오늘의 기술';STEPS[18]='5W1H 쓰기';if(EASY){STEPS[10]='① 단어';STEPS[0]='① 단어';STEPS[11]='② 전체 듣기';STEPS[7]='③ 직독직해';STEPS[3]='④ 독해 문제';STEPS[8]='⑤ 전체 낭독';if(EB.memo){STEPS[10]='① 기본 단어';STEPS[0]='① 책 단어';STEPS[16]='① 비슷한 말·반대말';STEPS[11]='② 전체 듣기';STEPS[14]='③ 문법';STEPS[7]='④ 직독직해';STEPS[15]='⑤ 형식 고르기';STEPS[13]='⑥ 주요 문장 영작';STEPS[3]='⑦ 독해 문제'}}
 /* 엄마 12/8 「메뉴가 너무 많아, 단어는 어휘로 합치고 소분류」: 새 흐름 책은 복습·기본 단어·책 단어·비슷한 말을 「① 어휘」 칩 하나로, 그 안에서 작은 칩(소분류) */
-const VOC=EASY&&EB.memo&&!FLOW?[12,10,0,16]:[];if(VOC.length){STEPS[10]='기본 단어';STEPS[0]='책 단어';STEPS[16]='비슷한 말·반대말';(/^emy/.test(ID)?['② 전체 듣기','③ 문법','④ 직독직해','⑤ 주요 문장 영작','⑥ 독해 문제']:['② 전체 듣기','③ 문법','④ 직독직해','⑤ 형식 고르기','⑥ 주요 문장 영작','⑦ 독해 문제']).forEach((t,j)=>{STEPS[(/^emy/.test(ID)?[11,14,7,13,3]:[11,14,7,15,13,3])[j]]=t})}
+const VOC=EASY&&EB.memo&&!FLOW?[12,10,0,16]:[];if(VOC.length){STEPS[10]='기본 단어';STEPS[0]='책 단어';STEPS[16]='비슷한 말·반대말';((/^emy/.test(ID)&&!FX)?['② 전체 듣기','③ 문법','④ 직독직해','⑤ 주요 문장 영작','⑥ 독해 문제']:['② 전체 듣기','③ 문법','④ 직독직해','⑤ 형식 고르기','⑥ 주요 문장 영작','⑦ 독해 문제']).forEach((t,j)=>{STEPS[((/^emy/.test(ID)&&!FX)?[11,14,7,13,3]:[11,14,7,15,13,3])[j]]=t})}
 if(FLOW){const T={17:'선생님 말 알아듣기',0:'단어',7:'직독직해',15:'형식 고르기',3:'퀴즈식 문제',18:'5W1H 쓰기'};FLOW.forEach((k,j)=>{if(T[k])STEPS[k]='①②③④⑤'[j]+' '+T[k]})}
 const vocIn=()=>VOC.filter(k=>ORDER.includes(k));
 let CHIPS=[];function mkChips(){const vi=vocIn();CHIPS.length=0;ORDER.forEach(k=>{if(EASY&&k===0&&!EB.memo)return;if(vi.includes(k)&&k!==vi[0])return;CHIPS.push(k)})}mkChips();
