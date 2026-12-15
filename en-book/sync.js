@@ -78,7 +78,7 @@ async function startSync(u){
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
-  return (b.startsWith('my')?(/^my[pmsh]?\d{4}$/.test(b)?({p:'LA+ ',m:'수학 ',s:'과학 ',h:'사회 '}[b.slice(2,-4)]||'')+(+b.slice(-4,-2))+'주차 '+(+b.slice(-2)):'씽커블 '+(+b.replace(/\D/g,''))):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
+  return (b.startsWith('my')?(/^myw/.test(b)?'과목 단어 '+(+b.slice(-2)):/^my[pmsh]?\d{4}$/.test(b)?({p:'LA+ ',m:'수학 ',s:'과학 ',h:'사회 '}[b.slice(2,-4)]||'')+(+b.slice(-4,-2))+'주차 '+(+b.slice(-2)):'씽커블 '+(+b.replace(/\D/g,''))):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
 const wpmOf=lv=>Math.round(60*Math.pow(1.1,lv));
 const shell=h=>{document.getElementById('app').innerHTML='<div class="mom" style="max-width:980px;margin:24px auto;padding:22px;background:#fff;border:2px solid #dbe4f2;border-radius:18px">'+h+'</div>'};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
