@@ -44,17 +44,20 @@ const ITEM=p=>ITEMn(RUN.n,p);
 /* 🏋 하루 드릴 50 (엄마 12/15 「하루 50문제」): 틀린 문제 최대 10 + 앞 강 10 + 이번 강 나머지. 덜 본 문제부터 */
 const DRILL_N=50;
 function bankOf(m){const L=LES[m],o=[];(L.DR||[]).forEach((x,i)=>o.push({s:'r',i,n:m}));(L.T||[]).forEach((x,i)=>{if(!x.rule)o.push({s:'t',i,n:m})});L.D.forEach((x,i)=>o.push({s:'d',i,n:m}));L.N.forEach((x,i)=>o.push({s:'n',i,n:m}));L.P.forEach((x,i)=>{if(!x.rule)o.push({s:'p',i,n:m})});return o}
-function drillPick(n){const seen=rec().seen,key=p=>iid(p.n,p);
+function drillPick(n){const seen=rec().seen,key=p=>iid(p.n,p),MIX=mixMode(today());
   const W=[];NL.filter(m=>m<=n).forEach(m=>Object.keys(Lr(m).wrong||{}).forEach(id=>{const p={s:id[1],i:+id.slice(2),n:+id[0]};if(ITEMn(p.n,p))W.push(p)}));
   const wr=shuf(W).slice(0,10),inW=p=>wr.some(w=>key(w)===key(p));
   const least=(arr,k)=>shuf(arr).sort((a,b)=>(seen[key(a)]||0)-(seen[key(b)]||0)).slice(0,Math.max(0,k));
+  if(MIX){const need=DRILL_N-wr.length,per=Math.floor(need/NL.length);let pick=[];NL.forEach(m=>pick=pick.concat(least(bankOf(m).filter(p=>!inW(p)),per)));const rest=NL.flatMap(bankOf).filter(p=>!inW(p)&&!pick.some(q=>key(q)===key(p)));return shuf(wr.concat(pick,least(rest,need-pick.length)))}
   const prev=NL.filter(m=>m<n).flatMap(bankOf).filter(p=>!inW(p));
   const a=least(prev,prev.length?10-wr.filter(w=>w.n<n).length:0);
   const b=least(bankOf(n).filter(p=>!inW(p)),DRILL_N-wr.length-a.length);
   return shuf(wr.concat(a,b))}
-/* 📅 주 1강 (엄마 12/15): 1강 = 12/15(화) 배우기 → 수~일 드릴. 2강부터 월요일 배우기 → 화~일 드릴 */
-const SCH0='2026-12-15',MON2='2026-12-21';
-const lessonDay=n=>n===1?SCH0:addD(MON2,7*(n-2));
+/* 📅 3일에 1강 (엄마 12/15 「일주일 1강 지겨울 듯」→ 「3일에 1강」): 1일째 배우기 → 2 · 3일째 드릴 50. 12/15 1강 … 12/30 6강.
+   6강 드릴이 끝나면(1/2~) 매일 1~6강 섞은 드릴 50 */
+const SCH0='2026-12-15',GAP=3;
+const lessonDay=n=>addD(SCH0,GAP*(n-1));
+const mixMode=t=>t>addD(lessonDay(NL[NL.length-1]),GAP-1);
 function curLesson(t){let c=0;NL.forEach(n=>{if(t>=lessonDay(n))c=n});return c}
 const WD=ds=>'일월화수목금토'[new Date(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8)).getDay()];
 
@@ -156,15 +159,15 @@ function todayTask(){const t=today(),c=curLesson(t);if(!c)return {txt:`${md(SCH0
   if(L.day1&&L.day1.d===t)return {done:1,txt:`✅ 오늘은 ${LES[c].n} 배우기 끝! ${nextTxt()}`};
   if(R.dr[t]&&R.dr[t].done)return {done:1,txt:`✅ 오늘 드릴 끝 (${R.dr[t].got}/${R.dr[t].tot}) · ${nextTxt()}`};
   if(L.run&&L.run.kind==='drill'&&L.run.dday===t)return {n:c,go:'r',kind:'drill',btn:'▶ 이어 하기',txt:`🏋 드릴 ${DRILL_N} · 하던 곳부터`};
-  return {n:c,go:'n',kind:'drill',btn:'▶ 시작',txt:`🏋 드릴 ${DRILL_N}문제 · ${LES[c].short}${c>1?' + 앞 강 섞어서':''}`}}
+  return {n:c,go:'n',kind:'drill',btn:'▶ 시작',txt:mixMode(t)?`🏋 드릴 ${DRILL_N}문제 · 1~${c}강 섞어서`:`🏋 드릴 ${DRILL_N}문제 · ${LES[c].short}${c>1?' + 앞 강 섞어서':''}`}}
 function home(){RUN=null;const t=today(),c=curLesson(t),T=todayTask(),R=rec();
   let h=topHTML('')+`<div class="card"><h2>오늘 할 것 <span class="muted">${md(t)} (${WD(t)})</span></h2>
    <div class="lrow ${T.go?'on':''}"><div><div class="dh ln">${T.n?esc(LES[T.n].n):c?esc(LES[c].n):'영문법 용어'}</div><div class="muted">${T.txt}</div></div>${T.go?`<button class="btn" data-go="${T.n}:${T.kind}:${T.go}">${T.btn}</button>`:''}</div></div>`;
-  h+=`<div class="card"><h2>📅 주 1강</h2>`;
-  NL.forEach(n=>{const d0=lessonDay(n),d1=addD(n<NL[NL.length-1]?lessonDay(n+1):addD(d0,7),-1),L=Lr(n);const days=Object.keys(R.dr).filter(d=>R.dr[d].n===n).length;
+  h+=`<div class="card"><h2>📅 3일에 1강</h2>`;
+  NL.forEach(n=>{const d0=lessonDay(n),d1=addD(d0,GAP-1),L=Lr(n);const days=Object.keys(R.dr).filter(d=>R.dr[d].n===n).length;
     const st=L.day1?`배움 ✅ ${md(L.day1.d)} · 드릴 ${days}일`:t>=d0?'이번 주':'';
     h+=`<div class="lrow ${n===c?'on':''} ${t<d0?'lock':''}" style="padding:7px 12px"><div><div class="dh ln" style="font-size:18px">${esc(LES[n].n)}</div><div class="muted" style="font-size:15px">${md(d0)}(${WD(d0)}) 배우기 · ${md(addD(d0,1))}~${md(d1)} 드릴 ${DRILL_N}</div></div><span class="muted" style="font-size:15px">${st}</span></div>`});
-  h+=`<div class="muted" style="font-size:15px">틀린 문제는 다른 날 드릴에 다시 나와요(2번 연속 맞히면 빠짐). 앞 강 문제도 날마다 섞여요.</div></div>
+  h+=`<div class="muted" style="font-size:15px">${md(addD(lessonDay(NL[NL.length-1]),GAP))}부터는 매일 1~${NL[NL.length-1]}강 섞은 드릴 ${DRILL_N}문제. 틀린 문제는 다른 날 드릴에 다시 나와요(2번 연속 맞히면 빠짐). 앞 강 문제도 날마다 섞여요.</div></div>
   <div class="foot"><button class="lnk" data-a="try">👀 미리보기</button> · <button class="lnk" data-a="mom">📊 리포트</button></div>`;
   app().innerHTML=h;window.scrollTo(0,0)}
 document.addEventListener('click',async e=>{const t=e.target.closest('button.lnk');if(!t)return;if(t.dataset.a==='try'){if(await CFG.momOk())preview()}if(t.dataset.a==='mom'){if(await CFG.momOk())report()}});
@@ -186,5 +189,7 @@ function report(){RUN=null;CFG.homeFn=report;const R=rec(),t=today();let h=topHT
   h+=`<div class="card"><h2>🗓 날짜별</h2>${lg.length?`<table><tr><th>날짜</th><th>강</th><th>무엇</th><th>첫 시도</th></tr>${lg.map(x=>`<tr><td>${md(x.d)}</td><td>${x.n}강</td><td>${{learn:'배우기',retry:'다시 도전',review:'다시 보기',wrong:'틀린 문제',drill:'드릴 '+DRILL_N}[x.k]}</td><td>${x.got}/${x.tot}${x.k==='learn'?` <span class="muted">(${x.tn?`용어 ${x.tg}/${x.tn} · `:''}배우기 ${x.pg}/${x.pn} · 정리 ${x.sm}/${x.sn})</span>`:''}</td></tr>`).join('')}</table>`:'<p class="muted">아직 기록이 없어요.</p>'}</div>`;
   h+=`<div class="foot"><button class="lnk" data-a="back">🏠 처음 화면으로</button></div>`;app().innerHTML=h;window.scrollTo(0,0)}
 
-window.ET={boot(cfg){CFG=Object.assign(CFG,cfg);const m=cfg.mode;if(m==='mom')return report();if(m==='try')return preview();home()},start,home,preview,report,_st:()=>({RUN,cur,ST,PAGES})};
+/* 엄마 12/15 「내가 눌러 본 게 있어서 리셋」: 한 번만 기록 비우기 (RESET 값이 같으면 다시 안 비움) */
+const RESET='2026-12-15a';
+window.ET={boot(cfg){CFG=Object.assign(CFG,cfg);if(CFG.rec&&CFG.rec.reset!==RESET&&cfg.save){for(const k of Object.keys(CFG.rec))delete CFG.rec[k];CFG.rec.reset=RESET;try{const p=CFG.save(rec());if(p&&p.catch)p.catch(()=>{})}catch(e){}}const m=cfg.mode;if(m==='mom')return report();if(m==='try')return preview();home()},start,home,preview,report,_st:()=>({RUN,cur,ST,PAGES})};
 })();
