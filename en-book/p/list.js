@@ -1,5 +1,5 @@
 /* 영어 구문 독해 목차(만든 글만). EB_V를 올리면 새 글을 다시 받아요. EB_MOM = 엄마 그림책(그림책 앱에 나오는 책) */
-window.EB_V=477;
+window.EB_V=478;
 window.EB_LIST=[
  {id:'sci01',t:'과학이란 무엇인가?'},
  {id:'sci02',t:'중력과 마찰력의 협동'},
@@ -255,9 +255,7 @@ window.EB_LIST=[
  {id:'emywp95',t:'농장 동물 (Farm Animals)'},
  {id:'emyws95',t:'지구의 표면 (The Surface of the Earth)'},
  {id:'emywp96',t:'척추동물과 무척추동물 (Vertebrates and Invertebrates)'},
- {id:'emyws96',t:'내 몸의 부위 (My Body)'},
  {id:'emywp97',t:'이웃 동네 (Neighborhoods)'},
- {id:'emyws97',t:'곤충의 몸 (Insect Bodies)'},
  {id:'emywp98',t:'가치 (Values)'},
  {id:'emy0101',t:'욕심쟁이 다람쥐 (The Greedy Squirrel)'},
  {id:'emyp0101',t:'거미는 도우미 (Spiders Are Helpers)'},
