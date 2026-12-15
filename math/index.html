@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1797300470";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1797312413";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3635,6 +3635,43 @@ function sumText(){const days=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
       wr.slice(0,5).forEach(i=>L.push(`   × ${i.q} = ${i.a}${i.g&&i.g.length?" (쓴 답 "+[].concat(i.g).map(g=>[].concat(g).join("|")).join(" / ")+")":""}${i.pat?" ["+i.pat+"]":""}`))})});
   L.push("","■ 지금 단계");S.cfg.order.forEach(id=>{const T=TYPES[id],st=S.ts[id];if(!T||!st||!(st.runs||[]).length)return;L.push(`- ${T.name}: ${st.grad?"졸업":STEPT(T)?`${(st.step||0)+1}/${stepMax(T)+1} ${stepLabel(T,st.step||0)}`:"진행 중"}${(st.rev||[]).length?` · 다지기 대기 ${st.rev.length}`:""}`)});
   return L.join("\n")}
+/* 📋 Claude에게 보내기 (12/15 sy: Claude가 앱 설정·단계·기록을 못 봐서). 아이 계정의 설정·단계·약점·최근 기록을 짧은 글로.
+   엄마·아빠 계정에서 눌러도 아이 기록으로 만든다. 글에 실명·계정은 안 넣는다. 화면만 빌려 쓰고(S·DAYS 잠깐 바꿈) 저장은 하지 않는다. */
+function claudeText(core,days){const S0=S,D0=DAYS,P0=PID;
+  try{S=clone(core);if(!S.cfg)S.cfg={};["plan","tc"].forEach(k=>{if(!S.cfg[k])S.cfg[k]={}});if(!S.cfg.order)S.cfg.order=ORDER0.slice();if(!S.ts)S.ts={};DAYS=days||{};PID="sihun";
+    const t=today(),cf=S.cfg,wk=wkOn(),pl=planNow(),L=[`[스피드연산 · 아이 설정과 기록] ${t}`];
+    L.push("","■ 하루 세트",wk?`평일 ${wdT()}세트 · 주말 ${weT()}세트 (평일·주말 나눔)`:`매일 ${cf.total||20}세트`,`단계 통과: 안 틀린 세트 ${passN("T12")}번 (분수 ${passN("OF")}번) · 빈 칸 자동 채우기 ${cf.newRot!==false?"켜짐":"꺼짐"} · 약한 유형 더 주기 ${cf.weakFill!==false?"켜짐":"꺼짐"}`);
+    if(wk){const W=weList();L.push(`주말 항목: ${W.length?W.map(id=>TYPES[id].name).join(", "):"없음"}`)}
+    const dt=Object.entries(pl).filter(([id,n])=>TYPES[id]&&n>0);
+    L.push("",`■ 오늘 실제 계획 (${isWE()&&wk?"주말":"평일"}) · ${dt.reduce((a,x)=>a+x[1],0)}세트`,dt.map(([id,n])=>`${TYPES[id].name} ${n}`).join(" · ")||"없음");
+    const AN=weakAn(DAYS,S),R=id=>AN.rows.find(r=>r.id===id);
+    const ids=cf.order.filter(id=>{const T=TYPES[id],st=S.ts[id];return T&&((cf.plan[id]||0)>0||pl[id]||(st&&((st.runs||[]).length||st.grad))||(cf.weSet||[]).includes(id))});
+    L.push("","■ 유형별 (정한 세트/일 · 오늘 · 문제 수 · 단계)");
+    ids.forEach(id=>{const T=TYPES[id],c=tc(id),st=S.ts[id]||{},n=cf.plan[id]||0,r=R(id),mx=STEPT(T)?stepMax(T)+1:0,k=Math.min(st.step||0,Math.max(0,mx-1));
+      const state=c.home?"집에서 따로":passedT(id)?"통과":isLocked(id)?"잠김":n>0||pl[id]?"켜짐":"꺼짐";
+      const stp=st.grad?"졸업":mx?`${k+1}/${mx} ${stepLabel(T,k)}`:"단계 없음";
+      L.push(`- ${T.name} [${id}] ${state} · 정한 ${n} · 오늘 ${pl[id]||0} · ${c.n}문제 · ${stp}${wk&&isWeT(id)?" · 주말 항목":""}`);
+      if(r)L.push(`   최근 ${r.ss.length}세트 · 처음 정답 ${Math.round((1-r.wr)*100)}%${r.p1!=null?` · 문제당 ${r.p1.toFixed(1)}→${r.p2.toFixed(1)}초`:""}${r.same>=3?` · 이 단계 ${r.same}세트째`:""}${AN.nDays>=5&&r.score>0?" · 약함":""}${r.pats.length?` · 틀린 모양 ${r.pats.slice(0,2).map(([a,b])=>a+" "+b).join(", ")}`:""}`)});
+    const Q=queueList().filter(id=>!ids.includes(id)).slice(0,8);
+    if(Q.length)L.push("","■ 다음 차례 (아직 안 한 유형)",Q.map(id=>`${TYPES[id].name} [${id}]`).join(" · "));
+    if(AN.nDays>=5){const w=AN.rows.filter(r=>r.score>0);L.push("","■ 약점 리포트",w.length?w.map(r=>`${r.T.name}: ${r.why.map(x=>x[0]).join(", ")||"틀림·느림"}`).join(" / "):"약함으로 잡힌 유형 없음")}
+    else L.push("",`■ 약점 리포트: 기록 ${AN.nDays}일치라 아직 판단 안 함 (5일부터)`);
+    const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).length).sort().slice(-7);
+    L.push("",`■ 최근 ${ks.length}일 (한 세트/계획 · 문제 · 틀림)`);
+    ks.forEach(k=>{const d=DAYS[k],ss=d.sets||[],by={};ss.forEach(x=>{if(TYPES[x.type])by[x.type]=(by[x.type]||0)+1});
+      L.push(`${k.slice(5)} ${ss.length}/${dayPlanN(d,cf,k)||"-"} · ${ss.reduce((a,x)=>a+(x.n||0),0)}문제 · 틀림 ${ss.reduce((a,x)=>a+(x.w||0),0)} · ${Object.entries(by).map(([id,n])=>TYPES[id].name+(n>1?" "+n:"")).join(", ")}`)});
+    return L.join("\n")}
+  finally{S=S0;DAYS=D0;PID=P0}}
+let CTXT="";
+async function claudeSend(){let core=S,days=DAYS;
+  if(PID!=="sihun"){MSG="아이 기록 불러오는 중…";render();try{await famLoad();await famDays()}catch(e){}core=FAM.sihun&&FAM.sihun.core;days=FDAYS.sihun||{};
+    if(!core){MSG="아이 기록을 불러오지 못했어요. 로그인과 인터넷을 확인해 주세요.";render();return}}
+  try{CTXT=claudeText(core,days)}catch(e){MSG="글을 만들지 못했어요. ("+(e&&e.message||e)+")";render();return}
+  const show=ok=>{MSG="";modal=()=>`<div class="veil"><div class="sheet"><h3>📋 Claude에게 보내기</h3><p class="small">${ok?"복사했어요. Claude 채팅에 붙여 넣으세요.":"아래 글을 길게 눌러 전체 선택 → 복사해 주세요."}</p><textarea id="ctxt" readonly style="width:100%;height:40vh;font-size:13px">${esc(CTXT)}</textarea><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="mclose2">닫기</button><button class="bigbtn" style="flex:1" data-act="ccopy">다시 복사</button></div></div></div>`;render()};
+  try{navigator.clipboard.writeText(CTXT).then(()=>show(true),()=>show(false))}catch(e){show(false)}}
+function claudeCopy(){const ta=$("#ctxt");const sel=()=>{if(ta){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(e){}}};
+  const fb=()=>{sel();let ok=false;try{ok=document.execCommand("copy")}catch(e){}const p=document.querySelector(".sheet .small");if(p)p.textContent=ok?"복사했어요. Claude 채팅에 붙여 넣으세요.":"글을 길게 눌러 전체 선택 → 복사해 주세요."};
+  try{navigator.clipboard.writeText(CTXT).then(()=>{const p=document.querySelector(".sheet .small");if(p)p.textContent="복사했어요. Claude 채팅에 붙여 넣으세요."},fb)}catch(e){fb()}}
 let HASCUR=false;try{if(/^https?:/.test(location.protocol))fetch("curriculum.html",{method:"HEAD",cache:"no-store"}).then(r=>{if(r.ok&&/html/.test(r.headers.get("content-type")||"")){HASCUR=true;try{if(view==="parent")render()}catch(e){}}}).catch(()=>{})}catch(e){}
 let DBH=null;
 async function connectDB(light){
@@ -4407,6 +4444,7 @@ function vParent(){
    <button class="bigbtn" data-act="go" data-arg="bank">문제 전체 보기 <span class="small" style="display:block;font-weight:400">${nT}유형 · ${nLv.toLocaleString()}단계</span></button>
    <button class="bigbtn ghost" data-act="famcal">세 사람 기록 달력 · 밀림 정리</button>
    <button class="bigbtn ghost" data-act="weak">시훈이 약점 리포트</button>
+   <button class="bigbtn ghost" data-act="csend">📋 Claude에게 보내기 <span class="small" style="display:block;font-weight:400">아이 설정·단계·약점·최근 7일을 글로 복사</span></button>
    ${gwParentHTML()}
    <div class="card"><h3>${pname()} 하루 계획 · ${total}세트</h3><p class="small muted">+/− 세트 수 · 미리 보기는 기록 안 남음</p>${rows}</div>
    ${(()=>{const on=wkOn(),L=on?weList():[],C=S.cfg.order.filter(id=>TYPES[id]&&(LIGHT.has(id)||(S.cfg.weSet||[]).includes(id))),stp=(lab,v,act)=>`<div class="row" style="align-items:center"><span style="flex:1">${lab}</span><button class="nb" data-act="${act}" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${v}</b><button class="nb" data-act="${act}" data-arg="1">+</button></div>`;
@@ -4617,7 +4655,7 @@ const ACT={
   plv:id=>{const st=tst(id);st.level=lvl(id)===0?1:0;st.start=null;st.target=null;st.gradDays=[];save();render()},
   pgrad:id=>{const st=tst(id);st.grad=!st.grad;if(st.grad)st.target=finalPQ(id);save();render()},
   preset:id=>{modal=()=>`<div class="veil"><div class="sheet"><h3>${TYPES[id].name} 기록을 지울까?</h3><p class="small muted">출발 기록, 목표, 졸업 표시가 처음으로 돌아가요. 날짜별 세트 기록은 남아요.</p><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="mclose2">그대로 둘래요</button><button class="bigbtn" style="flex:1" data-act="preset2" data-arg="${id}">지우기</button></div></div></div>`;render()},
-  mclose2:()=>{modal=null;render()},
+  mclose2:()=>{modal=null;render()},csend:()=>{claudeSend()},ccopy:()=>claudeCopy(),
   preset2:id=>{delete S.ts[id];modal=null;save();render()},
   clearcarry:()=>{D().carry={};save(today());MSG="밀린 세트를 지웠어요.";render()},
   kidload:async()=>{MSG="";await famLoad();KIDED=true;if(!(FAM.sihun&&FAM.sihun.core))MSG="시훈이 기록을 불러오지 못했어요. 로그인과 인터넷을 확인해 주세요.";render()},
