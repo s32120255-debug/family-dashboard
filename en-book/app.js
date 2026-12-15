@@ -12,7 +12,7 @@ const SENT=EB.sents?EB.sents.map(x=>({m:x.en,gl:x.gl,ko:x.ko,p:x.p})):PS.s.map(x
 /* 엄마 12/7 NatGeo식 ④(쉬운 판, EB.qx 있을 때): 중심 생각 1 + 맞다·틀리다 2 + 내용 문제 2 + 내 생각 말하기(답 문장 셋 중 골라 소리 내어 70점, 엄마 「혼자 답 못 해」) + 내 문장 쓰기(영어 노트 네 줄, S펜) */
 if(EASY&&EB.qx){const X=EB.qx,det=EB.qs.filter(q=>!q.t&&!/this (text|story|book) about|main idea|^True or False/i.test(q.q)).slice(0,2);
   EB.qs=[Object.assign({lb:'중심 생각 · Main idea'},X.main)].concat(X.tf.map(x=>({lb:'맞다·틀리다 · True or False',q:x.s,o:['True','False'],a:x.a?0:1,r:x.r})),det,
-    X.np?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 쉬운 문제'},X.np)]:[],X.np&&X.np2?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 헷갈리는 문제'},X.np,{ok:null},X.np2)]:[],X.you?[Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you)]:[],X.write?[Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)]:[])}
+    X.nps?X.nps.map(x=>Object.assign({k:'np'},x)):[],X.np?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 쉬운 문제'},X.np)]:[],X.np&&X.np2?[Object.assign({k:'np',lb:'새 글 읽고 풀기 · 헷갈리는 문제'},X.np,{ok:null},X.np2)]:[],X.you?[Object.assign({k:'you',lb:'내 생각 말하기 · About You'},X.you)]:[],X.write?[Object.assign({k:'write',lb:'내 문장 쓰기 · My Sentence'},X.write)]:[])}
 const PIN_HASH='ecc56166f1bb3c87380773626902cabde228817d55ed30b1cf51dc1188e953de';
 /* 단계 번호(S.step)는 그대로 두고 보여 주는 순서만 ORDER로 정해요. 7 = ④ 문장 뜯어보기(엄마 12/3 「품사·형식 선택, 문법 분석, 직독직해」) */
 /* 8 = 🎤 문장 읽기(점수), 5 = 전체 읽기(녹음해서 내 목소리 듣기) */
@@ -929,7 +929,7 @@ function qEvid(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[�
 /* 엄마 12/12 견본 OK 「100권 전체도」 → 새 흐름 쉬운 판 전체 */
 const EVON=EASY&&!!EB.memo;
 const EV={q:-1,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]};
-function evReset(){if(EV.q!==S.i||EV.id!==ID){Object.assign(EV,{q:S.i,id:ID,seen:-1,sc:null,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[]})}}
+function evReset(){if(EV.q!==S.i||EV.id!==ID){Object.assign(EV,{q:S.i,id:ID,seen:-1,sc:null,pick:null,sel:[],at:0,et:0,ans:false,evd:false,msg:'',bad:[],ti:0,tp:[],tt:0,trd:false})}}
 function evNums(r){const ns=[];String(r||'').replace(/(\d+)(?:\s*~\s*(\d+))?(?=[·\d~\s]*번 (?:째 )?문장)/g,(m,a,b)=>{a=+a;b=b?+b:a;for(let n=a;n<=b;n++)if(SENT[n-1]&&!ns.includes(n-1))ns.push(n-1)});return ns}
 function evOf(q){return q.k==='np'?((q.e||[])[q.a]||[]):evNums(q.r)}
 /* 엄마 12/12 「지문 보고 푸는 거랑 구분하자」→「칸을 둘로」: 책 문제 = 🧠 기억으로 풀기(글 없이, 예전 그대로), 새 글 문제 = 📖 글 보고 풀기(답 + 근거 문장) */
@@ -942,12 +942,26 @@ function evPassage(list,ev,showKo){const fin=evDone(),ps=[];list.forEach((x,k)=>
 function evHint(){if(evDone())return '';const a=EV.ans;
   return '<div class="evh"><span class="'+(a||EV.pick!=null?'did':'')+'">① 답 고르기</span><span class="'+(EV.sel.length?'did':'')+'">② 왼쪽 글에서 근거 문장 누르기</span></div>'}
 function evCheckBtn(){if(evDone())return '';const ok=(EV.ans||EV.pick!=null)&&EV.sel.length;return '<div class="rec"><button class="b p" id="evok"'+(ok?'':' disabled')+'>✓ 확인</button></div>'}
-function evBody(q){evReset();const np=q.k==='np',ev=evOf(q),list=np?q.t.map((x,k)=>({en:x[0],ko:x[1],p:0})):SENT.map(s=>({en:plain(s.m),ko:s.ko,p:s.p||0}));
+/* 엄마 12/15 「대충 감으로 해서 맨날 틀려」: 씽커블 퀴즈식 문제(q.okx 있을 때)는 답 고르기 전에 보기마다 뜻 고르기(3개 중) → 그다음 근거 + 답 */
+function trChoices(q,j){const c=[q.ok[j]].concat(q.okx[j]);const r=(j+S.i)%3;return c.slice(r).concat(c.slice(0,r))}
+function trBody(q){const j=EV.ti,ch=trChoices(q,j),done=EV.tp.includes(q.ok[j])||EV.tt>=2;
+  const left='<div class="card side scr evl" style="flex:1.15"><div class="pg">'+esc(q.lb||'')+'</div>'+(q.title?'<div style="font-weight:700;font-size:22px;margin-bottom:4px" class="en">'+esc(q.title)+'</div>':'')+'<div class="en evt"><p class="evp">'+q.t.map((x,k)=>'<span class="evs"><sup>'+(k+1)+'</sup>'+esc(x[0])+'</span> ').join('')+'</p></div>'+(q.fn?'<div style="font-size:15px;color:#5d6b85;margin-top:8px">'+q.fn.map(f=>'* <span class="en">'+esc(f[0])+'</span> '+esc(f[1])).join('  ')+'</div>':'')+'</div>';
+  const right='<div class="card side scr"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div><div class="q en">'+esc(q.q)+'</div>'+
+    '<div class="lbl" style="margin-top:6px">먼저 보기를 정확히 해석해요 ('+(j+1)+' / '+q.o.length+')</div><div class="q en" style="font-size:24px">'+NUM[j]+' '+esc(q.o[j])+'</div>'+
+    '<div class="opts">'+ch.map(x=>{let c='opt';if(EV.tp.includes(x))c+=x===q.ok[j]?' ok':' no';else if(EV.tt>=2&&x===q.ok[j])c+=' ok';return '<button class="'+c+'" style="text-align:left" data-tr="'+esc(x)+'"'+(done?' disabled':'')+'>'+esc(x)+'</button>'}).join('')+'</div>'+
+    (EV.tt===1&&!done?'<div class="msg no">다시 골라 봐요. 덩어리마다 앞에서부터 뜻을 잡아요.</div>':'')+
+    (done?'<div class="nav"><button class="b p r" id="trn">'+(j<q.o.length-1?'다음 보기 ▶':'이제 근거 찾고 답 고르기 ▶')+'</button></div>':'')+'<div class="grow"></div>'+navHtml()+'</div>';
+  return '<div class="main">'+left+right+'</div>'}
+function trBind(q){const j=EV.ti,nx=()=>{if(EV.ti<q.o.length-1){EV.ti++;EV.tp=[];EV.tt=0}else EV.trd=true;render()};
+  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const x=b.dataset.tr;if(EV.tp.includes(x)||EV.tp.includes(q.ok[j])||EV.tt>=2)return;EV.tp.push(x);
+    const ok=x===q.ok[j];log({k:'tr',n:S.i+1,o:j,first:ok&&EV.tt===0});if(!ok)EV.tt++;render();if(ok&&EV.tt===0)setTimeout(()=>{if(EV.ti===j&&!EV.trd)nx()},700)});
+  const n=$('#trn');if(n)n.onclick=nx}
+function evBody(q){evReset();if(q.okx&&!EV.trd)return trBody(q);const np=q.k==='np',ev=evOf(q),list=np?q.t.map((x,k)=>({en:x[0],ko:x[1],p:0})):SENT.map(s=>({en:plain(s.m),ko:s.ko,p:s.p||0}));
   const fin=evDone(),lock=EV.ans||fin;
   const left='<div class="card side scr evl" style="flex:1.15"><div class="pg">'+(np?esc(q.lb):'📖 글에서 근거 찾기')+'</div>'+(np?'<div style="font-weight:700;font-size:22px;margin-bottom:4px" class="en">'+esc(q.title)+'</div>':'')+
     '<div class="en evt'+(fin?'':' live')+'">'+evPassage(list,ev,false)+'</div>'+(np&&q.fn?'<div style="font-size:15px;color:#5d6b85;margin-top:8px">'+q.fn.map(f=>'* <span class="en">'+esc(f[0])+'</span> '+esc(f[1])).join('  ')+'</div>':'')+'</div>';
   const opt=(o,j)=>{let c='opt'+(np&&!q.ok?'':' en');if(S.picked.includes(j))c+=' no';if(lock&&j===q.a)c+=' ok';else if(!lock&&EV.pick===j)c+=' pk';
-    return '<button class="'+c+'" style="text-align:left" data-evo="'+j+'"'+(lock?' disabled':'')+'>'+(np?NUM[j]+' ':'')+esc(o)+'</button>'};
+    return '<button class="'+c+'" style="text-align:left" data-evo="'+j+'"'+(lock?' disabled':'')+'>'+(np?NUM[j]+' ':'')+esc(o)+(q.okx?'<br><small style="color:#5d6b85">'+esc(q.ok[j])+'</small>':'')+'</button>'};
   const why=fin?'<div class="why">'+(S.tries===0&&EV.et===0?'<b>맞았어요! 근거도 정확해요.</b> ':S.tries>=2?'정답은 <b class="en">'+(np?NUM[q.a]:esc(q.o[q.a]))+'</b> 예요. ':'<b>맞았어요.</b> ')+esc(np?q.why:q.r)+(np?'':qEvid(q.r))+'<div style="margin-top:6px;font-size:16px;color:#3d4a63">초록 문장이 근거예요.</div></div>':'';
   const right='<div class="card side scr"><div class="pg">문제 '+(S.i+1)+' / '+EB.qs.length+'</div>'+evSec(q)+(q.lb&&!np?'<div class="lbl">'+esc(q.lb)+'</div>':'')+'<div class="q'+(np?'':' en')+'">'+esc(q.q)+'</div>'+
     evHint()+(EV.msg?'<div class="msg '+(/^✓/.test(EV.msg)?'ok':'no')+'">'+esc(EV.msg)+'</div>':'')+'<div class="opts">'+q.o.map(opt).join('')+'</div>'+evCheckBtn()+why+'<div class="grow"></div>'+navHtml()+'</div>';
@@ -965,7 +979,7 @@ function evCheck(q){const ev=evOf(q),hit=EV.sel.some(k=>ev.includes(k)),n=S.i+1;
   if(hit){EV.evd=true;EV.msg='';log({k:'ev',n,first:EV.et===0,np:q.k==='np'?1:0});return}
   EV.et++;if(EV.et>=2){EV.evd=true;EV.msg='';log({k:'ev',n,first:false,np:q.k==='np'?1:0});return}
   EV.sel=[];EV.msg='답은 맞았어요. 그런데 고른 문장에는 근거가 없어요. 답이 나오는 문장을 다시 찾아 눌러 봐요.'}
-function evBind(q){evReset();const L=document.querySelector('.evl'),R=document.querySelector('.evl+.card');if(L&&EV.sc!=null){L.scrollTop=EV.sc[0];if(R)R.scrollTop=EV.sc[1]}
+function evBind(q){evReset();if(q.okx&&!EV.trd){trBind(q);return}const L=document.querySelector('.evl'),R=document.querySelector('.evl+.card');if(L&&EV.sc!=null){L.scrollTop=EV.sc[0];if(R)R.scrollTop=EV.sc[1]}
   const keep=f=>()=>{EV.sc=[L?L.scrollTop:0,R?R.scrollTop:0];f()};
   document.querySelectorAll('[data-evo]').forEach(b=>b.onclick=keep(()=>{if(EV.ans)return;const j=+b.dataset.evo;if(S.picked.includes(j))return;EV.pick=EV.pick===j?null:j;EV.msg='';render()}));
   document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=keep(()=>{const k=+b.dataset.ev;const list=q.k==='np'?q.t.map(x=>x[0]):SENT.map(s=>plain(s.m));
