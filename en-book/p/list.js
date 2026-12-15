@@ -1,5 +1,5 @@
 /* 영어 구문 독해 목차(만든 글만). EB_V를 올리면 새 글을 다시 받아요. EB_MOM = 엄마 그림책(그림책 앱에 나오는 책) */
-window.EB_V=475;
+window.EB_V=476;
 window.EB_LIST=[
  {id:'sci01',t:'과학이란 무엇인가?'},
  {id:'sci02',t:'중력과 마찰력의 협동'},
@@ -61,6 +61,7 @@ window.EB_LIST=[
  {id:'emyws01b',t:'바다 식물과 동물 (Ocean Plants and Animals)'},
  {id:'emyws01c',t:'개미 이야기 (Let Us Talk About Ants)'},
  {id:'emyws01d',t:'일하는 개미 (Ants at Work)'},
+ {id:'emyls01',t:'과학 1주차 선생님 말'},
  {id:'esci02',t:'중력과 마찰력의 협동'},
  {id:'ehis02',t:'천 년 전 금빛 취향, 신라 스타일'},
  {id:'his02',t:'천 년 전 금빛 취향, 신라 스타일'},

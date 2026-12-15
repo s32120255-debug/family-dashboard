@@ -514,17 +514,29 @@ function addDays(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);r
    0쪽 = 기술 카드(문장마다 🔊) → 핵심 말 뜻 고르기 → 기술 확인 문제. 두 번 틀리면 정답. 기록 log k:'sk' */
 let SKC=null;function skList(){if(SKC)return SKC;const K=EB.skill||{},W=K.words||[];const mk=(L,t,qf)=>L.map(([en,ko],j)=>{const others=L.filter(x=>x[0]!==en).map(x=>x[1]);const o=[ko];for(let n=0;o.length<3&&n<others.length;n++){const x=others[(j*2+n*3)%others.length];if(!o.includes(x))o.push(x)}const r=j%3;const oo=r===0?o:r===1?[o[1],o[0],o[2]]:[o[1],o[2],o[0]];return{t,q:qf(en),say:en,o:oo,a:oo.indexOf(ko),why:en+' = '+ko}});
   /* 엄마 12/15 「영상 말을 전혀 못 알아들어서 대충 누름」: 선생님 말 미리 듣기(K.script = 영상 대본 핵심 문장) */
+  /* 엄마 12/15 「소리만 듣고 해석 고르기」(K.listen): 영어 글자 없이 🔊만, 소리 끝나야 보기, 틀린 문장은 끝에 다시(첫 시도에 맞힐 때까지). script 셋째 칸 = 직접 쓴 헷갈리는 보기 2개 */
+  if(K.listen){SKC=(K.script||[]).map(([en,ko,dd],j)=>{const o=[ko].concat(dd);const r=j%3;const oo=r===0?o:r===1?[o[1],o[0],o[2]]:[o[1],o[2],o[0]];return{t:'선생님 말 듣기',q:'',say:en,o:oo,a:oo.indexOf(ko),why:en+' = '+ko,ls:1,n:j}});return SKC}
   SKC=mk(W,'핵심 말',en=>'<b class="en">'+esc(en)+'</b> 의 뜻은?').concat(mk(K.script||[],'선생님 말 미리 듣기',en=>'<span class="lbl" style="display:block;margin-bottom:6px">🔊 듣고 무슨 뜻인지 골라요</span><span class="en" style="font-size:26px">'+esc(en)+'</span>'),(K.check||[]).map(c=>Object.assign({t:'기술 확인'},c,{q:esc(c.q)})));return SKC}
 function skHtml(){const K=EB.skill,L=skList(),n=1+L.length;
   if(S.i===0)return '<div class="main"><div class="card side scr" style="flex:1"><div class="pg">오늘의 기술 1 / '+n+' · 씽커블 하기 전에 미리 봐요</div><div class="big-q en" style="color:#2f5fa3;margin-bottom:4px">'+esc(K.h)+'</div><div class="lbl">'+esc(K.ko)+'</div>'+(K.intro?'<div class="why" style="margin-top:12px">'+esc(K.intro)+'</div>':'')+
     '<div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">'+K.pts.map((p,j)=>'<div data-skp="'+j+'" style="cursor:pointer;border:1.5px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff"><div class="en" style="font-size:24px"><span class="ar" style="font-family:system-ui;font-size:18px;color:var(--ok)">🔊</span> '+esc(p[0])+'</div><div style="font-size:19px;color:#3d4a63;margin-top:4px">'+esc(p[1])+'</div></div>').join('')+'</div>'+
-    '<div class="hint">문장을 누르면 소리가 나요.</div><div class="grow"></div>'+navHtml()+'</div></div>';
+    (K.pts.length?'<div class="hint">문장을 누르면 소리가 나요.</div>':'')+'<div class="grow"></div>'+navHtml()+'</div></div>';
   const o=L[S.i-1],solved=S.picked.includes(String(o.a))||S.tries>=2;
+  if(o.ls){const hd=S.ph===1;return '<div class="main"><div class="card side" style="flex:1"><div class="pg">선생님 말 듣기 '+S.i+' / '+L.length+(o.again?' · 🔁 다시':'')+'</div>'+
+    '<div style="text-align:center;margin:10px 0 4px"><button class="b" id="sksay" style="font-size:30px;padding:16px 34px">🔊 '+(hd?'다시 듣기':'듣는 중')+'</button></div>'+
+    (solved?'<div class="en" style="text-align:center;font-size:24px;margin:6px 0">'+esc(o.say)+'</div>':'<div class="lbl" style="text-align:center">글자 없이 소리만 듣고 뜻을 골라요'+(hd?'':' · 소리가 끝나면 보기가 나와요')+'</div>')+
+    (hd||solved?'<div class="opts">'+o.o.map((k,j)=>{let c='opt';if(S.picked.includes(String(j)))c+=j===o.a?' ok':' no';else if(S.tries>=2&&j===o.a)c+=' ok';return '<button class="'+c+'" data-sk="'+j+'"'+(solved?' disabled':'')+'>'+esc(k)+'</button>'}).join('')+'</div>':'')+
+    (S.picked.includes(String(o.a))?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">다시 듣고 골라 봐요.</div>':'')+(solved&&!(S.tries===0)?'<div class="why">이 문장은 끝에 한 번 더 나와요.</div>':'')+
+    '<div class="grow"></div>'+(solved||TRY?navHtml():'')+'</div></div>'}
   return '<div class="main"><div class="card side" style="flex:1"><div class="pg">오늘의 기술 '+(S.i+1)+' / '+n+' · '+o.t+'</div><div class="big-q" style="margin-top:6px">'+o.q+(o.say?' <button class="b sm" id="sksay">🔊</button>':'')+'</div>'+
     '<div class="opts">'+o.o.map((k,j)=>{let c='opt';if(S.picked.includes(String(j)))c+=j===o.a?' ok':' no';else if(S.tries>=2&&j===o.a)c+=' ok';return '<button class="'+c+'" data-sk="'+j+'"'+(solved?' disabled':'')+'>'+esc(k)+'</button>'}).join('')+'</div>'+
     (S.picked.includes(String(o.a))?'<div class="msg ok">맞았어요.</div>':S.tries===1?'<div class="msg no">다시 골라 봐요.</div>':'')+(solved?'<div class="why">'+esc(o.why)+'</div>':'')+
     '<div class="grow"></div>'+(solved||TRY?navHtml():'')+'</div></div>'}
-function skBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};document.querySelectorAll('[data-skp]').forEach(d=>d.onclick=()=>say(EB.skill.pts[+d.dataset.skp][0],.85));if(S.i===0)return;const o=skList()[S.i-1];on('#sksay',()=>say(o.say,.8));
+function skBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};document.querySelectorAll('[data-skp]').forEach(d=>d.onclick=()=>say(EB.skill.pts[+d.dataset.skp][0],.85));if(S.i===0)return;const o=skList()[S.i-1];
+  if(o.ls){const solved=S.picked.includes(String(o.a))||S.tries>=2;const play=()=>{if(!solved){S.ph=.5}const fin=()=>{if(S.step===17&&skList()[S.i-1]===o&&S.ph===.5){S.ph=1;render()}};say(o.say,.85,fin);setTimeout(fin,2500+o.say.length*90)/* 소리 끝 알림이 안 오는 기기 대비 */};on('#sksay',play);if(!S.ph&&!solved)play();
+    document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const j=+b.dataset.sk;if(S.ph!==1&&!solved)return;if(S.picked.includes(String(j)))return;S.picked.push(String(j));const first=S.picked.length===1;if(first)log({k:o.again?'skr':'sk',n:S.i,ok:j===o.a,first:j===o.a});
+      if(j!==o.a){S.tries++;if(first)SKC.push(Object.assign({},o,{again:1}));if(S.tries<2){S.ph=0;render();return}}render()});return}
+  on('#sksay',()=>say(o.say,.8));
   document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const j=+b.dataset.sk;if(S.picked.includes(String(j)))return;S.picked.push(String(j));if(S.picked.length===1)log({k:'sk',n:S.i,ok:j===o.a,first:j===o.a});if(j!==o.a)S.tries++;render()})}
 /* ✍ 5W1H 쓰기(엄마 12/15 「간단한 쓰기 훈련까지 같이 가자, 그 5w1h」): 이야기를 Who·Where·When·What·Why·How 질문에 답하는 문장으로 쓰기.
    EB.skill.wh=[{w,q,a,ko,x:[가짜 블록]}]. 블록을 영어 순서대로 눌러 문장 만들기 → ✓ 확인. 두 번 틀리면 정답. 마지막 쪽 = 내가 쓴 6문장 이야기 정리. 기록 log k:'wh' */
