@@ -332,7 +332,9 @@ ALL.forEach(p=>{if(!p.sum)return;const V=(window.CLUBV2||{})[p.id];p.sum=Object.
   if(V){p.fill=V.fill;p.mq2=V.mq;p.rels=V.rels}else p.rels=p.rel?[p.rel]:[];if(!p.rels.length)p.rels=null});
 /* 12/10 엄마 「단계 줄이고 이것만 매일」: v3.js 글은 ① 읽기(문단 요약+흐름) → ② → 🔍 → 🧩 → ③ 🚫 보기마다 ○·×·글에 없음 → 🗺 마인드맵(카드 이름 스스로)만.
    관계 찾기·문단 한 줄·구조·요약·배경지식·문장 쪼개기·표는 뺌 */
-ALL.forEach(p=>{const V=(window.CLUBV3||{})[p.id];if(!V||!p.sum)return;p.v3=true;p.rd=V.rd;p.ck={it:V.ck};p.mm=V.mm;p.rels=null;p.bg=null;p.pr=null;p.map=null;p.tbl=null;delete p.opp;p.sum=Object.assign({},p.sum,{split:null})});
+/* 엄마 12/15 「문장을 4개로 하자, ox로」: 🚫 보기는 「글에 없음」 빼고 4개(× 다 + ○ 앞에서부터), ○·× 두 단추만 */
+function ck4(it){const X=it.filter(x=>x.o==='x'),O=it.filter(x=>x.o==='o').slice(0,Math.max(0,4-X.length)),keep=new Set(X.concat(O));return it.filter(x=>keep.has(x))}
+ALL.forEach(p=>{const V=(window.CLUBV3||{})[p.id];if(!V||!p.sum)return;p.v3=true;p.rd=V.rd;p.ck={it:ck4(V.ck)};p.mm=V.mm;p.rels=null;p.bg=null;p.pr=null;p.map=null;p.tbl=null;delete p.opp;p.sum=Object.assign({},p.sum,{split:null})});
 /* 12/12 📐 긴 문장 표로 정리하기 견본(lt.js, 과학 28): 🚫 앞에 한 단계 */
 ALL.forEach(p=>{const X=(window.CLUBLT2||{})[p.id]||(window.CLUBLT||{})[p.id];if(!X||!p.v3)return;p.lt=X;p.wb=Object.assign({},p.wb,{lt:X.wb})});
 /* 12/12 📈 수능식 그래프 문제 견본(graph.js, 과학 08): 🚫 다음, 🗺 앞에 한 문제 */
@@ -514,7 +516,8 @@ function ckKey(m){return m.st===1&&P.ck?'q1':m.st===1.5&&P.bg&&P.bg[m.bi||0]&&P.
 /* 엄마 12/15 「시간이 너무 걸려」: 근거 문장은 ×로 표시한 보기만. ○는 한 번 틀린 보기(rw)일 때만 근거를 찾아요 */
 function ckNeed(C,i){return C.mk[i]==='x'||(C.mk[i]==='o'&&!!C.rw[i])}
 function ckIt(k){return k==='q1'?P.ck.it:P.bg[+k.slice(2)].ck}
-function ckSt(m,k){k=k||ckKey(m);const n=ckIt(k).length;m.cks=m.cks||{};if(k==='q1'&&m.ck&&!m.cks.q1)m.cks.q1=m.ck;return m.cks[k]=m.cks[k]||{mk:Array(n).fill(null),ev:Array(n).fill(null),lk:Array(n).fill(false),rw:Array(n).fill(false),chk:0,a:null,ae:null,cur:null}}
+function ckSt(m,k){k=k||ckKey(m);const n=ckIt(k).length;m.cks=m.cks||{};if(k==='q1'&&m.ck&&!m.cks.q1)m.cks.q1=m.ck;if(m.cks[k]&&m.cks[k].mk.length!==n)delete m.cks[k];   /* 보기 수가 바뀐 글은 새로 */
+  return m.cks[k]=m.cks[k]||{mk:Array(n).fill(null),ev:Array(n).fill(null),lk:Array(n).fill(false),rw:Array(n).fill(false),chk:0,a:null,ae:null,cur:null}}
 /* 풀이 빈칸(엄마 12/10 「밑에 글 안 읽음」): 풀이를 읽기만 하지 않고 블록을 빈칸에 넣어 완성. 칸마다 두 번 기회, 두 번 틀리면 답이 들어가요. 다 채워야 다음 */
 /* 📐 긴 문장 표로 정리하기(엄마 12/12, 견본 과학 28): 무엇과 무엇 → 기준 → 같다·다르다 → 까닭 → 한 줄. 두 번 기회, 두 번 틀리면 답+이유 */
 function ltSt(m){const L=m.lt=m.lt||{pr:[],cs:[],cl:[],ck:0,c1:null,ro:P.lt.rows.map(()=>[]),ca:[]};if(L.ro.length!==P.lt.rows.length||(P.lt.solo&&!L.solo)){Object.assign(L,{pr:[],cs:[],cl:[],ck:0,c1:null,cm:0,ro:P.lt.rows.map(()=>[]),ca:[],solo:P.lt.solo?1:0})}return L}   /* 표가 새 판으로 바뀐 글은 예전에 하던 표를 새로 시작 */
@@ -626,9 +629,9 @@ const X1=m.a1x||(m.a1!=null?(m.a1===Q.q1.ans?[m.a1]:[m.a1,m.a1]):[]),D1=X1.inclu
     R+=isBg?`<div class="small">${(m.bi||0)+1} / ${P.bg.length}</div><div class="ask">🧠 윗글을 바탕으로 &lt;보기&gt;를 이해한 것으로 <b>적절하지 않은</b> 것은?</div>
      <div style="border:2px solid var(--ink);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fff"><div style="text-align:center;font-weight:700;margin-bottom:4px">&lt;보 기&gt;</div><div style="font-size:19px;line-height:1.7">${BQ.box.map((t,i)=>{const id='b.'+i;return `${CKB[id]||''}<span class="s ${ckTap?'tapc':''} ${EV.has(id)?'ev':''}" data-tp="${id}" style="${EV.has(id)?'background:#e2f3ea;border-bottom:2px solid var(--ok)':''}">${esc(t)}</span>`}).join(' ')}</div></div>
      <div class="sub">보기마다 <b>○ 맞아요 · × 달라요 · 글에 없음</b>을 누르고, ×는 <b>근거 문장</b>을 눌러 이어요. 근거는 👈 윗글이나 &lt;보기&gt;에서 찾아요. 내가 아는 것 말고 <b>쓰인 것</b>으로만 판단해요.</div>`
-     :`<div class="ask">🚫 윗글의 내용과 <b>맞지 않는</b> 것은?</div><div class="sub">보기마다 <b>○ 글과 맞아요 · × 글과 달라요 · 글에 없음</b> 중 하나를 누르고, ×는 👈 왼쪽 글에서 <b>어디가 다른지 근거 문장</b>을 눌러 이어요. 내가 아는 것 말고 <b>글에 쓰인 것</b>으로만 판단해요.</div>`;
+     :`<div class="ask">🚫 윗글의 내용과 <b>맞지 않는</b> 것은?</div><div class="sub">보기마다 <b>○ 글과 맞아요 · × 글과 달라요</b> 중 하나를 누르고, ×는 👈 왼쪽 글에서 <b>어디가 다른지 근거 문장</b>을 눌러 이어요. 내가 아는 것 말고 <b>글에 쓰인 것</b>으로만 판단해요.</div>`;
     R+=it.map((x,i)=>{const lk=CK.lk[i],bad=done&&!ok(i),cur=CK.cur===i,ev=CK.ev[i];
-      const bt=['o','x','n'].map(v=>{const on=CK.mk[i]===v,ans=done&&it[i].o===v;return `<button class="opt2" data-ckm="${i}" data-v="${v}" ${lk||done?'disabled':''} style="font-size:17px;padding:4px 10px;${ans?'background:var(--ok);color:#fff;border-color:var(--ok)':on?(done?'background:var(--nos);border-color:var(--no)':'background:var(--b);color:#fff;border-color:var(--b)'):''}">${MK[v]}</button>`}).join('');
+      const bt=(it.some(y=>y.o==='n')?['o','x','n']:['o','x']).map(v=>{const on=CK.mk[i]===v,ans=done&&it[i].o===v;return `<button class="opt2" data-ckm="${i}" data-v="${v}" ${lk||done?'disabled':''} style="font-size:17px;padding:4px 10px;${ans?'background:var(--ok);color:#fff;border-color:var(--ok)':on?(done?'background:var(--nos);border-color:var(--no)':'background:var(--b);color:#fff;border-color:var(--b)'):''}">${MK[v]}</button>`}).join('');
       return `<div data-ckc="${i}" style="border:2px solid ${cur?'var(--b)':lk||done&&!bad?'var(--ok)':bad||CK.rw[i]?'var(--no)':'var(--line)'};border-radius:12px;padding:8px 10px;margin:8px 0;background:${lk||done&&!bad?'#f2faf5':'#fff'};cursor:pointer">
         <div style="font-size:18px"><b>${'①②③④⑤⑥⑦⑧'[i]}</b> ${esc(x.t)}</div><div class="nav" style="margin-top:6px;flex-wrap:wrap">${bt}</div>
         ${ckNeed(CK,i)?`<div class="small" style="margin-top:4px">👈 근거: ${ev?`<b style="color:var(--b)">${ev.startsWith('b.')?'&lt;보기&gt; ':''}${esc((ev.startsWith('b.')?BQ.box[+ev.slice(2)]:sTxt(ev)).slice(0,26))}…</b>`:'<span style="color:var(--no)">아직 안 이었어요</span>'}</div>`:''}
