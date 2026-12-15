@@ -1,0 +1,72 @@
+/* 1강 품사 — 용어·순서만 참고, 설명·문장은 새로 씀 */
+window.LES=window.LES||{};
+(function(){
+const P=[
+ {pt:'⓪ 품사란?',k:'묶어 보기',ex:[['','사과 · 버스 · 배 · 기차']],q:'넷을 비슷한 것끼리 두 무리로 나누면?',o:['사과 · 배 / 버스 · 기차','사과 · 버스 / 배 · 기차','나눌 수 없어요'],rule:'성질이 같은 것끼리 묶으면 <b>갈래</b>가 생겨요(과일 / 탈것).<br>영어 낱말도 하는 일이 같은 것끼리 묶어요.'},
+ {pt:'⓪ 품사란?',k:'이름 붙이기',ex:[['','品 (물건 품 · 갈래) + 詞 (말 사)']],q:'낱말을 하는 일에 따라 묶은 갈래를 「품사」라고 해요. 品詞의 뜻은?',o:['말의 갈래','말의 길이','말의 소리'],rule:'<b>품사</b> = 말(낱말)의 갈래. 오늘 여섯 갈래를 하나씩 찾아요: 명사 · 동사 · 형용사 · 부사 · 전치사 · 접속사'},
+ {pt:'① 명사',k:'공통점 찾기',ex:[['','dog (개) · school (학교) · Tom (톰) · water (물)']],q:'네 낱말의 공통점은?',o:['모두 무언가의 이름','모두 움직임','모두 색깔'],rule:'이름을 나타내는 말 = <b>명사</b> · 名(이름 명) + 詞(말 사)'},
+ {pt:'① 명사',k:'반례',ex:[['','love (사랑) · idea (생각) · peace (평화)']],q:'눈에 안 보이는 것도 이름이 있나요?',o:['네, 사랑 · 생각 · 평화도 이름이에요','아니요, 보이는 것만 이름이 있어요'],rule:'눈에 안 보여도 <b>이름이면 명사</b>예요: love · idea · peace'},
+ {pt:'① 명사',k:'연습',q:'명사는?',o:['book (책)','run (달리다)','happy (행복한)'],why:'book = 물건의 이름'},
+ {pt:'① 명사',k:'연습',q:'"Mina drinks milk." 에서 명사 둘은?',o:['Mina · milk','drinks · milk','Mina · drinks'],why:'Mina = 사람 이름, milk = 물건 이름. drinks는 움직임'},
+ {pt:'① 명사',k:'연습',q:'명사가 <b>아닌</b> 것은?',o:['jump (뛰다)','bread (빵)','hope (희망)'],why:'jump는 움직임. hope는 안 보이지만 이름 → 명사'},
+ {pt:'② 동사',k:'공통점 찾기',ex:[['','run (달리다) · eat (먹다) · jump (뛰다)']],q:'세 낱말의 공통점은?',o:['모두 움직임(동작)','모두 이름','모두 모양'],rule:'움직임을 나타내는 말 = <b>동사</b> · 動(움직일 동) + 詞'},
+ {pt:'② 동사',k:'비교',ex:[['A','He runs. (그는 달린다)'],['B','He is tall. (그는 키가 크다)']],q:'A의 runs와 B의 is는 둘 다 어디에 있나요?',o:['He 바로 뒤','문장 맨 끝','문장 맨 앞'],rule:'is · am · are는 움직임은 없지만 같은 자리에서 「~이다 · ~있다」(<b>상태</b>)를 말해요 → 이것도 동사.<br>동사 = <b>동작이나 상태</b>'},
+ {pt:'② 동사',k:'연습',q:'동사는?',o:['eat (먹다)','apple (사과)','red (빨간)'],why:'eat = 움직임'},
+ {pt:'② 동사',k:'연습',q:'"Birds sing." 에서 동사는?',o:['sing','Birds'],why:'sing(노래하다) = 움직임. Birds는 이름'},
+ {pt:'② 동사',k:'연습',q:'"I am hungry." 에서 동사는?',o:['am','I','hungry'],why:'am = 「~이다」 상태 → 동사'},
+ {pt:'③ 형용사',k:'공통점 찾기',ex:[['','big dog (큰 개) · red apple (빨간 사과) · happy boy (행복한 소년)']],q:'big · red · happy는 무엇을 하나요?',o:['뒤의 이름(명사)이 어떤지 말해요','움직임을 말해요','두 말을 이어요'],rule:'명사가 <b>어떤지</b>(크기 · 색 · 기분) 말해 주는 말 = <b>형용사</b> · 形(모양 형) + 容(얼굴 용) + 詞 = 모양을 그리는 말'},
+ {pt:'③ 형용사',k:'비교',ex:[['A','a tall girl (키 큰 소녀)'],['B','The girl is tall. (그 소녀는 키가 크다)']],q:'B에서 키가 큰 것은 누구인가요?',o:['the girl','is','아무도 아니에요'],rule:'형용사는 명사 앞에서 꾸미기도 하고(A), is 뒤에서 「주어가 어떻다」고 말하기도 해요(B).'},
+ {pt:'③ 형용사',k:'연습',q:'형용사는?',o:['cold (추운)','run (달리다)','table (탁자)'],why:'cold = 날씨가 어떤지'},
+ {pt:'③ 형용사',k:'연습',q:'"a beautiful flower" 에서 beautiful이 꾸미는 말은?',o:['flower','a','없어요'],why:'beautiful이 꽃(명사)이 어떤지 말해요'},
+ {pt:'③ 형용사',k:'연습',q:'"The soup is hot." 에서 형용사는?',o:['hot','soup','is'],why:'hot = 수프가 어떤지(뜨거운)'},
+ {pt:'④ 부사',k:'공통점 찾기',ex:[['','run fast (빨리 달리다) · speak slowly (천천히 말하다) · sing well (잘 부르다)']],q:'fast · slowly · well은 무엇을 꾸미나요?',o:['앞의 움직임(동사)','명사','아무것도 안 꾸며요'],rule:'움직임이 <b>어떻게</b> 일어나는지 말해 주는 말 = <b>부사</b> · 副(버금 부 · 곁에서 돕다) + 詞'},
+ {pt:'④ 부사',k:'비교',ex:[['','very tall (아주 큰) · really fast (정말 빨리)']],q:'very는 무엇을 꾸미나요?',o:['tall (형용사)','명사','다른 말과 이어요'],rule:'부사는 동사뿐 아니라 <b>형용사 · 다른 부사</b>도 꾸며요.'},
+ {pt:'④ 부사',k:'반례',ex:[['?','a very dog']],q:'very가 명사 dog를 바로 꾸밀 수 있나요?',o:['아니요. 명사는 형용사가 꾸며요','네, 돼요'],rule:'<b>명사</b>를 꾸미면 형용사 · <b>그 밖</b>(동사 · 형용사 · 부사)을 꾸미면 부사 ← 판별법'},
+ {pt:'④ 부사',k:'모양 찾기',ex:[['','quick → quickly · slow → slowly · kind → kindly']],q:'형용사 뒤에 무엇이 붙어서 부사가 됐나요?',o:['-ly','-s','-ed'],rule:'형용사 + <b>-ly</b> = 부사인 것이 많아요. (모두는 아니에요: fast · well · very)'},
+ {pt:'④ 부사',k:'연습',q:'부사는?',o:['quickly (빨리)','quick (빠른)','queen (여왕)'],why:'quick + -ly → 부사'},
+ {pt:'④ 부사',k:'연습',q:'"She smiled happily." 에서 happily가 꾸미는 말은?',o:['smiled','She','없어요'],why:'어떻게 웃었는지 → 동사 smiled를 꾸밈'},
+ {pt:'⑤ 전치사',k:'공통점 찾기',ex:[['','on the desk (책상 위에) · in the box (상자 안에) · under the bed (침대 아래에)']],q:'on · in · under는 무엇을 알려 주나요?',o:['위치(어디에)','움직임','기분'],rule:'명사 <b>앞</b>에 서서 위치를 알려 주는 말 = <b>전치사</b> · 前(앞 전) + 置(둘 치) + 詞 = 앞에 두는 말'},
+ {pt:'⑤ 전치사',k:'비교',ex:[['','at 3 o\'clock (3시에) · on Monday (월요일에) · to school (학교로)']],q:'이 전치사들은 무엇을 알려 주나요?',o:['시간 · 방향','이름','색깔'],rule:'전치사 = 위치뿐 아니라 <b>시간 · 방향</b>도. 뒤에는 늘 <b>명사</b>가 와요.'},
+ {pt:'⑤ 전치사',k:'연습',q:'"The cat is under the table." 에서 전치사는?',o:['under','cat','is'],why:'under + the table(명사) → 위치'},
+ {pt:'⑤ 전치사',k:'연습',q:'"I go to school." 에서 전치사는?',o:['to','go','school'],why:'to + school(명사) → 방향'},
+ {pt:'⑥ 접속사',k:'공통점 찾기',ex:[['','dogs and cats (개와 고양이) · small but strong (작지만 강한)']],q:'and · but은 무엇을 하나요?',o:['양쪽 말을 이어요','위치를 알려요','명사를 꾸며요'],rule:'말과 말을 <b>이어 주는</b> 말 = <b>접속사</b> · 接(이을 접) + 續(이을 속) + 詞'},
+ {pt:'⑥ 접속사',k:'비교',ex:[['','I stayed home because it rained. (비가 와서 집에 있었어)']],q:'because 앞과 뒤에는 무엇이 있나요?',o:['문장이 하나씩 (I stayed home / it rained)','낱말이 하나씩','명사 하나만'],rule:'접속사는 <b>문장과 문장</b>도 이어요: and · but · or · so · because'},
+ {pt:'⑥ 접속사',k:'연습',q:'"He is tall but slow." 에서 접속사는?',o:['but','tall','is'],why:'but이 tall과 slow를 이어요'},
+ {pt:'⑥ 접속사',k:'연습',q:'"I was hungry, so I ate." 에서 접속사는?',o:['so','ate','hungry'],why:'so가 두 문장을 이어요(그래서)'}];
+const SUM=[['품사','품사 = 낱말의 ( )','갈래'],['명사','명사 = ( )을 나타내는 말','이름'],['동사','동사 = 동작이나 ( )를 나타내는 말','상태'],['형용사','형용사 = 명사가 ( ) 말해 주는 말','어떤지'],['부사','부사가 꾸미는 것 = 동사 · 형용사 · ( )','다른 부사'],['부사','형용사 + ( ) = 부사인 것이 많아요','-ly'],
+ ['전치사','전치사 뒤에는 늘 ( )','명사'],['전치사','전치사가 알려 주는 것 = ( )','위치 · 시간 · 방향'],['접속사','접속사 = 말과 말을 ( )','이어 줘요'],['판별법','명사를 꾸미면 형용사, 그 밖을 꾸미면 ( )','부사']];
+const SUMX=['길이','색깔','움직임만','-ed','동사','기분','꾸며 줘요','형용사'];
+const D=[ // 문장 속 품사
+ {q:'"The old man walks slowly." 에서 <b>old</b>의 품사는?',o:['형용사','부사','동사'],why:'old가 man(명사)이 어떤지 → 형용사'},
+ {q:'"The old man walks slowly." 에서 <b>slowly</b>의 품사는?',o:['부사','형용사','명사'],why:'어떻게 걷는지 → 동사를 꾸미는 부사'},
+ {q:'"My brother plays the piano." 에서 <b>plays</b>의 품사는?',o:['동사','명사','전치사'],why:'움직임 → 동사'},
+ {q:'"There is a cat under the car." 에서 <b>under</b>의 품사는?',o:['전치사','접속사','부사'],why:'under + the car(명사) → 위치 → 전치사'},
+ {q:'"I want milk or juice." 에서 <b>or</b>의 품사는?',o:['접속사','전치사','명사'],why:'milk와 juice를 이어요'},
+ {q:'"Kindness is important." 에서 <b>Kindness</b>의 품사는?',o:['명사','형용사','동사'],why:'친절함 = 안 보이지만 이름 → 명사'},
+ {q:'"The sky is very blue." 에서 <b>very</b>의 품사는?',o:['부사','형용사','명사'],why:'형용사 blue를 꾸밈 → 부사'},
+ {q:'"The sky is very blue." 에서 <b>blue</b>의 품사는?',o:['형용사','부사','명사'],why:'하늘이 어떤지 → 형용사'},
+ {q:'"We met after lunch." 에서 <b>after</b>의 품사는?',o:['전치사','접속사','동사'],why:'after + lunch(명사) → 시간 → 전치사'},
+ {q:'"She was sad because she lost her bag." 에서 <b>because</b>의 품사는?',o:['접속사','전치사','부사'],why:'두 문장을 이어요'}];
+const N=[ // 종합: 쉬운 것 → 어려운 것
+ {t:'c',k:'고르기',q:'명사가 <b>아닌</b> 것은?',o:['jump','bread','city','Mina','music'],why:'jump = 움직임 → 동사'},
+ {t:'c',k:'고르기',q:'동사인 것은?',o:['swim','green','desk','slowly','with'],why:'swim(헤엄치다) = 움직임'},
+ {t:'c',k:'고르기',q:'형용사인 것은?',o:['hungry','eat','window','and','quietly'],why:'hungry(배고픈) = 어떤지'},
+ {t:'c',k:'고르기',q:'부사인 것은?',o:['carefully','careful','chair','behind','sing'],why:'careful + -ly → 부사'},
+ {t:'c',k:'고르기',q:'전치사인 것은?',o:['between','because','beautiful','bake','bird'],why:'between(~ 사이에) + 명사 → 위치'},
+ {t:'c',k:'고르기',q:'접속사인 것은?',o:['but','by','busy','bus','brush'],why:'but = 말과 말을 이어요'},
+ {t:'c',k:'문장 속',q:'"Tom reads books in his room." 에서 <b>in</b>의 품사는?',o:['전치사','접속사','부사','동사','형용사'],why:'in + his room(명사) → 위치'},
+ {t:'c',k:'문장 속',q:'"The little puppy sleeps." 에서 <b>little</b>의 품사는?',o:['형용사','부사','명사','동사','전치사'],why:'puppy(명사)가 어떤지 → 형용사'},
+ {t:'c',k:'문장 속',q:'"He answered quickly." 에서 quickly가 꾸미는 말은?',o:['answered','He','quickly','문장 맨 끝','아무것도 안 꾸며요'],why:'어떻게 대답했는지 → answered'},
+ {t:'c',k:'문장 속',q:'"a really hot day" 에서 really가 꾸미는 말은?',o:['hot','a','day','really','아무것도 안 꾸며요'],why:'얼마나 더운지 → 형용사 hot'},
+ {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['softly','soft','warm','quiet','bright'],why:'softly만 부사, 나머지는 형용사'},
+ {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['and','on','in','at','under'],why:'and만 접속사, 나머지는 전치사'},
+ {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['tree','sing','write','climb','throw'],why:'tree만 명사, 나머지는 동사'},
+ {t:'c',k:'개념',q:'am · is · are의 품사는?',o:['동사','명사','형용사','부사','접속사'],why:'「~이다」 상태 → 동사'},
+ {t:'c',k:'개념',q:'명사를 꾸밀 수 있는 것은?',o:['warm','very','slowly','and','at'],why:'명사를 꾸미는 건 형용사 → warm'},
+ {t:'c',k:'개념',q:'부사가 꾸밀 수 <b>없는</b> 것은?',o:['명사','동사','형용사','다른 부사'],why:'명사는 형용사가 꾸며요'},
+ {t:'c',k:'개념',q:'「눈에 보이지 않지만 이름」인 명사는?',o:['hope','happy','hold','here','high'],why:'hope(희망) = 이름 → 명사'},
+ {t:'c',k:'개념',q:'설명이 <b>틀린</b> 것은?',o:['형용사는 동사를 꾸며 준다','명사는 이름을 나타낸다','동사는 동작이나 상태를 나타낸다','전치사 뒤에는 명사가 온다','접속사는 말과 말을 잇는다'],why:'동사를 꾸미는 건 부사'},
+ {t:'c',k:'짝 찾기',q:'"Sara and I went to the park." 에서 낱말과 품사의 짝이 <b>틀린</b> 것은?',o:['went – 명사','Sara – 명사','and – 접속사','to – 전치사','park – 명사'],why:'went(갔다) = 움직임 → 동사'},
+ {t:'c',k:'짝 찾기',q:'"The baby slept well because the room was quiet." 에서 짝이 <b>틀린</b> 것은?',o:['quiet – 부사','slept – 동사','well – 부사','because – 접속사','room – 명사'],why:'quiet(조용한)은 방이 어떤지 → 형용사'}];
+LES[1]={n:'1강 · 품사',short:'품사',dName:'🔎 문장 속 품사',P,SUM,SUMX,D,N};
+})();
