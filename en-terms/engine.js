@@ -65,7 +65,7 @@ function fbHTML(s,it){if(!s.fb)return '';if(it.rule&&(s.fb==='ok'||s.fb==='show'
   return `<div class="fb show">정답: <b>${esc(it.o[0])}</b><br>${esc(it.why||'')}<br><span class="muted">이 문제는 다른 날 다시 나와요 (2번 연속 맞힐 때까지).</span><div style="margin-top:8px"><button class="btn" data-a="next">다음 ▶</button></div></div>`}
 function topHTML(sub){return `<div class="top"><h1>📚 영문법 용어${sub?' · '+esc(sub):''}</h1><span class="tag ${RUN&&RUN.preview?'':'who'}">${RUN&&RUN.preview?'👀 미리보기 · 기록 안 남아요':esc(CFG.who||'')}</span></div><div id="svtag" class="muted" style="color:#b5452b">${saveErr?'⚠ 저장 안 됨 · 인터넷 확인':''}</div>`}
 function render(){const p=PAGES[cur],s=ST[cur],it=ITEM(p);const kname={learn:'',retry:' · 다시 도전',review:' · 다시 보기',wrong:' · 틀린 문제'}[RUN.kind];
-  let h=topHTML(LS.n+kname)+stepBar();
+  let h=topHTML(LS.n+kname)+stepBar();if(RUN.carry){h+=RUN.carry;RUN.carry=''}
   if(p.s==='s')h+=sumHTML(s);
   else if(p.s==='end')h+=endHTML();
   else{const g=grp(p),idx=PAGES.map((x,i)=>grp(x)===g?i:-1).filter(i=>i>=0),no=idx.indexOf(cur)+1;
@@ -113,10 +113,14 @@ function endHTML(){if(!RUN.res){if(RUN.preview){const {items,sum}=collect();cons
   return h+`<button class="btn" data-a="home">🏠 목록으로</button></div>`}
 
 /* ---------- 누르기 ---------- */
-function finish(ok){const s=ST[cur];if(s.first===null)s.first=ok&&s.tries===1;if(ok){s.done=true;s.fb='ok'}else if(s.tries>=2){s.show=true;s.fb='show'}else s.fb='try';
-  if(!RUN.preview){Lr(RUN.n).run=ser();save()}render();
-  if(ok&&!ITEM(PAGES[cur]).rule){const k=cur;clearTimeout(timer);timer=setTimeout(()=>{if(RUN&&cur===k&&ST[k].fb==='ok')go(cur+1)},window.ET_FAST?0:900)}}
-function go(k){if(!RUN||k<0||k>=PAGES.length)return;if(k>cur&&!canNext())return;cur=k;if(!RUN.preview&&PAGES[cur].s!=='end'){Lr(RUN.n).run=ser();save()}window.scrollTo(0,0);render()}
+function finish(ok){const s=ST[cur],it=ITEM(PAGES[cur]);if(s.first===null)s.first=ok&&s.tries===1;if(ok){s.done=true;s.fb='ok'}else if(s.tries>=2){s.show=true;s.fb='show'}else s.fb='try';
+  if(!RUN.preview){Lr(RUN.n).run=ser();save()}
+  /* 엄마 12/15 「누르면 바로 넘어가게」: 맞히면(또는 두 번 틀려 정답이 나오면) 곧바로 다음 화면. 💡 규칙 · 정답은 다음 화면 맨 위에 한 줄로 */
+  if(s.done||s.show){let c='';if(it.rule)c=`<div class="fb ${s.done?'ok':'show'} carry">${s.done?'⭕ 찾았어요!':'앞 문제 정답: <b>'+esc(it.o[0])+'</b>'}<br>💡 ${it.rule}</div>`;
+    else if(s.show)c=`<div class="fb show carry">앞 문제 정답: <b>${esc(it.o[0])}</b> · ${esc(it.why||'')} <span class="muted">(다른 날 다시 나와요)</span></div>`;
+    return go(cur+1,c)}
+  render()}
+function go(k,carry){if(!RUN||k<0||k>=PAGES.length)return;if(k>cur&&!canNext())return;cur=k;RUN.carry=carry||'';if(!RUN.preview&&PAGES[cur].s!=='end'){Lr(RUN.n).run=ser();save()}window.scrollTo(0,0);render()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const a=t.dataset.a;
   if(a==='home'){RUN=null;return (CFG.homeFn||home)()}
   if(t.dataset.go){const [n,k,m]=t.dataset.go.split(':');return start(+n,k,{resume:m==='r',preview:m==='p'})}
@@ -124,7 +128,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(a==='prev')return go(cur-1);if(a==='next')return go(cur+1);
   if(t.dataset.o!=null){const j=+t.dataset.o;s.tries++;if(j===0)return finish(true);(s.picked=s.picked||[]).push(j);return finish(false)}
   if(t.dataset.sb!=null&&p.s==='s'){const w=s.pool[+t.dataset.sb],r=LS.SUM[s.row];if(w===r[2]){s.res[s.row]=s.miss?'late':'ok';s.row++;s.miss=0;s.fb=''}else{s.miss++;if(s.miss>=2){s.res[s.row]='show';s.row++;s.miss=0;s.fb=''}else s.fb='다시 한번 봐요. 배우기에서 찾은 규칙을 떠올려요.'}
-    if(s.row>=LS.SUM.length){s.done=true;s.first=s.res.every(x=>x==='ok')}if(!RUN.preview){Lr(RUN.n).run=ser();save()}return render()}});
+    if(s.row>=LS.SUM.length){s.done=true;s.first=s.res.every(x=>x==='ok')}if(!RUN.preview){Lr(RUN.n).run=ser();save()}if(s.done)return go(cur+1,`<div class="fb ok carry">✅ 정리표 완성! 내가 채운 줄 ${s.res.filter(x=>x==='ok').length} / ${LS.SUM.length}</div>`);return render()}});
 
 /* ---------- 첫 화면 ---------- */
 function task(n){const L=Lr(n),t=today();
