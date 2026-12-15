@@ -63,16 +63,15 @@ export function itemDef(key, r) {
   if (src === 'club') {
     const P = CLUB && CLUB[id]; if (!P) return null;
     const br = [];
-    if (P.g) br.push({ l: '중심 내용', a: P.g.a, x: P.g.x || [] });
     const W = P.w || [], k = W.length;
-    /* 엄마 12/15 「이것도 길어, 줄여야 할 듯」: 중심 내용이 있는 글은 중심 내용 한 칸만(블록 3개). 한자어 뜻은 ② 한자어에서 하니까 뺌. 중심 내용이 없는 글만 한자어 한 개 */
-    const pick = P.g ? [] : (k ? [W[r % k]] : []);
+    /* 엄마 12/15 「이것도 길어」 「중심 내용 말고는 꺼내기」: 긴 중심 내용 칸은 빼고, 짧은 한자어 뜻 2칸만 */
+    const pick = k ? [W[r % k], W[(r + 1) % k]].filter((w, i, a) => w && a.indexOf(w) === i) : [];
     pick.forEach((w) => br.push({ l: '「' + w.w + '」 뜻', a: w.m, x: w.x || [], w: w.w }));
     if (!br.length) return null;
     const words = br.filter((b) => b.w).map((b) => '「' + b.w + '」').join(' ');
     return {
       key, src, icon: '📚', c: P.t, from: '독서클럽 · ' + P.s + ' ' + pad(P.n), br,
-      ask: '지난번 읽은 글이에요. ' + (P.g ? '중심 내용을 떠올리고, 알맞은 블록을 넣어요.' : words + ' 뜻을 떠올리고, 알맞은 블록을 넣어요.'),
+      ask: '지난번 읽은 글이에요. ' + words + ' 뜻을 떠올리고, 알맞은 블록을 넣어요.',
     };
   }
   if (src === 'lit') {
