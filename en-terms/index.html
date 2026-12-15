@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#2f5fa3">
-<title>영문법 용어 · 1강 품사</title>
+<title>영문법 용어</title>
 <link rel="icon" href="icon-192.png?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -61,132 +61,58 @@ table{border-collapse:collapse;width:100%;font-size:17px}
 td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 .leaf{display:inline-block;border:2px solid #c9a227;background:#fff8dc;border-radius:16px;padding:4px 12px;font-family:'Do Hyeon';font-size:20px}
 .leaf.g{border-color:var(--ok);background:var(--oks)}
+.tag.who{background:var(--bs);color:var(--b);border-color:var(--line)}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+.lrow.on{border-color:var(--b);background:var(--bs)}
+.lrow.lock{opacity:.6}
+.lrow .ln{font-size:21px;color:var(--ink)}
+.lrow .btn{white-space:nowrap}
+.foot{text-align:center;margin-top:6px}
+.lnk{color:var(--sub);font-size:16px;text-decoration:underline;padding:6px}
+.center-box{text-align:center;padding:30px 20px}
+@media (max-width:560px){table{font-size:14px}.lrow{flex-wrap:wrap}}
 </style></head><body><div id="app"></div>
-<script>
-/* 영문법 용어 앱 · 1강 품사 견본 (엄마 12/15 「이걸로 앱 먼저」「계단영어에 넣지 말고」). 강의 영상 없이 앱만으로: 읽는 카드 없이 한 칸씩 찾고(💡) 바로 연습.
-   참고 자료는 다룰 용어·순서만 참고, 설명·문장은 새로 씀. 견본이라 기록 안 남김. */
-const LESSON={n:'1강 · 품사',leaf:'품사'};
-const STEPS=[['p','🔍 배우기'],['s','🧩 내가 정리'],['d','🔎 문장 속 품사'],['n','📝 종합 문제']];
-const R=[],W=[],T=[],RULE=[];
-const P=[
- {pt:'⓪ 품사란?',k:'묶어 보기',ex:[['','사과 · 버스 · 배 · 기차']],q:'넷을 비슷한 것끼리 두 무리로 나누면?',o:['사과 · 배 / 버스 · 기차','사과 · 버스 / 배 · 기차','나눌 수 없어요'],rule:'성질이 같은 것끼리 묶으면 <b>갈래</b>가 생겨요(과일 / 탈것).<br>영어 낱말도 하는 일이 같은 것끼리 묶어요.'},
- {pt:'⓪ 품사란?',k:'이름 붙이기',ex:[['','品 (물건 품 · 갈래) + 詞 (말 사)']],q:'낱말을 하는 일에 따라 묶은 갈래를 「품사」라고 해요. 品詞의 뜻은?',o:['말의 갈래','말의 길이','말의 소리'],rule:'<b>품사</b> = 말(낱말)의 갈래. 오늘 여섯 갈래를 하나씩 찾아요: 명사 · 동사 · 형용사 · 부사 · 전치사 · 접속사'},
- {pt:'① 명사',k:'공통점 찾기',ex:[['','dog (개) · school (학교) · Tom (톰) · water (물)']],q:'네 낱말의 공통점은?',o:['모두 무언가의 이름','모두 움직임','모두 색깔'],rule:'이름을 나타내는 말 = <b>명사</b> · 名(이름 명) + 詞(말 사)'},
- {pt:'① 명사',k:'반례',ex:[['','love (사랑) · idea (생각) · peace (평화)']],q:'눈에 안 보이는 것도 이름이 있나요?',o:['네, 사랑 · 생각 · 평화도 이름이에요','아니요, 보이는 것만 이름이 있어요'],rule:'눈에 안 보여도 <b>이름이면 명사</b>예요: love · idea · peace'},
- {pt:'① 명사',k:'연습',q:'명사는?',o:['book (책)','run (달리다)','happy (행복한)'],why:'book = 물건의 이름'},
- {pt:'① 명사',k:'연습',q:'"Mina drinks milk." 에서 명사 둘은?',o:['Mina · milk','drinks · milk','Mina · drinks'],why:'Mina = 사람 이름, milk = 물건 이름. drinks는 움직임'},
- {pt:'① 명사',k:'연습',q:'명사가 <b>아닌</b> 것은?',o:['jump (뛰다)','bread (빵)','hope (희망)'],why:'jump는 움직임. hope는 안 보이지만 이름 → 명사'},
- {pt:'② 동사',k:'공통점 찾기',ex:[['','run (달리다) · eat (먹다) · jump (뛰다)']],q:'세 낱말의 공통점은?',o:['모두 움직임(동작)','모두 이름','모두 모양'],rule:'움직임을 나타내는 말 = <b>동사</b> · 動(움직일 동) + 詞'},
- {pt:'② 동사',k:'비교',ex:[['A','He runs. (그는 달린다)'],['B','He is tall. (그는 키가 크다)']],q:'A의 runs와 B의 is는 둘 다 어디에 있나요?',o:['He 바로 뒤','문장 맨 끝','문장 맨 앞'],rule:'is · am · are는 움직임은 없지만 같은 자리에서 「~이다 · ~있다」(<b>상태</b>)를 말해요 → 이것도 동사.<br>동사 = <b>동작이나 상태</b>'},
- {pt:'② 동사',k:'연습',q:'동사는?',o:['eat (먹다)','apple (사과)','red (빨간)'],why:'eat = 움직임'},
- {pt:'② 동사',k:'연습',q:'"Birds sing." 에서 동사는?',o:['sing','Birds'],why:'sing(노래하다) = 움직임. Birds는 이름'},
- {pt:'② 동사',k:'연습',q:'"I am hungry." 에서 동사는?',o:['am','I','hungry'],why:'am = 「~이다」 상태 → 동사'},
- {pt:'③ 형용사',k:'공통점 찾기',ex:[['','big dog (큰 개) · red apple (빨간 사과) · happy boy (행복한 소년)']],q:'big · red · happy는 무엇을 하나요?',o:['뒤의 이름(명사)이 어떤지 말해요','움직임을 말해요','두 말을 이어요'],rule:'명사가 <b>어떤지</b>(크기 · 색 · 기분) 말해 주는 말 = <b>형용사</b> · 形(모양 형) + 容(얼굴 용) + 詞 = 모양을 그리는 말'},
- {pt:'③ 형용사',k:'비교',ex:[['A','a tall girl (키 큰 소녀)'],['B','The girl is tall. (그 소녀는 키가 크다)']],q:'B에서 키가 큰 것은 누구인가요?',o:['the girl','is','아무도 아니에요'],rule:'형용사는 명사 앞에서 꾸미기도 하고(A), is 뒤에서 「주어가 어떻다」고 말하기도 해요(B).'},
- {pt:'③ 형용사',k:'연습',q:'형용사는?',o:['cold (추운)','run (달리다)','table (탁자)'],why:'cold = 날씨가 어떤지'},
- {pt:'③ 형용사',k:'연습',q:'"a beautiful flower" 에서 beautiful이 꾸미는 말은?',o:['flower','a','없어요'],why:'beautiful이 꽃(명사)이 어떤지 말해요'},
- {pt:'③ 형용사',k:'연습',q:'"The soup is hot." 에서 형용사는?',o:['hot','soup','is'],why:'hot = 수프가 어떤지(뜨거운)'},
- {pt:'④ 부사',k:'공통점 찾기',ex:[['','run fast (빨리 달리다) · speak slowly (천천히 말하다) · sing well (잘 부르다)']],q:'fast · slowly · well은 무엇을 꾸미나요?',o:['앞의 움직임(동사)','명사','아무것도 안 꾸며요'],rule:'움직임이 <b>어떻게</b> 일어나는지 말해 주는 말 = <b>부사</b> · 副(버금 부 · 곁에서 돕다) + 詞'},
- {pt:'④ 부사',k:'비교',ex:[['','very tall (아주 큰) · really fast (정말 빨리)']],q:'very는 무엇을 꾸미나요?',o:['tall (형용사)','명사','다른 말과 이어요'],rule:'부사는 동사뿐 아니라 <b>형용사 · 다른 부사</b>도 꾸며요.'},
- {pt:'④ 부사',k:'반례',ex:[['?','a very dog']],q:'very가 명사 dog를 바로 꾸밀 수 있나요?',o:['아니요. 명사는 형용사가 꾸며요','네, 돼요'],rule:'<b>명사</b>를 꾸미면 형용사 · <b>그 밖</b>(동사 · 형용사 · 부사)을 꾸미면 부사 ← 판별법'},
- {pt:'④ 부사',k:'모양 찾기',ex:[['','quick → quickly · slow → slowly · kind → kindly']],q:'형용사 뒤에 무엇이 붙어서 부사가 됐나요?',o:['-ly','-s','-ed'],rule:'형용사 + <b>-ly</b> = 부사인 것이 많아요. (모두는 아니에요: fast · well · very)'},
- {pt:'④ 부사',k:'연습',q:'부사는?',o:['quickly (빨리)','quick (빠른)','queen (여왕)'],why:'quick + -ly → 부사'},
- {pt:'④ 부사',k:'연습',q:'"She smiled happily." 에서 happily가 꾸미는 말은?',o:['smiled','She','없어요'],why:'어떻게 웃었는지 → 동사 smiled를 꾸밈'},
- {pt:'⑤ 전치사',k:'공통점 찾기',ex:[['','on the desk (책상 위에) · in the box (상자 안에) · under the bed (침대 아래에)']],q:'on · in · under는 무엇을 알려 주나요?',o:['위치(어디에)','움직임','기분'],rule:'명사 <b>앞</b>에 서서 위치를 알려 주는 말 = <b>전치사</b> · 前(앞 전) + 置(둘 치) + 詞 = 앞에 두는 말'},
- {pt:'⑤ 전치사',k:'비교',ex:[['','at 3 o\'clock (3시에) · on Monday (월요일에) · to school (학교로)']],q:'이 전치사들은 무엇을 알려 주나요?',o:['시간 · 방향','이름','색깔'],rule:'전치사 = 위치뿐 아니라 <b>시간 · 방향</b>도. 뒤에는 늘 <b>명사</b>가 와요.'},
- {pt:'⑤ 전치사',k:'연습',q:'"The cat is under the table." 에서 전치사는?',o:['under','cat','is'],why:'under + the table(명사) → 위치'},
- {pt:'⑤ 전치사',k:'연습',q:'"I go to school." 에서 전치사는?',o:['to','go','school'],why:'to + school(명사) → 방향'},
- {pt:'⑥ 접속사',k:'공통점 찾기',ex:[['','dogs and cats (개와 고양이) · small but strong (작지만 강한)']],q:'and · but은 무엇을 하나요?',o:['양쪽 말을 이어요','위치를 알려요','명사를 꾸며요'],rule:'말과 말을 <b>이어 주는</b> 말 = <b>접속사</b> · 接(이을 접) + 續(이을 속) + 詞'},
- {pt:'⑥ 접속사',k:'비교',ex:[['','I stayed home because it rained. (비가 와서 집에 있었어)']],q:'because 앞과 뒤에는 무엇이 있나요?',o:['문장이 하나씩 (I stayed home / it rained)','낱말이 하나씩','명사 하나만'],rule:'접속사는 <b>문장과 문장</b>도 이어요: and · but · or · so · because'},
- {pt:'⑥ 접속사',k:'연습',q:'"He is tall but slow." 에서 접속사는?',o:['but','tall','is'],why:'but이 tall과 slow를 이어요'},
- {pt:'⑥ 접속사',k:'연습',q:'"I was hungry, so I ate." 에서 접속사는?',o:['so','ate','hungry'],why:'so가 두 문장을 이어요(그래서)'}];
-const SUM=[['품사','품사 = 낱말의 ( )','갈래'],['명사','명사 = ( )을 나타내는 말','이름'],['동사','동사 = 동작이나 ( )를 나타내는 말','상태'],['형용사','형용사 = 명사가 ( ) 말해 주는 말','어떤지'],['부사','부사가 꾸미는 것 = 동사 · 형용사 · ( )','다른 부사'],['부사','형용사 + ( ) = 부사인 것이 많아요','-ly'],
- ['전치사','전치사 뒤에는 늘 ( )','명사'],['전치사','전치사가 알려 주는 것 = ( )','위치 · 시간 · 방향'],['접속사','접속사 = 말과 말을 ( )','이어 줘요'],['판별법','명사를 꾸미면 형용사, 그 밖을 꾸미면 ( )','부사']];
-const SUMX=['길이','색깔','움직임만','-ed','동사','기분','꾸며 줘요','형용사'];
-const D=[ // 문장 속 품사
- {q:'"The old man walks slowly." 에서 <b>old</b>의 품사는?',o:['형용사','부사','동사'],why:'old가 man(명사)이 어떤지 → 형용사'},
- {q:'"The old man walks slowly." 에서 <b>slowly</b>의 품사는?',o:['부사','형용사','명사'],why:'어떻게 걷는지 → 동사를 꾸미는 부사'},
- {q:'"My brother plays the piano." 에서 <b>plays</b>의 품사는?',o:['동사','명사','전치사'],why:'움직임 → 동사'},
- {q:'"There is a cat under the car." 에서 <b>under</b>의 품사는?',o:['전치사','접속사','부사'],why:'under + the car(명사) → 위치 → 전치사'},
- {q:'"I want milk or juice." 에서 <b>or</b>의 품사는?',o:['접속사','전치사','명사'],why:'milk와 juice를 이어요'},
- {q:'"Kindness is important." 에서 <b>Kindness</b>의 품사는?',o:['명사','형용사','동사'],why:'친절함 = 안 보이지만 이름 → 명사'},
- {q:'"The sky is very blue." 에서 <b>very</b>의 품사는?',o:['부사','형용사','명사'],why:'형용사 blue를 꾸밈 → 부사'},
- {q:'"The sky is very blue." 에서 <b>blue</b>의 품사는?',o:['형용사','부사','명사'],why:'하늘이 어떤지 → 형용사'},
- {q:'"We met after lunch." 에서 <b>after</b>의 품사는?',o:['전치사','접속사','동사'],why:'after + lunch(명사) → 시간 → 전치사'},
- {q:'"She was sad because she lost her bag." 에서 <b>because</b>의 품사는?',o:['접속사','전치사','부사'],why:'두 문장을 이어요'}];
-const N=[ // 종합: 쉬운 것 → 어려운 것
- {t:'c',k:'고르기',q:'명사가 <b>아닌</b> 것은?',o:['jump','bread','city','Mina','music'],why:'jump = 움직임 → 동사'},
- {t:'c',k:'고르기',q:'동사인 것은?',o:['swim','green','desk','slowly','with'],why:'swim(헤엄치다) = 움직임'},
- {t:'c',k:'고르기',q:'형용사인 것은?',o:['hungry','eat','window','and','quietly'],why:'hungry(배고픈) = 어떤지'},
- {t:'c',k:'고르기',q:'부사인 것은?',o:['carefully','careful','chair','behind','sing'],why:'careful + -ly → 부사'},
- {t:'c',k:'고르기',q:'전치사인 것은?',o:['between','because','beautiful','bake','bird'],why:'between(~ 사이에) + 명사 → 위치'},
- {t:'c',k:'고르기',q:'접속사인 것은?',o:['but','by','busy','bus','brush'],why:'but = 말과 말을 이어요'},
- {t:'c',k:'문장 속',q:'"Tom reads books in his room." 에서 <b>in</b>의 품사는?',o:['전치사','접속사','부사','동사','형용사'],why:'in + his room(명사) → 위치'},
- {t:'c',k:'문장 속',q:'"The little puppy sleeps." 에서 <b>little</b>의 품사는?',o:['형용사','부사','명사','동사','전치사'],why:'puppy(명사)가 어떤지 → 형용사'},
- {t:'c',k:'문장 속',q:'"He answered quickly." 에서 quickly가 꾸미는 말은?',o:['answered','He','quickly','문장 맨 끝','아무것도 안 꾸며요'],why:'어떻게 대답했는지 → answered'},
- {t:'c',k:'문장 속',q:'"a really hot day" 에서 really가 꾸미는 말은?',o:['hot','a','day','really','아무것도 안 꾸며요'],why:'얼마나 더운지 → 형용사 hot'},
- {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['softly','soft','warm','quiet','bright'],why:'softly만 부사, 나머지는 형용사'},
- {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['and','on','in','at','under'],why:'and만 접속사, 나머지는 전치사'},
- {t:'c',k:'다른 하나',q:'품사가 나머지와 <b>다른</b> 하나는?',o:['tree','sing','write','climb','throw'],why:'tree만 명사, 나머지는 동사'},
- {t:'c',k:'개념',q:'am · is · are의 품사는?',o:['동사','명사','형용사','부사','접속사'],why:'「~이다」 상태 → 동사'},
- {t:'c',k:'개념',q:'명사를 꾸밀 수 있는 것은?',o:['warm','very','slowly','and','at'],why:'명사를 꾸미는 건 형용사 → warm'},
- {t:'c',k:'개념',q:'부사가 꾸밀 수 <b>없는</b> 것은?',o:['명사','동사','형용사','다른 부사'],why:'명사는 형용사가 꾸며요'},
- {t:'c',k:'개념',q:'「눈에 보이지 않지만 이름」인 명사는?',o:['hope','happy','hold','here','high'],why:'hope(희망) = 이름 → 명사'},
- {t:'c',k:'개념',q:'설명이 <b>틀린</b> 것은?',o:['형용사는 동사를 꾸며 준다','명사는 이름을 나타낸다','동사는 동작이나 상태를 나타낸다','전치사 뒤에는 명사가 온다','접속사는 말과 말을 잇는다'],why:'동사를 꾸미는 건 부사'},
- {t:'c',k:'짝 찾기',q:'"Sara and I went to the park." 에서 낱말과 품사의 짝이 <b>틀린</b> 것은?',o:['went – 명사','Sara – 명사','and – 접속사','to – 전치사','park – 명사'],why:'went(갔다) = 움직임 → 동사'},
- {t:'c',k:'짝 찾기',q:'"The baby slept well because the room was quiet." 에서 짝이 <b>틀린</b> 것은?',o:['quiet – 부사','slept – 동사','well – 부사','because – 접속사','room – 명사'],why:'quiet(조용한)은 방이 어떤지 → 형용사'}];
 
-const shuf=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const norm=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
-// 화면 목록
-const PAGES=[];R.forEach((x,i)=>PAGES.push({s:'r',i}));P.forEach((x,i)=>PAGES.push({s:'p',i}));PAGES.push({s:'s'});D.forEach((x,i)=>PAGES.push({s:'d',i}));N.forEach((x,i)=>PAGES.push({s:'n',i}));W.forEach((x,i)=>PAGES.push({s:'w',i}));PAGES.push({s:'end'});
-const ITEM=p=>({r:R,p:P,d:D,n:N,w:W,t:T}[p.s]||[])[p.i];
-const ST={}; // 화면별 상태: tries, done, first(첫 시도 맞힘), order, line, val
-PAGES.forEach((p,k)=>{const it=ITEM(p);const s=ST[k]={tries:0,done:false,first:null,show:false,fb:''};if(p.s==='s'){s.row=0;s.res=[];s.miss=0;s.pool=shuf(SUM.map(r=>r[2]).concat(SUMX.filter((x,i)=>SUMX.indexOf(x)===i)))}if(it&&it.o)s.order=shuf(it.o.map((_,j)=>j));if(it&&it.b)s.pool=shuf(it.b.concat([it.x]).map((w,j)=>({w,j}))),s.line=[]});
-let cur=0;
-function stepBar(){const ps=PAGES[cur].s;return '<div class="steps">'+STEPS.map(([k,n])=>{const idx=PAGES.map((p,i)=>p.s===k?i:-1).filter(i=>i>=0);const all=idx.every(i=>k==='rule'?ST[i].done:ST[i].done);return `<span class="${ps===k?'on':all?'done':''}">${n}</span>`}).join('')+'</div>'}
-function nav(){return `<div class="nav"><button class="btn light" data-a="first">⏮ 처음으로</button><span><button class="btn light" data-a="prev" ${cur?'':'disabled'}>◀ 이전</button> <button class="btn light" data-a="next" ${cur<PAGES.length-1?'':'disabled'}>다음 ▶</button></span></div>`}
-function count(s){const idx=PAGES.map((p,i)=>p.s===s?i:-1).filter(i=>i>=0);return {n:idx.length,first:idx.filter(i=>ST[i].first===true).length,done:idx.filter(i=>ST[i].done).length}}
-function fbHTML(s,it){if(!s.fb)return '';if(it.rule&&(s.fb==='ok'||s.fb==='show'))return `<div class="fb ${s.fb==='ok'?'ok':'show'}">${s.fb==='ok'?'⭕ 찾았어요!':'정답: <b>'+esc(it.o[0])+'</b>'}<br>💡 ${it.rule}<div style="margin-top:8px"><button class="btn" data-a="next">다음 ▶</button></div></div>`;if(s.fb==='ok')return `<div class="fb ok">⭕ 맞아요${s.tries>1?' · 이제 찾았어요':''}</div>`;if(s.fb==='try')return `<div class="fb try">다시 한번 봐요.${it.hint?' '+esc(it.hint):''}</div>`;
-  return `<div class="fb show">정답: <b class="en">${esc(it.show||(it.o?it.o[0]:it.a?it.a[0]:it.b.join(' ')))}</b><br>${esc(it.why||'')}<br><span class="muted">이 문제는 내일 꺼내기에 다시 나와요(2번 연속 맞힐 때까지).</span><div style="margin-top:8px"><button class="btn" data-a="next">다음 ▶</button></div></div>`}
-function render(){const p=PAGES[cur],s=ST[cur],it=ITEM(p);let h=`<div class="top"><h1>📚 영문법 용어 · ${LESSON.n}</h1><span class="tag">견본 · 기록 안 남아요</span></div>`+stepBar();
-  const head={p:`🔍 배우기 ${it&&it.pt?esc(it.pt):''} <span class="muted">${p.i+1} / ${P.length}</span>`,r:`🔁 꺼내기 ${p.i+1} / ${R.length} <span class="muted">지난 잎에서 (1·3·7·14·30일)</span>`,d:`🔎 문장 속 품사 ${p.i+1} / ${D.length}`,n:`📝 종합 문제 ${p.i+1} / ${N.length}`,w:`✍ 작문 ${p.i+1} / ${W.length} <span class="muted">한국어 보고 영어로 쓰기</span>`,t:`🌳 잎 붙이기 ${p.i+1} / ${T.length} <span class="muted">오늘 잎 한 줄 정리</span>`}[p.s];
-  if(p.s==='s'){h+=sumHTML(s)}
-  else if(p.s==='end'){h+=endHTML()}
-  else{h+=`<div class="card"><h2>${head}</h2>`;if(it.k)h+=`<div class="kind">${esc(it.k)}</div>`;h+=`<div class="q ${/^"|[a-z]{3}/.test(it.q)&&!/[가-힣]/.test(it.q)?'en':''}">${it.q}</div>`;if(it.ex)h+=it.ex.map(e=>`<div class="ex">${e[0]?`<b>${e[0]}</b> `:''}<span class="en">${e[1]}</span></div>`).join('')+'<div style="height:8px"></div>';if(it.ko)h+=`<div class="ko">${esc(it.ko)}</div>`;
-    if(it.o){h+='<div class="opts">'+s.order.map((j,n)=>{const cls=s.done||s.show?(j===0?'ok':''):(s.picked&&s.picked.includes(j)?'no':'');return `<button class="opt ${cls} ${/[a-zA-Z]{3}/.test(it.o[j])&&!/[가-힣]/.test(it.o[j])?'en':''}" data-o="${j}" ${s.done||s.show||(s.picked&&s.picked.includes(j))?'disabled':''}>${it.o.length>3?'①②③④⑤'[n]+' ':''}${esc(it.o[j])}</button>`}).join('')+'</div>'}
-    else if(it.b){h+=`<div class="line">${s.line.map((b,n)=>`<button class="blk en" data-ln="${n}" ${s.done||s.show?'disabled':''}>${esc(b.w)}</button>`).join('')||'<span class="muted">블록을 순서대로 눌러요</span>'}</div><div class="blocks">${s.pool.map(b=>`<button class="blk en ${s.line.includes(b)?'used':''}" data-bk="${b.j}" ${s.line.includes(b)||s.done||s.show?'disabled':''}>${esc(b.w)}</button>`).join('')}</div>`;
-      if(!s.done&&!s.show)h+=`<button class="btn" data-a="check" ${s.line.length?'':'disabled'}>확인</button>`}
-    else{if(it.help)h+=`<div class="muted">도움: ${esc(it.help)}</div>`;h+=`<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.val||'')}" ${s.done||s.show?'disabled':''} placeholder="영어로 써요">`;if(!s.done&&!s.show)h+=`<div style="margin-top:10px"><button class="btn" data-a="check">확인</button></div>`}
-    h+=fbHTML(s,it)+'</div>'}
-  h+=nav();document.getElementById('app').innerHTML=h;const a=document.getElementById('ans');if(a&&!a.disabled)a.focus()}
-function sumHTML(s){let g='',h=`<div class="card"><h2>🧩 내가 정리하기 <span class="muted">오늘 배운 것을 내 손으로 채워요</span></h2>`;
-  SUM.forEach((r,i)=>{if(r[0]!==g){g=r[0];h+=`<div class="kind" style="margin-top:10px"><b>${esc(g)}</b></div>`}const x=s.res[i];const fill=x?`<b class="${x==='show'?'':'k'}" style="${x==='show'?'color:#b5452b':''}">${esc(r[2])}</b>`:(i===s.row?'<b style="border-bottom:3px solid #2f5fa3;padding:0 18px">?</b>':'<span class="muted">(　　)</span>');
-    h+=`<div class="ex" style="${i===s.row&&!x?'border:2px solid #2f5fa3':''}">${esc(r[1]).replace('( )',fill)}${x==='show'?' <span class="muted">· 다시 나와요</span>':''}</div>`});
-  if(s.row<SUM.length){h+=`${s.fb?`<div class="fb try">${s.fb}</div>`:''}<div class="blocks" style="margin-top:12px">${s.pool.map((w,j)=>`<button class="blk" data-sb="${j}" ${s.res.some((x,i)=>x&&SUM[i][2]===w)?'disabled style="opacity:.25"':''}>${esc(w)}</button>`).join('')}</div>`}
-  else h+=`<div class="fb ok">✅ 정리표 완성! 내가 채운 줄 ${s.res.filter(x=>x==='ok').length} / ${SUM.length}<div style="margin-top:8px"><button class="btn" data-a="next">▶ 문장 속 품사로</button></div></div>`;
-  return h+'</div>'}
-function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return (d.getMonth()+1)+'/'+d.getDate()}
-function endHTML(){const d=count('d'),n=count('n'),p=count('p');const k=PAGES.findIndex(x=>x.s==='s');const sm=(ST[k].res||[]).filter(x=>x==='ok').length;const tot=d.n+n.n,got=d.first+n.first,need=Math.ceil(tot*0.9),pass=got>=need;
-  const wrong=PAGES.map((p,i)=>({p,i})).filter(x=>['p','d','n'].includes(x.p.s)&&ST[x.i].first===false);
-  return `<div class="card"><h2>📚 ${esc(LESSON.n)} 결과</h2>
-   <table><tr><th>단계</th><th>첫 시도에 맞힘</th></tr><tr><td>🔍 배우기</td><td>${p.first} / ${p.n}</td></tr><tr><td>🧩 내가 정리</td><td>${sm} / ${SUM.length} 줄</td></tr><tr><td>🔎 문장 속 품사</td><td>${d.first} / ${d.n}</td></tr><tr><td>📝 종합 문제</td><td>${n.first} / ${n.n}</td></tr></table>
-   <p style="margin-top:14px">문장 속 품사 + 종합 첫 시도 <b>${got} / ${tot}</b> (기준 ${need}개 이상) → ${pass?'✅ 이 강 통과':'🟡 아직 · 틀린 문제가 다시 나와요'}</p>
-   <p class="muted">통과하려면: ① 첫날 첫 시도 90% 이상 ② ${addDays(3)} · ${addDays(7)} 다시 보기에서 첫 시도에 다 맞히기 ③ 틀린 문제는 2번 연속 맞힐 때까지 다시 나와요.</p>
-   ${wrong.length?`<p><b>다시 나올 문제 ${wrong.length}개</b></p><ul>${wrong.map(x=>`<li class="muted">${esc(ITEM(x.p).q.replace(/<[^>]+>/g,''))}</li>`).join('')}</ul>`:'<p>틀린 문제 없음 👍</p>'}
-   <button class="btn light" data-a="reset">처음부터 다시 해 보기</button></div>`}
-function finish(ok){const s=ST[cur];if(s.first===null)s.first=ok&&s.tries===1;if(ok){s.done=true;s.fb='ok';render();if(PAGES[cur].s==='p'&&ITEM(PAGES[cur]).rule)return;const k=cur;setTimeout(()=>{if(cur===k&&ST[k].fb==='ok')go(cur+1)},900);return}
-  if(s.tries>=2){s.show=true;s.fb='show'}else s.fb='try';render()}
-function go(k){if(k<0||k>=PAGES.length)return;cur=k;window.scrollTo(0,0);render()}
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const p=PAGES[cur],s=ST[cur],it=ITEM(p);
-  if(t.dataset.a==='first')return go(0);if(t.dataset.a==='prev')return go(cur-1);if(t.dataset.a==='next')return go(cur+1);if(t.dataset.a==='reset')return location.reload();
-  if(t.dataset.o!=null){const j=+t.dataset.o;s.tries++;if(j===0)return finish(true);(s.picked=s.picked||[]).push(j);return finish(false)}
-  if(t.dataset.sb!=null&&p.s==='s'){const w=s.pool[+t.dataset.sb],r=SUM[s.row];if(w===r[2]){s.res[s.row]=s.miss?'late':'ok';s.row++;s.miss=0;s.fb=''}else{s.miss++;if(s.miss>=2){s.res[s.row]='show';s.row++;s.miss=0;s.fb=''}else s.fb='다시 한번 봐요. 배우기에서 찾은 규칙을 떠올려요.'}if(s.row>=SUM.length){s.done=true;s.first=s.res.every(x=>x==='ok')}return render()}
-  if(t.dataset.bk!=null){const b=s.pool.find(b=>b.j===+t.dataset.bk);s.line.push(b);s.fb='';return render()}
-  if(t.dataset.ln!=null){s.line.splice(+t.dataset.ln,1);s.fb='';return render()}
-  if(t.dataset.a==='check'){if(it.b){s.tries++;const ok=s.line.map(b=>b.w).join(' ')===it.b.join(' ');if(!ok)s.line=[];return finish(ok)}
-    const v=(document.getElementById('ans')||{}).value||'';if(!v.trim())return;s.val=v;s.tries++;return finish(it.a.some(a=>norm(a)===norm(v)))}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ans'){const b=document.querySelector('[data-a=check]');if(b)b.click()}});
-render();
-</script></body></html>
+<script src="l1.js?v=1"></script>
+<script src="l2.js?v=1"></script>
+<script src="l3.js?v=1"></script>
+<script src="l4.js?v=1"></script>
+<script src="l5.js?v=1"></script>
+<script src="l6.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script type="module">
+/* 로그인 필수 · 기록은 가족 Firebase enTerms/{시훈 문서} (엄마 12/4 · 12/12: 어느 계정으로 들어와도 시훈 기록) */
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import * as F from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { firebaseConfig } from '../config.js';
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig), auth = getAuth(app), fs = F.getFirestore(app);
+const SIHUN = '83afd7e83abd2cf0';
+const h16 = async (x) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let MOM = false;
+try { MOM = sessionStorage.getItem('enterms:mom') === '1' } catch (e) { }
+async function momPw(v) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v).replace(/\D/g, ''))); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === 'ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928' } catch (e) { return false } }
+async function momOk() { if (MOM) return true; const v = prompt('엄마 비밀번호'); if (v == null) return false; if (await momPw(v)) { MOM = true; try { sessionStorage.setItem('enterms:mom', '1') } catch (e) { } return true } alert('엄마 비밀번호(숫자)가 달라요.'); return false }
+const HASH = location.hash; if (HASH) history.replaceState(null, '', location.pathname);
+function gate(err) {
+  document.getElementById('app').innerHTML = `<div class="card center-box"><div style="font-size:44px">📚</div><h1 class="dh" style="color:#2f5fa3;font-weight:400">영문법 용어</h1><div class="muted" style="margin:6px 0 14px">가족 구글 계정으로 들어와요</div><button class="btn" id="gl">구글로 로그인</button>${err ? `<div class="muted" style="color:#b5452b;margin-top:10px">${esc(err)}</div>` : ''}</div>`;
+  document.getElementById('gl').onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await signInWithPopup(auth, p) } catch (e) { gate('로그인이 안 됐어요 (' + (e.code || e.message) + ')') } };
+}
+let booted = false;
+onAuthStateChanged(auth, async (u) => {
+  if (!u) return gate();
+  if (booted) return; booted = true;
+  const isS = (await h16('u-' + String(u.email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'))) === SIHUN;
+  const ref = F.doc(fs, 'enTerms', 's-' + SIHUN);
+  let rec;
+  try { const s = await F.getDoc(ref); rec = s.exists() ? s.data() : {} } catch (e) { booted = false; return gate('가족 서버에 못 이었어요') }
+  /* 답마다 저장: 쓰는 중이면 끝난 뒤 마지막 것만 한 번 더 */
+  let busy = null, again = false;
+  const save = (r) => { if (busy) { again = true; return busy } const run = async () => { do { again = false; await F.setDoc(ref, JSON.parse(JSON.stringify(r))) } while (again) }; busy = run().finally(() => { busy = null }); return busy };
+  const mode = HASH === '#mom' ? 'mom' : HASH === '#try' ? 'try' : '';
+  if (mode && !(await momOk())) return ET.boot({ rec, save, who: isS ? '시훈' : '시훈 기록', momOk });
+  ET.boot({ rec, save, who: isS ? '시훈' : '시훈 기록', momOk, mode });
+});
+</script>
+</body></html>
