@@ -611,6 +611,8 @@ function passBlock(){if(S.step===18&&!TRY&&S.i<whList().length){if(!whSolved())r
 function next(){if(S.step===13&&mmNext())return;if(passBlock())return;if(S.i<pages(S.step)-1){go(S.step,S.i+1)}else if(S.step===12){S.done[12]=true;const r=!TRY&&(DB.at||{})[ID];if(r&&ORDER.includes(r.s)&&r.s!==12)go(r.s,Math.max(0,Math.min(r.i||0,pages(r.s)-1)));else go(ORDER[1],0)}else{S.done[S.step]=true;const k=ORDER.indexOf(S.step);if(k<ORDER.length-1)go(ORDER[k+1],0);else{log({k:'end'});S.step=6;render();keepAt()}}}
 function prev(){if(S.step===13&&MM.ph>0){pronCancel();MM.ph--;MM.r=null;MM.msg='';MM.hint=0;MM.dict='';MM.bv={};render();return}const k=ORDER.indexOf(S.step);if(S.i>0)go(S.step,S.i-1);else if(k>0)go(ORDER[k-1],pages(ORDER[k-1])-1)}
 
+/* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 안 풀고 다음 화면으로(기록 안 남음) */
+function skipTry(){if(!TRY)return;if(S.step===13)MM.ph=2;next()}
 function navHtml(){return '<div class="nav"><button class="b" id="first">⏮ 처음</button><button class="b" id="prev">◀ 이전</button><button class="b p r" id="next">다음 ▶</button></div>'}
 function pickOpts(i){const a=(i+3)%WN,b=(i+5)%WN;const r=i%3;return r===0?[a,i,b]:r===1?[a,b,i]:[i,a,b]}
 
@@ -787,7 +789,7 @@ function dxBind(){const i=S.i,X=dxState(),ST=dxSteps(i),stp=ST[X.k];const on=(s,
     if(o===q.ans){log({k:'dx',n:i+1,s:stp.t,first:S.tries===0});dxBump(q.key,S.tries===0);if(q.fast&&S.tries===0){dxAdvance();return}}else{S.tries++;if(S.tries>=2){log({k:'dx',n:i+1,s:stp.t,first:false});dxBump(q.key,false)}}render()})}}
 
 function render(){const app=$('#app');
-  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+CHIPS.map(k=>VOC.includes(k)?'<button class="chip'+(chipOn(k)?' on':vocIn().every(x=>S.done[x])?' done':'')+'" data-s="'+vocTarget()+'">① 어휘</button>':'<button class="chip'+(chipOn(k)?' on':(S.done[k]&&(!EASY||k!==10||S.done[0]))?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(VOC.includes(S.step)?'<div class="chips" style="margin-top:4px">'+vocIn().map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" style="font-size:14px;padding:3px 10px" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>':'')+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>':'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
+  const head='<div class="top"><h1>📗 '+esc(PS.t)+'</h1><div class="chips">'+CHIPS.map(k=>VOC.includes(k)?'<button class="chip'+(chipOn(k)?' on':vocIn().every(x=>S.done[x])?' done':'')+'" data-s="'+vocTarget()+'">① 어휘</button>':'<button class="chip'+(chipOn(k)?' on':(S.done[k]&&(!EASY||k!==10||S.done[0]))?' done':'')+'" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>'+(VOC.includes(S.step)?'<div class="chips" style="margin-top:4px">'+vocIn().map(k=>'<button class="chip'+(k===S.step?' on':S.done[k]?' done':'')+'" style="font-size:14px;padding:3px 10px" data-s="'+k+'">'+STEPS[k]+'</button>').join('')+'</div>':'')+(TRY?'<span class="chip on" style="background:#fdf0e3;color:#a0522d">👀 미리보기 · 기록 안 남아요</span>'+(S.step!==6?'<button class="lock" id="skipTry" title="안 풀고 넘어가기" style="width:auto;padding:0 10px;font-size:15px;white-space:nowrap">⏭ 건너뛰기</button>':''):'')+'<button class="lock" id="restart" aria-label="처음으로" title="처음으로" style="width:auto;padding:0 8px;font-size:15px;white-space:nowrap">↺ 처음으로</button>'+'<a class="lock" href="./'+(TRY?'#try':'')+'" aria-label="목차" style="text-decoration:none">📚</a><button class="lock" id="lock" aria-label="엄마">🔒</button></div>';
   let body='';
   if(S.step===9){body=momHtml()}
   else if(S.step===5){body='<div class="main"><div class="card side" style="flex:1"><div class="lbl">글 전체를 처음부터 끝까지 소리 내어 읽어요. 모르는 문장은 눌러서 듣고 따라 읽어요. 다 읽으면 「다 읽었어요」를 눌러요.</div>'+
@@ -1016,7 +1018,7 @@ function evBind(q){evReset();if(q.okx&&!EV.trd){trBind(q);return}const L=documen
   const g=document.querySelector('.evs.good');if(g&&EV.seen!==S.i){EV.seen=S.i;g.scrollIntoView({block:'center'})}}
 function bind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(+c.dataset.s,lastPg(+c.dataset.s)));
-  on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#again',()=>{S.done={};go(ORDER[0],0)});
+  on('#lock',momOpen);on('#restart',restart);on('#first',()=>go(S.step,0));on('#prev',prev);on('#next',next);on('#skipTry',skipTry);on('#again',()=>{S.done={};go(ORDER[0],0)});
   if(S.step===11){on('#lsgo',()=>{if(LS.on)lsStop();else lsPage(LS.p)});on('#lsre',()=>lsPage(0));document.querySelectorAll('[data-ls]').forEach(d=>d.onclick=()=>{LS.on=false;LS.t++;LS.k=+d.dataset.ls;render();say(plain(SENT[LS.k].m),.9)});if(LS.auto){LS.auto=false;setTimeout(()=>lsPage(0),300)}}
   if(S.step===12&&rvList().length){const o=rvList()[S.i];on('#rvsay',()=>say(o.w,.75));on('#rvgo',()=>{S.ph=1;render();say(o.w,.75)});
     document.querySelectorAll('.opt[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;if(S.picked.includes(k))return;S.picked.push(k);
