@@ -204,9 +204,10 @@ export function run(o) {
         ${!PV && !o.list && it2 && !s.skip ? `<br>다음 꺼내기: ${it2.next.slice(5).replace('-', '월 ')}일` : ''}</div>
         <button class="btn big" id="nx">${D.i + 1 < D.list.length ? '다음 꺼내기' : '끝'}</button>`;
     }
-    root.innerHTML = `<div class="w">${head}${map}${body}</div>` + nav([['⏮ 처음으로', 'kfirst'], ['◀ 이전', 'kprev', D.i === 0], ['다음 ▶', 'knext']]);
+    root.innerHTML = `<div class="w">${head}${map}${body}</div>` + nav([['⏮ 처음으로', 'kfirst'], ['◀ 이전', 'kprev', D.i === 0], ['다음 ▶', 'knext']].concat(PV ? [['⏭ 건너뛰기', 'kskip']] : []));
     const $ = (id) => root.querySelector('#' + id);
     $('kfirst').onclick = () => go(0); $('kprev').onclick = () => go(D.i - 1); $('knext').onclick = skip;
+    if ($('kskip')) $('kskip').onclick = skip; /* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만 */
     if ($('nx')) $('nx').onclick = () => go(D.i + 1);
     root.querySelectorAll('.bk').forEach((e) => e.onclick = () => { B.sel = +e.dataset.k; B.msg = ''; draw() });
     root.querySelectorAll('.br.now').forEach((e) => e.onclick = () => place(k, +e.dataset.s));

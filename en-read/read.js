@@ -20,6 +20,7 @@ function todayBook(){const ord=ES.order().filter(hasDeck);return ord.find(id=>wo
 function nextAfter(id){const ord=ES.order();const k=ord.indexOf(id);return ord.slice(k+1).find(hasDeck)||null}
 function head(t){return '<div class="top"><h1>📖 '+esc(t)+'</h1><div class="chips">'+(TRY?'<span class="tryb">👀 미리보기 · 기록 안 남아요</span>':'')+
   (EB?STEPS.map((s,k)=>'<button class="chip'+(k===S.s?' on':S.done[k]?' done':'')+'" data-st="'+k+'">'+s[0]+'</button>').join(''):'')+
+  (TRY&&EB&&!S.end?'<button class="ic" id="skipTry" title="안 풀고 넘어가기" style="width:auto;padding:0 10px">⏭ 건너뛰기</button>':'')+
   '<a class="ic" href="./'+(TRY?'#try':'')+'" title="처음 화면">🏠</a><a class="ic" href="../en-word/'+(TRY?'#try':'')+'" title="단어앱">📝</a><a class="ic" href="#mom" title="엄마">🔒</a></div></div>'}
 
 /* ── 책 열기 ── */
@@ -52,7 +53,7 @@ function render(){if(S.end)return endView();const st=STEPS[S.s][1];let body='';
   $('#app').innerHTML=head(ES.titleOf(ID))+'<div class="main">'+body+'</div>';
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=+b.dataset.st;if(TRY||k<=S.s||S.done[k]||S.done[k-1])go(k,lastPg(k))});
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#next',next);on('#prev',prev);
+  on('#next',next);on('#prev',prev);on('#skipTry',()=>{if(TRY){S.intro=false;next()}});/* 엄마 12/15 「모든 미리보기엔 건너뛰기」 */
   if(st==='c')on('#start',()=>go(1,0));
   if(st==='j')bindJJ();if(st==='r')bindRec();if(st==='q')bindQ();
   document.querySelectorAll('[data-wk]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();wordPop(e.dataset.wk)})}
