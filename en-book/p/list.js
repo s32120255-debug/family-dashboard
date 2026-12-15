@@ -1,5 +1,5 @@
 /* 영어 구문 독해 목차(만든 글만). EB_V를 올리면 새 글을 다시 받아요. EB_MOM = 엄마 그림책(그림책 앱에 나오는 책) */
-window.EB_V=467;
+window.EB_V=468;
 window.EB_LIST=[
  {id:'sci01',t:'과학이란 무엇인가?'},
  {id:'sci02',t:'중력과 마찰력의 협동'},
@@ -204,6 +204,12 @@ window.EB_LIST=[
  {id:'esci50',t:'기술이 발전하면 마법이 된다!'},
  {id:'ehis50',t:'대한민국의 성장은 멈추지 않는다'},
  {id:'his50',t:'대한민국의 성장은 멈추지 않는다'},
+ {id:'emy0101',t:'욕심쟁이 다람쥐 (The Greedy Squirrel)'},
+ {id:'emyp0101',t:'거미는 도우미 (Spiders Are Helpers)'},
+ {id:'emym0101',t:'단추 백 개 (One Hundred Buttons)'},
+ {id:'emys0101',t:'나비의 한살이 (The Life of a Butterfly)'},
+ {id:'emyh0101',t:'필요해? 갖고 싶어? (Need It or Want It?)'},
+ {id:'emy0102',t:'뽐내는 나무 (The Proud Tree)'},
  {id:'emy0201',t:'비 오는 날 소풍 (The Rainy Picnic)'},
  {id:'emy0202',t:'나무 위 새끼 고양이 (The Kitten in the Tree)'}
 ];

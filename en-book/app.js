@@ -223,6 +223,8 @@ function fxBind(){const L=fxList(),i=L[S.i];if(i==null)return;const a=EB.an[i],s
 function wxHtml(w){const X=EB.wx&&EB.wx[w];if(!X)return '';const chip=(e,k)=>'<span data-wxs="'+esc(e)+'" style="cursor:pointer;display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #d6dfee"><b class="en">'+esc(e)+'</b> <span style="color:#5d6b85">'+esc(k)+'</span></span>';
   const row=(t,L)=>L&&L.length?'<div style="margin:3px 0"><span style="display:inline-block;min-width:92px;color:#2f5fa3;font-weight:700">'+t+'</span>'+L+'</div>':'';
   return '<div class="card" style="background:#f6f8fc;padding:8px 10px;margin:8px 0;font-size:17px;line-height:1.6">'+
+    /* 엄마 12/15 「뜻 하나만 외우지 말고 실제로 어떤 상황에서 쓰이는지」: core = 뜻의 뿌리(핵심 그림), use = 다른 상황 문장 */
+    (X.core?row('핵심 그림','<span>'+esc(X.core)+'</span>'):'')+(X.use?row('이럴 때도 써요',X.use.map(d=>'<div>'+chip(d[0],d[1])+'</div>').join('')):'')+
     row('품사별 뜻',(X.pos||[]).map(p=>'<span style="margin-right:12px"><span class="lbl" style="font-size:15px">'+esc(p[0])+'</span> '+esc(p[1])+'</span>').join(''))+
     row('파생어',(X.der||[]).map(d=>chip(d[0],d[1]+' '+d[2])).join(''))+row('비슷한 말 ≈',(X.syn||[]).map(d=>chip(d[0],d[1])).join(''))+row('반대말 ↔',(X.ant||[]).map(d=>chip(d[0],d[1])).join(''))+'</div>'}
 const GQ={pick:{}};
