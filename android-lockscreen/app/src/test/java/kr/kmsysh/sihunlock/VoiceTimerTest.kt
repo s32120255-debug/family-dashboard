@@ -32,3 +32,13 @@ class MorningMatchTest {
         assertNull(Morning.match(l, "밥 먹었어"))
     }
 }
+
+class WakeWordTest {
+    @Test fun wake() {
+        assertEquals("10분", WakeListener.command("오냥아 10분"))
+        assertEquals("양치 끝", WakeListener.command("오냥아, 양치 끝"))
+        assertEquals("", WakeListener.command("오냥아"))
+        assertEquals("5분", WakeListener.command("오 냥아 5분"))
+        assertNull(WakeListener.command("밥 먹자"))
+    }
+}
