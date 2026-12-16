@@ -22,3 +22,13 @@ class VoiceTimerTest {
         assertEquals("1시간 30분", VoiceTimer.label(5400))
     }
 }
+
+class MorningMatchTest {
+    @Test fun match() {
+        val l = listOf("양치", "옷 입기", "가방 챙기기")
+        assertEquals("양치", Morning.match(l, "양치 끝"))
+        assertEquals("옷 입기", Morning.match(l, "옷입기 다 했어"))
+        assertEquals("가방 챙기기", Morning.match(l, "가방 끝"))
+        assertNull(Morning.match(l, "밥 먹었어"))
+    }
+}

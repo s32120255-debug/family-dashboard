@@ -54,6 +54,10 @@ object Alarms {
     fun mono(ctx: Context) = prefs(ctx).getBoolean("mono", false)
     fun setMono(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("mono", on).apply()
 
+    /** 알람을 목소리로 읽어 주기(기본 켜짐, sy 12/16) */
+    fun voice(ctx: Context) = prefs(ctx).getBoolean("voice", true)
+    fun setVoice(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("voice", on).apply()
+
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
@@ -62,6 +66,7 @@ object Alarms {
 
     /** 저장해 둔 시간표로 다음 알람을 다시 잡아요(인터넷 필요 없음). 잡은 알람을 돌려줘요. */
     fun reschedule(ctx: Context): AlarmAt? {
+        runCatching { Morning.scheduleReminder(ctx) }
         val am = ctx.getSystemService(AlarmManager::class.java)
         val pi = firePi(ctx, REQ_NEXT, null, null)
         am.cancel(pi)
@@ -142,8 +147,18 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val label = intent.getStringExtra("label") ?: "일정"
         val start = intent.getStringExtra("start")
+        if (intent.action == Morning.ACTION) {
+            Morning.scheduleReminder(ctx)
+            val left = Morning.left(ctx)
+            if (left.isEmpty()) return
+            val s = Intent(ctx, RingService::class.java).putExtra("label", "아침 할 일 남았어요").putExtra("start", start)
+                .putExtra("speak", "아직 안 한 것. " + left.joinToString(", "))
+            runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s) else ctx.startService(s) }
+            return
+        }
+        val speak = if (label.startsWith("타이머")) "$label 났어요" else "$label 시간이에요"
         runCatching {
-            val s = Intent(ctx, RingService::class.java).putExtra("label", label).putExtra("start", start)
+            val s = Intent(ctx, RingService::class.java).putExtra("label", label).putExtra("start", start).putExtra("speak", speak)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s) else ctx.startService(s)
         }
         Alarms.reschedule(ctx)
@@ -163,6 +178,7 @@ class BootReceiver : BroadcastReceiver() {
 /** 울리는 동안만 도는 서비스(1분 뒤 저절로 멈춤) */
 class RingService : Service() {
     private var player: MediaPlayer? = null
+    private var tts: android.speech.tts.TextToSpeech? = null
     private val h = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -194,7 +210,8 @@ class RingService : Service() {
         else startForeground(NID, n)
         // 화면이 켜져 있을 땐 전체화면이 안 뜰 수 있어서 직접 한 번 더 열어 봐요(막히면 알림으로만).
         runCatching { startActivity(open) }
-        play()
+        val speak = intent?.getStringExtra("speak")
+        if (speak != null && Alarms.voice(this)) say(speak) else play()
         h.removeCallbacksAndMessages(null)
         h.postDelayed({ stopSelf() }, Alarms.RING_SECONDS * 1000L)
         return START_NOT_STICKY
@@ -215,6 +232,23 @@ class RingService : Service() {
         vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0))
     }
 
+    /** 목소리로 읽기: 띵 한 번 → 말하기, 몇 초 쉬고 다시(끄거나 1분 될 때까지). 목소리를 못 쓰면 벨소리. */
+    private fun say(text: String) {
+        vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 400, 500), -1))
+        tts?.shutdown()
+        tts = android.speech.tts.TextToSpeech(this) { st ->
+            val t = tts
+            if (st != android.speech.tts.TextToSpeech.SUCCESS || t == null || t.setLanguage(java.util.Locale.KOREAN) < 0) { h.post { play() }; return@TextToSpeech }
+            t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onError(id: String?) {}
+                override fun onDone(id: String?) { h.postDelayed({ tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r") }, 4000) }
+            })
+            t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r")
+        }
+    }
+
     private fun vibrator(): Vibrator =
         if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator
         else @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
@@ -222,6 +256,7 @@ class RingService : Service() {
     override fun onDestroy() {
         h.removeCallbacksAndMessages(null)
         player?.runCatching { stop(); release() }; player = null
+        tts?.runCatching { stop(); shutdown() }; tts = null
         vibrator().cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         sendBroadcast(Intent(RingActivity.CLOSE).setPackage(packageName))
