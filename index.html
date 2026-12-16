@@ -720,11 +720,17 @@ function heroHTML(items,nm){
 const SCOLORS=[["#ffe066","노랑"],["#9fd8ff","하늘"],["#ffb0a0","주황"],["#b8f0b0","초록"],["#e0c4ff","보라"],["#ffd0f0","분홍"],["#c9e4ff","파랑"],["#ffd8a8","살구"]];
 // 자동 색: 그날 일정 순서대로 아직 안 쓴 색을 차례로(직접 고른 색은 피함). 요약·상세 같은 날짜 같은 결과
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||"");
-function dayColors(date){const l=schedItems(date),used=new Set(l.filter(x=>okColor(x.color)).map(x=>x.color.toLowerCase())),m={};let k=0;
+// 일정 분류(sy 12/16): 분류마다 색 하나 고정. 분류를 고르면 그 색, 안 고르면 예전처럼(고른 색·자동). 시훈이 대시보드와 같은 표
+const SCATS=[["학교","#9fd8ff"],["학원·수업","#e0c4ff"],["숙제","#ffb0a0"],["엄마랑 공부","#ffd0f0"],["생활","#ffd8a8"],["독서","#ffe066"],["놀이·휴식","#b8f0b0"]];
+const SCATC=Object.fromEntries(SCATS);
+const fixColor=x=>SCATC[x.cat]||(okColor(x.color)?x.color:"");
+function dayColors(date){const l=schedItems(date),used=new Set(l.filter(fixColor).map(x=>fixColor(x).toLowerCase())),m={};let k=0;
  const free=SCOLORS.map(c=>c[0]).filter(c=>!used.has(c));const pool=free.length?free:SCOLORS.map(c=>c[0]);
- for(const x of l)m[x.src+":"+x.id]=okColor(x.color)?x.color:pool[k++%pool.length];return m}
-function schedColor(x,m){return okColor(x.color)?x.color:(m&&m[x.src+":"+x.id])||SCOLORS[0][0]}
-function schedDef(scopeOpts){return{title:"시훈이 일정",f:[["title","일정 이름","text"],["allDay","종일?","select",[["","시간 정해서"],["1","종일 (하루 내내)"]]],["start","시작","time"],["end","끝 (없으면 비움)","time"],["color","색 (비우면 이름 따라 자동)","select",[["","자동"],...SCOLORS]],["note","메모","text"],...(scopeOpts?[["scope","언제 (오늘만·매주·기간)","select",scopeOpts],["from","매주·기간일 때: 시작 날짜","date"],["until","매주·기간일 때: 끝 날짜","date"],["noHol","휴일","select",[["","휴일에도 넣기"],["1","휴일 제외 (공휴일 빼기, 기간은 주말도 빼기)"]]]]:[]),]}}
+ for(const x of l)m[x.src+":"+x.id]=fixColor(x)||pool[k++%pool.length];return m}
+function schedColor(x,m){return fixColor(x)||(m&&m[x.src+":"+x.id])||SCOLORS[0][0]}
+function schedDef(scopeOpts){return{title:"시훈이 일정",f:[["title","일정 이름","text"],["allDay","종일?","select",[["","시간 정해서"],["1","종일 (하루 내내)"]]],["start","시작","time"],["end","끝 (없으면 비움)","time"],["cat","분류 (분류마다 색이 정해져 있어요)","select",[["","분류 없음"],...SCATS.map(([c])=>[c,c])]],["color","색 (분류 없을 때만, 비우면 자동)","select",[["","자동"],...SCOLORS]],["note","메모","text"],...(scopeOpts?[["scope","언제 (오늘만·매주·기간)","select",scopeOpts],["from","매주·기간일 때: 시작 날짜","date"],["until","매주·기간일 때: 끝 날짜","date"],["noHol","휴일","select",[["","휴일에도 넣기"],["1","휴일 제외 (공휴일 빼기, 기간은 주말도 빼기)"]]]]:[]),]}}
+// 새 일정 창: 「매주」를 고르면 요일을 여러 개 고를 수 있어요(sy 12/16)
+function schedNewDef(dl,dn){const d=schedDef([["date",`이 날만 (${dl})`],["week","매주 (아래에서 요일 고르기)"],["range","기간 (여러 날 매일, 여행 등)"]]);const i=d.f.findIndex(x=>x[0]==="scope");d.f.splice(i+1,0,["days","매주 넣을 요일 (여러 개 고를 수 있어요)","days"]);return{...d,more:"저장하고 다음 일정"}}
 // 매주 일정의 기간(from~until). 이 날만 일정엔 안 씀
 const noRange=({from,until,...f})=>f;
 const badRange=d=>d.scope==="range"&&!d.until?(toast("기간은 끝 날짜를 정해 주세요"),true):(d.scope==="week"||d.scope==="range")&&d.from&&d.until&&d.from>d.until?(toast("끝나는 날짜가 시작 날짜보다 앞이에요"),true):false;
@@ -738,15 +744,18 @@ const dayList=(date,ex)=>schedItems(date).filter(x=>!ex.includes(x.id));
 const weekList=(dk,ex)=>S.schedule.filter(x=>x.day===dk&&!ex.includes(x.id));
 function openSched(item,src,preset){
  const pd=parse(schedDate),dl=`${pd.getMonth()+1}/${pd.getDate()}`,dn=DAYNAME[dayKey(pd)],lab=`${pd.getMonth()+1}월 ${pd.getDate()}일 (${dn})`;
- const pick=d=>({noHol:d.noHol||"",title:d.title,allDay:d.allDay||"",start:d.start,end:d.end,color:d.color||"",note:d.note,from:d.from,until:d.until});
- if(!item){openForm("schedule",null,{scope:"date",_label:lab,...(preset||{})},{...schedDef([["date",`이 날만 (${dl})`],["week",`매주 ${dn}요일`],["range","기간 (여러 날 매일, 여행 등)"]]),more:"저장하고 다음 일정"},(data,more)=>{
-   if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}if(badRange(data))return false;const {scope,...f}=data;
+ const pick=d=>({noHol:d.noHol||"",title:d.title,allDay:d.allDay||"",start:d.start,end:d.end,color:d.color||"",cat:d.cat||"",note:d.note,from:d.from,until:d.until});
+ if(!item){openForm("schedule",null,{scope:"date",_label:lab,days:[dayKey(pd)],...(preset||{})},schedNewDef(dl,dn),(data,more)=>{
+   if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}if(badRange(data))return false;const {scope,days,...f}=data;
    if(f.allDay){f.start=null;f.end=null}
-   if(!overlapOK(scope==="week"?weekList(dayKey(pd),[]):dayList(f.from&&scope==="range"?f.from:schedDate,[]),f))return false;
-   if(more)setTimeout(()=>openSched(null,null,{scope,start:f.end||"",color:""}),60);
-   if(scope==="week")run(db.collection("schedule").add({...f,day:dayKey(pd),createdAt:Date.now()}),`매주 ${dn}요일에 넣었어요${f.until?` (${+f.until.slice(5,7)}/${+f.until.slice(8)}까지)`:""}`);
+   const wd=DAYS.map(d=>d[0]).filter(dk=>(days||[]).includes(dk));if(scope==="week"&&!wd.length){toast("요일을 하나 이상 골라 주세요");return false}
+   if(!overlapOK(scope==="week"?wd.flatMap(dk=>weekList(dk,[])):dayList(f.from&&scope==="range"?f.from:schedDate,[]),f))return false;
+   if(more)setTimeout(()=>openSched(null,null,{scope,start:f.end||"",color:"",days:wd.length?wd:[dayKey(pd)]}),60);
+   if(scope==="week"){for(const dk of wd)run(db.collection("schedule").add({...f,day:dk,createdAt:Date.now()}));toast(`매주 ${wd.map(dk=>DAYNAME[dk]).join("·")}요일에 넣었어요${f.until?` (${+f.until.slice(5,7)}/${+f.until.slice(8)}까지)`:""}`)}
    else if(scope==="range"){const a=f.from||schedDate;run(db.collection("schedOverrides").add({...noRange(f),date:a,until:f.until,createdAt:Date.now()}),`${+a.slice(5,7)}/${+a.slice(8)}~${+f.until.slice(5,7)}/${+f.until.slice(8)} 매일 넣었어요`)}
-   else run(db.collection("schedOverrides").add({...noRange(f),date:schedDate,createdAt:Date.now()}),`${dl}에만 넣었어요`)});return}
+   else run(db.collection("schedOverrides").add({...noRange(f),date:schedDate,createdAt:Date.now()}),`${dl}에만 넣었어요`)});
+  {const sc=$("mform").querySelector('select[name="scope"]'),db_=$("mform").querySelector('input[name="days"]').closest(".daysbox").parentElement;const sync=()=>{db_.hidden=sc.value!=="week"};sc.addEventListener("change",sync);sync()}
+  return}
  if(src==="date"&&item.until&&!item.baseId){const def=schedDef(null);def.f.push(["from","시작 날짜","date"],["until","끝 날짜","date"],["noHol","휴일","select",[["","휴일에도 넣기"],["1","휴일 제외 (공휴일 빼기, 기간은 주말도 빼기)"]]]);openForm("schedule",{_label:lab,...pick(item),from:item.date,id:item.id},null,def,data=>{if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}if(!data.from||!data.until||data.from>data.until){toast("시작·끝 날짜를 확인해 주세요");return false}
    const {from,...f}=data;if(!overlapOK(dayList(from,[item.id]),f))return false;run(db.collection("schedOverrides").doc(item.id).update({...f,date:from}),"저장했어요")});return}
  if(src==="date"){openForm("schedule",{_label:lab,...noRange(pick(item)),id:item.id},null,schedDef(null),data=>{if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}
@@ -774,13 +783,15 @@ function openWeek(dk){wkDay=dk||wkDay||dayKey(parse(schedDate));
   if(!admin&&(d.wkedit||d.wkdel))return;
   if(d.wkedit){const x=S.schedule.find(y=>y.id===d.wkedit);if(x)wkForm(x)}
   if(d.wkdel){const x=S.schedule.find(y=>y.id===d.wkdel);if(x&&confirm(`매주 ${DAYNAME[x.day]}요일 「${x.title}」을(를) 지울까요?`)){run(db.collection("schedule").doc(x.id).delete(),"지웠어요");for(const o of S.schedOverrides.filter(o=>o.baseId===x.id))run(db.collection("schedOverrides").doc(o.id).delete())}}}}
-function wkForm(x){const def=schedDef(null);def.f.unshift(["day","요일","select",DAYS]);def.f.push(["from","언제부터 (비우면 계속)","date"],["until","언제까지 (비우면 계속)","date"],["noHol","휴일","select",[["","휴일에도 넣기"],["1","휴일 제외 (공휴일 빼기, 기간은 주말도 빼기)"]]]);
- const v=x?{noHol:x.noHol||"",day:x.day,title:x.title,allDay:x.allDay||"",start:x.start,end:x.end,color:x.color||"",note:x.note,from:x.from,until:x.until,id:x.id}:null;
- openForm("schedule",v,x?null:{day:wkDay},def,data=>{if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}
+function wkForm(x){const def=schedDef(null);def.f.unshift(x?["day","요일","select",DAYS]:["days","요일 (여러 개 고를 수 있어요)","days"]);def.f.push(["from","언제부터 (비우면 계속)","date"],["until","언제까지 (비우면 계속)","date"],["noHol","휴일","select",[["","휴일에도 넣기"],["1","휴일 제외 (공휴일 빼기, 기간은 주말도 빼기)"]]]);
+ const v=x?{noHol:x.noHol||"",day:x.day,title:x.title,allDay:x.allDay||"",start:x.start,end:x.end,color:x.color||"",cat:x.cat||"",note:x.note,from:x.from,until:x.until,id:x.id}:null;
+ openForm("schedule",v,x?null:{days:[wkDay]},def,data=>{if(!data.title){toast("일정 이름을 적어 주세요");return false}if(data.allDay){data.start=null;data.end=null}
   if(data.from&&data.until&&data.from>data.until){toast("끝나는 날짜가 시작 날짜보다 앞이에요");return false}
-  if(!overlapOK(weekList(data.day,x?[x.id]:[]),data))return false;
-  if(x)run(db.collection("schedule").doc(x.id).update(data),"저장했어요");else run(db.collection("schedule").add({...data,createdAt:Date.now()}),`매주 ${DAYNAME[data.day]}요일에 넣었어요`);
-  wkDay=data.day;setTimeout(()=>openWeek(),60)})}
+  if(x){if(!overlapOK(weekList(data.day,[x.id]),data))return false;run(db.collection("schedule").doc(x.id).update(data),"저장했어요");wkDay=data.day}
+  else{const {days,...f}=data,wd=DAYS.map(d=>d[0]).filter(dk=>(days||[]).includes(dk));if(!wd.length){toast("요일을 하나 이상 골라 주세요");return false}
+   if(!overlapOK(wd.flatMap(dk=>weekList(dk,[])),f))return false;
+   for(const dk of wd)run(db.collection("schedule").add({...f,day:dk,createdAt:Date.now()}));toast(`매주 ${wd.map(dk=>DAYNAME[dk]).join("·")}요일에 넣었어요`);if(!wd.includes(wkDay))wkDay=wd[0]}
+  setTimeout(()=>openWeek(),60)})}
 $("wkBtn").onclick=$("wkBtn2").onclick=()=>openWeek(dayKey(parse(schedDate)));
 function delSched(item,src){
  const pd=parse(schedDate),dl=`${pd.getMonth()+1}/${pd.getDate()}`,dn=DAYNAME[dayKey(pd)];
@@ -1384,7 +1395,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=123;
+const VERSION=124;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
