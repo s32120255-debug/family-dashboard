@@ -362,6 +362,9 @@ const SHOW_FREE=true; // 일정 사이 빈 시간 칸 — 엄마 11/24: "엄마�
 // 일정 색: 우리집 기지와 같은 규칙(color 고른 색, 없으면 그날 순서대로 팔레트에서 — 건너뛴 것도 순서에 넣고, 고른 색은 피함)
 const SCOLORS=["#ffe066","#9fd8ff","#ffb0a0","#b8f0b0","#e0c4ff","#ffd0f0","#c9e4ff","#ffd8a8"];
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||"");
+// 일정 분류 색(우리집 기지와 같은 표, sy 12/16)
+const SCATC={"학교":"#9fd8ff","학원·수업":"#e0c4ff","숙제":"#ffb0a0","엄마랑 공부":"#ffd0f0","생활":"#ffd8a8","독서":"#ffe066","놀이·휴식":"#b8f0b0"};
+const fixColor=x=>SCATC[x.cat]||(okColor(x.color)?x.color:"");
 // 여러 날 일정(우리집 기지 v79): schedOverrides에 until 있고 baseId·skip 없으면 date~until 매일, events.endDate 있으면 date~endDate 매일
 const inSpan=(a,b,d)=>!!a&&a<=d&&d<=(b&&b>a?b:a);
 // 휴일 제외(우리집 112와 같게)
@@ -370,10 +373,10 @@ const isHol=d=>HOLIDAYS.has(d),isOff=d=>{const w=parse(d).getDay();return w===0|
 const dayOv=date=>S.schedOverrides.filter(o=>o.until&&!o.baseId&&!o.skip?inSpan(o.date,o.until,date)&&!(o.noHol&&isOff(date)):o.date===date);
 function dayColors(date){const dk=dayKey(parse(date));const ov=dayOv(date);
  const l=[...S.schedule.filter(x=>x.day===dk&&(!x.from||x.from<=date)&&(!x.until||date<=x.until)&&!(x.noHol&&isHol(date))).map(x=>({...x,src:"week"})),...ov.filter(o=>!o.skip).map(o=>({...o,src:"date"})),...calItems(date)].sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
- const used=new Set(l.filter(x=>okColor(x.color)).map(x=>x.color.toLowerCase())),m={};let k=0;
+ const used=new Set(l.filter(fixColor).map(x=>fixColor(x).toLowerCase())),m={};let k=0;
  const free=SCOLORS.filter(c=>!used.has(c));const pool=free.length?free:SCOLORS;
- for(const x of l)m[x.src+":"+x.id]=okColor(x.color)?x.color:pool[k++%pool.length];return m}
-function schedColor(x,m){return okColor(x.color)?x.color:(m&&m[(x.src||(x.date?"date":"week"))+":"+x.id])||SCOLORS[0]}
+ for(const x of l)m[x.src+":"+x.id]=fixColor(x)||pool[k++%pool.length];return m}
+function schedColor(x,m){return fixColor(x)||(m&&m[(x.src||(x.date?"date":"week"))+":"+x.id])||SCOLORS[0]}
 // 달력(우리집 기지 DAYS)에서 넣은 일정 = 특별 일정 ★ (시각 있으면 그 시각 시작, 없으면 종일)
 const calItems=date=>S.events.filter(e=>inSpan(e.date,e.endDate,date)&&e.title).map(e=>{const all=e.allDay==="1"||!e.time;return{id:e.id,title:e.title,start:all?null:e.time,end:all?null:(e.end||null),allDay:all?"1":"",src:"cal",star:true}});
 const STAR=x=>x.star?'<span style="color:#e8590c">★</span>':"";
@@ -1032,7 +1035,7 @@ $("playForm").onsubmit=async e=>{e.preventDefault();let v=$("playInput").value.t
 $("playNew").onclick=()=>{playSid="p"+Date.now();renderPlay();toast("새 이야기를 시작해요")};
 
 /* ---------- 새 버전 자동 새로고침 ---------- */
-const VERSION=100;
+const VERSION=101;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="sbReloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
