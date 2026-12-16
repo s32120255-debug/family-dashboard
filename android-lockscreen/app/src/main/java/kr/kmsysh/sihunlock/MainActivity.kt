@@ -41,11 +41,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var timerSub: TextView
     private lateinit var micBtn: Button
     private lateinit var morningBox: LinearLayout
+    private lateinit var doneBtn: Button
+    private lateinit var aiText: TextView
     private val speech = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) ?: return@registerForActivityResult
-        val ans = said.firstNotNullOfOrNull { doCommand(WakeListener.command(it) ?: it) }
-        if (ans == null) msg.text = "「${said.firstOrNull() ?: ""}」 — 못 알아들었어요. 「10분」이나 「양치 끝」처럼 말해 주세요."
-        else { msg.text = ans; wake?.say(ans) }
+        val first = said.firstOrNull() ?: return@registerForActivityResult
+        val ans = doCommand(WakeListener.command(first)?.ifBlank { null } ?: first)
+        if (ans == null) msg.text = "「$first」 — 못 알아들었어요."
+        else if (ans.isNotEmpty()) { msg.text = ans; speak(ans) }
+    }
+    /** 짧은 타이머 말(「10분」「타이머 5분」)은 바로, 나머지는 AI에게 */
+    private fun quickTimer(said: String): Int? {
+        val t = said.replace(Regex("[\\s.,!?]"), "").replace(Regex("(타이머|맞춰|해|줘|줄래|주세요|부탁해|알려|뒤에|후에|있다가|만)"), "")
+        val sec = VoiceTimer.seconds(said) ?: return null
+        return if (t.length <= 8 && !t.contains("할게")) sec else null
     }
     /** 말 한 마디 처리(버튼·오냥아 공통). 대답할 말을 돌려줘요(못 알아들으면 null). */
     private fun doCommand(said: String): String? {
@@ -61,19 +70,83 @@ class MainActivity : AppCompatActivity() {
                 return if (left.isEmpty()) "$hit 끝. 아침 할 일 다 했어!" else "$hit 끝. 남은 건 ${left.size}개"
             }
         }
-        val sec = VoiceTimer.seconds(said) ?: return null
+        val sec = quickTimer(said)
+        if (sec != null) return timerNow(sec)
+        if (!auth.signedIn) return null
+        askAI(said)
+        return ""
+    }
+    private fun timerNow(sec: Int): String? {
         if (!Alarms.canExact(this)) { askPermission(); return null }
         Alarms.startTimer(this, sec); msg.text = ""; showTimer()
         return "${VoiceTimer.label(sec)} 타이머 시작할게"
     }
+
+    /** AI에게 묻기(sy 12/16): 대답을 화면에 쓰고 목소리로 읽어요. 할 일(타이머·끝남 등)은 이 폰에서 해요. */
+    private fun askAI(said: String) {
+        aiText.visibility = View.VISIBLE
+        aiText.text = "「$said」\n생각하는 중…"
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { VoiceAI.ask(this@MainActivity, auth, said) } }
+            val rep = r.getOrNull()
+            if (rep == null) {
+                // 인터넷·서버가 안 되면 예전처럼 타이머만
+                val sec = VoiceTimer.seconds(said)
+                val ans = if (sec != null) timerNow(sec) ?: "타이머를 못 맞췄어" else "지금은 대답을 못 해. 인터넷을 확인해 줘"
+                aiText.text = "「$said」\n$ans"
+                speak(ans); return@launch
+            }
+            val extra = act(rep)
+            val say = rep.say.ifBlank { extra ?: "응" }
+            aiText.text = "「$said」\n" + rep.show.ifBlank { say }
+            speak(say, 10_000)
+        }
+    }
+
+    /** AI가 고른 할 일. 못 하면 대신 말할 글을 돌려줘요. */
+    private fun act(rep: VoiceAI.Reply): String? {
+        when (rep.act) {
+            "timer" -> if (rep.sec > 0) return timerNow(rep.sec).let { if (it == null) "타이머를 못 맞췄어" else null }
+            "cancel_timer" -> { Alarms.cancelTimer(this); showTimer() }
+            "started" -> Alarms.cancelCheck(this)
+            "done" -> {
+                val nm = nowMinutes()
+                val l = Done.items(this).filter { it.s != null && it.s!! <= nm && it.doneAt == null }
+                val hit = l.lastOrNull { it.title == rep.item } ?: l.lastOrNull { rep.item.isNotBlank() && (it.title.contains(rep.item) || rep.item.contains(it.title)) }
+                    ?: return "${rep.item} 일정을 못 찾았어"
+                Done.mark(this, hit, nm); Done.changed(this); lastKey = ""; showAll()
+            }
+        }
+        return null
+    }
+
+    private var speaker: android.speech.tts.TextToSpeech? = null
+    private fun speak(text: String, follow: Long = 0L) {
+        val w = wake
+        if (w != null && wakeOn()) { w.say(text, follow); return }
+        val s = speaker
+        if (s != null) { s.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "m"); return }
+        speaker = android.speech.tts.TextToSpeech(this) { st ->
+            if (st == android.speech.tts.TextToSpeech.SUCCESS) speaker?.apply { language = java.util.Locale.KOREAN; speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "m") }
+        }
+    }
+
+    /** 「끝남」 버튼(sy 12/16): 지금 칸을 끝난 걸로(이 폰에만) */
+    private fun markDone(it: Item) {
+        Done.mark(this, it); Done.changed(this)
+        msg.text = "「${it.title}」 끝남으로 표시했어요. (잘못 눌렀으면 아래 작은 글씨 「끝남 취소」)"
+        lastKey = ""; showAll()
+    }
     private var wake: WakeListener? = null
     private lateinit var wakeStatus: TextView
     private val micPerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) startWake() else msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."
+        if (ok) startWake() else { msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."; wakeStatus.text = "마이크 권한 없음 → 설정 > 애플리케이션 > 시훈 시간표 > 권한 > 마이크 허용" }
     }
     private fun wakeOn() = getSharedPreferences("alarm", MODE_PRIVATE).getBoolean("wake", true)
     private fun startWake() {
-        if (!auth.signedIn || !wakeOn()) return
+        if (!auth.signedIn) return
+        if (!wakeOn()) { wakeStatus.text = "「오냥아」 듣기 꺼짐(아래 작은 글씨에서 켜기)"; return }
+        wakeStatus.text = "「오냥아」 듣기 준비 중…"
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(Manifest.permission.RECORD_AUDIO); return }
         if (wake == null) wake = WakeListener(this) { c -> doCommand(c) }.also { w -> w.onHeard = { r -> msg.text = "들은 말: $r" }; w.onStatus = { st -> wakeStatus.text = st } }
         wake?.start()
@@ -111,9 +184,12 @@ class MainActivity : AppCompatActivity() {
         timerBig = TextView(this).apply { textSize = 56f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
         timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
             setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
-        micBtn = big("🎤 말로 타이머 (「오냥아, 10분」도 돼요)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        micBtn = big("🎤 말하기 (「오냥아」 부르고 말해도 돼요)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
         wakeStatus = TextView(this).apply { textSize = 12f; setTextColor(Color.parseColor("#888888")); gravity = Gravity.CENTER }
-        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn); timerBox.addView(wakeStatus)
+        doneBtn = big("끝남", false) {}.apply { textSize = 18f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (54 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        aiText = TextView(this).apply { textSize = 17f; setTextColor(Color.BLACK); setPadding(0, (10 * dp).toInt(), 0, (4 * dp).toInt()); visibility = View.GONE
+            setOnClickListener { visibility = View.GONE } }
+        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(doneBtn); timerBox.addView(micBtn); timerBox.addView(wakeStatus); timerBox.addView(aiText)
         col.addView(timerBox)
         morningBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()) }
         col.addView(morningBox)
@@ -165,7 +241,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() { tick.removeCallbacksAndMessages(null); wake?.stop(); super.onPause() }
-    override fun onDestroy() { wake?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { wake?.shutdown(); speaker?.shutdown(); super.onDestroy() }
 
     private fun refresh() = showAll()
 
@@ -231,6 +307,9 @@ class MainActivity : AppCompatActivity() {
         if (!::timerBox.isInitialized) return
         timerBox.visibility = if (auth.signedIn) View.VISIBLE else View.GONE
         fun clock(left: Long) = if (left >= 3600) "%d:%02d:%02d".format(left / 3600, left % 3600 / 60, left % 60) else "%d:%02d".format(left / 60, left % 60)
+        val cur = if (auth.signedIn) nowNext(Done.items(this), nowMinutes()).now else null
+        doneBtn.visibility = if (cur != null) View.VISIBLE else View.GONE
+        if (cur != null) { doneBtn.text = "✓ ${cur.title} 끝남"; doneBtn.setOnClickListener { markDone(cur) } }
         val t = Alarms.timer(this)
         timerSub.isClickable = t != null
         timerSub.paintFlags = if (t != null) timerSub.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else timerSub.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
@@ -241,7 +320,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val c = Cache.load(this)
-        val items = c?.let { itemsFor(java.time.LocalDate.now(), it.first, it.second) } ?: emptyList()
+        val items = if (c != null) Done.items(this) else emptyList()
         val now = java.time.LocalTime.now()
         val sec = now.toSecondOfDay()
         val nn = nowNext(items, nowMinutes(now))
@@ -265,7 +344,7 @@ class MainActivity : AppCompatActivity() {
         if (!auth.signedIn) return
         val c = Cache.load(this) ?: return
         val d = java.time.LocalDate.now()
-        val items = itemsFor(d, c.first, c.second)
+        val items = applyDone(itemsFor(d, c.first, c.second), Done.load(this, d))
         val nm = nowMinutes()
         val nn = nowNext(items, nm)
         val pastCount = items.count { it.e != null && nm >= it.e!! }
@@ -289,6 +368,8 @@ class MainActivity : AppCompatActivity() {
         val on = Alarms.enabled(this)
         val missing = if (on) missingPermission() else null
         if (missing != null) links.addView(small("⚠ $missing (눌러서 허락)") { askPermission() })
+        val done = Done.load(this)
+        for (k in done.keys) links.addView(small("끝남 취소: ${k.substringAfter('|')}") { Done.unmark(this, k); Done.changed(this); msg.text = ""; lastKey = ""; showAll() })
         links.addView(small(if (on) "알람 켜짐 · 다음 ${Alarms.nextText(this) ?: "없음"} (누르면 끄기)" else "알람 꺼짐 (누르면 켜기)") { toggleAlarm() })
         if (on) links.addView(small("시험 알람 (10초 뒤)") {
             if (!Alarms.canExact(this)) askPermission() else { Alarms.test(this); msg.text = "10초 뒤에 울려요." }

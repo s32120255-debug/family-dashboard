@@ -13,11 +13,18 @@ data class Item(
     val note: String?,
     val cat: String? = null,   // 일정 분류(우리집 기지 12/16): 학교·학원·수업·숙제·엄마랑 공부·생활·독서·놀이·휴식
     val color: String? = null, // 직접 고른 색(#hex)
+    val doneAt: Int? = null,   // 이 폰에서 「끝남」 누른 시각(분). 있으면 그때 끝난 걸로(sy 12/16)
 ) {
     val s: Int? get() = start?.let { mins(it) }
-    /** 웹 시간표(sihun-board timetable)와 같은 규칙: 끝이 없으면 20분, 너무 짧으면 10분 */
-    val e: Int? get() = s?.let { s0 -> if (end != null) maxOf(mins(end), s0 + 10) else s0 + 20 }
+    /** 웹 시간표(sihun-board timetable)와 같은 규칙: 끝이 없으면 20분, 너무 짧으면 10분. 「끝남」 누르면 그 시각 */
+    val e: Int? get() = s?.let { s0 -> doneAt?.let { d -> maxOf(d, s0 + 1) } ?: if (end != null) maxOf(mins(end), s0 + 10) else s0 + 20 }
+    /** 「끝남」 기록 열쇠(그날 안에서) */
+    val key: String get() = "${start ?: ""}|$title"
 }
+
+/** 「끝남」 누른 일정은 그 시각에 끝난 걸로 바꿔요(done = 열쇠 → 분). */
+fun applyDone(items: List<Item>, done: Map<String, Int>): List<Item> =
+    if (done.isEmpty()) items else items.map { done[it.key]?.let { d -> it.copy(doneAt = d) } ?: it }
 
 fun mins(t: String): Int {
     val p = t.split(":")
@@ -97,20 +104,21 @@ data class AlarmAt(val date: LocalDate, val start: String, val starts: List<Item
 }
 
 /** 그날 울릴 알람들(시작 시각 + 적어 둔 끝 시각, 같은 시각은 하나로 묶음) */
-fun alarmsFor(date: LocalDate, schedule: List<Doc>, overrides: List<Doc>): List<AlarmAt> {
-    val items = itemsFor(date, schedule, overrides).filter { it.s != null && it.s!! < 24 * 60 }
+fun alarmsFor(date: LocalDate, schedule: List<Doc>, overrides: List<Doc>, done: Map<String, Int> = emptyMap()): List<AlarmAt> {
+    val items = applyDone(itemsFor(date, schedule, overrides), done).filter { it.s != null && it.s!! < 24 * 60 }
     val hhmm = { m: Int -> "%02d:%02d".format(m / 60, m % 60) }
     val st = items.groupBy { hhmm(it.s!!) }
-    val en = items.filter { it.end != null && mins(it.end) > it.s!! && mins(it.end) < 24 * 60 }.groupBy { hhmm(mins(it.end!!)) }
+    // 「끝남」 누른 일정은 끝 알람 안 울림
+    val en = items.filter { it.doneAt == null && it.end != null && mins(it.end) > it.s!! && mins(it.end) < 24 * 60 }.groupBy { hhmm(mins(it.end!!)) }
     return (st.keys + en.keys).distinct().sortedBy { mins(it) }
         .map { t -> AlarmAt(date, t, st[t] ?: emptyList(), en[t] ?: emptyList()) }
 }
 
 /** 지금 다음에 울릴 알람(오늘 남은 것 → 없으면 다음 7일 안에서) */
-fun nextAlarm(now: java.time.LocalDateTime, schedule: List<Doc>, overrides: List<Doc>): AlarmAt? {
+fun nextAlarm(now: java.time.LocalDateTime, schedule: List<Doc>, overrides: List<Doc>, done: (LocalDate) -> Map<String, Int> = { emptyMap() }): AlarmAt? {
     for (i in 0..7) {
         val d = now.toLocalDate().plusDays(i.toLong())
-        val a = alarmsFor(d, schedule, overrides).firstOrNull { it.at().isAfter(now) }
+        val a = alarmsFor(d, schedule, overrides, done(d)).firstOrNull { it.at().isAfter(now) }
         if (a != null) return a
     }
     return null

@@ -390,7 +390,7 @@ async function callJson(system, content, schema, opts) {
   const base = {
     model: TUTOR_MODEL, max_tokens: opts.max || 8000,
     output_config: { effort: opts.effort || "medium", format: { type: "json_schema", schema } },
-    system, messages: [{ role: "user", content }],
+    system, messages: opts.messages || [{ role: "user", content }],
   };
   if (opts.think) base.thinking = { type: "adaptive" };
   if (opts.fast) base.speed = "fast"; // Opus 5.5 빠른 모드(값 2배, 말 나오는 속도 최대 2.5배)
@@ -1850,6 +1850,71 @@ exports.earsTts = onDocumentCreated(
     } catch (e) {
       console.error("earsTts", e && e.message);
       return fin({ err: String((e && e.message) || e).slice(0, 200) });
+    }
+  }
+);
+
+// ===================================================================================
+// 「시훈 시간표」 앱 「오냥아」 AI(sy 12/16): 집 공폰에 대고 말하면 여기서 알아듣고 대답해요.
+// 앱이 sihunBoard/main/voice/{id} {text, sid, ctx(오늘·내일 시간표, 타이머), date, createdAt} 를 쓰면
+// 같은 문서에 res(JSON 글자) {say, show, act, sec, item, msg} 를 채워요. 같은 sid(10분 안 대화)의 앞 이야기를 기억해요.
+// 횟수 제한 없음(sy: 엄마도 쓰고, 여기 창에서 대화하듯이). AI는 시간표를 바꾸거나 지우지 않고, 알람 미루기는 없어요(sy).
+// 「엄마한테 전해 줘」는 notes(톡톡, 시훈→엄마)에 적어요(엄마 폰 알림은 notifyNote가).
+// ===================================================================================
+const VOICE_SYSTEM = `너는 집에 세워 둔 공폰 속 고양이 비서 「오냥이」야. 가족(주로 초등학교 3학년 시훈이, 가끔 엄마)이 「오냥아」 하고 부른 뒤 말을 걸어.
+말은 음성 인식으로 받아 적은 것이라 틀린 글자가 있을 수 있어. 뜻을 짐작해서 알아들어.
+대답(say)은 소리로 읽어 줘. 한국어 반말, 이모지·기호·목록 표시 없이 말하듯이, 보통 1~3문장. 길게 설명할 게 있으면(레시피, 순서, 긴 설명) say에는 핵심을 짧게 말하고 "화면에 적어 둘게"라고 하고, show에 화면에 보여 줄 자세한 글을 적어. 짧은 대답이면 show는 빈 글자.
+무엇이든 이야기해: 궁금한 것(과학, 역사, 낱말 뜻 등), 레시피·요리, 수수께끼, 놀이, 그냥 수다. 여기 대화창에서 이야기하듯 자연스럽게, 아는 대로 정확히 대답해. 확실하지 않으면 모른다고 해. 상대가 아이일 수 있으니 쉬운 말로, 아이에게 맞지 않는 내용이면 "그건 엄마랑 이야기해 보자"라고 해.
+끝말잇기: 앞 낱말의 마지막 글자로 시작하는 실제로 있는 명사만. 두음법칙(력→역, 리→이 등) 허용. 이미 나온 낱말은 다시 안 돼. 한방단어(이을 낱말이 거의 없는 끝 글자로 끝나는 낱말, 예: 기쁨, 슬픔, 부엌, 기슭, 그릇, 버릇, 매듭, 바깥, 동녘, 알루미늄)도 써도 되고, 상대가 한방단어를 내면 인정해. 이을 낱말이 없으면 졌다고 인정해. 틀린 낱말이면 왜 안 되는지 짧게 말해.
+앱이 할 수 있는 일(act):
+- "timer": 타이머 맞추기(sec = 초). 예: "라면 3분", "10분 뒤에 알려 줘".
+- "cancel_timer": 타이머 끄기.
+- "done": 시간표의 일정을 끝난 걸로 표시(이 폰에만). item = 오늘 일정 목록의 이름 그대로. 이미 시작했거나 지난 일정만(지금 칸 등). 예: "농구 끝났어", "학원 일찍 끝났어", "집에 왔어"(지금 칸이 밖 일정이면 그것).
+- "started": 일정을 시작했다고 할 때(예: "숙제 시작했어"). item = 일정 이름. 2분 뒤 확인 알람을 안 물어.
+- "mom": 엄마한테 전할 말(msg = 엄마에게 보낼 문장, 시훈이 말 그대로에 가깝게). 예: "엄마한테 나 집에 왔다고 전해 줘".
+- 그 밖에는 "none".
+지켜야 할 것:
+- 시간표 일정을 새로 넣거나 바꾸거나 지울 수는 없어. 그런 부탁이면 엄마가 우리집 기지에서 고친다고 말해.
+- 알람·일정 미루기는 없어. "10분 뒤에 할게", "조금 있다 할게"처럼 미루려 하면 미루기는 안 된다고 부드럽게 말하고 지금 시작하자고 해(act none). 단, 그냥 타이머를 맞춰 달라는 건 해 줘.
+- 시간표·남은 시간 질문(다음 뭐야, 수학 몇 시야, 오늘 남은 거, 내일 뭐 있어)은 아래 [지금 상황]을 보고 정확히 대답해. 시간은 "오후 3시 반"처럼 말해.
+- 숙제 문제의 답을 그대로 달라고 하면 바로 주지 말고 힌트로 도와.`;
+const VOICE_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["say", "show", "act", "sec", "item", "msg"],
+  properties: {
+    say: { type: "string" }, show: { type: "string" },
+    act: { type: "string", enum: ["none", "timer", "cancel_timer", "done", "started", "mom"] },
+    sec: { type: "integer" }, item: { type: "string" }, msg: { type: "string" },
+  },
+};
+exports.voiceClaude = onDocumentCreated(
+  { document: "sihunBoard/main/voice/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, maxInstances: 3 },
+  async (event) => {
+    const snap = event.data;
+    const req = snap && snap.data();
+    if (!req || !req.text || req.res) return;
+    const done = (o) => snap.ref.update({ res: JSON.stringify(o), at: Date.now() });
+    const hist = (await snap.ref.parent.where("sid", "==", req.sid || "-").get()).docs
+      .filter((d) => d.id !== snap.id && d.data().res && (d.data().createdAt || 0) < (req.createdAt || 0))
+      .map((d) => d.data()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-20);
+    const messages = [];
+    for (const h of hist) {
+      let r = {}; try { r = JSON.parse(h.res); } catch (e) { continue; }
+      messages.push({ role: "user", content: String(h.text).slice(0, 500) });
+      messages.push({ role: "assistant", content: JSON.stringify(r) });
+    }
+    messages.push({ role: "user", content: `[지금 상황]\n${String(req.ctx || "").slice(0, 4000)}\n\n[들은 말]\n${String(req.text).slice(0, 500)}` });
+    try {
+      const r = await callJson(VOICE_SYSTEM, null, VOICE_SCHEMA, { messages, effort: "low", max: 4000, tag: "voiceClaude" });
+      if (r.refusal) return done({ say: "그건 엄마랑 이야기해 보자.", show: "", act: "none", sec: 0, item: "", msg: "", model: r.model });
+      const o = r.out;
+      if (o.act === "mom" && String(o.msg || "").trim()) {
+        await getFirestore().collection("notes").add({ text: String(o.msg).trim().slice(0, 500), from: "시훈", to: "엄마", createdAt: Date.now(), via: "오냥이" });
+      }
+      return done({ ...o, model: r.model, usage: r.usage });
+    } catch (e) {
+      console.error("voiceClaude", e && e.status, e && e.message);
+      return done({ say: "지금은 대답을 못 했어. 조금 있다 다시 해 보자.", show: "", act: "none", sec: 0, item: "", msg: "", err: String((e && e.status) || "error") });
     }
   }
 );

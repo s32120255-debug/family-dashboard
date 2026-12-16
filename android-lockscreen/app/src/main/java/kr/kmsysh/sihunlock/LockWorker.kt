@@ -52,12 +52,12 @@ object Updater {
         runCatching { Alarms.reschedule(ctx) } // 시간표 알람(켜 둔 폰만)
         runCatching { Widgets.updateAll(ctx) } // 홈 화면 위젯(있으면)
         if (!Alarms.lockOn(ctx)) {             // 잠금화면 배경은 끈 폰(공폰)
-            if (Widgets.any(ctx)) scheduleBoundary(ctx, nextBoundary(itemsFor(LocalDate.now(), schedule, overrides), nowMinutes()))
+            if (Widgets.any(ctx)) scheduleBoundary(ctx, nextBoundary(applyDone(itemsFor(LocalDate.now(), schedule, overrides), Done.load(ctx)), nowMinutes()))
             return null
         }
         val today = LocalDate.now()
         val nm = nowMinutes()
-        val items = itemsFor(today, schedule, overrides)
+        val items = applyDone(itemsFor(today, schedule, overrides), Done.load(ctx, today))
         val nn = nowNext(items, nm)
         val atT = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
         val footer = (if (fetchedOk) "" else "인터넷이 안 돼서 ") +

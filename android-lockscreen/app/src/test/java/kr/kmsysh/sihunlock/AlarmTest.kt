@@ -51,3 +51,26 @@ class AlarmTest {
         assertEquals(emptyList<String>(), l[1].check) // 학원·수업은 확인 안 함
     }
 }
+
+/** 「끝남」(이 폰에만): 끝난 칸은 지난 칸이 되고 끝 알람은 안 울려요 */
+class DoneTest {
+    private val schedule = listOf(
+        mapOf("id" to "a", "day" to "tue", "title" to "농구", "start" to "15:00", "end" to "16:30"),
+        mapOf("id" to "b", "day" to "tue", "title" to "숙제", "start" to "17:00", "end" to "17:40"),
+    )
+    private val d = java.time.LocalDate.of(2026, 11, 24)
+
+    @Test fun earlyEnd() {
+        val done = mapOf("15:00|농구" to 16 * 60)
+        val l = applyDone(itemsFor(d, schedule, emptyList()), done)
+        assertEquals(16 * 60, l[0].e)
+        assertNull(nowNext(l, 16 * 60 + 5).now)
+        assertEquals("숙제", nowNext(l, 16 * 60 + 5).next?.title)
+        val a = alarmsFor(d, schedule, emptyList(), done)
+        assertEquals(listOf("15:00", "17:00", "17:40"), a.map { it.start }) // 16:30 농구 끝 알람 없음
+    }
+
+    @Test fun noneDone() {
+        assertEquals(listOf("15:00", "16:30", "17:00", "17:40"), alarmsFor(d, schedule, emptyList()).map { it.start })
+    }
+}

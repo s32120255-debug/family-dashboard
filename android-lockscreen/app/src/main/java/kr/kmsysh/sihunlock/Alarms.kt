@@ -73,7 +73,7 @@ object Alarms {
         val p = prefs(ctx)
         if (!enabled(ctx) || !canExact(ctx)) { p.edit().remove("nextAt").remove("nextLabel").apply(); return null }
         val (schedule, overrides, _) = Cache.load(ctx) ?: return null
-        val a = nextAlarm(LocalDateTime.now(), schedule, overrides)
+        val a = nextAlarm(LocalDateTime.now(), schedule, overrides) { d -> Done.load(ctx, d) }
         if (a == null) { p.edit().remove("nextAt").remove("nextLabel").apply(); return null }
         val ms = a.at().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         try {
@@ -116,6 +116,9 @@ object Alarms {
                 firePi(ctx, REQ_CHECK, "$name 시작했나요?", "%02d:%02d".format(t.hour, t.minute), speak = "$name 시작했나요?", once = true))
         } catch (_: SecurityException) { }
     }
+
+    /** 「숙제 시작했어」라고 하면 2분 뒤 확인은 안 물어요 */
+    fun cancelCheck(ctx: Context) = ctx.getSystemService(AlarmManager::class.java).cancel(firePi(ctx, REQ_CHECK, null, null))
 
     fun cancelTimer(ctx: Context) {
         ctx.getSystemService(AlarmManager::class.java).cancel(firePi(ctx, REQ_TIMER, null, null))
