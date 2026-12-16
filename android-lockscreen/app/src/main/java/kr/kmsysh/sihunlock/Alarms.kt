@@ -77,7 +77,7 @@ object Alarms {
         if (a == null) { p.edit().remove("nextAt").remove("nextLabel").apply(); return null }
         val ms = a.at().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         try {
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(ms, openPi(ctx)), firePi(ctx, REQ_NEXT, a.label, a.start))
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(ms, openPi(ctx)), firePi(ctx, REQ_NEXT, a.label, a.start, a))
         } catch (e: SecurityException) { return null }
         p.edit().putLong("nextAt", ms).putString("nextLabel", a.label).apply()
         return a
@@ -104,6 +104,19 @@ object Alarms {
             prefs(ctx).edit().putLong("timerAt", ms).putString("timerLabel", VoiceTimer.label(sec)).apply()
         } catch (_: SecurityException) { }
     }
+    /** 2분 뒤 「○○ 시작했나요?」(생활·숙제·엄마랑 공부, sy 12/16) */
+    private const val REQ_CHECK = 104
+    fun scheduleCheck(ctx: Context, titles: List<String>) {
+        if (titles.isEmpty() || !canExact(ctx)) return
+        val ms = System.currentTimeMillis() + 2 * 60_000L
+        val t = LocalDateTime.now().plusMinutes(2)
+        val name = titles.joinToString(", ")
+        try {
+            ctx.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(ms, openPi(ctx)),
+                firePi(ctx, REQ_CHECK, "$name 시작했나요?", "%02d:%02d".format(t.hour, t.minute), speak = "$name 시작했나요?", once = true))
+        } catch (_: SecurityException) { }
+    }
+
     fun cancelTimer(ctx: Context) {
         ctx.getSystemService(AlarmManager::class.java).cancel(firePi(ctx, REQ_TIMER, null, null))
         prefs(ctx).edit().remove("timerAt").remove("timerLabel").apply()
@@ -132,9 +145,11 @@ object Alarms {
         return "$day ${ampm("%02d:%02d".format(t.hour, t.minute))} ${p.getString("nextLabel", "")}"
     }
 
-    private fun firePi(ctx: Context, req: Int, label: String?, start: String?): PendingIntent {
+    private fun firePi(ctx: Context, req: Int, label: String?, start: String?, a: AlarmAt? = null, speak: String? = null, once: Boolean = false): PendingIntent {
         val i = Intent(ctx, AlarmReceiver::class.java).setAction("kr.kmsysh.sihunlock.RING$req")
         if (label != null) i.putExtra("label", label).putExtra("start", start)
+        if (a != null) i.putExtra("speak", a.speak).putExtra("once", a.endOnly).putExtra("check", ArrayList(a.check))
+        if (speak != null) i.putExtra("speak", speak).putExtra("once", once)
         return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -156,9 +171,11 @@ class AlarmReceiver : BroadcastReceiver() {
             runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s) else ctx.startService(s) }
             return
         }
-        val speak = if (label.startsWith("타이머")) "$label 났어요" else "$label 시간이에요"
+        val speak = intent.getStringExtra("speak") ?: if (label.startsWith("타이머")) "$label 났어요" else "$label 시간이에요"
         runCatching {
             val s = Intent(ctx, RingService::class.java).putExtra("label", label).putExtra("start", start).putExtra("speak", speak)
+                .putExtra("once", intent.getBooleanExtra("once", false))
+                .putStringArrayListExtra("check", intent.getStringArrayListExtra("check") ?: arrayListOf())
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s) else ctx.startService(s)
         }
         Alarms.reschedule(ctx)
@@ -179,6 +196,8 @@ class BootReceiver : BroadcastReceiver() {
 class RingService : Service() {
     private var player: MediaPlayer? = null
     private var tts: android.speech.tts.TextToSpeech? = null
+    private var check: ArrayList<String> = arrayListOf()
+    private var once = false
     private val h = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -191,20 +210,22 @@ class RingService : Service() {
         nm.createNotificationChannel(NotificationChannel(CH, "시간표 알람", NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null); enableVibration(false); description = "일정 시작 시각에 울리는 알람(울리는 동안만 떠요)"
         })
-        val open = Intent(this, RingActivity::class.java).putExtra("label", label).putExtra("start", start)
+        check = intent?.getStringArrayListExtra("check") ?: arrayListOf()
+        once = intent?.getBooleanExtra("once", false) ?: false
+        val open = Intent(this, RingActivity::class.java).putExtra("label", label).putExtra("start", start).putExtra("once", once)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val openPi = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopPi = PendingIntent.getService(this, 2, Intent(this, RingService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CH)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(label)
-            .setContentText((start?.let { ampm(it) + " " } ?: "") + "시작할 시간이에요")
+            .setContentText(intent?.getStringExtra("speak") ?: ((start?.let { ampm(it) + " " } ?: "") + "시작할 시간이에요"))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setFullScreenIntent(openPi, true)
             .setContentIntent(openPi)
             .setOngoing(true)
-            .addAction(0, "끄기", stopPi)
+            .addAction(0, "알았어", stopPi)
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(NID, n)
@@ -233,7 +254,9 @@ class RingService : Service() {
     }
 
     /** 목소리로 읽기: 띵 한 번 → 말하기, 몇 초 쉬고 다시(끄거나 1분 될 때까지). 목소리를 못 쓰면 벨소리. */
+    private var spoken = 0
     private fun say(text: String) {
+        spoken = 0
         vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 400, 500), -1))
         tts?.shutdown()
         tts = android.speech.tts.TextToSpeech(this) { st ->
@@ -243,7 +266,12 @@ class RingService : Service() {
             t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onError(id: String?) {}
-                override fun onDone(id: String?) { h.postDelayed({ tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r") }, 4000) }
+                override fun onDone(id: String?) {
+                    // 끝 알람·확인은 두 번 읽고 끝내기, 시작 알람은 「알았어」 할 때까지(최대 1분) 되풀이
+                    spoken++
+                    if (once && spoken >= 2) h.postDelayed({ stopSelf() }, 1500)
+                    else h.postDelayed({ tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r") }, 4000)
+                }
             })
             t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r")
         }
@@ -257,6 +285,8 @@ class RingService : Service() {
         h.removeCallbacksAndMessages(null)
         player?.runCatching { stop(); release() }; player = null
         tts?.runCatching { stop(); shutdown() }; tts = null
+        // 생활·숙제·엄마랑 공부 시작 알람이었으면 2분 뒤 「시작했나요?」
+        if (check.isNotEmpty()) { Alarms.scheduleCheck(this, check); check = arrayListOf() }
         vibrator().cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         sendBroadcast(Intent(RingActivity.CLOSE).setPackage(packageName))

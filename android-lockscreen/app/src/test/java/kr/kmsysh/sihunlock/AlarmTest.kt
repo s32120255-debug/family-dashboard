@@ -22,17 +22,32 @@ class AlarmTest {
 
     @Test fun todayList() {
         val l = alarmsFor(java.time.LocalDate.of(2026, 11, 24), schedule, overrides)
-        assertEquals(listOf("08:40", "14:00", "20:00"), l.map { it.start })
-        assertEquals("간식 · 태권도", l[1].label) // 끝나는 시각이 이른 것 먼저
+        assertEquals(listOf("08:40", "13:30", "14:00", "15:00", "20:00"), l.map { it.start })
+        assertEquals("간식 · 태권도", l[2].label) // 끝나는 시각이 이른 것 먼저
+        assertEquals("학교 끝", l[1].label)
+        assertEquals("학교 끝날 시간이에요. 고생했어요.", l[1].speak)
+        assertEquals(true, l[1].endOnly)
+        assertEquals("간식, 태권도 시작 시간이에요.", l[2].speak)
     }
 
     @Test fun next() {
         val a = nextAlarm(LocalDateTime.of(2026, 11, 24, 14, 0, 1), schedule, overrides)!!
-        assertEquals("책 읽기", a.label) // 14:00 은 이미 울림, 피아노는 그날 빠짐
+        assertEquals("태권도 끝", a.label) // 14:00 은 이미 울림, 다음은 15:00 태권도 끝
         val b = nextAlarm(LocalDateTime.of(2026, 11, 24, 13, 59, 59), schedule, overrides)!!
         assertEquals("14:00", b.start)
         val c = nextAlarm(LocalDateTime.of(2026, 11, 24, 21, 0), schedule, overrides)!!
         assertEquals("2026-11-25T09:00", c.at().toString()) // 다음 날로 넘어감
         assertNull(nextAlarm(LocalDateTime.of(2026, 11, 24, 21, 0), emptyList(), emptyList()))
+    }
+
+    @Test fun startAndEndTogether() {
+        val s = listOf(
+            mapOf("id" to "a", "day" to "tue", "title" to "한글 숙제", "start" to "15:00", "end" to "15:30", "cat" to "숙제"),
+            mapOf("id" to "b", "day" to "tue", "title" to "수학 과외", "start" to "15:30", "end" to "16:30", "cat" to "학원·수업"),
+        )
+        val l = alarmsFor(java.time.LocalDate.of(2026, 11, 24), s, emptyList())
+        assertEquals(listOf("한글 숙제"), l[0].check)
+        assertEquals("한글 숙제 끝날 시간이에요. 고생했어요. 수학 과외 시작 시간이에요.", l[1].speak)
+        assertEquals(emptyList<String>(), l[1].check) // 학원·수업은 확인 안 함
     }
 }

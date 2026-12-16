@@ -43,14 +43,39 @@ class MainActivity : AppCompatActivity() {
     private lateinit var morningBox: LinearLayout
     private val speech = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) ?: return@registerForActivityResult
-        if (Morning.active(this)) {
-            val hit = said.firstNotNullOfOrNull { Morning.match(Morning.left(this), it) }
-            if (hit != null) { Morning.toggle(this, hit, true); msg.text = "「$hit」 체크했어요."; showMorning(); return@registerForActivityResult }
+        val ans = said.firstNotNullOfOrNull { doCommand(WakeListener.command(it) ?: it) }
+        if (ans == null) msg.text = "「${said.firstOrNull() ?: ""}」 — 못 알아들었어요. 「10분」이나 「양치 끝」처럼 말해 주세요."
+        else { msg.text = ans; wake?.say(ans) }
+    }
+    /** 말 한 마디 처리(버튼·오냥아 공통). 대답할 말을 돌려줘요(못 알아들으면 null). */
+    private fun doCommand(said: String): String? {
+        val t = said.replace(" ", "")
+        if (Alarms.timer(this) != null && (t.contains("타이머취소") || t == "취소" || t.contains("타이머꺼") || t.contains("그만"))) {
+            Alarms.cancelTimer(this); showTimer(); return "타이머 껐어"
         }
-        val sec = said.firstNotNullOfOrNull { VoiceTimer.seconds(it) }
-        if (sec == null) { msg.text = "「${said.firstOrNull() ?: ""}」 — 시간을 못 알아들었어요. 「10분」처럼 말해 주세요."; return@registerForActivityResult }
-        if (!Alarms.canExact(this)) { askPermission(); return@registerForActivityResult }
+        if (Morning.active(this)) {
+            val hit = Morning.match(Morning.left(this), said)
+            if (hit != null) {
+                Morning.toggle(this, hit, true); msg.text = "「$hit」 체크했어요."; showMorning()
+                val left = Morning.left(this)
+                return if (left.isEmpty()) "$hit 끝. 아침 할 일 다 했어!" else "$hit 끝. 남은 건 ${left.size}개"
+            }
+        }
+        val sec = VoiceTimer.seconds(said) ?: return null
+        if (!Alarms.canExact(this)) { askPermission(); return null }
         Alarms.startTimer(this, sec); msg.text = ""; showTimer()
+        return "${VoiceTimer.label(sec)} 타이머 시작할게"
+    }
+    private var wake: WakeListener? = null
+    private val micPerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startWake() else msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."
+    }
+    private fun wakeOn() = getSharedPreferences("alarm", MODE_PRIVATE).getBoolean("wake", true)
+    private fun startWake() {
+        if (!auth.signedIn || !wakeOn()) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(Manifest.permission.RECORD_AUDIO); return }
+        if (wake == null) wake = WakeListener(this) { c -> doCommand(c) }.also { w -> w.onHeard = { r -> msg.text = "들은 말: $r" } }
+        wake?.start()
     }
     private lateinit var scroll: ScrollView
     private lateinit var links: LinearLayout
@@ -85,7 +110,7 @@ class MainActivity : AppCompatActivity() {
         timerBig = TextView(this).apply { textSize = 56f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
         timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
             setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
-        micBtn = big("🎤 말로 (타이머 · 아침 할 일)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        micBtn = big("🎤 말로 타이머 (「오냥아, 10분」도 돼요)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
         timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn)
         col.addView(timerBox)
         morningBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()) }
@@ -131,12 +156,14 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume(); scrolled = false; showAll()
         if (auth.signedIn) fetch()
+        startWake()
         tick.removeCallbacksAndMessages(null)
         tick.post(object : Runnable { override fun run() { showTimetable(); showMorning(); tick.postDelayed(this, 30_000) } })
         tick.post(object : Runnable { override fun run() { showTimer(); tick.postDelayed(this, 1_000) } })
     }
 
-    override fun onPause() { tick.removeCallbacksAndMessages(null); super.onPause() }
+    override fun onPause() { tick.removeCallbacksAndMessages(null); wake?.stop(); super.onPause() }
+    override fun onDestroy() { wake?.shutdown(); super.onDestroy() }
 
     private fun refresh() = showAll()
 
@@ -189,6 +216,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun listen() {
+        wake?.stop() // 버튼으로 들을 땐 계속 듣기를 잠깐 멈춤(onResume에서 다시)
         val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
@@ -263,10 +291,15 @@ class MainActivity : AppCompatActivity() {
         if (on) links.addView(small("시험 알람 (10초 뒤)") {
             if (!Alarms.canExact(this)) askPermission() else { Alarms.test(this); msg.text = "10초 뒤에 울려요." }
         })
+        links.addView(small(if (wakeOn()) "「오냥아」 듣기: 켜짐 (누르면 끄기)" else "「오냥아」 듣기: 꺼짐 (누르면 켜기)") {
+            getSharedPreferences("alarm", MODE_PRIVATE).edit().putBoolean("wake", !wakeOn()).apply()
+            if (wakeOn()) startWake() else wake?.stop()
+            showLinks()
+        })
         links.addView(small(if (Alarms.voice(this)) "알람 소리: 목소리 (누르면 벨소리)" else "알람 소리: 벨소리 (누르면 목소리)") {
             Alarms.setVoice(this, !Alarms.voice(this)); showLinks()
         })
-        links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
+        if (Morning.ENABLED) links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
         links.addView(small("시간표 새로 읽기") { msg.text = "읽는 중…"; fetch(true) })
         links.addView(small(if (Alarms.lockOn(this)) "잠금화면에도 시간표 (켜짐, 누르면 끄기)" else "잠금화면에도 시간표 (꺼짐, 누르면 켜기)") {
             if (Alarms.lockOn(this)) { Updater.stopLock(this); msg.text = "잠금화면을 원래대로 돌렸어요."; showLinks() }

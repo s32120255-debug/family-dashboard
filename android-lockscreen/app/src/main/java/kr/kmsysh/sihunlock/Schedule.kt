@@ -74,19 +74,37 @@ fun hm(t: String): String {
 /** "15:00" → "오후 3:00" */
 fun ampm(t: String): String = (if (mins(t) < 12 * 60) "오전 " else "오후 ") + hm(t)
 
-/** 알람 한 번: 울릴 날짜·시작 시각과 그 시각에 시작하는 일정 이름들 */
-data class AlarmAt(val date: LocalDate, val start: String, val titles: List<String>) {
-    val label: String get() = titles.filter { it.isNotBlank() }.ifEmpty { listOf("일정") }.joinToString(" · ")
+/** 2분 뒤 「시작했나요?」를 묻는 분류(sy 12/16) */
+val CHECK_CATS = setOf("생활", "숙제", "엄마랑 공부")
+
+/**
+ * 알람 한 번(sy 12/16): 그 시각에 시작하는 일정(starts)과 끝나는 일정(ends).
+ * 시작 = 「○○ 시작 시간이에요」, 끝(끝 시각을 적은 일정만) = 「○○ 끝날 시간이에요. 고생했어요」.
+ */
+data class AlarmAt(val date: LocalDate, val start: String, val starts: List<Item>, val ends: List<Item> = emptyList()) {
+    private fun names(l: List<Item>) = l.map { it.title }.filter { it.isNotBlank() }.ifEmpty { listOf("일정") }.joinToString(", ")
+    val titles: List<String> get() = (if (starts.isNotEmpty()) starts else ends).map { it.title }
+    val label: String get() = if (starts.isNotEmpty()) starts.map { it.title }.filter { it.isNotBlank() }.ifEmpty { listOf("일정") }.joinToString(" · ")
+        else names(ends) + " 끝"
+    val endOnly: Boolean get() = starts.isEmpty()
+    val speak: String get() = listOfNotNull(
+        if (ends.isNotEmpty()) "${names(ends)} 끝날 시간이에요. 고생했어요." else null,
+        if (starts.isNotEmpty()) "${names(starts)} 시작 시간이에요." else null,
+    ).joinToString(" ")
+    /** 2분 뒤 「시작했나요?」 물을 일정 이름들 */
+    val check: List<String> get() = starts.filter { it.cat in CHECK_CATS }.map { it.title }
     fun at(): java.time.LocalDateTime = date.atTime(mins(start) / 60, mins(start) % 60)
 }
 
-/** 그날 울릴 알람들(시작 시각이 있는 일정만, 같은 시각은 하나로 묶음) */
-fun alarmsFor(date: LocalDate, schedule: List<Doc>, overrides: List<Doc>): List<AlarmAt> =
-    itemsFor(date, schedule, overrides)
-        .filter { it.s != null && it.s!! < 24 * 60 }
-        .groupBy { "%02d:%02d".format(it.s!! / 60, it.s!! % 60) }
-        .map { (t, l) -> AlarmAt(date, t, l.map { it.title }) }
-        .sortedBy { mins(it.start) }
+/** 그날 울릴 알람들(시작 시각 + 적어 둔 끝 시각, 같은 시각은 하나로 묶음) */
+fun alarmsFor(date: LocalDate, schedule: List<Doc>, overrides: List<Doc>): List<AlarmAt> {
+    val items = itemsFor(date, schedule, overrides).filter { it.s != null && it.s!! < 24 * 60 }
+    val hhmm = { m: Int -> "%02d:%02d".format(m / 60, m % 60) }
+    val st = items.groupBy { hhmm(it.s!!) }
+    val en = items.filter { it.end != null && mins(it.end) > it.s!! && mins(it.end) < 24 * 60 }.groupBy { hhmm(mins(it.end!!)) }
+    return (st.keys + en.keys).distinct().sortedBy { mins(it) }
+        .map { t -> AlarmAt(date, t, st[t] ?: emptyList(), en[t] ?: emptyList()) }
+}
 
 /** 지금 다음에 울릴 알람(오늘 남은 것 → 없으면 다음 7일 안에서) */
 fun nextAlarm(now: java.time.LocalDateTime, schedule: List<Doc>, overrides: List<Doc>): AlarmAt? {

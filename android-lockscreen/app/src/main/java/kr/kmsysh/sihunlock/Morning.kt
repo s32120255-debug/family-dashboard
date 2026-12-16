@@ -15,6 +15,8 @@ import java.time.ZoneId
  * 할 일·시간은 이 폰 앱에서 바로 고쳐요(이 폰에만 저장).
  */
 object Morning {
+    /** sy 12/16: 이 방식은 아니라서 잠시 꺼 둠(아침은 따로 만들 예정) */
+    const val ENABLED = false
     const val ACTION = "kr.kmsysh.sihunlock.MORNING"
     private const val REQ = 103
     private fun p(ctx: Context) = ctx.getSharedPreferences("morning", Context.MODE_PRIVATE)
@@ -45,6 +47,7 @@ object Morning {
 
     /** 지금이 아침 시간인지(시작~끝, 할 일이 있을 때만) */
     fun active(ctx: Context, nm: Int = nowMinutes()): Boolean {
+        if (!ENABLED) return false
         val s = start(ctx) ?: return false; val e = end(ctx) ?: return false
         return items(ctx).isNotEmpty() && nm >= mins(s) && nm < mins(e)
     }
@@ -65,6 +68,7 @@ object Morning {
         val pi = PendingIntent.getBroadcast(ctx, REQ, Intent(ctx, AlarmReceiver::class.java).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         am.cancel(pi)
+        if (!ENABLED) return
         val e = end(ctx) ?: return
         if (items(ctx).isEmpty() || !Alarms.canExact(ctx)) return
         val m = (mins(e) - 10).coerceAtLeast(0)
