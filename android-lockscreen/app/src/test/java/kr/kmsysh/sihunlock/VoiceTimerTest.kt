@@ -19,6 +19,11 @@ class VoiceTimerTest {
         assertEquals(1800, VoiceTimer.seconds("반 시간"))
         assertEquals(90, VoiceTimer.seconds("1분 30초"))
         assertNull(VoiceTimer.seconds("안녕"))
+        assertEquals(600, VoiceTimer.seconds("10분 타이머 맞춰줘"))
+        assertEquals(600, VoiceTimer.seconds("타이머 10분"))
+        assertEquals(600, VoiceTimer.seconds("십 분"))
+        assertEquals(330, VoiceTimer.seconds("5분 30초 타이머 해 줘"))
+        assertNull(VoiceTimer.seconds("공부 시간이야"))
         assertEquals("1시간 30분", VoiceTimer.label(5400))
     }
 }
