@@ -15,7 +15,7 @@ import java.time.LocalDate
 
 /** 시훈이 대시보드(sihun-board)와 같은 어두운 닌자 고양이 색 */
 /** 그림 색. mono = 흑백 이북(크레마)용: 흰 바탕·검은 글씨, 색 없음 */
-private class Pal(mono: Boolean) {
+private class Pal(private val mono: Boolean) {
     private fun c(dark: String, m: String) = Color.parseColor(if (mono) m else dark)
     val MONO = mono
     val BG = c("#14141c", "#ffffff")
