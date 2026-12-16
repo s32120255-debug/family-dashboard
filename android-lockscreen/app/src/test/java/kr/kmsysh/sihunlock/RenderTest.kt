@@ -54,5 +54,13 @@ class RenderTest {
         save("empty", Renderer.render(ctx, 1080, 2340, Scene(tue, emptyList(), mins("09:00"), "오전 9:00 일정 기준")))
         val many = (0 until 12).map { i -> Item("일정 ${i + 1}", "%02d:00".format(8 + i), "%02d:50".format(8 + i), null) }
         save("many-small-phone", Renderer.render(ctx, 720, 1600, Scene(tue, many, mins("15:20"), "인터넷이 안 돼서 오후 3:00 일정 기준")))
+        run {
+            val w = 1404
+            val (h, _) = TimetableDraw.draw(null, w, tue, items, mins("14:30"))
+            val b = Bitmap.createBitmap(w, h.toInt(), Bitmap.Config.ARGB_8888)
+            TimetableDraw.draw(android.graphics.Canvas(b), w, tue, items, mins("14:30"))
+            save("crema-app-timetable", b)
+        }
+        save("crema-mono", Renderer.render(ctx, 1404, 1872, Scene(tue, items, mins("14:30"), "오후 2:30 일정 기준", mono = true)))
     }
 }
