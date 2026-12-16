@@ -36,6 +36,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var msg: TextView
     private lateinit var loginBox: LinearLayout
     private lateinit var tt: TimetableView
+    private lateinit var timerBox: LinearLayout
+    private lateinit var timerBig: TextView
+    private lateinit var timerSub: TextView
+    private lateinit var micBtn: Button
+    private lateinit var morningBox: LinearLayout
+    private val speech = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) ?: return@registerForActivityResult
+        if (Morning.active(this)) {
+            val hit = said.firstNotNullOfOrNull { Morning.match(Morning.left(this), it) }
+            if (hit != null) { Morning.toggle(this, hit, true); msg.text = "「$hit」 체크했어요."; showMorning(); return@registerForActivityResult }
+        }
+        val sec = said.firstNotNullOfOrNull { VoiceTimer.seconds(it) }
+        if (sec == null) { msg.text = "「${said.firstOrNull() ?: ""}」 — 시간을 못 알아들었어요. 「10분」처럼 말해 주세요."; return@registerForActivityResult }
+        if (!Alarms.canExact(this)) { askPermission(); return@registerForActivityResult }
+        Alarms.startTimer(this, sec); msg.text = ""; showTimer()
+    }
     private lateinit var scroll: ScrollView
     private lateinit var links: LinearLayout
     private val tick = android.os.Handler(android.os.Looper.getMainLooper())
@@ -64,7 +80,17 @@ class MainActivity : AppCompatActivity() {
         loginBox.addView(big("구글로 로그인 (폰)", false) { signIn() })
         col.addView(loginBox)
 
-        tt = TimetableView(this)
+        // 맨 위: 말로 맞추는 타이머(남은 시간 크게)
+        timerBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt()) }
+        timerBig = TextView(this).apply { textSize = 56f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
+        timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
+            setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
+        micBtn = big("🎤 말로 (타이머 · 아침 할 일)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn)
+        col.addView(timerBox)
+        morningBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()) }
+        col.addView(morningBox)
+        tt = TimetableView(this).apply { hidePast = true }
         col.addView(tt)
         msg = TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#444444")); setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), 0) }
         col.addView(msg)
@@ -106,17 +132,102 @@ class MainActivity : AppCompatActivity() {
         super.onResume(); scrolled = false; showAll()
         if (auth.signedIn) fetch()
         tick.removeCallbacksAndMessages(null)
-        tick.post(object : Runnable { override fun run() { showTimetable(); tick.postDelayed(this, 30_000) } })
+        tick.post(object : Runnable { override fun run() { showTimetable(); showMorning(); tick.postDelayed(this, 30_000) } })
+        tick.post(object : Runnable { override fun run() { showTimer(); tick.postDelayed(this, 1_000) } })
     }
 
     override fun onPause() { tick.removeCallbacksAndMessages(null); super.onPause() }
 
     private fun refresh() = showAll()
 
+    /** 아침 모드: 아침 시간에 남은 할 일을 큰 줄로(누르면 체크/해제) */
+    private fun showMorning() {
+        if (!::morningBox.isInitialized) return
+        morningBox.removeAllViews()
+        if (!auth.signedIn || !Morning.active(this)) { morningBox.visibility = View.GONE; return }
+        val items = Morning.items(this); val done = Morning.done(this)
+        if (items.all { it in done }) { morningBox.visibility = View.GONE; return }
+        morningBox.visibility = View.VISIBLE
+        val dp = resources.displayMetrics.density
+        morningBox.addView(TextView(this).apply {
+            text = "아침 할 일 · ${Morning.end(this@MainActivity)?.let { hm(it) } ?: ""}까지"; textSize = 22f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK)
+        })
+        for (it in items) {
+            val ok = it in done
+            morningBox.addView(TextView(this).apply {
+                text = (if (ok) "☑  " else "☐  ") + it; textSize = 30f; typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor(if (ok) "#aaaaaa" else "#000000"))
+                if (ok) paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                setPadding(0, (10 * dp).toInt(), 0, (10 * dp).toInt())
+                setOnClickListener { _ -> Morning.toggle(this@MainActivity, it); showMorning() }
+            })
+        }
+        morningBox.addView(TextView(this).apply {
+            text = "위 「🎤 말로」를 누르고 「양치 끝」처럼 말해도 돼요"; textSize = 13f; setTextColor(Color.parseColor("#777777"))
+        })
+    }
+
+    /** 아침 할 일·시간 고치기(이 폰에만 저장) */
+    private fun editMorning() {
+        val dp = resources.displayMetrics.density
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
+        fun et(hint: String, v: String?, multi: Boolean = false) = android.widget.EditText(this).apply {
+            this.hint = hint; setText(v ?: ""); if (multi) { minLines = 5; gravity = Gravity.TOP } else isSingleLine = true
+        }
+        val st = et("시작 (예: 07:00)", Morning.start(this)); val en = et("끝 (예: 08:20)", Morning.end(this))
+        val list = et("할 일을 한 줄에 하나씩", Morning.items(this).joinToString("\n"), true)
+        box.addView(TextView(this).apply { text = "아침 시간" }); box.addView(st); box.addView(en)
+        box.addView(TextView(this).apply { text = "할 일 (한 줄에 하나)" }); box.addView(list)
+        android.app.AlertDialog.Builder(this).setTitle("아침 할 일").setView(box)
+            .setPositiveButton("저장") { _, _ ->
+                fun norm(t: String): String? { val m = Regex("^(\\d{1,2})[:시 ]?(\\d{2})?").find(t.trim()) ?: return null
+                    val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].ifEmpty { "0" }.toInt(); return if (h < 24 && mi < 60) "%02d:%02d".format(h, mi) else null }
+                Morning.setItems(this, list.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() })
+                Morning.setWindow(this, norm(st.text.toString()), norm(en.text.toString()))
+                showMorning(); showLinks()
+            }.setNegativeButton("취소", null).show()
+    }
+
+    private fun listen() {
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "예: 「10분」, 「양치 끝」")
+        runCatching { speech.launch(i) }.onFailure { msg.text = "이 폰에서 음성 인식을 못 찾았어요. 「Google」 앱이 있어야 해요." }
+    }
+
+    /** 맨 위 칸: 평소엔 지금 일정 남은 시간, 말로 타이머를 맞추면 그 타이머 남은 시간(sy 12/16) */
+    private fun showTimer() {
+        if (!::timerBox.isInitialized) return
+        timerBox.visibility = if (auth.signedIn) View.VISIBLE else View.GONE
+        fun clock(left: Long) = if (left >= 3600) "%d:%02d:%02d".format(left / 3600, left % 3600 / 60, left % 60) else "%d:%02d".format(left / 60, left % 60)
+        val t = Alarms.timer(this)
+        timerSub.isClickable = t != null
+        timerSub.paintFlags = if (t != null) timerSub.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else timerSub.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
+        if (t != null) {
+            timerBig.text = clock(((t.first - System.currentTimeMillis()) / 1000).coerceAtLeast(0))
+            timerSub.text = "🎤 ${t.second} 타이머 · 누르면 취소"
+            timerBig.visibility = View.VISIBLE; timerSub.visibility = View.VISIBLE
+            return
+        }
+        val c = Cache.load(this)
+        val items = c?.let { itemsFor(java.time.LocalDate.now(), it.first, it.second) } ?: emptyList()
+        val now = java.time.LocalTime.now()
+        val sec = now.toSecondOfDay()
+        val nn = nowNext(items, nowMinutes(now))
+        when {
+            nn.now != null -> { timerBig.text = clock((nn.now.e!! * 60L - sec).coerceAtLeast(0)); timerSub.text = "${nn.now.title} 남은 시간" }
+            nn.next != null -> { timerBig.text = clock((nn.next.s!! * 60L - sec).coerceAtLeast(0)); timerSub.text = "${nn.next.title} 시작까지" }
+            else -> { timerBig.text = ""; timerSub.text = "" }
+        }
+        timerBig.visibility = if (timerBig.text.isEmpty()) View.GONE else View.VISIBLE
+        timerSub.visibility = timerBig.visibility
+    }
+
     private fun showAll() {
         loginBox.visibility = if (auth.signedIn) View.GONE else View.VISIBLE
         tt.visibility = if (auth.signedIn) View.VISIBLE else View.GONE
-        lastKey = ""; showTimetable(); showLinks()
+        lastKey = ""; showTimetable(); showLinks(); showTimer(); showMorning()
     }
 
     /** 시간표 그림: 바뀐 게 있을 때만 다시 그려요(이북 화면 깜빡임 줄이기) */
@@ -133,7 +244,7 @@ class MainActivity : AppCompatActivity() {
         lastKey = key
         tt.color = !Alarms.mono(this)
         tt.set(d, items, nm)
-        if (!scrolled) { scrolled = true; tt.post { scroll.scrollTo(0, (tt.nowY - 120 * resources.displayMetrics.density).toInt().coerceAtLeast(0)) } }
+        if (!scrolled) { scrolled = true; tt.post { scroll.scrollTo(0, 0) } }
     }
 
     private fun showLinks() {
@@ -152,6 +263,10 @@ class MainActivity : AppCompatActivity() {
         if (on) links.addView(small("시험 알람 (10초 뒤)") {
             if (!Alarms.canExact(this)) askPermission() else { Alarms.test(this); msg.text = "10초 뒤에 울려요." }
         })
+        links.addView(small(if (Alarms.voice(this)) "알람 소리: 목소리 (누르면 벨소리)" else "알람 소리: 벨소리 (누르면 목소리)") {
+            Alarms.setVoice(this, !Alarms.voice(this)); showLinks()
+        })
+        links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
         links.addView(small("시간표 새로 읽기") { msg.text = "읽는 중…"; fetch(true) })
         links.addView(small(if (Alarms.lockOn(this)) "잠금화면에도 시간표 (켜짐, 누르면 끄기)" else "잠금화면에도 시간표 (꺼짐, 누르면 켜기)") {
             if (Alarms.lockOn(this)) { Updater.stopLock(this); msg.text = "잠금화면을 원래대로 돌렸어요."; showLinks() }
