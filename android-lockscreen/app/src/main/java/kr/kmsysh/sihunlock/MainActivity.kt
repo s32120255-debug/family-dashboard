@@ -1,6 +1,11 @@
 package kr.kmsysh.sihunlock
 
+import android.Manifest
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -30,6 +35,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var msg: TextView
     private lateinit var loginBtn: Button
+    private lateinit var alarmBtn: Button
+    private lateinit var permBtn: Button
+    private lateinit var testBtn: Button
+    private lateinit var alarmInfo: TextView
     private lateinit var nowBtn: Button
     private lateinit var stopBtn: Button
     private lateinit var preview: ImageView
@@ -49,33 +58,122 @@ class MainActivity : AppCompatActivity() {
             background = GradientDrawable().apply { setColor(Color.parseColor(bg)); cornerRadius = 16 * dp; setStroke((2 * dp).toInt(), Color.BLACK) }
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (56 * dp).toInt()).apply { topMargin = (12 * dp).toInt() }
         }
-        col.addView(tv(30f, "#ecebf3").apply { text = "시훈 잠금화면" })
+        fun header(t: String) = tv(24f, "#ffd34d").apply { text = t; setPadding(0, (28 * dp).toInt(), 0, 0) }
+        col.addView(tv(30f, "#ecebf3").apply { text = "시훈 시간표" })
         status = tv(17f, "#9a99ad"); col.addView(status)
-        loginBtn = btn("구글로 로그인 (시훈이 계정)", "#ffd34d"); col.addView(loginBtn)
-        nowBtn = btn("지금 잠금화면 바꾸기", "#3dd9a8"); col.addView(nowBtn)
+        loginBtn = btn("구글로 로그인 (가족 계정)", "#ffd34d"); col.addView(loginBtn)
         msg = tv(17f, "#ecebf3"); col.addView(msg)
+
+        col.addView(header("시간표 알람"))
+        col.addView(tv(15f, "#9a99ad").apply {
+            text = "켜 두면 이 폰이 일정 시작 시각마다 1분 동안 울려요. 시간표를 고치면 15분 안에 알람도 따라 바뀌어요."
+        })
+        alarmBtn = btn("알람 켜기", "#3dd9a8"); col.addView(alarmBtn)
+        permBtn = btn("알람 권한 허락하기", "#ff4d5e", "#ffffff"); col.addView(permBtn)
+        alarmInfo = tv(17f, "#ecebf3"); col.addView(alarmInfo)
+        testBtn = btn("시험 알람 (10초 뒤)", "#2a2a38", "#ecebf3"); col.addView(testBtn)
+
+        col.addView(header("잠금화면"))
+        nowBtn = btn("지금 잠금화면 바꾸기", "#3dd9a8"); col.addView(nowBtn)
         preview = ImageView(this).apply {
             adjustViewBounds = true; visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (12 * dp).toInt() }
         }
         col.addView(preview)
         col.addView(tv(15f, "#9a99ad").apply {
-            text = "일정이 바뀌면 보통 15분 안에 잠금화면도 바뀌어요. 일정이 시작하고 끝나는 시각에도 다시 그려요. 알림은 쓰지 않아요."
+            text = "일정이 바뀌면 보통 15분 안에 잠금화면도 바뀌어요. 일정이 시작하고 끝나는 시각에도 다시 그려요."
         })
-        stopBtn = btn("그만 쓰기 (원래 잠금화면으로)", "#2a2a38", "#ecebf3"); col.addView(stopBtn)
+        stopBtn = btn("잠금화면 그만 쓰기 (원래 배경으로)", "#2a2a38", "#ecebf3"); col.addView(stopBtn)
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.parseColor("#14141c")); addView(col) })
 
-        loginBtn.setOnClickListener { if (auth.signedIn) { Updater.stopAll(this); auth.signOut(); refresh(); msg.text = "로그아웃했어요." } else signIn() }
-        nowBtn.setOnClickListener { updateNow() }
-        stopBtn.setOnClickListener { Updater.stopAll(this); preview.visibility = View.GONE; msg.text = "멈췄어요. 잠금화면이 원래 배경으로 돌아가요. 다시 쓰려면 「지금 잠금화면 바꾸기」를 눌러요." }
+        loginBtn.setOnClickListener {
+            if (auth.signedIn) { Alarms.setEnabled(this, false); Updater.stopAll(this); auth.signOut(); refresh(); msg.text = "로그아웃했어요." } else signIn()
+        }
+        alarmBtn.setOnClickListener { toggleAlarm() }
+        permBtn.setOnClickListener { askPermission() }
+        testBtn.setOnClickListener {
+            if (!Alarms.canExact(this)) { askPermission(); return@setOnClickListener }
+            Alarms.test(this); msg.text = "10초 뒤에 울려요. 화면을 꺼 두고 기다려 보세요."
+        }
+        nowBtn.setOnClickListener { Alarms.setLockOn(this, true); updateNow() }
+        stopBtn.setOnClickListener {
+            Updater.stopLock(this); preview.visibility = View.GONE
+            msg.text = "잠금화면을 원래 배경으로 돌렸어요. 다시 쓰려면 「지금 잠금화면 바꾸기」를 눌러요."
+        }
         refresh()
-        if (auth.signedIn) Updater.startPeriodic(this)
+        if (auth.signedIn && (Alarms.lockOn(this) || Alarms.enabled(this))) { Updater.startPeriodic(this); fetch() }
     }
+
+    override fun onResume() { super.onResume(); if (::alarmInfo.isInitialized) refresh() }
 
     private fun refresh() {
         status.text = if (auth.signedIn) "로그인: ${auth.email}" else "로그인이 필요해요."
-        loginBtn.text = if (auth.signedIn) "로그아웃" else "구글로 로그인 (시훈이 계정)"
-        nowBtn.isEnabled = auth.signedIn; nowBtn.alpha = if (auth.signedIn) 1f else .4f
+        loginBtn.text = if (auth.signedIn) "로그아웃" else "구글로 로그인 (가족 계정)"
+        for (b in listOf(nowBtn, alarmBtn, testBtn)) { b.isEnabled = auth.signedIn; b.alpha = if (auth.signedIn) 1f else .4f }
+        val on = Alarms.enabled(this)
+        alarmBtn.text = if (on) "알람 끄기" else "알람 켜기"
+        val missing = missingPermission()
+        permBtn.visibility = if (on && missing != null) View.VISIBLE else View.GONE
+        alarmInfo.text = buildString {
+            if (!on) { append("알람이 꺼져 있어요."); return@buildString }
+            if (missing != null) append("⚠ $missing\n")
+            append("다음 알람: ${Alarms.nextText(this@MainActivity) ?: "없음(시간표에 시작 시각이 있는 일정이 없어요)"}")
+            val c = Cache.load(this@MainActivity)
+            if (c != null) {
+                val today = alarmsFor(java.time.LocalDate.now(), c.first, c.second)
+                append("\n\n오늘 울리는 시각")
+                if (today.isEmpty()) append("\n(없음)")
+                val nm = nowMinutes()
+                for (a in today) append("\n${if (mins(a.start) <= nm) "· 지남 " else "· "}${ampm(a.start)}  ${a.label}")
+            }
+        }
+    }
+
+    /** 알람이 제대로 울리려면 필요한데 아직 없는 권한(없으면 null) */
+    private fun missingPermission(): String? = when {
+        !Alarms.canExact(this) -> "정확한 시각 알람 권한이 꺼져 있어요."
+        Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED -> "알림 권한이 꺼져 있어요(알람 화면을 띄우는 데 필요해요)."
+        !Alarms.canFullScreen(this) -> "전체화면 알림 권한이 꺼져 있어요(잠금화면 위로 알람 화면을 띄우는 데 필요해요)."
+        else -> null
+    }
+
+    private fun askPermission() {
+        when {
+            !Alarms.canExact(this) && Build.VERSION.SDK_INT >= 31 ->
+                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            !Alarms.canFullScreen(this) && Build.VERSION.SDK_INT >= 34 ->
+                startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refresh()
+    }
+
+    private fun toggleAlarm() {
+        val on = !Alarms.enabled(this)
+        Alarms.setEnabled(this, on)
+        if (on) {
+            Updater.startPeriodic(this)
+            if (missingPermission() != null) askPermission()
+            fetch()
+        } else if (!Alarms.lockOn(this)) {
+            androidx.work.WorkManager.getInstance(this).cancelUniqueWork("lock-periodic")
+        }
+        refresh()
+    }
+
+    /** 시간표를 새로 읽고 알람을 다시 잡아요(잠금화면을 쓰는 폰이면 그림도). */
+    private fun fetch() {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { Updater.run(this@MainActivity, auth) } }
+            val err = getSharedPreferences("state", MODE_PRIVATE).getString("lastError", null)
+            if (err != null) msg.text = "시간표를 읽지 못했어요.\n[$err]"
+            refresh()
+        }
     }
 
     private fun signIn() {
@@ -89,9 +187,8 @@ class MainActivity : AppCompatActivity() {
                 if (c !is CustomCredential || c.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) throw IllegalStateException("구글 계정 정보가 아니에요")
                 val idToken = GoogleIdTokenCredential.createFrom(c.data).idToken
                 withContext(Dispatchers.IO) { auth.signInWithGoogle(idToken) }
-                refresh(); msg.text = "로그인했어요."
-                Updater.startPeriodic(this@MainActivity)
-                updateNow()
+                refresh(); msg.text = "로그인했어요. 이 폰에서 쓸 것(알람, 잠금화면)을 켜 주세요."
+                fetch()
             } catch (e: GetCredentialCancellationException) {
                 msg.text = "로그인을 취소했어요."
             } catch (e: Exception) {
@@ -116,6 +213,7 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 msg.text = "잠금화면을 바꾸지 못했어요.\n[${e.javaClass.simpleName}: ${e.message?.take(200)}]"
             }
+            refresh()
         }
     }
 }

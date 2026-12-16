@@ -43,11 +43,14 @@ object Updater {
         try {
             val token = auth.idToken()
             Cache.save(ctx, Firestore.list("schedule", token), Firestore.list("schedOverrides", token))
+            ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().remove("lastError").apply()
         } catch (e: Exception) {
             fetchedOk = false
             ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().putString("lastError", e.message?.take(200)).apply()
         }
         val (schedule, overrides, at) = Cache.load(ctx) ?: return null
+        runCatching { Alarms.reschedule(ctx) } // 시간표 알람(켜 둔 폰만)
+        if (!Alarms.lockOn(ctx)) return null    // 잠금화면 배경은 끈 폰(공폰)
         val today = LocalDate.now()
         val nm = nowMinutes()
         val items = itemsFor(today, schedule, overrides)
@@ -99,10 +102,21 @@ object Updater {
         WorkManager.getInstance(ctx).enqueueUniqueWork("lock-boundary", ExistingWorkPolicy.REPLACE, req)
     }
 
+    /** 잠금화면 배경만 그만 쓰기(시간표 알람이 켜져 있으면 읽어 오기는 계속) */
+    fun stopLock(ctx: Context) {
+        Alarms.setLockOn(ctx, false)
+        WorkManager.getInstance(ctx).cancelUniqueWork("lock-boundary")
+        ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().remove("key").apply()
+        runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        if (!Alarms.enabled(ctx)) WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
+    }
+
+    /** 로그아웃: 전부 멈춤 */
     fun stopAll(ctx: Context) {
         WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
         WorkManager.getInstance(ctx).cancelUniqueWork("lock-boundary")
         ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().clear().apply()
-        runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        if (Alarms.lockOn(ctx)) runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        Alarms.cancelAll(ctx)
     }
 }
