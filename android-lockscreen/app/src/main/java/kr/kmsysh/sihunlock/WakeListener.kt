@@ -26,9 +26,23 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     private var awaitUntil = 0L      // 「오냥아」만 듣고 다음 말 기다리는 끝 시각
     private var muted = false
     var onHeard: ((String) -> Unit)? = null
+    /** 화면 아래 작은 상태 글자(듣는 중/오류) */
+    var onStatus: ((String) -> Unit)? = null
+    private var errs = 0
+
+    /** 삼성 기본 음성인식은 계속 듣기를 거부하는 일이 많아서, 구글 음성인식이 있으면 그걸 직접 써요. */
+    private fun service(): android.content.ComponentName? {
+        val l = runCatching { ctx.packageManager.queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0) }.getOrNull() ?: return null
+        for (pkg in listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")) {
+            val r = l.firstOrNull { it.serviceInfo.packageName == pkg } ?: continue
+            return android.content.ComponentName(r.serviceInfo.packageName, r.serviceInfo.name)
+        }
+        return null
+    }
 
     fun start() {
-        if (running || !SpeechRecognizer.isRecognitionAvailable(ctx)) return
+        if (running) return
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx) && service() == null) { onStatus?.invoke("이 폰엔 음성 인식이 없어요(「Google」 앱 필요)"); return }
         running = true
         if (tts == null) tts = TextToSpeech(ctx) { st -> if (st == TextToSpeech.SUCCESS) tts?.apply {
             language = Locale.KOREAN
@@ -59,7 +73,8 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     private fun listen() {
         if (!running) return
         if (sr == null) {
-            sr = SpeechRecognizer.createSpeechRecognizer(ctx).apply { setRecognitionListener(listener) }
+            val c = service()
+            sr = (if (c != null) SpeechRecognizer.createSpeechRecognizer(ctx, c) else SpeechRecognizer.createSpeechRecognizer(ctx)).apply { setRecognitionListener(listener) }
         }
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -87,7 +102,7 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onReadyForSpeech(params: Bundle?) { errs = 0; onStatus?.invoke("「오냥아」 듣는 중") }
         override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
@@ -95,6 +110,9 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         override fun onPartialResults(partialResults: Bundle?) {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onError(error: Int) {
+            // 말이 없어서 끝난 것(6·7)은 정상. 그 밖의 오류가 계속되면 화면에 알려요.
+            if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && ++errs >= 3)
+                onStatus?.invoke("「오냥아」 듣기 오류($error) — 다시 해 보는 중")
             // 말이 없거나(타임아웃) 바쁘면 잠깐 쉬고 다시
             if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
                 sr?.runCatching { destroy() }; sr = null; again(1500)
@@ -110,7 +128,7 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     }
 
     companion object {
-        private val WAKE = Regex("(오\\s*냥\\s*(아|이|야)?|오\\s*냐\\s*(아|야)?|5\\s*냥\\s*아?)")
+        private val WAKE = Regex("((오|어|5)\\s*냥\\s*(아|이|야)?|오\\s*냐\\s*(아|야)?|냥\\s*아)")
 
         /** 부르는 말이 있으면 그 뒤 말(없으면 ""), 부르는 말이 없으면 null */
         fun command(said: String): String? {

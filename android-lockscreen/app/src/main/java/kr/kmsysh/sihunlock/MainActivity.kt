@@ -67,6 +67,7 @@ class MainActivity : AppCompatActivity() {
         return "${VoiceTimer.label(sec)} 타이머 시작할게"
     }
     private var wake: WakeListener? = null
+    private lateinit var wakeStatus: TextView
     private val micPerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) startWake() else msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."
     }
@@ -74,7 +75,7 @@ class MainActivity : AppCompatActivity() {
     private fun startWake() {
         if (!auth.signedIn || !wakeOn()) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(Manifest.permission.RECORD_AUDIO); return }
-        if (wake == null) wake = WakeListener(this) { c -> doCommand(c) }.also { w -> w.onHeard = { r -> msg.text = "들은 말: $r" } }
+        if (wake == null) wake = WakeListener(this) { c -> doCommand(c) }.also { w -> w.onHeard = { r -> msg.text = "들은 말: $r" }; w.onStatus = { st -> wakeStatus.text = st } }
         wake?.start()
     }
     private lateinit var scroll: ScrollView
@@ -111,7 +112,8 @@ class MainActivity : AppCompatActivity() {
         timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
             setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
         micBtn = big("🎤 말로 타이머 (「오냥아, 10분」도 돼요)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
-        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn)
+        wakeStatus = TextView(this).apply { textSize = 12f; setTextColor(Color.parseColor("#888888")); gravity = Gravity.CENTER }
+        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn); timerBox.addView(wakeStatus)
         col.addView(timerBox)
         morningBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()) }
         col.addView(morningBox)
@@ -293,7 +295,7 @@ class MainActivity : AppCompatActivity() {
         })
         links.addView(small(if (wakeOn()) "「오냥아」 듣기: 켜짐 (누르면 끄기)" else "「오냥아」 듣기: 꺼짐 (누르면 켜기)") {
             getSharedPreferences("alarm", MODE_PRIVATE).edit().putBoolean("wake", !wakeOn()).apply()
-            if (wakeOn()) startWake() else wake?.stop()
+            if (wakeOn()) startWake() else { wake?.stop(); wakeStatus.text = "" }
             showLinks()
         })
         links.addView(small(if (Alarms.voice(this)) "알람 소리: 목소리 (누르면 벨소리)" else "알람 소리: 벨소리 (누르면 목소리)") {
