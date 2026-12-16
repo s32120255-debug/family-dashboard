@@ -53,9 +53,9 @@ function drillPick(n){const seen=rec().seen,key=p=>iid(p.n,p),MIX=mixMode(today(
   const a=least(prev,prev.length?10-wr.filter(w=>w.n<n).length:0);
   const b=least(bankOf(n).filter(p=>!inW(p)),DRILL_N-wr.length-a.length);
   return shuf(wr.concat(a,b))}
-/* 📅 3일에 1강 (엄마 12/15 「일주일 1강 지겨울 듯」→ 「3일에 1강」): 1일째 배우기 → 2 · 3일째 드릴 50. 12/15 1강 … 12/30 6강.
-   6강 드릴이 끝나면(1/2~) 매일 1~6강 섞은 드릴 50 */
-const SCH0='2026-12-15',GAP=3;
+/* 📅 3일에 1강 (엄마 12/15 「일주일 1강 지겨울 듯」→ 「3일에 1강」): 1일째 배우기 → 2 · 3일째 드릴 50. 12/16 1강 … 12/31 6강 (엄마 12/16 「어제 안 했어, 오늘부터 시작」으로 하루 미룸).
+   6강 드릴이 끝나면(1/3~) 매일 1~6강 섞은 드릴 50 */
+const SCH0='2026-12-16',GAP=3;
 const lessonDay=n=>addD(SCH0,GAP*(n-1));
 const mixMode=t=>t>addD(lessonDay(NL[NL.length-1]),GAP-1);
 function curLesson(t){let c=0;NL.forEach(n=>{if(t>=lessonDay(n))c=n});return c}
