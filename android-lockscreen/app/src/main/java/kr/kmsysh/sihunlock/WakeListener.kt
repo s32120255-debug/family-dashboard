@@ -29,6 +29,19 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     /** 화면 아래 작은 상태 글자(듣는 중/오류) */
     var onStatus: ((String) -> Unit)? = null
     private var errs = 0
+    // 화면 진단 글씨: 마이크 소리 크기, 마지막으로 들린 말, 오류 번호
+    private var ready = false
+    private var peak = -2f
+    private var heard = ""
+    private var lastErr = 0
+    private var errN = 0
+    private fun show() {
+        if (speaking) return
+        val bars = when { peak > 8 -> "▮▮▮"; peak > 4 -> "▮▮"; peak > 1 -> "▮"; else -> "·" }
+        onStatus?.invoke("「오냥아」 듣는 중 · 마이크 $bars" + (if (heard.isNotEmpty()) " · 들린 말: $heard" else "") +
+            (if (errN > 0) " · 오류${lastErr}×$errN" else "") + (if (svc != null) "" else " · 기본 인식기"))
+    }
+    private var svc: android.content.ComponentName? = null
 
     /** 삼성 기본 음성인식은 계속 듣기를 거부하는 일이 많아서, 구글 음성인식이 있으면 그걸 직접 써요. */
     private fun service(): android.content.ComponentName? {
@@ -78,13 +91,14 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     private fun listen() {
         if (!running || speaking) return
         if (sr == null) {
-            val c = service()
+            val c = service(); svc = c
             sr = (if (c != null) SpeechRecognizer.createSpeechRecognizer(ctx, c) else SpeechRecognizer.createSpeechRecognizer(ctx)).apply { setRecognitionListener(listener) }
         }
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName)
         runCatching { sr?.startListening(i) }.onFailure { again(2000) }
     }
@@ -127,14 +141,17 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) { errs = 0; onStatus?.invoke("「오냥아」 듣는 중") }
+        override fun onReadyForSpeech(params: Bundle?) { errs = 0; ready = true; show() }
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) { if (rmsdB > peak) { peak = rmsdB; show() } }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard = it; show() }
+        }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onError(error: Int) {
+            lastErr = error; errN++; show()
             // 말이 없어서 끝난 것(6·7)은 정상. 그 밖의 오류가 계속되면 화면에 알려요.
             if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && ++errs >= (if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 3 else 1))
                 onStatus?.invoke("「오냥아」 듣기 오류($error) — 다시 해 보는 중")
@@ -147,6 +164,8 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         }
         override fun onResults(results: Bundle?) {
             val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
+            l.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard = it }
+            peak = -2f; show()
             handle(l)
             if (!speaking) again(600)
         }
