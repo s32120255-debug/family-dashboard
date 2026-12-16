@@ -140,11 +140,13 @@ class MainActivity : AppCompatActivity() {
     private var wake: WakeListener? = null
     private lateinit var wakeStatus: TextView
     private val micPerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) startWake() else msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."
+        if (ok) startWake() else { msg.text = "마이크를 허락해야 「오냥아」를 들을 수 있어요."; wakeStatus.text = "마이크 권한 없음 → 설정 > 애플리케이션 > 시훈 시간표 > 권한 > 마이크 허용" }
     }
     private fun wakeOn() = getSharedPreferences("alarm", MODE_PRIVATE).getBoolean("wake", true)
     private fun startWake() {
-        if (!auth.signedIn || !wakeOn()) return
+        if (!auth.signedIn) return
+        if (!wakeOn()) { wakeStatus.text = "「오냥아」 듣기 꺼짐(아래 작은 글씨에서 켜기)"; return }
+        wakeStatus.text = "「오냥아」 듣기 준비 중…"
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(Manifest.permission.RECORD_AUDIO); return }
         if (wake == null) wake = WakeListener(this) { c -> doCommand(c) }.also { w -> w.onHeard = { r -> msg.text = "들은 말: $r" }; w.onStatus = { st -> wakeStatus.text = st } }
         wake?.start()

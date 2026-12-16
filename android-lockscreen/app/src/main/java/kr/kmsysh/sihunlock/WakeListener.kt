@@ -136,7 +136,7 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onError(error: Int) {
             // 말이 없어서 끝난 것(6·7)은 정상. 그 밖의 오류가 계속되면 화면에 알려요.
-            if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && ++errs >= 3)
+            if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && ++errs >= (if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 3 else 1))
                 onStatus?.invoke("「오냥아」 듣기 오류($error) — 다시 해 보는 중")
             // 말이 없거나(타임아웃) 바쁘면 잠깐 쉬고 다시
             if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
