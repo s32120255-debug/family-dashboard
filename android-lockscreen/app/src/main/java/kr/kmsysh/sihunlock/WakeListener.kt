@@ -47,6 +47,11 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         if (tts == null) tts = TextToSpeech(ctx) { st -> if (st == TextToSpeech.SUCCESS) tts?.apply {
             language = Locale.KOREAN
             setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onError(id: String?) { h.post { doneSpeaking() } }
+                override fun onDone(id: String?) { h.post { doneSpeaking() } }
+            })
         } }
         mute(true)
         listen()
@@ -71,7 +76,7 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     }
 
     private fun listen() {
-        if (!running) return
+        if (!running || speaking) return
         if (sr == null) {
             val c = service()
             sr = (if (c != null) SpeechRecognizer.createSpeechRecognizer(ctx, c) else SpeechRecognizer.createSpeechRecognizer(ctx)).apply { setRecognitionListener(listener) }
@@ -86,7 +91,24 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
 
     private fun again(ms: Long) { h.removeCallbacksAndMessages(null); h.postDelayed({ listen() }, ms) }
 
-    fun say(text: String) { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "w") }
+    /** 말하는 동안은 듣기를 멈춰요(제 목소리를 듣지 않게). 다 말하면 follow 초 동안은 「오냥아」 없이 다음 말을 들어요. */
+    private var speaking = false
+    private var followMs = 0L
+    fun say(text: String, follow: Long = 0L) {
+        val t = tts ?: return
+        speaking = true; followMs = follow
+        h.removeCallbacksAndMessages(null)
+        sr?.runCatching { cancel() }
+        t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "w")
+    }
+    private fun doneSpeaking() {
+        if (!speaking) return
+        speaking = false
+        if (followMs > 0) { awaitUntil = System.currentTimeMillis() + followMs; onStatus?.invoke("듣는 중 (「오냥아」 없이 말해도 돼요)") }
+        again(300)
+    }
+    /** AI가 생각하는 동안 표시 */
+    fun thinking() { awaitUntil = 0 }
 
     private fun handle(results: List<String>) {
         val waiting = System.currentTimeMillis() < awaitUntil
@@ -94,9 +116,12 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
             val cmd = command(r) ?: if (waiting) r.trim() else null
             if (cmd == null) continue
             onHeard?.invoke(r)
-            if (cmd.isBlank()) { awaitUntil = System.currentTimeMillis() + 8000; say("응?"); return }
+            if (cmd.isBlank()) { say("응?", 8000); return }
             awaitUntil = 0
-            say(onCommand(cmd) ?: "다시 말해 줘")
+            val ans = onCommand(cmd)
+            if (ans == null) say("다시 말해 줘", 8000)
+            else if (ans.isNotEmpty()) say(ans)
+            // "" = AI가 생각하는 중(대답은 나중에 say로)
             return
         }
     }
@@ -123,7 +148,7 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         override fun onResults(results: Bundle?) {
             val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
             handle(l)
-            again(600)
+            if (!speaking) again(600)
         }
     }
 

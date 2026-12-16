@@ -72,7 +72,7 @@ object Widgets {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(out)
         cv.drawColor(Color.WHITE)
-        val items = itemsIn ?: Cache.load(ctx)?.let { itemsFor(date, it.first, it.second) }
+        val items = itemsIn ?: Cache.load(ctx)?.let { applyDone(itemsFor(date, it.first, it.second), Done.load(ctx, date)) }
         if (items == null) {
             val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = w / 16f; color = Color.DKGRAY }
             cv.drawText("앱을 열어 로그인해 주세요", w * 0.06f, h * 0.2f, p)

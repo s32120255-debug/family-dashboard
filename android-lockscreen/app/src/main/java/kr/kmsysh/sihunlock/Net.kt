@@ -103,6 +103,28 @@ object Firestore {
         return out
     }
 
+    /** 문서 하나 만들기(값은 글자·숫자만). 만든 문서 경로(name)를 돌려줘요. */
+    fun create(collection: String, fields: Map<String, Any>, token: String): String {
+        val f = JSONObject()
+        for ((k, v) in fields) f.put(k, when (v) {
+            is Number -> JSONObject().put("integerValue", v.toLong().toString())
+            is Boolean -> JSONObject().put("booleanValue", v)
+            else -> JSONObject().put("stringValue", v.toString())
+        })
+        val r = http("https://firestore.googleapis.com/v1/projects/${Fb.PROJECT}/databases/(default)/documents/$collection", "POST",
+            JSONObject().put("fields", f).toString(), token = token)
+        return r.getString("name")
+    }
+
+    /** 문서 하나 읽기(name = create가 돌려준 경로) */
+    fun get(name: String, token: String): Map<String, Any?> {
+        val d = http("https://firestore.googleapis.com/v1/$name", token = token)
+        val m = mutableMapOf<String, Any?>()
+        val f = d.optJSONObject("fields")
+        if (f != null) for (k in f.keys()) m[k] = value(f.getJSONObject(k))
+        return m
+    }
+
     private fun value(v: JSONObject): Any? = when {
         v.has("stringValue") -> v.getString("stringValue")
         v.has("booleanValue") -> v.getBoolean("booleanValue")
