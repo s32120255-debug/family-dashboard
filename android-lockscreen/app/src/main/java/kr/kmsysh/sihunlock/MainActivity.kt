@@ -29,12 +29,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+const val WEB_LOGIN = "https://kmsysh-fa740.web.app/applogin/"
+
 class MainActivity : AppCompatActivity() {
     private lateinit var auth: Auth
     private lateinit var font: Typeface
     private lateinit var status: TextView
     private lateinit var msg: TextView
     private lateinit var loginBtn: Button
+    private lateinit var webLoginBtn: Button
     private lateinit var alarmBtn: Button
     private lateinit var permBtn: Button
     private lateinit var testBtn: Button
@@ -62,6 +65,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(tv(30f, "#ecebf3").apply { text = "시훈 시간표" })
         status = tv(17f, "#9a99ad"); col.addView(status)
         loginBtn = btn("구글로 로그인 (가족 계정)", "#ffd34d"); col.addView(loginBtn)
+        webLoginBtn = btn("브라우저로 로그인 (위 버튼이 안 될 때)", "#2a2a38", "#ecebf3"); col.addView(webLoginBtn)
         msg = tv(17f, "#ecebf3"); col.addView(msg)
 
         col.addView(header("시간표 알람"))
@@ -89,6 +93,11 @@ class MainActivity : AppCompatActivity() {
         loginBtn.setOnClickListener {
             if (auth.signedIn) { Alarms.setEnabled(this, false); Updater.stopAll(this); auth.signOut(); refresh(); msg.text = "로그아웃했어요." } else signIn()
         }
+        webLoginBtn.setOnClickListener {
+            msg.text = "브라우저에서 로그인하면 이 앱으로 돌아와요."
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_LOGIN))) }
+                .onFailure { msg.text = "브라우저를 열지 못했어요. 브라우저에서 $WEB_LOGIN 을 열어 주세요." }
+        }
         alarmBtn.setOnClickListener { toggleAlarm() }
         permBtn.setOnClickListener { askPermission() }
         testBtn.setOnClickListener {
@@ -102,6 +111,30 @@ class MainActivity : AppCompatActivity() {
         }
         refresh()
         if (auth.signedIn && (Alarms.lockOn(this) || Alarms.enabled(this))) { Updater.startPeriodic(this); fetch() }
+        handleLogin(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleLogin(intent) }
+
+    /** 브라우저 로그인에서 돌아왔을 때(sihunlock://login#rt=…&email=…) */
+    private fun handleLogin(i: Intent?) {
+        val u = i?.data ?: return
+        if (u.scheme != "sihunlock" || u.host != "login") return
+        setIntent(Intent(this, MainActivity::class.java))
+        val q = (u.encodedFragment ?: "").split("&").mapNotNull { kv ->
+            val j = kv.indexOf('='); if (j < 0) null else kv.substring(0, j) to Uri.decode(kv.substring(j + 1))
+        }.toMap()
+        val rt = q["rt"]; if (rt.isNullOrBlank()) { msg.text = "로그인 정보를 받지 못했어요. 다시 해 주세요."; return }
+        msg.text = "로그인하는 중…"
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { auth.signInWithRefresh(rt, q["email"] ?: "") }
+                refresh(); msg.text = "로그인했어요. 이 폰에서 쓸 것(알람, 잠금화면)을 켜 주세요."
+                fetch()
+            } catch (e: Exception) {
+                refresh(); msg.text = "로그인하지 못했어요.\n[${e.javaClass.simpleName}: ${e.message?.take(200)}]"
+            }
+        }
     }
 
     override fun onResume() { super.onResume(); if (::alarmInfo.isInitialized) refresh() }
@@ -109,6 +142,7 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() {
         status.text = if (auth.signedIn) "로그인: ${auth.email}" else "로그인이 필요해요."
         loginBtn.text = if (auth.signedIn) "로그아웃" else "구글로 로그인 (가족 계정)"
+        webLoginBtn.visibility = if (auth.signedIn) View.GONE else View.VISIBLE
         for (b in listOf(nowBtn, alarmBtn, testBtn)) { b.isEnabled = auth.signedIn; b.alpha = if (auth.signedIn) 1f else .4f }
         val on = Alarms.enabled(this)
         alarmBtn.text = if (on) "알람 끄기" else "알람 켜기"
