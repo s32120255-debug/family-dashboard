@@ -53,6 +53,12 @@ class Auth(ctx: Context) {
         p.edit().putString("email", r.optString("email")).apply()
     }
 
+    /** 브라우저 로그인(applogin 페이지)에서 받은 갱신 토큰으로 로그인. 토큰을 한 번 바꿔 보며 확인해요. */
+    fun signInWithRefresh(refresh: String, email: String) {
+        p.edit().clear().putString("refresh", refresh).putLong("exp", 0).putString("email", email).apply()
+        try { idToken() } catch (e: Exception) { p.edit().clear().apply(); throw e }
+    }
+
     private fun save(id: String, refresh: String, expiresIn: Long) {
         p.edit().putString("id", id).putString("refresh", refresh)
             .putLong("exp", System.currentTimeMillis() + (expiresIn - 120) * 1000).apply()
