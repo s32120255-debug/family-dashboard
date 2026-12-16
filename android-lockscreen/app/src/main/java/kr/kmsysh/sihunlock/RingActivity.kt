@@ -35,14 +35,14 @@ class RingActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding((24 * dp).toInt(), 0, (24 * dp).toInt(), 0)
-            setBackgroundColor(Color.parseColor("#14141c"))
+            setBackgroundColor(Color.WHITE) // 흑백 이북(크레마)에서도 잘 보이게 흰 바탕·검은 글씨
         }
-        time = TextView(this).apply { typeface = font; textSize = 40f; setTextColor(Color.parseColor("#ffd34d")); gravity = Gravity.CENTER }
-        title = TextView(this).apply { typeface = font; textSize = 52f; setTextColor(Color.parseColor("#ecebf3")); gravity = Gravity.CENTER; setPadding(0, (12 * dp).toInt(), 0, (12 * dp).toInt()) }
-        val sub = TextView(this).apply { typeface = font; textSize = 22f; setTextColor(Color.parseColor("#9a99ad")); gravity = Gravity.CENTER; text = "시작할 시간이에요" }
+        time = TextView(this).apply { typeface = font; textSize = 44f; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
+        title = TextView(this).apply { typeface = font; textSize = 60f; setTextColor(Color.BLACK); gravity = Gravity.CENTER; setPadding(0, (12 * dp).toInt(), 0, (12 * dp).toInt()) }
+        val sub = TextView(this).apply { typeface = font; textSize = 26f; setTextColor(Color.parseColor("#444444")); gravity = Gravity.CENTER; text = "시작할 시간이에요" }
         val off = Button(this).apply {
-            text = "끄기"; typeface = font; textSize = 28f; isAllCaps = false; setTextColor(Color.parseColor("#14141c"))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#3dd9a8")); cornerRadius = 20 * dp; setStroke((2 * dp).toInt(), Color.BLACK) }
+            text = "끄기"; typeface = font; textSize = 32f; isAllCaps = false; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = 20 * dp }
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (80 * dp).toInt()).apply { topMargin = (48 * dp).toInt() }
             setOnClickListener { stopService(Intent(this@RingActivity, RingService::class.java)); finish() }
         }

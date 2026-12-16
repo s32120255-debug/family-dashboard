@@ -23,7 +23,7 @@ class AlarmTest {
     @Test fun todayList() {
         val l = alarmsFor(java.time.LocalDate.of(2026, 11, 24), schedule, overrides)
         assertEquals(listOf("08:40", "14:00", "20:00"), l.map { it.start })
-        assertEquals("태권도 · 간식", l[1].label)
+        assertEquals("간식 · 태권도", l[1].label) // 끝나는 시각이 이른 것 먼저
     }
 
     @Test fun next() {
