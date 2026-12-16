@@ -1979,8 +1979,13 @@ function expand(en){XPD.forEach(([a,b])=>en=en.replace(a,b));return en}
 const CTRX=[[/\b(is|are|was|were|does|did|has|have|should|would|could) not\b(?! only)/gi,(m,a)=>a+"n't"],[/\b([Dd])o not\b(?! only)/g,"$1on't"],[/\b([Ww])ill not\b/g,"$1on't"],[/\b([Cc])annot\b|\b([Cc])an not\b/g,(m,a,b)=>(a||b)+"an't"],
   [/\bI am (?=[a-z])/g,"I'm "],[/\b([Yy]ou|[Ww]e|[Tt]hey) are (?=[a-z])(?!only)/g,"$1're "],[/\b([Hh]e|[Ss]he|[Ii]t) is (?=[a-z])(?!only)/g,"$1's "],[/\b(I|[Yy]ou|[Hh]e|[Ss]he|[Ww]e|[Tt]hey) will (?=[a-z])/g,"$1'll "]];
 function contract(en){CTRX.forEach(([a,b])=>en=en.replace(a,b));return en}
-function make(id){if(CACHE.has(id))return CACHE.get(id);const [lap,f,seed,ctx]=String(id).split('.');const L=Math.max(1,Math.min(4,+lap||1));const fam=FAM[f[0]];if(!fam)return null;
-  const r=rng(+seed);let it;CURLV=LVTH[L];if(f[0]==='_')_setLS(L,+seed);try{const k=fam[0](r,LVTH[L],ctx||f);it=fam[1](k,f)}catch(e){return null}
+// 📌 그날 배운 말(엄마 12/16, today-words.js): 번호 끝 'T~동사열쇠~말번호'면 그 동사·말로 뼈대를 만들어요(말번호 '-' = 동사의 원래 목적어).
+function twSkel(r,lap,ctx,tw){const TW=window.TW;if(!TW)throw new Error('no TW');const [,vk,oi]=String(tw).split('~'),V0=TW.V[vk];if(!V0)throw new Error('no tw verb');
+  if(oi==='-')return vSkel(r,lap,ctx,PEOPLE,new Set([V0[0]]));const O0=TW.O[+oi];if(!O0)throw new Error('no tw obj');
+  const o={en:O0[0],ko:O0[1],lv:1,f:O0[3]==='xK'?'xK':''},v={e:V0[0],k:V0[1],p:V0[2],o:[o],tw:1};
+  for(let g=0;g<200;g++){const s=pick(r,subjsFor(lap,PEOPLE));if(!s||!vpOk(s,v)||!objOk(s,v,o))continue;return {s,v,o,th:r(),tp:r(),tf:r(),tw:r()}}throw new Error('no tw skel')}
+function make(id){if(CACHE.has(id))return CACHE.get(id);const [lap,f,seed,ctx,tw]=String(id).split('.');const L=Math.max(1,Math.min(4,+lap||1));const fam=FAM[f[0]];if(!fam)return null;if(tw&&f[0]!=='v')return null;
+  const r=rng(+seed);let it;CURLV=LVTH[L];if(f[0]==='_')_setLS(L,+seed);try{const k=tw?twSkel(r,LVTH[L],ctx||f,tw):fam[0](r,LVTH[L],ctx||f);it=fam[1](k,f)}catch(e){return null}
   if(it&&!window.TALK_NOFAM&&isFam(it)){CACHE.set(id,null);return null}
   // 검수 11/28: 아이에게 이상한 문장은 빼요(음란 뜻 dirty picture, 칼·훔치기, 부드러운 의자·사다리, 같은 사람 두 번, 노인이 학교·시험·숙제)
   if(it&&!window.TALK_NOFAM&&qaBad(it)){CACHE.set(id,null);return null}
