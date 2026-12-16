@@ -302,6 +302,10 @@ class MainActivity : AppCompatActivity() {
             Alarms.setVoice(this, !Alarms.voice(this)); showLinks()
         })
         if (Morning.ENABLED) links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
+        links.addView(small("시간표 고치기 (우리집 기지 요일별 일정, 관리자)") {
+            msg.text = "고치고 이 앱으로 돌아오면 바로 반영돼요."
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://kmsysh-fa740.web.app/#week"))) }
+        })
         links.addView(small("시간표 새로 읽기") { msg.text = "읽는 중…"; fetch(true) })
         links.addView(small(if (Alarms.lockOn(this)) "잠금화면에도 시간표 (켜짐, 누르면 끄기)" else "잠금화면에도 시간표 (꺼짐, 누르면 켜기)") {
             if (Alarms.lockOn(this)) { Updater.stopLock(this); msg.text = "잠금화면을 원래대로 돌렸어요."; showLinks() }

@@ -1283,6 +1283,8 @@ function showTab(t){if(!document.querySelector(`[data-nav="${t}"]`))t="today";
 $("navtabs").addEventListener("click",e=>{const b=e.target.closest("[data-nav]");if(b){showTab(b.dataset.nav);window.scrollTo({top:0})}});
 {let t0="today";try{t0=sessionStorage.getItem("tab")||"today"}catch(e){}showTab(t0)}
 if(location.hash==="#shop"){openSheet("c-shop");history.replaceState(null,"",location.pathname+location.search)}
+// 시훈 시간표 앱(공폰)의 「시간표 고치기」에서 #week 로 열면 다 불러온 뒤 요일별 일정 창을 바로 열어요(sy 12/16)
+let weekOnLoad=location.hash==="#week";if(weekOnLoad)history.replaceState(null,"",location.pathname+location.search);
 for(const id of ["c-sched","c-tasks"]){let o=false;try{o=!!sessionStorage.getItem("fold_"+id)}catch(e){}setFold(id,o)}
 
 /* ---------- ⚖️ AI 판사님 (시훈이 아이디어, 11/27) ----------
@@ -1395,7 +1397,7 @@ setInterval(()=>{renderTop();if(today()!==lastDay){lastDay=today();schedDate=las
 renderAll();
 
 /* ---------- 새 버전 자동 적용 ---------- */
-const VERSION=124;
+const VERSION=125;
 async function checkVersion(){try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();
  if(j.v>VERSION){const k="reloadedFor";let done=null;try{done=sessionStorage.getItem(k)}catch(e){}
   if(done!==String(j.v)){try{sessionStorage.setItem(k,String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v)}}}catch(e){}}
@@ -1481,7 +1483,7 @@ function startData(user){
  let loaded=0,denied=false;
  for(const c of COLS){let first=true;
   unsubs.push(db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...d.data()}));if(c==="tasks"){S.taskGone=new Set(S.tasks.filter(x=>x.deleted).map(x=>x.id));S.taskBlock=new Set(S.tasks.filter(x=>x.deleted&&x.lateDel).map(x=>x.date));S.tasks=S.tasks.filter(x=>!x.deleted)}
-   if(first){first=false;loadedCols.add(c);if(c==="tasks"||c==="taskTpls")ensureTasks();if(c==="schedule"||c==="schedOverrides")resetSchedOnce();if(++loaded===COLS.length){clearTimeout(timer);$("status").textContent="우리 가족만 보는 화면"}}
+   if(first){first=false;loadedCols.add(c);if(c==="tasks"||c==="taskTpls")ensureTasks();if(c==="schedule"||c==="schedOverrides")resetSchedOnce();if(++loaded===COLS.length){if(weekOnLoad){weekOnLoad=false;setTimeout(()=>openWeek(dayKey(new Date())),300)}clearTimeout(timer);$("status").textContent="우리 가족만 보는 화면"}}
    renderAll()},err=>{clearTimeout(timer);
    if(err&&err.code==="permission-denied"){if(!denied){denied=true;stopData();gate(`${user.email} 계정은 아직 허용되지 않았어요. 가족 계정으로 다시 로그인해 주세요.`,false,true)}return}
    $("status").textContent="불러오지 못했어요: "+(err&&err.message||"")}))}
