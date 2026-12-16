@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         showAll()
-        if (auth.signedIn) { if (Alarms.lockOn(this) || Alarms.enabled(this)) Updater.startPeriodic(this); fetch() }
+        if (auth.signedIn) { if (Alarms.lockOn(this) || Alarms.enabled(this) || Widgets.any(this)) Updater.startPeriodic(this); fetch() }
         handleLogin(intent)
     }
 
@@ -131,6 +131,7 @@ class MainActivity : AppCompatActivity() {
         val key = listOf(d, items, nn.now, pastCount).toString()
         if (key == lastKey) return
         lastKey = key
+        tt.color = !Alarms.mono(this)
         tt.set(d, items, nm)
         if (!scrolled) { scrolled = true; tt.post { scroll.scrollTo(0, (tt.nowY - 120 * resources.displayMetrics.density).toInt().coerceAtLeast(0)) } }
     }
@@ -156,9 +157,11 @@ class MainActivity : AppCompatActivity() {
             if (Alarms.lockOn(this)) { Updater.stopLock(this); msg.text = "잠금화면을 원래대로 돌렸어요."; showLinks() }
             else { Alarms.setLockOn(this, true); updateNow() }
         })
-        if (Alarms.lockOn(this)) links.addView(small(if (Alarms.mono(this)) "잠금화면 그림: 흑백 (누르면 색 있게)" else "잠금화면 그림: 색 (누르면 흑백)") {
-            Alarms.setMono(this, !Alarms.mono(this)); updateNow()
+        links.addView(small(if (Alarms.mono(this)) "흑백 화면 (이북용, 누르면 색 있게)" else "색 화면 (누르면 흑백·이북용)") {
+            Alarms.setMono(this, !Alarms.mono(this)); lastKey = ""; showTimetable(); showLinks()
+            if (Alarms.lockOn(this)) updateNow()
         })
+        if (!Widgets.any(this)) links.addView(small("홈 화면에 시간표 위젯 넣기: 홈 화면 빈 곳을 길게 눌러 「위젯」 → 시훈 시간표", null))
         links.addView(small("로그아웃 (${auth.email ?: ""})") {
             Alarms.setEnabled(this, false); Updater.stopAll(this); auth.signOut(); msg.text = "로그아웃했어요."; showAll()
         })
@@ -201,7 +204,7 @@ class MainActivity : AppCompatActivity() {
             Updater.startPeriodic(this)
             if (missingPermission() != null) askPermission()
             fetch()
-        } else if (!Alarms.lockOn(this)) {
+        } else if (!Alarms.lockOn(this) && !Widgets.any(this)) {
             androidx.work.WorkManager.getInstance(this).cancelUniqueWork("lock-periodic")
         }
         showLinks()

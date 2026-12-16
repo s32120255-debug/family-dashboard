@@ -11,6 +11,8 @@ data class Item(
     val start: String?, // "HH:MM" 또는 null(시간 미정)
     val end: String?,
     val note: String?,
+    val cat: String? = null,   // 일정 분류(우리집 기지 12/16): 학교·학원·수업·숙제·엄마랑 공부·생활·독서·놀이·휴식
+    val color: String? = null, // 직접 고른 색(#hex)
 ) {
     val s: Int? get() = start?.let { mins(it) }
     /** 웹 시간표(sihun-board timetable)와 같은 규칙: 끝이 없으면 20분, 너무 짧으면 10분 */
@@ -43,7 +45,7 @@ fun itemsFor(date: LocalDate, schedule: List<Doc>, overrides: List<Doc>): List<I
     }
     val extra = ov.filter { it["skip"] != true }
     return (base + extra)
-        .map { Item(it.str("title") ?: "", it.str("start"), it.str("end"), it.str("note")) }
+        .map { Item(it.str("title") ?: "", it.str("start"), it.str("end"), it.str("note"), it.str("cat"), it.str("color")) }
         .sortedWith(compareBy({ it.start ?: "99" }, { it.e ?: 0 }))
 }
 

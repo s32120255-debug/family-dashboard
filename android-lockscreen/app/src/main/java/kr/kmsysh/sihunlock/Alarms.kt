@@ -133,6 +133,7 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Alarms.reschedule(ctx)
+        runCatching { Widgets.updateAll(ctx) }
         if (Auth(ctx).signedIn) Updater.startPeriodic(ctx)
     }
 }
