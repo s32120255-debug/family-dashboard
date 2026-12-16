@@ -35,27 +35,43 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     private var heard = ""
     private var lastErr = 0
     private var errN = 0
+    private var level = 0
     private fun show() {
         if (speaking) return
-        val bars = when { peak > 8 -> "▮▮▮"; peak > 4 -> "▮▮"; peak > 1 -> "▮"; else -> "·" }
-        onStatus?.invoke("「오냥아」 듣는 중 · 마이크 $bars" + (if (heard.isNotEmpty()) " · 들린 말: $heard" else "") +
-            (if (errN > 0) " · 오류${lastErr}×$errN" else "") + (if (svc != null) "" else " · 기본 인식기"))
+        val bars = listOf("○○○", "●○○", "●●○", "●●●")[level]
+        onStatus?.invoke("🎤 $bars 「오냥아」 듣는 중" + (if (heard.isNotEmpty()) " · 들린 말: $heard" else "") +
+            (if (errN > 0) " · 오류${lastErr}×$errN" else "") + " · ${engineName()}")
     }
     private var svc: android.content.ComponentName? = null
 
-    /** 삼성 기본 음성인식은 계속 듣기를 거부하는 일이 많아서, 구글 음성인식이 있으면 그걸 직접 써요. */
-    private fun service(): android.content.ComponentName? {
-        val l = runCatching { ctx.packageManager.queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0) }.getOrNull() ?: return null
-        for (pkg in listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")) {
-            val r = l.firstOrNull { it.serviceInfo.packageName == pkg } ?: continue
-            return android.content.ComponentName(r.serviceInfo.packageName, r.serviceInfo.name)
-        }
-        return null
+    /**
+     * 쓸 수 있는 음성인식기들(구글 것 먼저, 마지막은 폰 기본).
+     * 한 인식기가 소리는 듣는데 글자를 못 내거나 오류가 계속되면 다음 것으로 바꿔요.
+     */
+    private val engines: List<android.content.ComponentName?> by lazy {
+        val l = runCatching { ctx.packageManager.queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0) }.getOrNull() ?: emptyList()
+        val order = listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")
+        val g = order.mapNotNull { pkg -> l.firstOrNull { it.serviceInfo.packageName == pkg }?.let { android.content.ComponentName(it.serviceInfo.packageName, it.serviceInfo.name) } }
+        val others = l.filter { it.serviceInfo.packageName !in order }.map { android.content.ComponentName(it.serviceInfo.packageName, it.serviceInfo.name) }
+        g + others + listOf<android.content.ComponentName?>(null)
+    }
+    private var eng = 0
+    private var bad = 0
+    private fun service(): android.content.ComponentName? = engines.getOrNull(eng)
+    private fun engineName(): String = when (svc?.packageName) {
+        null -> "기본 인식기"; "com.google.android.googlequicksearchbox" -> "구글 앱"; "com.google.android.tts" -> "구글 음성"
+        "com.google.android.as" -> "구글 기기 인식"; else -> svc!!.packageName.substringAfterLast('.')
+    } + " ${eng + 1}/${engines.size}"
+    private fun nextEngine() {
+        bad = 0
+        if (engines.size < 2) return
+        eng = (eng + 1) % engines.size
+        sr?.runCatching { destroy() }; sr = null
     }
 
     fun start() {
         if (running) return
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx) && service() == null) { onStatus?.invoke("이 폰엔 음성 인식이 없어요(「Google」 앱 필요)"); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx) && engines.all { it == null }) { onStatus?.invoke("이 폰엔 음성 인식이 없어요(「Google」 앱 필요)"); return }
         running = true
         if (tts == null) tts = TextToSpeech(ctx) { st -> if (st == TextToSpeech.SUCCESS) tts?.apply {
             language = Locale.KOREAN
@@ -143,7 +159,11 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) { errs = 0; ready = true; show() }
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) { if (rmsdB > peak) { peak = rmsdB; show() } }
+        override fun onRmsChanged(rmsdB: Float) {
+            if (rmsdB > peak) peak = rmsdB
+            val lv = when { rmsdB > 8 -> 3; rmsdB > 4 -> 2; rmsdB > 1 -> 1; else -> 0 }
+            if (lv != level) { level = lv; show() }
+        }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onPartialResults(partialResults: Bundle?) {
@@ -151,7 +171,13 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onError(error: Int) {
-            lastErr = error; errN++; show()
+            lastErr = error; errN++; level = 0; show()
+            // 소리는 컸는데 글자가 없거나(7), 말 없음(6) 말고 다른 오류가 3번 이어지면 다른 인식기로
+            val loudNoText = error == SpeechRecognizer.ERROR_NO_MATCH && peak > 4
+            peak = -2f
+            if (loudNoText || (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)) {
+                if (++bad >= 3) { nextEngine(); again(800); return }
+            }
             // 말이 없어서 끝난 것(6·7)은 정상. 그 밖의 오류가 계속되면 화면에 알려요.
             if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && ++errs >= (if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 3 else 1))
                 onStatus?.invoke("「오냥아」 듣기 오류($error) — 다시 해 보는 중")
@@ -164,8 +190,8 @@ class WakeListener(private val ctx: Context, private val onCommand: (String) -> 
         }
         override fun onResults(results: Bundle?) {
             val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
-            l.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard = it }
-            peak = -2f; show()
+            l.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard = it; bad = 0 }
+            peak = -2f; level = 0; show()
             handle(l)
             if (!speaking) again(600)
         }
