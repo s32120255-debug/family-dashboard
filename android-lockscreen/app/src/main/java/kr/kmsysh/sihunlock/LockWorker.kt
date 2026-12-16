@@ -50,7 +50,11 @@ object Updater {
         }
         val (schedule, overrides, at) = Cache.load(ctx) ?: return null
         runCatching { Alarms.reschedule(ctx) } // 시간표 알람(켜 둔 폰만)
-        if (!Alarms.lockOn(ctx)) return null    // 잠금화면 배경은 끈 폰(공폰)
+        runCatching { Widgets.updateAll(ctx) } // 홈 화면 위젯(있으면)
+        if (!Alarms.lockOn(ctx)) {             // 잠금화면 배경은 끈 폰(공폰)
+            if (Widgets.any(ctx)) scheduleBoundary(ctx, nextBoundary(itemsFor(LocalDate.now(), schedule, overrides), nowMinutes()))
+            return null
+        }
         val today = LocalDate.now()
         val nm = nowMinutes()
         val items = itemsFor(today, schedule, overrides)
@@ -108,7 +112,7 @@ object Updater {
         WorkManager.getInstance(ctx).cancelUniqueWork("lock-boundary")
         ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().remove("key").apply()
         runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
-        if (!Alarms.enabled(ctx)) WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
+        if (!Alarms.enabled(ctx) && !Widgets.any(ctx)) WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
     }
 
     /** 로그아웃: 전부 멈춤 */

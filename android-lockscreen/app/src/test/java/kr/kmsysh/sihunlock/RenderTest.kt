@@ -61,6 +61,15 @@ class RenderTest {
             TimetableDraw.draw(android.graphics.Canvas(b), w, tue, items, mins("14:30"))
             save("crema-app-timetable", b)
         }
+        run {
+            val ci = listOf(
+                Item("학교", "08:40", "13:30", null, "학교"), Item("간식·휴식", "13:40", "14:00", null, "놀이·휴식"),
+                Item("수학 숙제", "14:00", "14:50", null, "숙제"), Item("엄마랑 영어", "15:00", "15:40", null, "엄마랑 공부"),
+                Item("피아노", "16:00", "16:50", null, "학원·수업"), Item("저녁", "18:30", "19:10", null, "생활"),
+                Item("책 읽기", "20:00", "20:30", null, "독서"), Item("분류 없음", "21:00", "21:20", null))
+            save("widget-phone", Widgets.render(ctx, 990, 1150, tue, mins("14:30"), ci))
+            save("widget-small", Widgets.render(ctx, 700, 700, tue, mins("15:10"), ci))
+        }
         save("crema-mono", Renderer.render(ctx, 1404, 1872, Scene(tue, items, mins("14:30"), "오후 2:30 일정 기준", mono = true)))
     }
 }
