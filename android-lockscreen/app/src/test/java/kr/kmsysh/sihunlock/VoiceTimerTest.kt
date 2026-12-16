@@ -44,6 +44,7 @@ class WakeWordTest {
         assertEquals("양치 끝", WakeListener.command("오냥아, 양치 끝"))
         assertEquals("", WakeListener.command("오냥아"))
         assertEquals("5분", WakeListener.command("오 냥아 5분"))
+        assertEquals("10분", WakeListener.command("어냥아 10분"))
         assertNull(WakeListener.command("밥 먹자"))
     }
 }
