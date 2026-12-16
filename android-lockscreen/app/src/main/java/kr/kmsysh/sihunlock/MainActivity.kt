@@ -36,6 +36,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var msg: TextView
     private lateinit var loginBox: LinearLayout
     private lateinit var tt: TimetableView
+    private lateinit var timerBox: LinearLayout
+    private lateinit var timerBig: TextView
+    private lateinit var timerSub: TextView
+    private lateinit var micBtn: Button
+    private val speech = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) ?: return@registerForActivityResult
+        val sec = said.firstNotNullOfOrNull { VoiceTimer.seconds(it) }
+        if (sec == null) { msg.text = "「${said.firstOrNull() ?: ""}」 — 시간을 못 알아들었어요. 「10분」처럼 말해 주세요."; return@registerForActivityResult }
+        if (!Alarms.canExact(this)) { askPermission(); return@registerForActivityResult }
+        Alarms.startTimer(this, sec); msg.text = ""; showTimer()
+    }
     private lateinit var scroll: ScrollView
     private lateinit var links: LinearLayout
     private val tick = android.os.Handler(android.os.Looper.getMainLooper())
@@ -64,7 +75,15 @@ class MainActivity : AppCompatActivity() {
         loginBox.addView(big("구글로 로그인 (폰)", false) { signIn() })
         col.addView(loginBox)
 
-        tt = TimetableView(this)
+        // 맨 위: 말로 맞추는 타이머(남은 시간 크게)
+        timerBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt()) }
+        timerBig = TextView(this).apply { textSize = 56f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
+        timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
+            setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
+        micBtn = big("🎤 말로 타이머", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn)
+        col.addView(timerBox)
+        tt = TimetableView(this).apply { hidePast = true }
         col.addView(tt)
         msg = TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#444444")); setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), 0) }
         col.addView(msg)
@@ -107,16 +126,53 @@ class MainActivity : AppCompatActivity() {
         if (auth.signedIn) fetch()
         tick.removeCallbacksAndMessages(null)
         tick.post(object : Runnable { override fun run() { showTimetable(); tick.postDelayed(this, 30_000) } })
+        tick.post(object : Runnable { override fun run() { showTimer(); tick.postDelayed(this, 1_000) } })
     }
 
     override fun onPause() { tick.removeCallbacksAndMessages(null); super.onPause() }
 
     private fun refresh() = showAll()
 
+    private fun listen() {
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "몇 분? (예: 10분, 1시간 반)")
+        runCatching { speech.launch(i) }.onFailure { msg.text = "이 폰에서 음성 인식을 못 찾았어요. 「Google」 앱이 있어야 해요." }
+    }
+
+    /** 맨 위 칸: 평소엔 지금 일정 남은 시간, 말로 타이머를 맞추면 그 타이머 남은 시간(sy 12/16) */
+    private fun showTimer() {
+        if (!::timerBox.isInitialized) return
+        timerBox.visibility = if (auth.signedIn) View.VISIBLE else View.GONE
+        fun clock(left: Long) = if (left >= 3600) "%d:%02d:%02d".format(left / 3600, left % 3600 / 60, left % 60) else "%d:%02d".format(left / 60, left % 60)
+        val t = Alarms.timer(this)
+        timerSub.isClickable = t != null
+        timerSub.paintFlags = if (t != null) timerSub.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else timerSub.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
+        if (t != null) {
+            timerBig.text = clock(((t.first - System.currentTimeMillis()) / 1000).coerceAtLeast(0))
+            timerSub.text = "🎤 ${t.second} 타이머 · 누르면 취소"
+            timerBig.visibility = View.VISIBLE; timerSub.visibility = View.VISIBLE
+            return
+        }
+        val c = Cache.load(this)
+        val items = c?.let { itemsFor(java.time.LocalDate.now(), it.first, it.second) } ?: emptyList()
+        val now = java.time.LocalTime.now()
+        val sec = now.toSecondOfDay()
+        val nn = nowNext(items, nowMinutes(now))
+        when {
+            nn.now != null -> { timerBig.text = clock((nn.now.e!! * 60L - sec).coerceAtLeast(0)); timerSub.text = "${nn.now.title} 남은 시간" }
+            nn.next != null -> { timerBig.text = clock((nn.next.s!! * 60L - sec).coerceAtLeast(0)); timerSub.text = "${nn.next.title} 시작까지" }
+            else -> { timerBig.text = ""; timerSub.text = "" }
+        }
+        timerBig.visibility = if (timerBig.text.isEmpty()) View.GONE else View.VISIBLE
+        timerSub.visibility = timerBig.visibility
+    }
+
     private fun showAll() {
         loginBox.visibility = if (auth.signedIn) View.GONE else View.VISIBLE
         tt.visibility = if (auth.signedIn) View.VISIBLE else View.GONE
-        lastKey = ""; showTimetable(); showLinks()
+        lastKey = ""; showTimetable(); showLinks(); showTimer()
     }
 
     /** 시간표 그림: 바뀐 게 있을 때만 다시 그려요(이북 화면 깜빡임 줄이기) */
@@ -133,7 +189,7 @@ class MainActivity : AppCompatActivity() {
         lastKey = key
         tt.color = !Alarms.mono(this)
         tt.set(d, items, nm)
-        if (!scrolled) { scrolled = true; tt.post { scroll.scrollTo(0, (tt.nowY - 120 * resources.displayMetrics.density).toInt().coerceAtLeast(0)) } }
+        if (!scrolled) { scrolled = true; tt.post { scroll.scrollTo(0, 0) } }
     }
 
     private fun showLinks() {

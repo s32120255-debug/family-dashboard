@@ -30,7 +30,9 @@ object TimetableDraw {
         CAT[it.cat] ?: it.color?.takeIf { c -> HEX.matches(c) } ?: AUTO[idx % AUTO.size])
 
     /** 그림을 그리고 (전체 높이, 지금 칸 위쪽 y)를 돌려줘요. cv=null이면 높이만 셈. color=분류 색으로 칠하기(폰·위젯) */
-    fun draw(cv: Canvas?, w: Int, date: LocalDate, items: List<Item>, nm: Int?, color: Boolean = true): Pair<Float, Float> {
+    fun draw(cv: Canvas?, w: Int, date: LocalDate, items0: List<Item>, nm: Int?, color: Boolean = true, hidePast: Boolean = false): Pair<Float, Float> {
+        // hidePast: 지난 일정은 빼고 지금·다음부터(앱 화면, sy 12/16)
+        val items = if (hidePast && nm != null) items0.filter { it.s == null || it.e!! > nm } else items0
         val u = w / 1080f
         val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         fun tp(size: Float, color: Int, b: Boolean = true) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -56,7 +58,7 @@ object TimetableDraw {
             y += 64 * u
         }
         if (timed.isEmpty()) {
-            text("오늘 일정이 없어요", tp(60f, MID), L, y + 90 * u, R - L)
+            text(if (items0.any { it.s != null }) "오늘 일정이 다 끝났어요" else "오늘 일정이 없어요", tp(60f, MID), L, y + 90 * u, R - L)
             return y + 160 * u to 0f
         }
         y += 10 * u
@@ -118,16 +120,17 @@ class TimetableView(ctx: Context) : View(ctx) {
     var items: List<Item> = emptyList()
     var nm: Int? = null
     var color = true
+    var hidePast = false
     var nowY = 0f; private set
 
     fun set(d: LocalDate, l: List<Item>, n: Int?) { date = d; items = l; nm = n; requestLayout(); invalidate() }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        val (h, ny) = TimetableDraw.draw(null, w, date, items, nm, color)
+        val (h, ny) = TimetableDraw.draw(null, w, date, items, nm, color, hidePast)
         nowY = ny
         setMeasuredDimension(w, h.toInt())
     }
 
-    override fun onDraw(canvas: Canvas) { TimetableDraw.draw(canvas, width, date, items, nm, color) }
+    override fun onDraw(canvas: Canvas) { TimetableDraw.draw(canvas, width, date, items, nm, color, hidePast) }
 }

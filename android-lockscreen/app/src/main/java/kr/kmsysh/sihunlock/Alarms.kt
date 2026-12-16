@@ -88,9 +88,31 @@ object Alarms {
         } catch (_: SecurityException) { }
     }
 
+    /** 말로 맞춘 타이머: sec 초 뒤 한 번 울림 */
+    private const val REQ_TIMER = 102
+    fun startTimer(ctx: Context, sec: Int) {
+        val ms = System.currentTimeMillis() + sec * 1000L
+        val t = LocalDateTime.now().plusSeconds(sec.toLong())
+        try {
+            ctx.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(ms, openPi(ctx)),
+                firePi(ctx, REQ_TIMER, "타이머 ${VoiceTimer.label(sec)} 끝", "%02d:%02d".format(t.hour, t.minute)))
+            prefs(ctx).edit().putLong("timerAt", ms).putString("timerLabel", VoiceTimer.label(sec)).apply()
+        } catch (_: SecurityException) { }
+    }
+    fun cancelTimer(ctx: Context) {
+        ctx.getSystemService(AlarmManager::class.java).cancel(firePi(ctx, REQ_TIMER, null, null))
+        prefs(ctx).edit().remove("timerAt").remove("timerLabel").apply()
+    }
+    /** 남은 타이머(끝 시각 ms, 이름) — 없거나 지났으면 null */
+    fun timer(ctx: Context): Pair<Long, String>? {
+        val at = prefs(ctx).getLong("timerAt", 0)
+        if (at <= System.currentTimeMillis()) return null
+        return at to (prefs(ctx).getString("timerLabel", "") ?: "")
+    }
+
     fun cancelAll(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        am.cancel(firePi(ctx, REQ_NEXT, null, null)); am.cancel(firePi(ctx, REQ_TEST, null, null))
+        am.cancel(firePi(ctx, REQ_NEXT, null, null)); am.cancel(firePi(ctx, REQ_TEST, null, null)); cancelTimer(ctx)
     }
 
     fun nextText(ctx: Context): String? {
