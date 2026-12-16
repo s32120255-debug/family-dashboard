@@ -54,7 +54,8 @@ object TimetableDraw {
         y += 10 * u
 
         val K = 2.6f * u        // 1분 높이
-        val minH = 116 * u      // 칸 최소 높이
+        val minH = 140 * u      // 칸 최소 높이
+        val maxH = 300 * u      // 긴 일정(학교 등)은 이 높이까지만
         val timeW = 300 * u     // 왼쪽 시각 칸
         var nowY = -1f
         var prevEnd: Int? = null
@@ -62,14 +63,14 @@ object TimetableDraw {
             val s = it.s!!; val e = it.e!!
             // 빈 시간
             if (prevEnd != null && s - prevEnd >= 5) {
-                val gh = ((s - prevEnd) * K).coerceIn(44 * u, 110 * u)
+                val gh = ((s - prevEnd) * K).coerceIn(56 * u, 110 * u)
                 val gp = tp(36f, GRAY, false)
                 val label = "휴식 ${dur(s - prevEnd)}"
                 cv?.drawText(label, L + timeW, y + gh / 2 + 13 * u, gp)
                 if (nm != null && nm >= prevEnd && nm < s && nowY < 0) nowY = y
                 y += gh
             }
-            val h = ((e - s) * K).coerceAtLeast(minH)
+            val h = ((e - s) * K).coerceIn(minH, maxH)
             val isNow = nm != null && nm >= s && nm < e
             val past = nm != null && nm >= e
             if (isNow && nowY < 0) nowY = y
