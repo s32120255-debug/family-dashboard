@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var testBtn: Button
     private lateinit var alarmInfo: TextView
     private lateinit var nowBtn: Button
+    private lateinit var monoBtn: Button
     private lateinit var stopBtn: Button
     private lateinit var preview: ImageView
 
@@ -79,6 +80,7 @@ class MainActivity : AppCompatActivity() {
 
         col.addView(header("잠금화면"))
         nowBtn = btn("지금 잠금화면 바꾸기", "#3dd9a8"); col.addView(nowBtn)
+        monoBtn = btn("", "#2a2a38", "#ecebf3"); col.addView(monoBtn)
         preview = ImageView(this).apply {
             adjustViewBounds = true; visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (12 * dp).toInt() }
@@ -105,6 +107,10 @@ class MainActivity : AppCompatActivity() {
             Alarms.test(this); msg.text = "10초 뒤에 울려요. 화면을 꺼 두고 기다려 보세요."
         }
         nowBtn.setOnClickListener { Alarms.setLockOn(this, true); updateNow() }
+        monoBtn.setOnClickListener {
+            Alarms.setMono(this, !Alarms.mono(this)); refresh()
+            if (auth.signedIn && Alarms.lockOn(this)) updateNow()
+        }
         stopBtn.setOnClickListener {
             Updater.stopLock(this); preview.visibility = View.GONE
             msg.text = "잠금화면을 원래 배경으로 돌렸어요. 다시 쓰려면 「지금 잠금화면 바꾸기」를 눌러요."
@@ -143,6 +149,7 @@ class MainActivity : AppCompatActivity() {
         status.text = if (auth.signedIn) "로그인: ${auth.email}" else "로그인이 필요해요."
         loginBtn.text = if (auth.signedIn) "로그아웃" else "구글로 로그인 (가족 계정)"
         webLoginBtn.visibility = if (auth.signedIn) View.GONE else View.VISIBLE
+        monoBtn.text = if (Alarms.mono(this)) "그림: 흑백 (이북용) → 색 있게 바꾸기" else "그림: 색 있음 → 흑백(이북용)으로 바꾸기"
         for (b in listOf(nowBtn, alarmBtn, testBtn)) { b.isEnabled = auth.signedIn; b.alpha = if (auth.signedIn) 1f else .4f }
         val on = Alarms.enabled(this)
         alarmBtn.text = if (on) "알람 끄기" else "알람 켜기"

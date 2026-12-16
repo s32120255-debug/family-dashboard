@@ -62,14 +62,14 @@ object Updater {
 
         // 같은 그림이면 다시 설정하지 않아요(깜빡임·배터리 아끼기)
         val pastCount = items.count { it.e != null && nm >= it.e!! }
-        val key = listOf(today, items, nn.now, nn.next, pastCount, footer).toString()
+        val key = listOf(today, items, nn.now, nn.next, pastCount, footer, Alarms.mono(ctx)).toString()
         val st = ctx.getSharedPreferences("state", Context.MODE_PRIVATE)
         if (!force && st.getString("key", null) == key) {
             scheduleBoundary(ctx, nextBoundary(items, nm)); return null
         }
 
         val (w, h) = screenSize(ctx)
-        val bmp = Renderer.render(ctx, w, h, Scene(today, items, nm, footer))
+        val bmp = Renderer.render(ctx, w, h, Scene(today, items, nm, footer, Alarms.mono(ctx)))
         WallpaperManager.getInstance(ctx).setBitmap(bmp, null, true, WallpaperManager.FLAG_LOCK)
         st.edit().putString("key", key).putLong("setAt", System.currentTimeMillis()).apply()
         scheduleBoundary(ctx, nextBoundary(items, nm)) // 맨 마지막에(지금 도는 작업이 취소돼도 이미 끝난 뒤)

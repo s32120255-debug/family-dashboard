@@ -50,6 +50,10 @@ object Alarms {
         ctx.getSharedPreferences("state", Context.MODE_PRIVATE).contains("setAt"))
     fun setLockOn(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("lock", on).apply()
 
+    /** 잠금화면 그림을 흑백(이북용)으로 */
+    fun mono(ctx: Context) = prefs(ctx).getBoolean("mono", false)
+    fun setMono(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("mono", on).apply()
+
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 

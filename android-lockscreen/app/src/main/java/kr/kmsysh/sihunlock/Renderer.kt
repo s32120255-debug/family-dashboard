@@ -14,17 +14,22 @@ import android.text.TextPaint
 import java.time.LocalDate
 
 /** 시훈이 대시보드(sihun-board)와 같은 어두운 닌자 고양이 색 */
-private object C {
-    val BG = Color.parseColor("#14141c")
-    val GRID = Color.parseColor("#1a1a24")
-    val CARD = Color.parseColor("#1e1e2a")
-    val FG = Color.parseColor("#ecebf3")
-    val MUTED = Color.parseColor("#9a99ad")
-    val LINE = Color.parseColor("#3a3a4e")
-    val RED = Color.parseColor("#ff4d5e")
-    val INK = Color.parseColor("#14141c")
-    val SHADOW = Color.parseColor("#0b0b10")
-    val PAL = listOf("#ffd34d", "#6fa8ff", "#ff7a8a", "#3dd9a8", "#b48cff", "#8fd14f").map { Color.parseColor(it) }
+/** 그림 색. mono = 흑백 이북(크레마)용: 흰 바탕·검은 글씨, 색 없음 */
+private class Pal(mono: Boolean) {
+    private fun c(dark: String, m: String) = Color.parseColor(if (mono) m else dark)
+    val MONO = mono
+    val BG = c("#14141c", "#ffffff")
+    val GRID = c("#1a1a24", "#ffffff")
+    val CARD = c("#1e1e2a", "#ffffff")
+    val FG = c("#ecebf3", "#000000")
+    val MUTED = c("#9a99ad", "#444444")
+    val LINE = c("#3a3a4e", "#000000")
+    val RED = c("#ff4d5e", "#000000")
+    val INK = c("#14141c", "#000000")
+    val TAPE_INK = c("#14141c", "#ffffff")
+    val SHADOW = c("#0b0b10", "#ffffff")
+    val PAL = (if (mono) listOf("#ffffff") else listOf("#ffd34d", "#6fa8ff", "#ff7a8a", "#3dd9a8", "#b48cff", "#8fd14f")).map { Color.parseColor(it) }
+    val NEXT = if (mono) Color.BLACK else PAL[3]
 }
 
 class Scene(
@@ -33,6 +38,8 @@ class Scene(
     val nm: Int,
     /** 아래에 작게: "오후 3:05 업데이트" */
     val footer: String,
+    /** 흑백 이북(크레마)용 그림 */
+    val mono: Boolean = false,
 )
 
 object Renderer {
@@ -41,6 +48,7 @@ object Renderer {
     fun render(ctx: Context, w: Int, h: Int, sc: Scene): Bitmap {
         val font = Typeface.createFromAsset(ctx.assets, "fonts/YeonSung-Regular.ttf")
         val cat = BitmapFactory.decodeResource(ctx.resources, R.drawable.ninja)
+        val C = Pal(sc.mono)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
         val u = w / 1080f
@@ -65,7 +73,7 @@ object Renderer {
             cv.drawText(TextUtils.ellipsize(s, p, maxW, TextUtils.TruncateAt.END).toString(), x0, y0, p)
         }
         fun tape(label: String, x0: Float, y0: Float, color: Int): Float {
-            val p = tp(44f, C.INK); val tw = p.measureText(label)
+            val p = tp(44f, C.TAPE_INK); val tw = p.measureText(label)
             fill.color = color; cv.drawRoundRect(RectF(x0, y0, x0 + tw + 40 * u, y0 + 64 * u), 16 * u, 16 * u, fill)
             cv.drawText(label, x0 + 20 * u, y0 + 47 * u, p)
             return x0 + tw + 40 * u
@@ -76,13 +84,16 @@ object Renderer {
 
         // 머리: 닌자 고양이 + 날짜
         val cs = 150 * u
-        val cr = RectF(L, y, L + cs, y + cs)
-        cv.save(); val clip = Path().apply { addRoundRect(cr, 36 * u, 36 * u, Path.Direction.CW) }; cv.clipPath(clip)
-        cv.drawBitmap(cat, null, cr, fill.apply { isFilterBitmap = true }); cv.restore()
-        stroke.color = C.LINE; stroke.strokeWidth = 4 * u; cv.drawRoundRect(cr, 36 * u, 36 * u, stroke)
+        val tx = if (C.MONO) L else L + cs + 36 * u
+        if (!C.MONO) {
+            val cr = RectF(L, y, L + cs, y + cs)
+            cv.save(); val clip = Path().apply { addRoundRect(cr, 36 * u, 36 * u, Path.Direction.CW) }; cv.clipPath(clip)
+            cv.drawBitmap(cat, null, cr, fill.apply { isFilterBitmap = true }); cv.restore()
+            stroke.color = C.LINE; stroke.strokeWidth = 4 * u; cv.drawRoundRect(cr, 36 * u, 36 * u, stroke)
+        }
         val d = sc.date
-        cv.drawText("${d.monthValue}월 ${d.dayOfMonth}일 ${DOW[d.dayOfWeek.value - 1]}요일", L + cs + 36 * u, y + 58 * u, tp(48f, C.MUTED))
-        cv.drawText("시훈이의 오늘", L + cs + 36 * u, y + 132 * u, tp(76f, C.FG))
+        cv.drawText("${d.monthValue}월 ${d.dayOfMonth}일 ${DOW[d.dayOfWeek.value - 1]}요일", tx, y + 58 * u, tp(48f, C.MUTED))
+        cv.drawText("시훈이의 오늘", tx, y + 132 * u, tp(76f, C.FG))
         y += cs + 48 * u
 
         val timed = sc.items.filter { it.s != null }
@@ -111,7 +122,7 @@ object Renderer {
             // 다음 칸
             val nx = nn.next
             val r2 = RectF(L, y, R, y + 170 * u); card(r2, C.LINE)
-            val after = tape("다음", L + 44 * u, y + 53 * u, C.PAL[3])
+            val after = tape("다음", L + 44 * u, y + 53 * u, C.NEXT)
             if (nx != null) {
                 val tw = tp(44f, C.MUTED)
                 val tm = ampm(nx.start!!) + " 시작"
@@ -139,14 +150,15 @@ object Renderer {
                 val past = sc.nm >= it.e!!
                 val rr = RectF(L, y, R, y + rowH)
                 val a = if (past) 0x73 else 0xff
-                fill.color = C.PAL[idx % C.PAL.size]; fill.alpha = a
+                fill.color = if (C.MONO && isNow) Color.BLACK else C.PAL[idx % C.PAL.size]; fill.alpha = if (C.MONO) 0xff else a
                 cv.drawRoundRect(rr, 26 * u, 26 * u, fill); fill.alpha = 0xff
                 stroke.color = if (isNow) C.RED else Color.BLACK; stroke.strokeWidth = (if (isNow) 9f else 4f) * u
                 cv.drawRoundRect(rr, 26 * u, 26 * u, stroke)
-                val tt = tp(42f, C.INK).apply { alpha = if (past) 0x99 else 0xcc }
+                val rowInk = if (C.MONO && isNow) Color.WHITE else if (C.MONO && past) Color.parseColor("#888888") else C.INK
+                val tt = tp(42f, rowInk).apply { if (!C.MONO) alpha = if (past) 0x99 else 0xcc }
                 val time = hm(it.start!!) + (it.end?.let { e -> "~" + hm(e) } ?: "")
                 cv.drawText(time, L + 30 * u, y + 60 * u, tt)
-                val nameP = tp(52f, C.INK).apply { alpha = if (past) 0x99 else 0xff }
+                val nameP = tp(52f, rowInk).apply { if (!C.MONO) alpha = if (past) 0x99 else 0xff }
                 text(it.title, nameP, L + 300 * u, y + 62 * u, R - L - 330 * u)
                 y += rowH + gap
             }
