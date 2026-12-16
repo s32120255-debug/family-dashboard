@@ -110,7 +110,7 @@ class MainActivity : AppCompatActivity() {
         timerBig = TextView(this).apply { textSize = 56f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.BLACK); gravity = Gravity.CENTER }
         timerSub = TextView(this).apply { textSize = 15f; setTextColor(Color.parseColor("#555555")); gravity = Gravity.CENTER
             setOnClickListener { if (Alarms.timer(this@MainActivity) != null) { Alarms.cancelTimer(this@MainActivity); showTimer() } } }
-        micBtn = big("🎤 말로 (타이머 · 아침 할 일)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
+        micBtn = big("🎤 말로 타이머 (「오냥아, 10분」도 돼요)", false) { listen() }.apply { textSize = 16f; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (8 * dp).toInt() } }
         timerBox.addView(timerBig); timerBox.addView(timerSub); timerBox.addView(micBtn)
         col.addView(timerBox)
         morningBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()) }
@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity() {
         links.addView(small(if (Alarms.voice(this)) "알람 소리: 목소리 (누르면 벨소리)" else "알람 소리: 벨소리 (누르면 목소리)") {
             Alarms.setVoice(this, !Alarms.voice(this)); showLinks()
         })
-        links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
+        if (Morning.ENABLED) links.addView(small("아침 할 일 고치기" + (Morning.start(this)?.let { " (${hm(it)}~${Morning.end(this)?.let { e -> hm(e) } ?: ""})" } ?: "")) { editMorning() })
         links.addView(small("시간표 새로 읽기") { msg.text = "읽는 중…"; fetch(true) })
         links.addView(small(if (Alarms.lockOn(this)) "잠금화면에도 시간표 (켜짐, 누르면 끄기)" else "잠금화면에도 시간표 (꺼짐, 누르면 켜기)") {
             if (Alarms.lockOn(this)) { Updater.stopLock(this); msg.text = "잠금화면을 원래대로 돌렸어요."; showLinks() }
