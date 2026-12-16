@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="50";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="51";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,8 +158,8 @@ function pairDone(pid,ok,d){let c=ST.pairs[pid];if(!c)c=ST.pairs[pid]={box:0,due
 
 // ---------- 화면 ----------
 let V={view:'home'},R=null,STEPUI={};
-function tabs(on){return on==='log'?`<div style="margin-bottom:6px"><button class="link" data-act="home">← 처음으로</button></div>`:`<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · <b style="color:var(--en)">① 불규칙 동사</b> → ② 말하기</div>`}
-const toSpeak=()=>TRY?'':`<a class="big" href="./${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 말하기 ▶</a>`;
+function tabs(on){return on==='log'?`<div style="margin-bottom:6px"><button class="link" data-act="home">← 처음으로</button></div>`:`<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · <b style="color:var(--en)">① 불규칙 동사</b> → ② 명사 블록 → ③ 말하기</div>`}
+const toSpeak=()=>TRY?'':`<a class="big" href="noun.html${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 명사 블록 ▶</a>`;
 function stats(){const L=[1,2,3].map(lv=>{const all=D.G.filter(g=>g.lv===lv).flatMap(g=>g.v.map(v=>v.b));return {lv,n:all.length,in:all.filter(introduced).length,done:all.filter(b=>ST.cards[b]&&ST.cards[b].done).length}});return L}
 const STEPN={rev:'🔁 복습',intro:'🎵 새 묶음',learn:'🎵 새 묶음',write:'✍️ 쓰기',pick:'👀 알아보기',trap:'🪤 함정',sent:'📖 문장',back:'🔄 거꾸로',pair:'⚠ 짝',test:'📝 시험',done:'완료'};
 function stepName(s){return s.rev?'🔁 복습':STEPN[s.t]}
@@ -263,6 +263,10 @@ function finishDay(){const d=R.date;const rv=R.steps.map((s,j)=>[s,R.res[j]]).fi
   const day={end:new Date().toISOString(),nv:R.nv,score:T&&R.res[T[1]]?R.res[T[1]].score:null,rv:[rv.filter(([,r])=>r&&r.ok).length,rv.length],items:R.steps.map((s,j)=>R.res[j]?Object.assign({t:s.t,b:s.b||s.pid||''},R.res[j]):null).filter(Boolean)};
   R.sum=day;if(TRY)return;ST.days[d]=day;ST.cur=null;save(true)}
 
+// 엄마 12/16 「1번이 끝나면 자동으로 2번」: 오늘 불규칙 동사가 끝나면 누르지 않아도 ② 명사 블록이 열리고 바로 시작돼요. 결과는 다음 화면 맨 위 한 줄.
+function autoNext(){const day=R.sum||{};try{sessionStorage.setItem('speed:carry','✅ ① 불규칙 동사 끝'+(day.score!=null?' · 시험 '+day.score+'점':''))}catch(e){}
+  $('#app').innerHTML='<p class="sub" style="text-align:center;margin-top:40px">② 명사 블록으로 넘어가요…</p>';
+  const go=()=>location.replace('noun.html#go'+(MOCK?'#mock':''));clearTimeout(saveT);(DB?DB.set(DOC,ST).catch(()=>{}):Promise.resolve()).then(go)}
 let ADMIN=(()=>{try{return sessionStorage.getItem('speed:admin')==='1'}catch(e){return false}})(),ADMIN_ASK=false,ADMIN_MSG='';
 const ADMIN_H='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928';
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -279,7 +283,7 @@ const ACT={
   next(){const s=R.steps[R.i];
     if(['intro','learn'].includes(s.t)&&!R.res[R.i]){R.res[R.i]={t:s.t,ok:true}}
     else if(!R.res[R.i]&&s.t!=='done'){R.res[R.i]={t:s.t,b:s.b,skip:1,ok:false};if(!TRY&&(s.t==='write'||s.t==='pick')&&s.nw){/* 넘어가도 배운 걸로 치고 내일 다시 */newCard(s.b,R.date);ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(!TRY&&s.rev&&s.b)cardWrong(s.b,R.date)}
-    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done')finishDay();keep();render()}else{V={view:'home'};render()}},
+    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(!TRY){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
   say(){sayForms(R.steps[R.i].b)},
   sayAll(){const g=D.G.find(x=>x.id===R.steps[R.i].g);say(g.v.map(v=>[v.b,v.p[0],v.pp[0]].join(', ')).join('. '))},
   check(){const s=R.steps[R.i],u=STEPUI[R.i];ladderCheck(u,u=>{u.errs.forEach(([k,a])=>{if(k!=='b')logErr(s.b,k,a)});
