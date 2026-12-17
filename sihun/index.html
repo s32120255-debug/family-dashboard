@@ -1319,12 +1319,12 @@ function mapBackfill(M){const A=MAPALL(),CH={M1:[0,1,2,6,7],M2:[4,6],M3:[0],M4:[
     (d.teach||[]).forEach((t,i)=>{const it=(S.teach||[])[i];if(t&&it&&!t.s){t.s=it.s;t.t=it.t;if((t.miss||[]).length)t.missQ=t.miss.map(j=>it.k[j]&&it.k[j].q).filter(Boolean)}})})}
 // 👀 직접 해 보기(엄마 미리보기): 날짜와 상관없이 아직 안 한 다음 지도를 보여 줌. 저장은 막혀 있어 시훈이 기록엔 안 남음
 // 👀 미리보기: 오늘 지도를 이미 끝냈으면 내일 지도를 따로(try:날짜) 보여 줌. 저장은 막혀 있어 기록 안 남음
-function mapDKey(){if(window.HUBTRY){if(window.TRYDAY==='today')return 'tryT:'+today();if(window.TRYDAY==='tomorrow')return 'try:'+today();const d=mapS().days[today()];if(d&&d.end)return 'try:'+today()}return today()}
+function mapDKey(){if(window.HUBTRY){if(/^leaf:/.test(window.TRYDAY||''))return 'tryL:'+window.TRYDAY.slice(5);if(window.TRYDAY==='today')return 'tryT:'+today();if(window.TRYDAY==='tomorrow')return 'try:'+today();const d=mapS().days[today()];if(d&&d.end)return 'try:'+today()}return today()}
 function mapWeak(k){const M=mapS(),S=MAPSET[k];if(!S)return 0;const ds=Object.keys(M.days).filter(x=>!x.startsWith('try')&&M.days[x].set===k).sort(),L=ds.length?M.days[ds[ds.length-1]]:null;
   // 블록 방식 날(11/26~): 블록에서 두 번 넘게 헤맨 문장 수로 판단(직접 쓰기는 고른 문장만이라 기준에서 뺌)
   if(S.leaf){if(!L||!L.blkAt)return 0;const n=S.cells.filter(c=>{const b=(L.blk||{})[c.k];return b&&b.w>=2}).length;return n>=Math.max(2,Math.ceil(S.cells.length/2))?MAP_WEAK:0}
   if(L&&L.blkAt)return S.cells.filter(c=>{const b=(L.blk||{})[c.k];return b&&b.w>=2}).length;return S.cells.filter(c=>mapColor(M.cells[c.k])!=='green').length}
-function mapSetToday(){if(today()<MAP_FROM&&!window.HUBTRY)return null;const M=mapS();let d=M.days[mapDKey()];
+function mapSetToday(){if(window.HUBTRY&&/^leaf:/.test(window.TRYDAY||'')){const k=window.TRYDAY.slice(5);if(MAPSET[k])return k}if(today()<MAP_FROM&&!window.HUBTRY)return null;const M=mapS();let d=M.days[mapDKey()];
   // MARK로 바꾸기 전에 열어 둔 be·There 날: 칸을 하나도 안 했으면 MARK로 바꿈
   if(d&&d.set==='A'&&!d.end&&!MAPSET.A.cells.some(c=>M.cells[c.k]&&M.cells[c.k].d===today())){delete M.days[mapDKey()];d=null}
   if(d)return d.set;const tom=mapDKey().startsWith('try:');M.again=M.again||{};const dT=M.days[today()],curT=tom&&dT&&!dT.end?dT.set:null;
@@ -1338,7 +1338,7 @@ function mapPickR(){const M=mapS(),A=MAPALL(),o={gray:0,yellow:1,green:2,'':3};r
 function mapSetOf(d){if(!d)return null;if(d.set!=='R')return MAPSET[d.set];const A=MAPALL(),cells=(d.rk||[]).map(k=>A[k]).filter(Boolean),sets=[...new Set(cells.map(c=>c.set))];
   return {t:'다시 채우기 · 느린 칸과 다음에 배울 칸',rule:['오늘은 지금까지 지도에서 <b>느렸던 칸 · 다음에 배울 칸</b>을 다시 채워요. 원리가 기억 안 나면 아래를 한 번 보고 가요.'].concat(sets.map(k=>`<b>${esc(MAPSET[k].t)}</b><br>`+MAPSET[k].rule[sets.length>2?0:1]||MAPSET[k].rule[0])),
     cells,quiz:sets.flatMap(k=>MAPSET[k].quiz||[]).filter((q,i)=>i%Math.max(1,Math.ceil(sets.length*5/5))===0).slice(0,5),words:[]}}
-function mapDay(){const M=mapS(),k=mapSetToday();if(!k)return null;const key=mapDKey();if(!M.days[key]){M.days[key]={set:k,start:new Date().toISOString()};if(key.startsWith('tryT:')){const S0=MAPSET[k];((S0&&S0.cells)||[]).forEach(c=>{if(M.cells[c.k]&&M.cells[c.k].d===today())delete M.cells[c.k]})}if(k==='R')M.days[key].rk=mapPickR();else M.days[key].revK=mapRevPick(k,key.startsWith('try:')?addDays(today(),1):today())}return M.days[key]}
+function mapDay(){const M=mapS(),k=mapSetToday();if(!k)return null;const key=mapDKey();if(!M.days[key]){M.days[key]={set:k,start:new Date().toISOString()};if(key.startsWith('tryT:')||key.startsWith('tryL:')){const S0=MAPSET[k];((S0&&S0.cells)||[]).forEach(c=>{if(M.cells[c.k]&&M.cells[c.k].d===today())delete M.cells[c.k]})}if(k==='R')M.days[key].rk=mapPickR();else M.days[key].revK=mapRevPick(k,key.startsWith('try:')?addDays(today(),1):today())}return M.days[key]}
 function mapCells(){const d=mapDay();const S=mapSetOf(d);return S?S.cells:[]}
 function mapCN(c){return c.n||stageName(c.k)}
 // 🧠 외우기(엄마 11/25 「외우기부터 시작하자」): 단어 다음, 원리 전에 오늘 예문 10개를 듣고 따라 말하며 외움 → 그다음 안 보고 씀
@@ -1736,6 +1736,7 @@ function mapQMix(q){if(!q||!q.o||q.o.length<2)return q;let h=0;for(const ch of S
   MARKU.forEach(u=>u.words.forEach(w=>{const x=w[0].toLowerCase(),has=re=>live.find(L=>MAPSET[L.k].cells.some(c=>re.test(c.en[0].toLowerCase())));
     const L=(WFIX[x]&&LEAFBY[WFIX[x]])||has(new RegExp('\\b'+x+'\\b'))||has(new RegExp('\\b'+x))||(x.length>=5&&has(new RegExp('\\b'+x.slice(0,-1))))||live.find(L=>(L.st||[]).concat(L.c||[]).some(x=>typeof x==='string'&&x.split('.')[0]===u.k));if(L)MAPSET[L.k].words.push(w)}));
   MAPORDER.length=0;live.forEach(L=>MAPORDER.push(L.k))})();
+window.__mapLeafList=()=>MAPORDER.map(k=>({k,n:(LEAFBY[k].br==='뿌리'?LEAFBY[k].g:LEAFBY[k].br)+' · '+LEAFBY[k].n}));window.__mapTryReset=k=>{try{delete mapS().days['tryL:'+k]}catch(e){}};
 function mapLeafDone(M,k){return !!(M.done||{})[k]}
 let LTOPEN=null;
 // 🌳 나무 그림(엄마 11/26 「나무 모양으로, 아예 나무」): 줄기 가운데, 가지 8품사(왼쪽 명사·대명사·형용사·전치사 / 오른쪽 동사·부사·접속사·감탄사), 가지 끝에 잎, 땅 아래 뿌리 = 문장 만들기.
@@ -10879,6 +10880,9 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
       try:['👀','엄마 체험',`<p class="note" style="margin:0 0 4px">시훈이가 보는 화면 그대로 열려요. 답을 안 써도 「건너뛰기 ▶」로 넘어가고(카츄·AI 화면 전까지), 잠긴 단계도 열려요. 시훈이 기록엔 아무것도 안 남아요(🧑‍🏫·과외 AI는 실제로 답해서 비용만 조금 들어요). 위 노란 줄 「끝내기」로 나와요.</p>
         ${B('🇺🇸','영어 · 오늘','시훈이가 오늘 하는 것 처음부터','data-h="try" data-app="en" data-day="today"')}
         ${B('🇺🇸','영어 · 내일','시훈이가 내일 할 것 미리','data-h="try" data-app="en" data-day="tomorrow"')}
+        <div style="margin:6px 0;padding:8px 10px;border:1px solid #dfe5f0;border-radius:12px;background:#fff">🌳 <b>계단영어 잎 골라 하기</b> <span style="font-size:13px;color:var(--sub)">(엄마 12/17) 잎 ${(window.__mapLeafList?window.__mapLeafList():[]).length}개 중 하나를 처음부터</span>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select id="tryLeafSel" style="flex:1;min-width:200px;font-size:16px;padding:6px">${(window.__mapLeafList?window.__mapLeafList():[]).map((L,i)=>`<option value="${L.k}" ${L.k===(window.__tryLeafLast||'')?'selected':''}>${i+1}. ${String(L.n).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('')}</select>
+          <button class="go" style="margin:0;padding:6px 14px;font-size:16px" data-h="tryleaf">이 잎 하기 ▶</button></div></div>
         ${B('📖','국어','복습 · 비문학 · 숙제 · 누적 테스트','data-h="try" data-app="ko"')}
         ${B('🔢','수학 3-2','단계 · 그림 틀 · 🖼 그림 복습 · 🧑‍🏫 가르치기 · 📘 최상위 문제집','data-h="try" data-app="m32"')}
         ${B('✍️','글쓰기','AI 쌤과 글쓰기','data-h="try" data-app="write"')}`],
@@ -11035,6 +11039,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
     else if(a==='admin'){HUB.gate($h('#hub'),()=>{VIEW='admin';ADMS='';render()})}
     else if(a==='asec'){ADMS=t.dataset.s||'';VIEW='admin';render();window.scrollTo(0,0)}
     else if(a==='aopen'){RET='admin';openApp(t.dataset.app,t.dataset.v)}
+    else if(a==='tryleaf'){const sel=document.getElementById('tryLeafSel'),k=sel&&sel.value;if(!k)return;window.__tryLeafLast=k;if(window.__mapTryReset)window.__mapTryReset(k);window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY='leaf:'+k;RET='admin';tryBar();openApp('en')}
     else if(a==='try'){window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=t.dataset.day||'';RET='admin';tryBar();openApp(t.dataset.app)}
     else if(a==='report'){location.href='./report.html'}
     else if(a==='treport'){location.href='./report.html#teach'}
