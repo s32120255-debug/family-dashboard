@@ -190,6 +190,7 @@ details.card summary{cursor:pointer;padding:4px 0}
 .ox{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-block:8px 14px}
 .ox button{height:110px;border-radius:18px;background:var(--card);border:2px solid var(--line);font-family:var(--f-disp);font-size:64px}
 .ox.ch{grid-template-columns:1fr 1fr 1fr}.ox.ch button{font-size:34px;color:var(--ink,#222)}
+.ox.ch.wide{grid-template-columns:1fr}.ox.ch.wide button{height:62px;font-size:26px;letter-spacing:.5px}
 .under{flex:none;display:flex;gap:8px;justify-content:space-between;padding-top:4px}
 
 /* 풀이 순서 틀 */
@@ -475,7 +476,8 @@ function uwcR(L){const mix=(u,rev,z)=>{const r=UWC[u][2];return{L,f:"mix",u,rev,
   if(L===14)return mix(pick([1,2,3,4]),ri(0,1),1);
   return ri(0,3)?mix(ri(0,4),ri(0,1),ri(0,3)===0&&1):{L,f:"big",u:ri(0,4),rev:ri(0,1),a:ri(1,9)}}
 function uwcM(p){const[B,S,r]=UWC[p.u],{a,b}=p;
-  if(p.f==="big")return p.rev?{html:`${a*r}${S} = [[0]]${B}`,a:[String(a)],kind:"num",cls:"mid",text:`${a*r}${S} → ${B}`}:{html:`${a}${B} = [[0]]${S}`,a:[String(a*r)],kind:"num",cls:"mid",text:`${a}${B} → ${S}`};
+  /* 12/18 sy: 4cm = □mm처럼 답이 「숫자 + 0」이면 0만 계속 쳐도 맞아 버림 → 보기 3개 고르기(처음 고른 답 기록, 두 번 틀리면 정답+이유) */
+  if(p.f==="big")return p.rev?{html:`${a*r}${S} = [[0]]${B}`,a:[String(a)],kind:"num",cls:"mid",text:`${a*r}${S} → ${B}`}:{html:`${a}${B} = □${S}`,a:[String(a*r)],opts:[a*r,a*r/10,a*r*10].map(String).sort(()=>Math.random()-.5),why:`1${B} = ${r}${S}${/g$/.test(S)?"이":""}다냥. ${a}${B}${uE(B)} ${r}${S}${uG(S)} ${a}번이라 ${r} × ${a} = ${a*r}${S}${/g$/.test(S)?"이":""}다옹.`,kind:"ch",cls:"mid",text:`${a}${B} → ${S}`};
   return p.rev?{html:`${a*r+b}${S} = [[0]]${B} [[1]]${S}`,a:[String(a),String(b)],kind:"num",cls:"mid",text:`${a*r+b}${S} → ${B} ${S}`}:{html:`${a}${B} ${b}${S} = [[0]]${S}`,a:[String(a*r+b)],kind:"num",cls:"mid",text:`${a}${B} ${b}${S} → ${S}`}}
 function uwcS(p){const[B,S,r]=UWC[p.u],{a,b}=p,q=uwcM(p),one={h:`1${B} = [[0]]${S}`,a:[String(r)],hints:[`1${B}${uE(B)} ${r}${S}다냥. 이건 약속이라 외운다옹.`]};
   if(p.f==="big")return{head:q.text,list:p.rev?[one,{h:`${a*r}${S}${uE(S)} ${r}${S}${uG(S)} [[0]]묶음`,a:[String(a)],hints:[`${a*r} ÷ ${r}를 한다냥.`]},{h:`그래서 ${a*r}${S} = [[0]]${B}`,a:[String(a)],hints:[`${r}${S} 한 묶음이 1${B}다옹.`]}]
@@ -3124,6 +3126,67 @@ EL("BN",{n:"큰 수 (만·억·조)",c:"4-1",ex:"3 2500 0000 = 3억 2500만,  99
  ["크기 비교 (자리 수가 같음)",()=>{const a=nz4(),b=nz4();let c=a,d;if(Math.random()<.4){do{c=a+pick([-1,1,10,-10,100,-100])}while(c<1000||c>9999);d=nz4()}else{do{d=b+pick([-1,1,10,-10,100,-100,1000,-1000])}while(d<1000||d>9999||d===b)}return{a,b,c,d}},({a,b,c,d})=>{const X=G4(a,b),Y=G4(c,d),sx=X.replace(/ /g,""),sy=Y.replace(/ /g,"");let i=0;while(sx[i]===sy[i])i++;const R=bnCmp(X,Y);return{q:[`① ${X}`,`② ${Y}`,`더 큰 수는 [[0]]번`],a:[R],st:[[`자리 수가 같다. 높은 자리부터 보면 처음 다른 숫자는 ①이 [[0]]`,+sx[i],"맨 앞에서부터 하나씩 견준다냥."],[`②는 [[0]]`,+sy[i],"같은 자리 숫자다옹."],[`그 숫자가 큰 쪽이 크다. [[0]]번`,R,"뒤쪽 자리는 볼 필요 없다냥."]]}}],
  ["크기 비교 (읽은 수와 숫자)",()=>{const A=ri(1,99),B=nz4();let C;do{C=B+pick([-1,1,10,-10,100,-100,1000,-1000])}while(C<1000||C>9999);return{A,B,C,f:ri(0,1)}},({A,B,C,f})=>{const X=`${A}억 ${B}만`,Y=G4(A,C,0),R=(B>C)===!f?1:2;return{q:[`① ${f?Y:X}`,`② ${f?X:Y}`,`더 큰 수는 [[0]]번`],a:[R],st:[[`${G4(A,C,0)}${eun(0)} ${A}억 [[0]]만`,C,"같은 모양으로 바꿔서 견준다냥."],[`${B}만과 ${C}만 가운데 큰 쪽은 [[0]]번`,R,"억이 같으니 만 묶음을 견준다옹."]]}}]]);
 TYPES.BN.ml=5;TYPES.BN.conAt=[0,4,7,10,11,13,15,16,20,26];TYPES.BN.optional=false;
+/* 12/18 sy: 큰 수는 0을 계속 치다 보면 자리 수가 차서 저절로 맞아 넘어가 버림 → 「입력 많고 남는 거 없는」 문제 금지, 전부 누르기·고르기로.
+   ① 네 자리씩 끊기 → ② 끊은 수 읽기 → ③ 읽은 수를 숫자로(0 채우기) → ④ 천만·억·조 사이 → ⑤ 수직선 → ⑥ 크기 비교 → 섞어서. 처음 고른 답 기록, 두 번 틀리면 정답+이유. 시간은 안 봄 */
+const BNU=["","만","억","조"],BND=["1만","10만","100만","1000만","1억","10억","100억","1000억","1조"];
+const bnC=s=>{s=String(s).replace(/^0+(?=\d)/,"");const c=[];for(let e=s.length;e>0;e-=4)c.push(+s.slice(Math.max(0,e-4),e));while(c.length<4)c.push(0);return c};
+const bnGrp=s=>{const c=bnC(s);let i=c.length-1;while(i>0&&!c[i])i--;const a=[String(c[i])];for(let k=i-1;k>=0;k--)a.push(P4(c[k]));return a.join(" ")};
+const bnRead=s=>{const c=bnC(s),a=[];for(let k=c.length-1;k>=0;k--)if(c[k])a.push(c[k]+BNU[k]);return a.join(" ")||"0"};
+const bnSplit=(s,n,fromLeft)=>{const a=[];if(fromLeft){for(let i=0;i<s.length;i+=n)a.push(s.slice(i,i+n))}else{for(let e=s.length;e>0;e-=n)a.unshift(s.slice(Math.max(0,e-n),e))}return a.join(" | ")};
+const bnRnd=len=>{const lead=ri(2,Math.min(4,len-2));let s=String(ri(1,9));for(let i=1;i<lead;i++)s+=ri(0,9);while(s.length<len)s+=Math.random()<.12?ri(1,9):"0";return s};
+const bnUn=w=>/조$/.test(w)?"는":"은",bnOpt=(a,ds)=>{const o=[a];ds.forEach(d=>{if(o.length<3&&d&&!o.includes(d))o.push(d)});return o.sort(()=>Math.random()-.5)};
+const BNLINE=[["0","10000000"],["100000000","10000000"],["0","1000000"],["300000000","10000000"],["0","100000000000"],["0","100000"],["2000000000000","100000000000"],["50000000","1000000"]];
+function bnLineSVG(S,st,t){const x=i=>20+30*i,v=i=>(BigInt(S)+BigInt(st)*BigInt(i)).toString();let g=`<line x1="${x(0)}" y1="50" x2="${x(10)}" y2="50" stroke="currentColor" stroke-width="2"/>`;
+  for(let i=0;i<=10;i++)g+=`<line x1="${x(i)}" y1="${i%5?44:40}" x2="${x(i)}" y2="${i%5?56:60}" stroke="currentColor" stroke-width="${i%5?1.5:2.5}"/>`;
+  g+=`<text x="${x(0)}" y="80" text-anchor="middle" font-size="14" fill="currentColor">${bnRead(v(0))}</text><text x="${x(10)}" y="80" text-anchor="end" font-size="14" fill="currentColor">${bnRead(v(10))}</text>`;
+  if(t!=null)g+=`<path d="M${x(t)-8} 18 L${x(t)+8} 18 L${x(t)} 34 Z" fill="#2f5fa3"/>`;
+  return `<svg viewBox="0 0 340 90" role="img" aria-label="수직선">${g}</svg>`}
+const bnI=w=>/[만억]$/.test(w)||/[013678]$/.test(w)?"이":"",bnBig=(a,b)=>{const x=BigInt(a),y=BigInt(b);return x>y?1:2};
+Object.assign(TYPES.BN,{name:"큰 수 (만·억·조)",code:"4-1",ex:"325000000 → 3 | 2500 | 0000 → 3억 2500만",sec:99,secAt:()=>99,ml:5,conAt:[],
+  why:"큰 수를 네 자리씩 끊어 만·억·조로 읽고, 수직선 위에서 크기를 보는 힘이다냥. 큰 수 곱셈과 어림의 바탕이다옹.",
+  idea:"뒤(일의 자리)에서부터 네 자리씩 끊는다냥. 묶음 이름은 뒤에서부터 일, 만, 억, 조다옹.",
+  lv:["네 자리씩 끊기","끊은 수 읽기 (만·억·조)","읽은 수를 숫자로 (0 채우기)","천만 · 억 · 조 사이","수직선","크기 비교","섞어서"],
+  rand:L=>{const k=L>=6?ri(0,5):L;
+    if(k===0||k===1)return{L,k,s:bnRnd(ri(6,13))};
+    if(k===2){const ti=pick([2,2,2,3,1]),c=[0,0,0,0];c[ti]=ri(1,ti===3?99:999);const sm=()=>ri(1,9)*10**ri(0,2);let need=true;
+      for(let j=ti-1;j>=0;j--){const r=Math.random();c[j]=j===0?(r<.7?0:sm()):need&&j===1?sm():r<.3?0:r<.7?sm():ri(1000,9999);if(c[j]>0&&c[j]<1000)need=false}
+      if(need)c[ti-1]=sm();return{L,k,s:c.slice().reverse().map((v,i)=>i?P4(v):String(v)).join("").replace(/^0+/,"")}}
+    if(k===3){if(Math.random()<.5){const d=ri(1,4),i=ri(0,8-d);return{L,k,m:"n",i,j:i+d}}const m=ri(1,3),i=ri(0,8-m);return{L,k,m:"x",i,j:i+m}}
+    if(k===4){const z=ri(0,BNLINE.length-1);return Math.random()<.75?{L,k,z,t:ri(1,9)}:{L,k,z,t:null}}
+    const f=ri(0,2);if(f===0){const n=ri(7,11);let a=String(ri(5,9)),b=String(ri(1,4));while(a.length<n)a+=ri(0,9);while(b.length<n+1)b+=ri(0,9);return Math.random()<.5?{L,k,f,x:a,y:b}:{L,k,f,x:b,y:a}}
+    if(f===1){const n=ri(8,12);let a=String(ri(1,9));while(a.length<n)a+=ri(0,9);const pos=ri(1,4),ds=a.split("");let d;do{d=ri(0,9)}while(d===+ds[pos]);ds[pos]=String(d);return{L,k,f,x:a,y:ds.join("")}}
+    const A=ri(1,99),B=ri(1000,9999);let C;do{C=B+pick([-1000,1000,-100,100,-10,10])}while(C<1000||C>9999);return{L,k,f,x:String(A*1e8+B*1e4),y:String(A*1e8+C*1e4),sw:ri(0,1)}},
+  key:p=>JSON.stringify(p),
+  make:p=>{const{k}=p,W=(html,a,opts,why,text)=>({html,a:[a],opts,why,kind:"ch",chw:true,cls:"mid stack",text});
+    if(k===0){const s=p.s,a=bnSplit(s,4);return W(`<span class="sub">${s}</span><span class="sub small">네 자리씩 바르게 끊은 것은?</span>`,a,bnOpt(a,[bnSplit(s,4,1),bnSplit(s,3),bnSplit(s,3,1),bnSplit(s,5)].sort(()=>Math.random()-.5)),
+      `뒤(일의 자리)에서부터 네 자리씩 끊는다냥. 앞에서부터 끊거나 세 자리씩 끊으면 만·억 자리가 맞지 않는다옹.`,`${s} 네 자리 끊기`)}
+    if(k===1){const s=p.s,a=bnRead(s),ds=[bnRead(s+"0"),s.endsWith("0")?bnRead(s.slice(0,-1)):null,s.length<=12?bnRead(s+"0000"):null,s.length>8?bnRead(s.slice(0,-4)):null].sort(()=>Math.random()-.5);
+      return W(`<span class="sub">${bnGrp(s)}</span><span class="sub small">바르게 읽은 것은?</span>`,a,bnOpt(a,ds),`뒤에서부터 묶음 이름은 일, 만, 억, 조다냥. ${bnGrp(s)} → ${a}. 묶음 앞의 0은 읽지 않는다옹.`,`${bnGrp(s)} 읽기`)}
+    if(k===2){const s=p.s,c=bnC(s);let ti=3;while(!c[ti])ti--;let fg=String(c[ti]);for(let j=ti-1;j>=0;j--)fg+=c[j]?String(c[j]):"0000";const a=bnGrp(s);
+      return W(`<span class="sub">${bnRead(s)}</span><span class="sub small">숫자로 바르게 쓴 것은?</span>`,a,bnOpt(a,[bnGrp(fg),bnGrp(s+"0")].sort(()=>Math.random()-.5)),`만 뒤, 억 뒤에는 꼭 네 자리가 온다냥. 70만이면 0070처럼 앞에 0을 채운다옹. 그래서 ${a}.`,`${bnRead(s)} 숫자로`)}
+    if(k===3){const{i,j}=p,d=j-i;if(p.m==="n"){const a=String(10**d),P=["10","100","1000","10000"];return W(`${BND[j]}${bnUn(BND[j])} ${BND[i]}이 몇 개?`,a,bnOpt(a,P.filter(x=>x!==a).sort((u,v)=>Math.abs(u.length-a.length)-Math.abs(v.length-a.length)||Math.random()-.5)),`${BND[i]}의 10배는 ${BND[i+1]}이다냥. ${BND[j]}까지 10배를 ${d}번 하니 ${a}개다옹.`,`${BND[j]}은 ${BND[i]}이 몇 개`)}
+      const a=BND[j],ds=[j<8?BND[j+1]:null,BND[j-1],j>=2?BND[j-2]:null].filter(Boolean).sort(()=>Math.random()-.5);return W(`${BND[i]}의 ${10**d}배는?`,a,bnOpt(a,ds),`10배 할 때마다 0이 하나 붙는다냥. ${BND[i]}의 ${10**d}배는 0이 ${d}개 더 붙은 ${a}${bnI(a)}다옹.`,`${BND[i]}의 ${10**d}배`)}
+    if(k===4){const[S,st]=BNLINE[p.z],V=i=>(BigInt(S)+BigInt(st)*BigInt(i)).toString(),fig=bnLineSVG(S,st,p.t);
+      if(p.t==null){const a=bnRead(st);return{...W(`수직선 눈금 한 칸은 얼마?`,a,bnOpt(a,[bnRead(st+"0"),st.length>1?bnRead(st.slice(0,-1)):null].sort(()=>Math.random()-.5)),`${bnRead(V(0))}부터 ${bnRead(V(10))}까지 똑같이 10칸이다냥. 한 칸은 ${a}${bnI(a)}다옹.`,`눈금 한 칸 (${bnRead(V(0))}~${bnRead(V(10))})`),fig}}
+      const t=p.t,a=bnRead(V(t)),ds=[bnRead((BigInt(S)+BigInt(st)*BigInt(t)/10n).toString()),bnRead(V(t+1)),bnRead(V(t-1))].sort(()=>Math.random()-.5);
+      return{...W(`화살표가 가리키는 수는?`,a,bnOpt(a,ds),`10칸이 ${bnRead(V(0))}부터 ${bnRead(V(10))}까지라 한 칸은 ${bnRead(st)}이다냥. ${bnRead(V(0))}에서 ${t}칸 가면 ${a}${bnI(a)}다옹.`,`수직선 ${t}칸째 (${bnRead(V(0))}~${bnRead(V(10))})`),fig}}
+    const{f,x,y}=p,dx=f===2?(p.sw?bnRead(x):bnGrp(x)):x,dy=f===2?(p.sw?bnGrp(y):bnRead(y)):y,a=bnBig(x,y)===1?dx:dy;
+    return W(`더 큰 수를 누른다냥.`,a,[dx,dy],f===0?`자리 수가 많은 쪽이 크다냥. 맨 앞 숫자가 작아도 자리 수가 많으면 더 크다옹.`:f===1?`자리 수가 같으면 높은 자리부터 하나씩 견준다냥. 처음 다른 숫자가 큰 쪽이 크다옹.`:`같은 모양(만·억)으로 바꿔서 견준다냥. 억이 같으니 만 묶음을 견준다옹.`,`크기 비교 ${x} / ${y}`)},
+  steps:p=>{const{k}=p,O=(h,hint)=>({h,a:["O"],kind:"ox",hints:[hint]});
+    if(k===0){const s=p.s;return{head:`${s} 네 자리씩 끊기`,list:[{h:`이 수는 [[0]]자리 수`,a:[String(s.length)],hints:["숫자를 하나씩 센다냥."]},{h:`뒤에서 네 자리씩 떼면 맨 앞 묶음은 [[0]]자리`,a:[String(s.length%4||4)],hints:["네 개씩 떼고 남은 것이 맨 앞 묶음이다냥."]},O(`그래서 ${bnSplit(s,4)} 맞아?`,"뒤에서부터 네 자리씩.")]}}
+    if(k===1||k===2){const s=p.s,c=bnC(s),L=[];let tp=3;while(tp>0&&!c[tp])tp--;for(let j=3;j>=0;j--)if(c[j])L.push(k===1?{h:`${BNU[j]||"일"} 묶음 ${j===tp?c[j]:P4(c[j])} → [[0]]${BNU[j]}`,a:[String(c[j])],hints:["묶음 앞의 0은 읽지 않는다냥."]}:{h:`${c[j]}${BNU[j]} → 네 자리로 쓰면 [[0]]`,a:[P4(c[j])],hints:["네 자리가 될 때까지 앞에 0을 채운다냥."]});
+      if(k===2)L.shift();L.push(O(`그래서 ${k===1?bnGrp(s)+" = "+bnRead(s):bnRead(s)+" = "+bnGrp(s)} 맞아?`,"묶음마다 네 자리."));return{head:k===1?`${bnGrp(s)} 읽기`:`${bnRead(s)} 숫자로`,list:L}}
+    if(k===3){const{i,j}=p,d=j-i;return{head:p.m==="n"?`${BND[j]}은 ${BND[i]}이 몇 개`:`${BND[i]}의 ${10**d}배`,list:[O(`${BND[i]} → ${BND.slice(i+1,j+1).join(" → ")}. 한 번 갈 때마다 10배, 모두 ${d}번 맞아?`,"하나씩 세어 본다냥."),O(p.m==="n"?`10배를 ${d}번 하면 ${10**d}. 그래서 ${10**d}개 맞아?`:`그래서 ${BND[j]} 맞아?`,"10배마다 0이 하나.")]}}
+    if(k===4){const[S,st]=BNLINE[p.z],V=i=>(BigInt(S)+BigInt(st)*BigInt(i)).toString(),fig=bnLineSVG(S,st,p.t),l=[O(`${bnRead(V(0))}부터 ${bnRead(V(10))}까지 10칸이니 한 칸은 ${bnRead(st)} 맞아?`,"양 끝의 차를 10으로 나눈다냥.")];
+      if(p.t!=null)l.push(O(`${bnRead(V(0))}에서 ${p.t}칸 → ${bnRead(V(p.t))} 맞아?`,"한 칸씩 세어 간다냥."));return{head:"수직선",fig,list:l}}
+    const{x,y}=p,cmpL=x.length!==y.length;return{head:"크기 비교",list:[{h:`①은 [[0]]자리 수`,a:[String(x.length)],hints:["네 자리씩 끊어서 센다냥."]},{h:`②는 [[0]]자리 수`,a:[String(y.length)],hints:["네 자리씩 끊어서 센다냥."]},O(cmpL?`자리 수가 많은 쪽이 크다. 그래서 ${bnBig(x,y)}번이 크다 맞아?`:`자리 수가 같으면 높은 자리부터 견준다. 그래서 ${bnBig(x,y)}번이 크다 맞아?`,"처음 다른 숫자를 본다냥.")]}},
+  pat:p=>["네 자리 끊기","끊은 수 읽기","숫자로 쓰기(0 채우기)","단위 사이","수직선","크기 비교"][p.k]||"큰 수"});
+TYPES.UW.noAuto=true;
+TYPES.BN.cards=()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
+  return card("① 큰 수","만이 10000개면 억, 억이 10000개면 조다냥. 그래서 큰 수는 <b>네 자리씩</b> 한 묶음이다옹.")
+   +card("② 기준","뒤(일의 자리)에서부터 네 자리씩 끊는다. 묶음 이름은 뒤에서부터 <b>일 · 만 · 억 · 조</b>.")
+   +card("③ 예시","325000000 → 3 | 2500 | 0000 → <b>3억 2500만</b><br>4억 70만 → 4 | 0070 | 0000 (만 묶음도 네 자리, 앞에 0을 채움)")
+   +card("④ 판별법","1. 뒤에서 네 자리씩 끊었나?<br>2. 묶음마다 이름(만·억·조)을 붙였나?<br>3. 쓸 때는 묶음마다 네 자리를 채웠나?")};
 /* 11/28 sy: "한자가 있는 개념들은 시작할 때 한자 뜻풀이를 해 주고 가자, 매일. 그걸 누르면 연산 시작" */
 const HJD={"소수(素數)":["素數","바탕 소 · 셈 수","1과 자기 자신만 약수인 수"],"최대공약수":["最大公約數","가장 최 · 큰 대 · 함께 공 · 묶을 약 · 셈 수","함께 가진 약수 가운데 가장 큰 수"],"최소공배수":["最小公倍數","가장 최 · 작을 소 · 함께 공 · 곱 배 · 셈 수","함께 가진 배수 가운데 가장 작은 수"],
 "공약수":["公約數","함께 공 · 묶을 약 · 셈 수","두 수가 함께 가진 약수"],"공배수":["公倍數","함께 공 · 곱 배 · 셈 수","두 수가 함께 가진 배수"],"약수":["約數","묶을 약 · 셈 수","어떤 수를 남김없이 똑같이 묶는(나누는) 수"],"배수":["倍數","곱 배 · 셈 수","어떤 수를 몇 곱절 한 수"],
@@ -3404,6 +3467,13 @@ const DRCARDS=()=>{const ex={xs:[1,2,3],ys:[4,5,6,7],f:[4,6,6]};
    +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${drSVG(ex,[[ "y",4],["y",6]])}</span><span class="ccd">넣는 수 {1, 2, 3} · 나올 수 있는 수 {4, 5, 6, 7} · 실제로 나온 수 {4, 6} (노란 것). 5와 7은 화살을 못 받았다냥.</span></span>`
    +card("④ 판별법","1. 화살이 떠나는 쪽인가, 받는 쪽인가?<br>2. 받는 쪽이면: 오른쪽 전부인가, 화살 받은 것만인가?<br>3. 같은 수에 화살 두 개 → 한 번만 센다냥.")};
 TYPES.DRG.cards=DRCARDS;
+/* 12/18 sy: 12~19단(25단계, 정순·역순)은 「입력 많고 남는 거 없는」 쪽 → 빼고, 자주 쓰는 같은 수 곱하기 9개(11×11 ~ 19×19)만 매일 */
+TYPES.SQN={forever:true,n:9,name:"제곱수 (11~19)",code:"0-2",ex:"13 × 13 = 169",sec:3,why:"12~19단을 다 외우는 대신, 자주 나오는 같은 수 곱하기 9개만 바로 꺼낸다냥. 넓이, 약수, 중학교 제곱근에 그대로 쓰인다옹.",
+  idea:"13 × 13 = 13 × 10 + 13 × 3 = 130 + 39 = 169다냥.",hard:p=>p.x>=16?1:0,
+  rand:()=>({x:ri(11,19)}),key:p=>"q"+p.x,
+  make:({x})=>({html:`${x} × ${x} = [[0]]`,a:[String(x*x)],kind:"num",text:`${x}×${x}`}),
+  steps:({x})=>({head:`${x} × ${x} = ?`,list:[{h:`${x} × 10 = [[0]]`,a:[String(x*10)],hints:["10을 곱하면 0이 하나 붙는다냥."]},{h:`${x} × ${x-10} = [[0]]`,a:[String(x*(x-10))],hints:["일의 자리 수만큼 곱한다냥."]},{h:`${x*10} + ${x*(x-10)} = [[0]]`,a:[String(x*x)],hints:["둘을 더한다냥."]}]}),
+  pat:()=>"제곱수"};
 /* 12/15 FA 글 판 개념 카드 4장: 개념 → 기준 → 예시 → 판별법 (그림 없음) */
 TYPES.FA.cards=()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
   return card("① 분수","전체를 <b>똑같이</b> 나눈 것 중 몇 개인지 나타내는 수다냥.")
@@ -3509,7 +3579,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  HA:["대수","지수함수와 로그함수 (지수)"],HL:["대수","지수함수와 로그함수 (로그)"],HN:["대수","지수함수와 로그함수"],HT:["대수","삼각함수"],HJ:["대수","삼각함수 (사인법칙 · 코사인법칙)"],HU:["대수","수열"],
  HV:["미적분Ⅰ","함수의 극한과 연속"],HY:["미적분Ⅰ","미분"],HZ:["미적분Ⅰ","적분"],
  HW:["확률과 통계","경우의 수"],HB:["확률과 통계","확률"],HST:["확률과 통계","통계"],
- T12:["보충","12~19단"],GU:["보충","구구단"],NL:["보충","수직선 위 분수"],E1:["보충","등식 (중1 방정식 준비)"],E4:["보충","거꾸로 풀기 (중1 방정식 준비)"],PR:["보충","소수 판별 (중1 소인수분해 준비)"]};
+ T12:["보충","12~19단"],SQN:["보충","제곱수 11~19"],GU:["보충","구구단"],NL:["보충","수직선 위 분수"],E1:["보충","등식 (중1 방정식 준비)"],E4:["보충","거꾸로 풀기 (중1 방정식 준비)"],PR:["보충","소수 판별 (중1 소인수분해 준비)"]};
 const SEMS=["3-1","3-2","4-1","4-2","5-1","5-2","6-1","6-2","중1-1","중1-2","중2-1","중2-2","중3-1","중3-2","공통수학1","공통수학2","대수","미적분Ⅰ","확률과 통계","보충"],NOW_SEM="3-2";
 const semName=sem=>sem==="보충"?"보충 (교과 밖)":sem[0]==="중"?`중학교 ${sem[1]}학년 ${sem[3]}학기`:/^\d/.test(sem)?sem.replace("-","학년 ")+"학기":"고등 "+sem;
 /* 잠금: 앞 단계를 통과(졸업 또는 마지막 단계)해야 열림. 이미 풀어 본 유형, 부모님이 세트를 넣은 유형은 안 잠김 */
@@ -3518,21 +3588,21 @@ const PRE={B11:["B9"],B12:["B7","B9"],A7:["A6"],MJ:["A3"],DJ:["A6"],MN:["A3"],CD
  RD:["C3","DA","DD"],EX:["PF"],MO:["EX","ZM"],PA:["LE"],IN:["EQ"],SY:["EQ"],LF:["PV"],SQ:["EX"],PE:["PA"],FZ:["PE"],QE:["FZ"],QF:["LF","SQ","PE","FZ","QE"],
  KN:["B6"],B13:["B7"],B14:["B11"],CB:["CA","C5"],RO:["B4"],DM:["DC"],DD:["DC"],DV:["DD"],RT:["C3","DD"],PP:["RT"],AV:["B9"],AG:["B12"],CP:["FM"],SR:["PP"],TR:["SQ"],SD:["AV","SQ"],QD:["CO","ZI"],LG:["LF"],QM:["QF"],GP:["GL"],GS:["GP"],GV:["GS"],GR:["GS","GO","DC"],
  DF:["C3","DA"],FQ:["FM","FD"],ES:["B4","B7"],MX:["B12"],DP:["D1"],PL:["PF"],ZX:["ZM"],FE:["EQ"],MD:["PA"],RZ:["SQ"],FY:["FZ"],QG:["QE","RZ"],TV:["TR"],SC:["GR"],SV:["GV","SC"],RF:["DD"],IA:["AG"],B7:["B6"],
- MM:["T12","NS"],FG:["LG"],FH:["QM","FG"],FMX:["MX","FQ"],DMX:["MX","DV"],MF:["FQ","DF"],HGV:["HM"],DH:["D1"],E5:["E3"],LN:["PG"],GQ:["GA"],CQ:["CP"],
+ MM:["NS"],FG:["LG"],FH:["QM","FG"],FMX:["MX","FQ"],DMX:["MX","DV"],MF:["FQ","DF"],HGV:["HM"],DH:["D1"],E5:["E3"],LN:["PG"],GQ:["GA"],CQ:["CP"],
  HP:["PE"],HR:["HP"],HF:["FY","HR"],HC:["RZ"],HQ:["QG","HC"],HM:["QF","HQ"],HE:["HF","HQ"],HI:["IN","QE"],HK:["CP"],HX:["ZX"],HD:["LF","SQ"],HO:["HD"],HG:["HI"],HH:["LF","HM"],
  HA:["EX","SQ"],HL:["HA"],HN:["HL"],HT:["TV"],HJ:["HT"],HU:["HA"],HV:["HH","HF"],HY:["HV"],HZ:["HY"],HW:["HK"],HB:["HW","CP"],HST:["HB","SD"]};
 const baseOf=(T,k)=>T.lvBase?T.lvBase[Math.min(k,T.lvBase.length-1)]:k;
 const MMNS=12;/* 수 가르기 암산의 곱셈 묶음(10~12단계)을 지나면 머리셈 곱셈이 열림 */
 const passedT=id=>{const T=TYPES[id],st=S.ts[id];if(!T||!st||T.forever)return false;return !!st.grad||(STEPT(T)&&(st.step||0)>=stepMax(T))};
-const lockBy=id=>{const st=S.ts[id];if(st&&(st.runs||[]).length||(S.cfg.plan[id]||0)>0)return [];if(id==="MM"){const ns=S.ts.NS;return [passedT("T12")?null:"T12",ns&&(ns.grad||baseOf(TYPES.NS,ns.step||0)>=MMNS)?null:"NS"].filter(Boolean)}return (PRE[id]||[]).filter(x=>TYPES[x]&&!passedT(x))};
+const lockBy=id=>{const st=S.ts[id];if(st&&(st.runs||[]).length||(S.cfg.plan[id]||0)>0)return [];if(id==="MM"){const ns=S.ts.NS;return [ns&&(ns.grad||baseOf(TYPES.NS,ns.step||0)>=MMNS)?null:"NS"].filter(Boolean)}return (PRE[id]||[]).filter(x=>TYPES[x]&&!passedT(x))};
 const isLocked=id=>lockBy(id).length>0;
 const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 암산의 곱셈 단계":TYPES[x].name).join(", ")} 통과하면 열려요`:`🔒 ${lockBy(id).map(x=>TYPES[x].name).join(", ")} 통과하면 열려요`;
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
-ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
-const PLAN0={A1:2,A3:1,B5:2,AP:1,A6:1,T12:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1};
+const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3586,6 +3656,10 @@ function loadFix(){
   if(!S.cfg.wkS){S.cfg.wkS=true;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 12/15 sy: 분수와 나누기(FA)를 그림 없는 글·개념 판으로 바꿈 → 단계 처음부터, 개념 카드 다시 보기 */
   if(!S.cfg.faText){S.cfg.faText=true;const st=S.ts.FA;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.FA.lv[0];st.rev=[];st.okS=0;st.okN=0;st.conceptDone=false;st.facts={};st.pool=[]}}
+  /* 12/18 sy: 일반 계산 줄이기 — 12~19단 → 제곱수 9개, 두 자리 × 한 자리 2판 → 1판. 큰 수는 고르기 판으로 바뀌어 단계 처음부터(지난 기록은 그대로) */
+  if(!S.cfg.d1218){S.cfg.d1218=true;const o=S.cfg.order;{const i0=o.indexOf("SQN");if(i0>=0)o.splice(i0,1);const i=o.indexOf("T12");o.splice(i<0?0:i+1,0,"SQN")}S.cfg.plan.T12=0;if(!S.cfg.plan.SQN)S.cfg.plan.SQN=1;if((S.cfg.plan.B5||0)>=2)S.cfg.plan.B5=1;
+    const st=S.ts.BN;if(st){st.step=0;st.stepLab=TYPES.BN.lv[0];st.rev=[];st.okS=0;st.okN=0;st.conceptDone=false;st.facts={};st.pool=[];st.grad=false;st.gradDays=[]}
+    try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.coRef){S.cfg.coRef=true;const st=S.ts.CO;if(st&&st.step)st.step=[0,2,4,6,8,9,10][Math.min(st.step,6)]}
   if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}}
@@ -3603,7 +3677,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="59";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="60";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -4039,11 +4113,11 @@ function fview(v){v=String(v);if(!/[&\\]/.test(v))return esc(v).replace(/-/g,"�
 const padKind=q=>q.kind==="ox"||q.kind==="ch"||q.kind==="plot"||q.kind==="multi"?q.kind:q.fr?(q.sg?"sfrac":"frac"):q.sg?"signed":q.kind;
 function padHTML(kind,canSubmit,q){
   /* 12/15 보기 고르기(ch): q.opts 중 하나를 누른다. 두 번 틀리면 힌트(정답+이유) */
-  if(kind==="ch")return `<div class="ox ch">${((q&&q.opts)||[]).map(o=>`<button data-act="ox" data-arg="${esc(o)}">${fview(o)}</button>`).join("")}</div>`;
+  if(kind==="ch")return `<div class="ox ch${q&&q.chw?" wide":""}">${((q&&q.opts)||[]).map(o=>`<button data-act="ox" data-arg="${esc(o)}">${fview(o)}</button>`).join("")}</div>`;
   if(kind==="ox")return `<div class="ox"><button data-act="ox" data-arg="O" aria-label="맞아요">O</button><button data-act="ox" data-arg="X" aria-label="아니에요">X</button></div>`;
   if(kind==="plot")return `<div class="pad" style="grid-template-columns:1fr 1fr"><button class="key fn" data-act="plotclear">다시 찍기</button><button class="key go" data-act="submit" ${canSubmit?"":"disabled"}>확인</button></div>`;
   const K=n=>`<button class="key" data-key="${n}">${n}</button>`;
-  const okk=S&&S.cfg&&S.cfg.okKey;
+  const okk=(S&&S.cfg&&S.cfg.okKey)||!!(q&&q.noAuto);
   const MK='<button class="key nk" data-key="mn" aria-label="음수 부호">−</button>',CL='<button class="key fn clr" data-key="clr" aria-label="전체 지우기">전체<br>지우기</button>';
   if(kind==="frac"||kind==="sfrac")return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key nk" data-key="amp" aria-label="자연수 다음">&amp;</button>${K(4)}${K(5)}${K(6)}<button class="key nk" data-key="bs" aria-label="분수 막대">\\</button>${K(7)}${K(8)}${K(9)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${kind==="sfrac"?MK+K(0)+CL:(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL)}${okk&&kind==="sfrac"?"":okk?'<button class="key go" data-key="ok">확인</button>':""}<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>${okk&&kind==="sfrac"?'<button class="key go" data-key="ok" style="grid-column:span 4">확인</button>':""}</div>`;
   return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${K(4)}${K(5)}${K(6)}${okk?'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>':CL}${K(7)}${K(8)}${K(9)}${okk?'<button class="key go" data-key="ok" style="grid-row:span 2;height:auto">확인</button>':'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px;grid-row:span 2;height:auto">다음</button>'}${kind==="signed"?MK+(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'):(okk?'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL:'<button class="key" data-key="0" style="grid-column:span 3">0</button>')}</div>`;
@@ -4076,7 +4150,7 @@ function buildSet(id,lvOver){
     /* 다지기 확인: 통과하고 이틀 뒤, 그 단계 문제로 한 세트 전부 (11/26 sy). 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아감 */
     if(r&&out.length>=6){const keys=new Set(),add=[];for(let g=0;g<800&&add.length<n;g++){const p=T.rand(r.s),k=T.key(p);if(!keys.has(k)){keys.add(k);add.push(p)}}
       if(add.length>=Math.min(n,6)){out.length=0;out.push(...add);RUN.rev={s:r.s,full:true,idx:out.map((p,i)=>i)};RUN.label="다지기 확인"}}}
-  const lv=lvOver??lvl(id);return out.map(p=>{const q=T.make(p,lv);if(q.sg===undefined)q.sg=!!T.sg;if(T.ml&&!q.ml)q.ml=T.ml;return{p,q}});
+  const lv=lvOver??lvl(id);return out.map(p=>{const q=T.make(p,lv);if(q.sg===undefined)q.sg=!!T.sg;if(T.ml&&!q.ml)q.ml=T.ml;if(T.noAuto&&q.kind==="num")q.noAuto=true;return{p,q}});
 }
 function updateFacts(id,probs,items){
   const T=TYPES[id],F=tst(id).facts,ms=items.map(x=>x.ms).slice().sort((a,b)=>a-b),med=ms[Math.floor(ms.length/2)]||0;
@@ -4135,7 +4209,7 @@ function typeKey(k){
   if(view==="play"&&k!=="del")autoGo(q);
 }
 /* 답 자리 수만큼 누르면 확인 없이 바로 넘어감 */
-function autoGo(q){const v=RUN.vals[RUN.act]||"";if(!v||v==="-")return;const i=curIdx();
+function autoGo(q){const v=RUN.vals[RUN.act]||"";if(!v||v==="-")return;if(q.noAuto)return;const i=curIdx();
   if(q.kind==="multi"){const it=RUN.items[i],left=q.need.filter(x=>!(it.found||[]).includes(x));
     const longer=left.some(x=>x!==v&&x.startsWith(v));const maxL=Math.max(...q.need.map(x=>x.length));
     if(left.includes(v)&&!longer){judgeMulti(v);return}
@@ -4161,7 +4235,7 @@ function submit(){if(view==="play"&&RUN.lock)return;
   else if(q.kind==="ox"||q.kind==="ch")given=RUN.vals.slice(0,1);
   else{given=q.a.map((_,k)=>q.fr?canonF(RUN.vals[k]||""):RUN.vals[k]||"");const empty=given.findIndex(v=>!v);if(empty>=0){RUN.act=empty;softRender();return}
     // 잘못 누른 게 분명할 때: 자리 수가 다르면 한 번 묻고, 시간은 멈춤
-    if(!it.misAsked&&!(q.alts||[]).some(a=>a.every((v,k)=>v===given[k]))&&given.some((v,k)=>v.length!==q.a[k].length)){it.misAsked=true;it.mis++;stopClock();modal=()=>`<div class="veil"><div class="sheet"><h3>이렇게 낼 거냥?</h3><p class="qline mid">${given.map(fview).join(" , ")}</p><p class="muted small">손이 미끄러졌을 수도 있다옹. 이 시간은 안 센다냥.</p><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="misfix">고칠래</button><button class="bigbtn" style="flex:1" data-act="miskeep">이대로 낼래</button></div></div></div>`;render();return}}
+    if(!it.misAsked&&!q.noAuto&&!(q.alts||[]).some(a=>a.every((v,k)=>v===given[k]))&&given.some((v,k)=>v.length!==q.a[k].length)){it.misAsked=true;it.mis++;stopClock();modal=()=>`<div class="veil"><div class="sheet"><h3>이렇게 낼 거냥?</h3><p class="qline mid">${given.map(fview).join(" , ")}</p><p class="muted small">손이 미끄러졌을 수도 있다옹. 이 시간은 안 센다냥.</p><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="misfix">고칠래</button><button class="bigbtn" style="flex:1" data-act="miskeep">이대로 낼래</button></div></div></div>`;render();return}}
   judge(given);
 }
 function judgeMulti(g){
