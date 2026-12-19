@@ -52,11 +52,23 @@ const T={
   {w:'관계대명사',h:'關係 (관계: 이어 줌) + 代 (대신할 대) + 名詞',m:'두 문장을 이으면서 앞 명사를 대신하는 말',ex:'who · which · that'},
   {w:'선행사',h:'先 (먼저 선) + 行 (갈 행)',m:'관계사 앞에서 꾸밈을 받는 명사',ex:'<b>a friend</b> who lives in Jeju'},
   {w:'관계부사',h:'關係 (관계) + 副詞 (부사)',m:'장소 · 시간 · 이유 선행사 뒤에 쓰는 where · when · why',ex:'the house <b>where</b> I was born'}]};
+// 12/19 관사 용어(「지후영어 관사」 책 순서만 참고, 1강 품사 뒤에 붙임). ⚠ 기록이 번호로 남으니 원래 용어 뒤에 따로 붙여요(앞 번호 안 바뀌게).
+const X={1:[
+  {w:'관사',h:'冠 (갓 관) + 詞 (말 사)',m:'명사 머리에 갓처럼 씌우는 말 (a · an · the)',ex:'<b>a</b> dog · <b>the</b> sun'},
+  {w:'부정관사',h:'不 (아닐 부) + 定 (정할 정) + 冠詞',m:'듣는 사람이 아직 모르는 하나에 씌우는 관사 (a · an)',ex:'I saw <b>a</b> cat.'},
+  {w:'정관사',h:'定 (정할 정) + 冠詞',m:'듣는 사람도 아는 바로 그것에 씌우는 관사 (the)',ex:'<b>The</b> cat was white.'},
+  {w:'셀 수 있는 명사',h:'영어 사전 표시 [C] = countable',m:'하나 · 둘 셀 수 있는 명사 (a를 붙이거나 -s로 여럿)',ex:'a cup · two cups'},
+  {w:'셀 수 없는 명사',h:'영어 사전 표시 [U] = uncountable',m:'테두리가 없어 양으로 재는 명사 (a도 -s도 안 붙음)',ex:'water · money · advice'}]};
 const ord=(n,f)=>{const a=[...Array(n).keys()];return f===1?a.reverse():a.filter(i=>i%2===0).concat(a.filter(i=>i%2===1))};
 for(const k in T){const L=window.LES[k];if(!L)continue;const A=T[k],n=A.length,out=[];
   const oth=(i,key)=>[A[(i+1)%n][key],A[(i+2)%n][key]].filter((x,j,arr)=>x!==A[i][key]&&arr.indexOf(x)===j);
   A.forEach((t,i)=>out.push({pt:'📖 '+t.w,k:'한자 풀이 보고 뜻 찾기',q:`<b class="k">${t.w}</b> = ${t.h}<br>그래서 「${t.w}」은(는)?`,o:[t.m,...oth(i,'m')],rule:`<b>${t.w}</b> = ${t.m}<br>예: <span class="en">${t.ex}</span>`}));
   ord(n,1).forEach(i=>{const t=A[i];out.push({pt:'📖 뜻 고르기',k:'용어 → 뜻',q:`「<b>${t.w}</b>」의 뜻은?`,o:[t.m,...oth(i,'m')],why:`${t.w} = ${t.m}`})});
   ord(n,2).forEach(i=>{const t=A[i];out.push({pt:'📖 용어 고르기',k:'뜻 → 용어',q:`「${t.m}」을(를) 뭐라고 하나요?`,o:[t.w,...oth(i,'w')],why:`${t.m} = ${t.w}`})});
+  const mk=(A,out)=>{const n=A.length;const oth=(i,key)=>[A[(i+1)%n][key],A[(i+2)%n][key]].filter((x,j,arr)=>x!==A[i][key]&&arr.indexOf(x)===j);
+    A.forEach((t,i)=>out.push({pt:'📖 '+t.w,k:'한자 풀이 보고 뜻 찾기',q:`<b class="k">${t.w}</b> = ${t.h}<br>그래서 「${t.w}」은(는)?`,o:[t.m,...oth(i,'m')],rule:`<b>${t.w}</b> = ${t.m}<br>예: <span class="en">${t.ex}</span>`}));
+    ord(n,1).forEach(i=>{const t=A[i];out.push({pt:'📖 뜻 고르기',k:'용어 → 뜻',q:`「<b>${t.w}</b>」의 뜻은?`,o:[t.m,...oth(i,'m')],why:`${t.w} = ${t.m}`})});
+    ord(n,2).forEach(i=>{const t=A[i];out.push({pt:'📖 용어 고르기',k:'뜻 → 용어',q:`「${t.m}」을(를) 뭐라고 하나요?`,o:[t.w,...oth(i,'w')],why:`${t.m} = ${t.w}`})})};
+  if(X[k])mk(X[k],out);
   L.T=out}
 })();
