@@ -9412,7 +9412,13 @@ KO_PLAN.add['2026-11-25']=[{k:'hw',set:'w5-bi',w:5,label:'📒 보충 · 5주차
 function leafStep(d){const a={1:['bi','비문학'],2:['lit','문학'],4:['sk','스키마']}[new Date(d+'T12:00:00').getDay()];return a?[{k:'leaf',area:a[0],label:`🍃 오늘의 잎 · ${a[1]}`,sub:'국어 나무 한 잎 · 방법 카드 → 블록 → 빈 나무 · 약 10분'}]:[]}
 /* 🧭 오늘의 계통도(엄마 11/26 "매일 복습할 때 넣자"): 📝 복습 바로 뒤 */
 function kgAfterDaily(L){const i=L.findIndex(x=>x.k==='daily');if(i>=0)L.splice(i+1,0,{k:'kg',label:'🧭 오늘의 계통도',sub:'위에서 아래로 쌓기 · 고르기 · 약 3분'});return L}
-function dayBase(d){return (KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat(kgAfterDaily(dayBase0(d))).concat(leafStep(d)).concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
+/* ⏭ 6·7주차 건너뛰기 (엄마 12/14 "국어가 너무 밀렸네 … 일단 밀린 건 정리하고"): 6·7주차 숙제·누테·한 줄 요약은 안 띄워요.
+   문법만 계통도 칸 채우기(된소리되기부터)로 가볍게. 밀린 것(⏪)도 안 띄워요. 기록은 그대로 둬요.
+   다음 주차 복습 카드가 들어오면(MAXW가 8 이상) 저절로 원래 순서로 돌아가요. */
+const KO_SKIP={from:'2026-12-14',w:[6,7]};
+function koSkip(d){return d>=KO_SKIP.from&&KO_SKIP.w.includes(MAXW)}
+function dayBase(d){if(koSkip(d)&&!KO_PLAN.custom[d])return new Date(d+'T12:00:00').getDay()===0?[]:(KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat([{k:'kg',label:'🧭 문법 계통도 칸 채우기',sub:'6주차 된소리되기부터 · 문법만 가볍게 · 약 5분'}],(KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)));
+  return (KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat(kgAfterDaily(dayBase0(d))).concat(leafStep(d)).concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const wd=new Date(d+'T12:00:00').getDay();const W=MAXW;const R=Array.from({length:W},(_,i)=>i+1);
   if(wd===0)return [];
   if(wd<=4){const [day,,A]=DAYS[wd-1];const H=HW.find(h=>h.w===W&&h.day===day);const B=READS.find(r=>r.w===W&&r.bi&&r.day===day);
@@ -9427,7 +9433,7 @@ const KXK=d=>'sihun_ko_extra_'+d;
 /* ⏪ 밀린 것 같이 띄우기 (엄마 12/2 "어제 꺼 안 했거든"): 이번 주 지난 날(월~어제) 중 안 끝낸 단계를 오늘 맨 앞에, 오래된 날부터.
    그날 이후 언제든 끝냈으면 안 띄움. 계통도(매일 같은 것)는 빼요. 오늘 처음 기록을 읽은 뒤 목록을 그날 고정(번호가 안 밀리게) */
 const CRK=()=>'sihun_ko_carry_'+HUB.today();
-function carrySteps(){const t=HUB.today();const fz=store(CRK());if(fz)return fz;if(!KS.scanned)return [];
+function carrySteps(){const t=HUB.today();if(koSkip(t))return [];const fz=store(CRK());if(fz)return fz;if(!KS.scanned)return [];
   const wd=weekDates().filter(d=>d<t);const L=[];
   wd.forEach(d=>{const nm='일월화수목금토'[new Date(d+'T12:00:00').getDay()];const yd=d===dkey(new Date(Date.now()-864e5));
     dayBase(d).filter(x=>x.k!=='kg').forEach(x=>{const c=Object.assign({},x,{from:d,label:`⏪ ${yd?'어제':nm+'요일'} 밀린 것 · ${x.label}`});if(!stepHit(c,KS.all.filter(r=>HUB.dkey(r.at)>=d)))L.push(c)})});
@@ -9638,6 +9644,18 @@ const KGS=[
         [['구개음화','상자 이름','ㄷ ㅌ이 돕는 말 ㅣ를 만나 ㅈ ㅊ이 되는 것은?','구개음화','비음화','유음화','돕는 말(형식 형태소) ㅣ를 만날 때만.'],
          ['같이[가치] · 해돋이[해도지]','예를 들면?','같이는 어떻게 소리 날까?','[가치]','[가티]','[가지]','잔디 · 밭이랑 · 홑이불은 안 바뀜(뜻 있는 말).'],
          ['ㄷ+ㅎ→ㅌ→ㅊ: 닫히다[다치다]','한 줄 더','닫히다는 어떻게 소리 날까?','[다치다]','[다티다]','[다디다]','ㄷ + ㅎ → ㅌ, 그다음 ㅣ를 만나 ㅊ. 걷히다[거치다].']]]},
+ {id:'g-doen',area:'gram',t:'된소리되기 (6주차)',
+  top:['된소리되기 · 가만한 소리가 힘주는 소리로','맨 위 개념','예사소리(ㄱ ㄷ ㅂ ㅅ ㅈ)가 된소리(ㄲ ㄸ ㅃ ㅆ ㅉ)로 바뀌어 소리 나는 것은?','된소리되기','비음화','연음','국밥 → [국빱]. 마음대로가 아니라 규칙이 있어요.'],
+  crit:['기준: 앞 받침이 뭐야?','어떻게 나눠?','된소리되기를 나누는 기준은?','앞 글자 받침 소리','뒤 글자가 몇 획인지','낱말이 긴지','받침 ㄱ·ㄷ·ㅂ / 용언의 ㄴ·ㅁ / 한자어의 ㄹ. 받침마다 조건이 달라요.'],
+  j:['판단 순서: ㄱㄷㅂ → ㄴㅁ+용언 → ㄹ+한자어','어떻게 구별해?','낱말을 보면 맨 먼저 무엇을 볼까?','받침 소리가 ㄱ·ㄷ·ㅂ인지','한자어인지','용언인지','① ㄱ·ㄷ·ㅂ이면 바로 된소리 ② ㄴ·ㅁ이면 용언인지 ③ ㄹ이면 한자어이고 뒤가 ㄷ·ㅅ·ㅈ인지. 다 아니면 그대로.'],
+  cols:[[['받침 ㄱ·ㄷ·ㅂ 뒤','상자 이름','받침 소리가 ㄱ·ㄷ·ㅂ이면 뒤 예사소리는?','어떤 낱말이든 된소리','용언일 때만 된소리','그대로','막힘 두 번이 붙어 뒤 소리에 힘이 들어가요. 낱말 종류는 상관없어요.'],
+         ['예: 국밥[국빱] · 학교[학꾜]','예를 들면?','학교는 어떻게 소리 날까?','[학꾜]','[학교]','[항교]','받침 ㄱ 뒤 ㄱ → ㄲ. 입구[입꾸], 꽃다발[꼳따발]도 같아요.']],
+        [['용언 어간 ㄴ·ㅁ 뒤','상자 이름','받침 ㄴ·ㅁ 뒤에서 된소리가 나는 것은 어떤 말일 때?','움직임·상태 말(용언)','이름 말(명사)','아무 말이나','어간(안 바뀌는 부분) 받침 ㄴ·ㅁ 뒤의 어미 ㄱ·ㄷ·ㅅ·ㅈ이 세져요.'],
+         ['신고[신꼬] ↔ 申告[신고]','반례는?','"경찰서에 신고"는 어떻게 소리 날까?','[신고]','[신꼬]','[싱고]','신고(申告)는 한 덩어리 낱말이라 이 규칙에 안 들어가요. "신어, 신었다"로 바꿀 수 있으면 용언.'],
+         ['감자[감짜] ↔ 먹는 감자','한 줄 더','"눈을 감자"는 어떻게 소리 날까?','[감짜]','[감자]','[강자]','감다(용언) 어간 받침 ㅁ 뒤 → [감짜]. 먹는 감자는 낱말 하나라 그대로.']],
+        [['한자어 ㄹ 뒤 ㄷ·ㅅ·ㅈ','상자 이름','받침 ㄹ 뒤에서 된소리가 나려면?','한자어이고 뒤가 ㄷ·ㅅ·ㅈ','순우리말이고 뒤가 ㄱ','뒤가 아무 소리나','한자어에서만, ㄹ 다음의 ㄷ·ㅅ·ㅈ만 세져요. 갈등[갈뜽], 발전[발쩐].'],
+         ['物質[물찔] ↔ 해녀 물질','반례는?','해녀가 바다에 들어가는 물질은 어떻게 소리 날까?','[물질]','[물찔]','[물쩔]','해녀의 물질은 한자어가 아니라서 이 규칙에 안 들어가요.'],
+         ['ㄱ·ㅂ은 안 돼요: 결과[결과]','한 줄 더','결과는 어떻게 소리 날까?','[결과]','[결꽈]','[겔과]','ㄹ 뒤라도 ㄱ·ㅂ은 이 규칙에 안 들어가요. 열기[열기].']]]},
  {id:'b-mun',area:'bi',t:'문장 읽기',
   top:['문장 = 주어 + 서술어','맨 위 개념','모든 문장은 무엇과 무엇으로 이루어질까?','주어 + 서술어','목적어 + 접속어','제목 + 내용','"철수가 사과를 먹었다": 철수가(주어) · 먹었다(서술어).'],
   crit:['기준: 어디가 핵심이야?','어떻게 나눠?','문장을 둘로 나누면 무엇을 볼까?','앞(주어 덩어리)과 뒤(서술어 자리)','글자 수','쉼표 개수','글쓴이는 가장 중요한 말을 뒤(서술어 자리)에 둬요.'],
@@ -9756,7 +9774,7 @@ let KG=null;
 function kgStore(){const S=store(KGK)||{};S.last=S.last||{};return S}
 /* 오늘 계통도: 하루 동안 같은 것. 영역 = 문법→비문학→문학→스키마 돌아가며, 그 영역 안에서 가장 오래 안 한 것 */
 function kgPick(){const S=kgStore();const d=HUB.today();if(S.day===d&&KGS.some(g=>g.id===S.pick))return S.pick;
-  const ar=['gram','bi','lit','sk'];const n=S.n||0;const a=ar[n%4];const L=KGS.filter(g=>g.area===a).sort((x,y)=>(S.last[x.id]||'').localeCompare(S.last[y.id]||''));
+  const ar=['gram','bi','lit','sk'];const n=S.n||0;const a=koSkip(d)?'gram':ar[n%4];const L=KGS.filter(g=>g.area===a).sort((x,y)=>(S.last[x.id]||'').localeCompare(S.last[y.id]||''));
   S.day=d;S.pick=L[0].id;S.n=n+1;store(KGK,S);return S.pick}
 function kgSteps(g){const S=[g.top,g.crit].map((x,i)=>({x,id:i?'crit':'top'}));g.cols.forEach((c,ci)=>S.push({x:c[0],id:'c'+ci+'_0'}));if(g.j)S.push({x:g.j,id:'j'});
   const m=Math.max(...g.cols.map(c=>c.length));for(let r=1;r<m;r++)g.cols.forEach((c,ci)=>{if(c[r])S.push({x:c[r],id:'c'+ci+'_'+r})});return S}
