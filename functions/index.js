@@ -819,7 +819,7 @@ exports.m32Teach = onDocumentCreated(
 // AI 요청 문서에 답(res)이 처음 채워질 때 토큰 수를 sihun/data/aiuse/{YYYY-MM} 에 더해요. 앱 코드는 안 건드려요.
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
-for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach"]) {
+for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "konote"]) {
   exports["aiUse_" + col] = onDocumentUpdated(
     { document: "sihun/data/" + col + "/{id}", region: "asia-northeast3", maxInstances: 2 },
     async (event) => {
@@ -1052,6 +1052,69 @@ exports.enHand = onDocumentCreated(
       return done({ state: "ok", text: String(r.out.text || "").slice(0, 300), clear: !!r.out.clear, model: r.model, usage: r.usage });
     } catch (e) {
       console.error("enHand", e && e.status, e && e.message);
+      return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error") });
+    }
+  }
+);
+
+// ===================================================================================
+// 계단국어 📕 코넬노트 공책 첨삭(엄마 12/20 「마지막 한 줄만 지가 쓰고 첨삭」「글씨도 지적」):
+// 시훈이가 교재 보고 공책에 옮겨 쓴 코넬노트 쪽 사진 + 모범 노트(rows, mine=시훈이가 직접 쓴 줄)를 받아
+// 내가 쓴 줄은 핵심이 들어 있는지, 줄였는지, 기호를 썼는지 보고, 쪽 전체에서 글씨 1~2개만 짚어요.
+// 앱이 sihun/data/konote/{id} 에 요청을 쓰면 같은 문서에 res를 채워요. 사진은 지우고 결과만 남김.
+// ===================================================================================
+const KONOTE_LIMIT = 30;
+const KONOTE_SYSTEM = `너는 초등학교 3학년 시훈이의 국어 노트필기를 봐 주는 선생님이야. 시훈이는 코넬노트(왼쪽 단서 질문 · 오른쪽 노트 · 아래 요약)를 종이 공책에 쓰면서 노트필기를 처음 배우는 중이야.
+${SIHUN_ABOUT}
+받는 것: 공책 한 쪽 사진, 그리고 그 쪽의 모범 노트 줄(rows). mine=true인 줄은 앱에서 비워 둔 줄이라 시훈이가 교재를 보고 자기 말로 직접 쓴 줄이야. 나머지 줄은 앱에 있는 걸 옮겨 쓴 거야.
+할 일:
+1. 사진을 먼저 읽어. 손글씨를 보이는 그대로 옮겨(고쳐 쓰지 마). 사진이 흐리거나 공책이 아니면 clear=false로 하고 나머지는 비워.
+2. lines: mine=true인 줄마다 차례대로 하나씩. read = 그 단서 옆에 시훈이가 쓴 노트(보이는 그대로, 못 쓴 줄이면 ""). ok = 모범 노트의 핵심(k 낱말의 뜻)이 시훈이 말로 들어 있으면 true. 낱말이 달라도 뜻이 맞으면 true, 같은 낱말이 있어도 뜻이 틀리면 false. 모범 노트와 똑같을 필요 없어. good = ok일 때 잘한 점 한 마디(예: 기호를 써서 짧게 줄였어요). fix = ok가 아니거나 너무 길게 다 받아 적었을 때 고칠 점 한 마디. 정답 노트 전체를 fix에 쓰지 말고 무엇이 빠졌는지만 말해(앱이 모범 노트를 따로 보여 줘).
+3. copy: 옮겨 쓴 줄 중 빠진 줄·단서·요약이 있으면 한 문장으로(없으면 ""). 내용이 조금 달라도 뜻이 같으면 문제 삼지 마.
+4. hand: 글씨에서 고칠 점 0~2개. 사진에서 실제로 보이는 것만, 어느 글자인지 콕 집어서 고치는 법까지(예: 「에서」의 「서」를 덧써서 안 보여요. 틀리면 줄 하나 긋고 옆에 써요). 잘 쓴 글씨면 빈 배열.
+5. good: 이 쪽 전체에서 잘한 점 한 문장(진짜로 보이는 것만). tip: 다음에 해 볼 필기 비법 한 문장(다 받아 적지 않기·낱말로 줄이기·기호 = → ↔ ✕ +·예) 붙이기·단서는 질문으로 중 맞는 것).
+6. mom: 엄마에게 남기는 한 문장. 시훈이가 직접 쓴 줄이 어땠는지, 글씨는 어땠는지 사실대로.
+말투: 시훈이에게 하는 말(good·fix·copy·hand·tip)은 짧은 해요체, 한 문장씩. "틀렸어요"라고 하지 마. 칭찬을 부풀리지 마. 이모지 쓰지 마.`;
+const KONOTE_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["clear", "lines", "copy", "hand", "good", "tip", "mom"],
+  properties: {
+    clear: { type: "boolean" },
+    lines: { type: "array", items: { type: "object", additionalProperties: false, required: ["read", "ok", "good", "fix"], properties: { read: { type: "string" }, ok: { type: "boolean" }, good: { type: "string" }, fix: { type: "string" } } } },
+    copy: { type: "string" },
+    hand: { type: "array", items: { type: "string" } },
+    good: { type: "string" },
+    tip: { type: "string" },
+    mom: { type: "string" },
+  },
+};
+exports.koNote = onDocumentCreated(
+  { document: "sihun/data/konote/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, maxInstances: 3, memory: "512MiB" },
+  async (event) => {
+    const snap = event.data;
+    const req = unpackDoc(snap && snap.data());
+    if (!req || !req.img || req.res) return;
+    const keep = { at: req.at, page: req.page, area: req.area, title: req.title, trial: req.trial || undefined };
+    const done = (res) => snap.ref.set(packDoc({ ...keep, res: { ...res, atRes: Date.now() } })); // 사진은 지우고 결과만 남김
+    if ((await usedToday("konote", req.at)) > KONOTE_LIMIT) return done({ state: "limit" });
+    const rows = (Array.isArray(req.rows) ? req.rows : []).slice(0, 12).map((r, i) => ({ no: i + 1, cue: String(r.cue || "").slice(0, 80), n: String(r.n || "").slice(0, 160), k: (r.k || []).map(String).slice(0, 6), mine: !!r.mine }));
+    const mineN = rows.filter((r) => r.mine).length;
+    try {
+      const r = await callJson(KONOTE_SYSTEM, [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: String(req.img) } },
+        { type: "text", text: "쪽: " + String(req.area || "") + " 공책 「" + String(req.title || "") + "」\n모범 노트 줄(rows):\n" + JSON.stringify(rows) + "\n모범 요약: " + String(req.sum || "").slice(0, 200) + "\nmine=true인 줄은 " + mineN + "개야. lines는 그 순서대로 " + mineN + "개를 만들어." },
+      ], KONOTE_SCHEMA, { tag: "koNote", max: 3000, effort: "medium" });
+      if (r.refusal) return done({ state: "error", err: "refusal", model: r.model, usage: r.usage });
+      const o = r.out || {};
+      if (!o.clear) return done({ state: "unclear", model: r.model, usage: r.usage });
+      const S = (v, n) => String(v || "").slice(0, n);
+      return done({
+        state: "ok", model: r.model, usage: r.usage,
+        lines: (o.lines || []).slice(0, mineN).map((l) => ({ read: S(l.read, 200), ok: !!l.ok, good: S(l.good, 160), fix: S(l.fix, 200) })),
+        copy: S(o.copy, 200), hand: (o.hand || []).slice(0, 2).map((h) => S(h, 200)), good: S(o.good, 200), tip: S(o.tip, 200), mom: S(o.mom, 300),
+      });
+    } catch (e) {
+      console.error("koNote", e && e.status, e && e.message);
       return done({ state: "error", err: String((e && e.status) || (e && e.message) || "error") });
     }
   }
