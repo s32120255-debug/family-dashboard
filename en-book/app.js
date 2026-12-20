@@ -945,7 +945,7 @@ function gtList(i){if(!EASY)return[];const G=(window.GTIP||{})[ID];const L=(G&&G
   return L.filter(t=>s.includes(' '+String(t[1]).toLowerCase().split(' ').pop()+' '))}
 function gtChunk(i,t){const ec=chunks(SENT[i].m),w=String(t[1]).toLowerCase().split(' ').pop();const k=ec.findIndex(c=>(' '+c.toLowerCase().replace(/[^a-z0-9' -]/g,' ')+' ').includes(' '+w+' '));return k<0?0:k}
 function gtBox(t){const B=x=>'<b class="en">'+esc(x)+'</b>';let h='',b='';const w=t[1];
-  if(t[0]==='lv'){const g=GT_LV[t[2]];h='2형식 동사 · '+g[0];b=B(w)+' 뒤에 상태·모양을 말하는 말(보어)이 오면 '+g[1]+'.<br>뒤에는 <b>형용사</b>가 와요(-ly 아님).'+(t[2]==='f'?'<br>명사가 오면 <b>like</b>를 붙여요: It looks like a cat.':'')+'<div class="gts">'+g[0]+': '+g[2]+'</div>'}
+  if(t[0]==='lv'){const g=GT_LV[t[2]];h='2형식 동사 · '+g[0];b=B(w)+' 뒤에 상태·모양을 말하는 말(보어)이 오면 '+g[1]+'.<br>뒤에는 <b>형용사</b>가 와요(-ly 아님).'+(t[2]==='f'?'<br>명사가 오면 <b>like</b>를 붙여요: It looks like a cat.':'')+'<div class="gts">'+g[0]+': '+g[2]+(/^g[eo]t/i.test(w)?'<br>get은 뒤를 보고 뜻을 정해요: + 형용사 = ~해지다 · + 명사 = 얻다 · 받다 · to + 장소 = 도착하다':'')+'</div>'}
   else if(t[0]==='bec'){h='be동사 뜻 ① ②';b=B(w)+' + 명사 = 「~이다」 · '+B(w)+' + 형용사 = 「~하다」<div class="gts">He is a student. 그는 학생이다. · She is happy. 그녀는 행복하다.</div>'}
   else if(t[0]==='bepl'){h='be동사 뜻 ③';b=B(w)+' + 장소 = 「~에 있다」<div class="gts">He is in the library. 그는 도서관에 있다.</div>'}
   else if(t[0]==='there'){h='be동사 뜻 ④';b=B('There '+w)+' + 명사 = 「~가 있다」. There는 「거기」가 아니에요.<br>진짜 주어는 be 뒤 명사: 하나면 is, 여럿이면 are.'}
@@ -972,6 +972,12 @@ function gtBox(t){const B=x=>'<b class="en">'+esc(x)+'</b>';let h='',b='';const 
   else if(t[0]==='rel'){h='관계대명사';b=B(w)+' ~ 덩어리가 앞의 명사를 뒤에서 꾸며요 (꾸미는 명사: '+B(t[3])+').<br>'+(t[2]==='o'?'뒤에 주어 + 동사 = 목적격 「~가 ~하는」':'뒤에 바로 동사 = 주격 「~하는」')+'<div class="gts">사람 who · 사물 which · 둘 다 that · ~의 whose</div>'}
   else if(t[0]==='emo'){h='감정분사';const o=t[2]==='p'?String(w).replace(/ed$/,'ing'):String(w).replace(/ing$/,'ed');b=(t[2]==='p'?B(w)+' (p.p.) = 느낌을 <b>받는</b> 쪽 「~한 기분이 든」':B(w)+' (~ing) = 느낌을 <b>주는</b> 쪽 「~한」')+'<div class="gts">짝: '+esc(o)+' · 기준: 꾸밈받는 명사 · 주어 · 목적어가 느낌을 주나 받나</div>'}
   else if(t[0]==='mod'){const R={S:'주어',O:'목적어',C:'보어'}[t[2]];h='수식어 M · '+R+' 꾸미기';b=B(t[3])+' = 수식어(M) → 뒤에서 앞 명사 '+B(w)+' 꾸미기'+(/^of /i.test(t[3])?' (of ~ = 「~의」)':'')+'<br>괄호로 묶으면: '+B(w+' ('+t[3]+')')+'<br>M을 빼면 뼈대: '+B(t[4])+'<div class="gts">시험 포인트: M을 빼고 보면 뼈대(S · V · O · C)가 보여요.'+(t[2]==='S'?'<br>주어의 핵심 명사 = '+B(String(w).split(' ').pop())+' (동사는 바로 앞 낱말이 아니라 이 명사에 맞춰요)':'')+'</div>'}
+  else if(t[0]==='gh'){const GHS=/^g/i.test(w)?'<div class="gts">get은 뒤를 보고 뜻을 정해요: + 명사 = 얻다 · 받다 · + 형용사 = ~해지다 · to + 장소 = 도착하다</div>':'<div class="gts">have는 뒤를 보고 뜻을 정해요: + 가진 것 = 가지다 · + 음식 · 경험 = 먹다 · 하다 · 보내다 · + p.p. = 현재완료 · to + 동사원형 = ~해야 한다</div>';
+    if(t[2]==='a'){h='get 뜻 · 도착하다 (1형식)';b=B(w+' '+t[3])+' = 「'+esc(t[4])+'」 → 뒤에 목적어 없이 장소 말이 와요<br>home · there · inside는 「~에 · ~로」가 들어 있는 말이라 to 없이: get home ✓ · get to home ✗ (학교는 get to school)'+GHS}
+    else if(t[2]==='o'){h='get 뜻 · 얻다 · 받다 (3형식)';b=B(w)+' + 명사 '+B(t[3])+' → 「'+esc(t[4])+'」<br>get을 무조건 「얻다」로 ✗ → 받다 · 사다 · 당하다 · 갖게 되다도 돼요, 우리말에 맞게 골라요'+GHS}
+    else if(t[2]==='e'){h='have 뜻 · 하다 · 보내다 · 겪다';b=B(w+' '+t[3])+' → 「'+esc(t[4])+'」<br>가진 게 아니라 <b>겪은 일</b>이에요 (have fun 재미있게 보내다 · have a look 한번 보다 · have a hard time 힘든 시간을 보내다)'+GHS}
+    else if(t[2]==='t'){h='have to = ~해야 한다';b=B(t[3])+' → 「'+esc(t[4])+'」 · have to + 동사원형 = must<div class="gts">과거는 had to (must는 과거형이 없어요) · 3인칭 단수 has to<br>don\'t have to = ~할 필요 없다 ≠ must not = ~하면 안 된다</div>'}
+    else{h='have 뜻 · 가지다';b=B(w)+' + 가진 것 '+B(t[3])+' = 「가지다」 → 우리말은 「~에는 ~이 있다」가 자연스러울 때가 많아요'+GHS}}
   else if(t[0]==='advm'){h='수식어 M · 보어 꾸미기';b=B(t[2])+' = 부사(M) → 형용사 '+B(w)+' 꾸미기 · 빼도 문장이 돼요<div class="gts">형용사 2가지 일: a <b>tall</b> tree (명사 꾸미기 = 수식어) · The tree is <b>tall</b>. (보어)<br>보어 자리엔 형용사, 부사는 ✗: She is happy ✓ · She is happily ✗</div>'}
   return '<div class="gt"><div class="gth">🔑 '+h+'</div>'+b+'</div>'}
 /* 엄마 12/8 「독해 문제는 맞추면 왜 맞았는지 한국어로 해석하고 넘어가자」: 이유(r)에 나온 문장 번호의 영어 문장과 우리말 해석을 같이 보여 줘요 */
