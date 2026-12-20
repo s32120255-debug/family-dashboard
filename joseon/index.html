@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="4";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="5";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("jkv")===String(j.v))return;sessionStorage.setItem("jkv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -155,7 +155,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mic]');if(
 const crec=n=>D.ch[n]||(D.ch[n]={tries:[]});
 const isDone=n=>(D.ch[n]&&D.ch[n].tries&&D.ch[n].tries.length>0);
 function nextCh(){const c=CH.find(c=>!isDone(c.n));return c?c.n:null}
-function nav(btns){$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
+function nav(btns){/* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 「다음 ▶」과 같은 곳으로 */const nx=btns.find(b=>b[0]==='다음 ▶'&&!b[2]);if(nx&&PV())btns=btns.concat([['⏭ 건너뛰기',nx[1]]]);$('#nav').innerHTML=btns.map(([t,f,dis],i)=>`<button data-nav="${i}" ${dis?'disabled':''}>${t}</button>`).join('');
   $('#nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=async()=>{micStop();songStop();await recStop();btns[+b.dataset.nav][1]()});window.scrollTo(0,0)}
 
 /* 🏠 첫 화면 */

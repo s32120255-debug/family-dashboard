@@ -217,6 +217,11 @@ async function koFill(KR){
       else{const it=r.items||[];const bad=it.filter(x=>!x.ok);const step={g:'① 자리',o2:'② 받침',o3:'③ 규칙',o4:'④ 소리',o5:'⑤ 또',p:'고르기',m:'○표'};
         h+=`<li><b>🧱 ${CN} · ${r.lid}. ${esc(r.title)}</b> — 한 번에 ${r.first}/${r.n}${r.pred!=null?` · 예측 ${r.pred}${r.pred===r.first?' (딱 맞음)':''}`:''}${r.cx?` · 반례 본 횟수 ${r.cx}`:''}${r.fold?' · 칸 줄임(3연속)':''}${time}
         ${bad.length?`<br><span class="muted">헤맨 것:</span> ${bad.map(x=>`${esc(x.w)}${x.twin?'(다시)':''} [${Object.entries(x.miss||{}).filter(([k,v])=>v).map(([k,v])=>(step[k]||k)+' '+v).join(', ')}]`).join(' · ')}`:''}</li>`}}
+    else if(r.type==='cornell'){ // 📕 코넬노트 단권화 (엄마 12/20)
+      h+=`<li><b>📕 코넬노트 · ${r.w}주차 ${esc(r.area)} 「${esc(r.title)}」</b> — 혼자 떠올림 <span class="${r.first===r.n?'ok':''}">${r.first}/${r.n}</span>${r.unk?` (몰라요 ${r.unk})`:''} · 교재 보고 더한 줄 ${r.added}${r.findMiss?` <span class="muted">(다른 줄 다 못 찾고 「다 찾았어요」 ${r.findMiss}번)</span>`:''} · 단서 한 번에 ${r.cueFirst}/${r.cueN} · 요약 ${r.sumTry<=1?'한 번에':r.sumTry+'번째'+(r.sumTry>=3?'(정답 봄)':'')}${r.copy==='paper'?' · 공책에 옮겨 씀':''}${time}${(r.missRows||[]).length?`<br><span class="muted">교재 보고 더한 줄:</span> ${r.missRows.map(esc).join(' · ')}`:''}</li>`}
+    else if(r.type==='cornell-rv'){
+      h+=`<li><b>🙈 가리고 떠올리기 · ${r.w}주차 ${esc(r.area)} 「${esc(r.title)}」</b> — 한 번에 <span class="${r.first===r.n?'ok':''}">${r.first}/${r.n}</span> · 다음 ${esc(String(r.next||'').slice(5).replace('-','/'))}${time}${(r.miss||[]).length?`<br><span class="muted">막힌 단서:</span> ${r.miss.map(esc).join(' · ')}`:''}</li>`}
+    else if(r.type==='cornell-day'){ }
     else if(r.type==='kg'){ // 🧭 오늘의 계통도
       const AN={gram:'문법',lit:'문학',bi:'비문학',sk:'스키마'};const mm=Object.entries(r.miss||{}).filter(([k,v])=>v);
       h+=`<li><b>🧭 ${AN[r.area]||esc(r.area||'')} 계통도 · ${esc(r.title||r.gid)}</b> — 한 번에 ${r.first}/${r.n}${time}${mm.length?`<br><span class="muted">헤맨 칸:</span> ${mm.map(([k,v])=>esc(k)+(v>=2?'(정답 봄)':'')).join(' · ')}`:''}</li>`}
@@ -470,6 +475,10 @@ async function renderSpeed(){
   const ir=L.find(x=>x.id==='irr');
   if(ir){if(!window.IRR)await loadScript('../sihun-speed/irr-data.js');if(!window.IRR_REPORT)await loadScript('../sihun-speed/irr-report.js');
     if(window.IRR_REPORT)h+=`<style>.irr .stat{display:inline-block;background:#f3f1e7;border-radius:12px;padding:8px 12px;margin:4px 4px 0 0;text-align:center}.irr .stat b{display:block;font-size:22px}.irr .stat small,.irr .sub{color:#6b6860;font-size:13px}.irr .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.irr .chips span{border-radius:8px;padding:2px 7px;font-size:14px;background:#f3f1e7;color:#6b6860}.irr .chips .rv{background:#e3ebf7;color:#2f5fa3}.irr .chips .dn{background:#e3f4ea;color:#24804f}.irr .chips .hard{outline:2px solid #a8321c}.irr table{width:100%}</style><div class="irr">${window.IRR_REPORT(ir)}</div>`}
+  // 🧱 명사 블록(speed/noun, 엄마 12/16)
+  const nn=L.find(x=>x.id==='noun');
+  if(nn){if(!window.NOUN)await loadScript('../sihun-speed/noun-data.js');if(!window.NOUN_REPORT)await loadScript('../sihun-speed/noun-report.js');
+    if(window.NOUN_REPORT)h+=`<style>.noun .stat{display:inline-block;background:#f3f1e7;border-radius:12px;padding:8px 12px;margin:4px 4px 0 0;text-align:center}.noun .stat b{display:block;font-size:22px}.noun .stat small,.noun .sub{color:#6b6860;font-size:13px}.noun table{width:100%}</style><div class="noun">${window.NOUN_REPORT(nn)}</div>`}
   M.innerHTML=h+labEnd();
 }
 

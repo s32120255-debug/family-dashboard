@@ -12,7 +12,7 @@
 <meta name="color-scheme" content="light only">
 <script>
 /* 늘 새 버전: version.json이 바뀌면 다시 불러옴 */
-(function(){var V="2";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("lit:rl")===String(j.v))return;sessionStorage.setItem("lit:rl",String(j.v))}catch(e){}location.reload()}}).catch(function(){})}
+(function(){var V="3";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("lit:rl")===String(j.v))return;sessionStorage.setItem("lit:rl",String(j.v))}catch(e){}location.reload()}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -233,7 +233,8 @@ function drillStep(){const g=S.g,G=L.GROUPS.find(x=>x.g===g),Q=S.idx.map(i=>dq(g
 
 function setStep(n){S.step=Math.max(0,Math.min(NSTEP-1,n));go()}
 function keepCur(){if(PREVIEW||S.mode!=='lesson')return;const c=D.cur;if(c&&c.d===today()&&c.id===S.id&&c.step===S.step)return;D.cur={d:today(),mode:'lesson',id:S.id,step:S.step};save()}
-function lessonNav(){nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(S.step-1),S.step===0],['다음 ▶',()=>setStep(S.step+1),S.step>=NSTEP-1]])}
+/* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만 ⏭ 건너뛰기(안 풀고 다음 단계로) */
+function lessonNav(){nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(S.step-1),S.step===0],['다음 ▶',()=>setStep(S.step+1),S.step>=NSTEP-1]].concat(PREVIEW&&S.step<NSTEP-1?[['⏭ 건너뛰기',()=>setStep(S.step+1)]]:[]))}
 function go(){$('#app').classList.toggle('wide',S.mode==='drill');if(S.mode==='review')return reviewStep();if(S.mode==='drill')return drillStep();keepCur();lessonNav();const t=T[S.id];
   const head=`<div class="sub">${t.g}강 ${esc(L.GROUPS.find(g=>g.g===t.g).n)}</div><h1>${esc(t.n)}</h1>${steps(NSTEP,S.step)}`;
   [stRead,stFind,stCmp,stCard,stBlock,stApply,stBlank,stEnd][S.step](t,head)}
@@ -362,7 +363,7 @@ function stEnd(t,head){const s=D.terms[t.id];if(!PREVIEW&&s&&!s.done){$('#app').
   $('#app').innerHTML=head+`<h2>🌱 「${esc(t.n)}」 「완료」</h2>${cardHTML(t)}<div class="sub">${PREVIEW?'미리보기라 기록은 안 남았어요.':`${window.koRecallOn?'국어 매일 꺼내기에서 빈 지도로 다시 나와요.':'다음에 빈 지도로 다시 꺼내는 날: '+(s&&s.next||'')}`}</div><button class="btn big" id="h">처음으로</button>`;$('#h').onclick=home;nav([['⏮ 처음으로',home],['◀ 이전',()=>setStep(6)]])}
 
 function reviewStep(){const id=S.ids[S.qi];if(!id){home();return}const t=T[id];
-  nav([['⏮ 처음으로',home],['◀ 이전',()=>{if(S.qi>0){S.qi--;S.bj=null;go()}},S.qi===0],['다음 ▶',()=>{S.qi++;S.bj=null;go()},S.qi>=S.ids.length-1]]);
+  nav([['⏮ 처음으로',home],['◀ 이전',()=>{if(S.qi>0){S.qi--;S.bj=null;go()}},S.qi===0],['다음 ▶',()=>{S.qi++;S.bj=null;go()},S.qi>=S.ids.length-1]].concat(PREVIEW&&S.qi<S.ids.length-1?[['⏭ 건너뛰기',()=>{S.qi++;S.bj=null;go()}]]:[]));
   const head=`<div class="sub">다시 꺼내기 ${S.qi+1} / ${S.ids.length}</div>${steps(S.ids.length,S.qi)}`;
   blankCore(t,head,res=>{if(!PREVIEW){const s=D.terms[id];const ok=res.filter(x=>x).length,n=res.length;(s.rv=s.rv||[]).push({d:today(),ok,n});
       if(ok>=n-1){s.lv=Math.min((s.lv||0)+1,GAPS.length-1)}else{s.lv=0}s.next=addDays(today(),GAPS[s.lv]);save()}
@@ -430,6 +431,6 @@ onAuthStateChanged(auth,async u=>{
   window.startApp(id,label,d)});
 </script>
 <script src="../lab/home.js" defer></script>
-<script type="module">/* 국어 매일 꺼내기(공통) */import("../ko-recall/hook.js?v=1").catch(()=>{})</script>
+<script type="module">/* 국어 매일 꺼내기(공통) */import("../ko-recall/hook.js?v=3").catch(()=>{})</script>
 </body>
 </html>

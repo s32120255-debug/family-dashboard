@@ -43,14 +43,21 @@ object Updater {
         try {
             val token = auth.idToken()
             Cache.save(ctx, Firestore.list("schedule", token), Firestore.list("schedOverrides", token))
+            ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().remove("lastError").apply()
         } catch (e: Exception) {
             fetchedOk = false
             ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().putString("lastError", e.message?.take(200)).apply()
         }
         val (schedule, overrides, at) = Cache.load(ctx) ?: return null
+        runCatching { Alarms.reschedule(ctx) } // 시간표 알람(켜 둔 폰만)
+        runCatching { Widgets.updateAll(ctx) } // 홈 화면 위젯(있으면)
+        if (!Alarms.lockOn(ctx)) {             // 잠금화면 배경은 끈 폰(공폰)
+            if (Widgets.any(ctx)) scheduleBoundary(ctx, nextBoundary(applyDone(itemsFor(LocalDate.now(), schedule, overrides), Done.load(ctx)), nowMinutes()))
+            return null
+        }
         val today = LocalDate.now()
         val nm = nowMinutes()
-        val items = itemsFor(today, schedule, overrides)
+        val items = applyDone(itemsFor(today, schedule, overrides), Done.load(ctx, today))
         val nn = nowNext(items, nm)
         val atT = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
         val footer = (if (fetchedOk) "" else "인터넷이 안 돼서 ") +
@@ -59,14 +66,14 @@ object Updater {
 
         // 같은 그림이면 다시 설정하지 않아요(깜빡임·배터리 아끼기)
         val pastCount = items.count { it.e != null && nm >= it.e!! }
-        val key = listOf(today, items, nn.now, nn.next, pastCount, footer).toString()
+        val key = listOf(today, items, nn.now, nn.next, pastCount, footer, Alarms.mono(ctx)).toString()
         val st = ctx.getSharedPreferences("state", Context.MODE_PRIVATE)
         if (!force && st.getString("key", null) == key) {
             scheduleBoundary(ctx, nextBoundary(items, nm)); return null
         }
 
         val (w, h) = screenSize(ctx)
-        val bmp = Renderer.render(ctx, w, h, Scene(today, items, nm, footer))
+        val bmp = Renderer.render(ctx, w, h, Scene(today, items, nm, footer, Alarms.mono(ctx)))
         WallpaperManager.getInstance(ctx).setBitmap(bmp, null, true, WallpaperManager.FLAG_LOCK)
         st.edit().putString("key", key).putLong("setAt", System.currentTimeMillis()).apply()
         scheduleBoundary(ctx, nextBoundary(items, nm)) // 맨 마지막에(지금 도는 작업이 취소돼도 이미 끝난 뒤)
@@ -99,10 +106,21 @@ object Updater {
         WorkManager.getInstance(ctx).enqueueUniqueWork("lock-boundary", ExistingWorkPolicy.REPLACE, req)
     }
 
+    /** 잠금화면 배경만 그만 쓰기(시간표 알람이 켜져 있으면 읽어 오기는 계속) */
+    fun stopLock(ctx: Context) {
+        Alarms.setLockOn(ctx, false)
+        WorkManager.getInstance(ctx).cancelUniqueWork("lock-boundary")
+        ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().remove("key").apply()
+        runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        if (!Alarms.enabled(ctx) && !Widgets.any(ctx)) WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
+    }
+
+    /** 로그아웃: 전부 멈춤 */
     fun stopAll(ctx: Context) {
         WorkManager.getInstance(ctx).cancelUniqueWork("lock-periodic")
         WorkManager.getInstance(ctx).cancelUniqueWork("lock-boundary")
         ctx.getSharedPreferences("state", Context.MODE_PRIVATE).edit().clear().apply()
-        runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        if (Alarms.lockOn(ctx)) runCatching { WallpaperManager.getInstance(ctx).clear(WallpaperManager.FLAG_LOCK) }
+        Alarms.cancelAll(ctx)
     }
 }

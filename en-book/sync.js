@@ -71,20 +71,21 @@ async function startSync(u){
   const r0=r.log.slice();
   /* 예전에 폰·다른 계정으로 한 기록(enBook/{uid})도 시훈 기록에 합쳐요(지우지 않음) */
   try{if(u.uid){const o=await readRemote(u.uid);if(o.log.length){r.log=mergeLogs(r.log,o.log);Object.keys(o.at||{}).forEach(k=>{if(!r.at[k]||(o.at[k].t||0)>(r.at[k].t||0))r.at[k]=o.at[k]})}}}catch(e){}
+  try{const t=await getDoc(doc(db,'enTerms','s-'+SIHUN));const v=t.exists()&&t.data().ok90&&t.data().ok90.l3;if(v)localStorage.setItem('eb:fx3',v);else localStorage.removeItem('eb:fx3')}catch(e){}
   ME=id;const L=window.EBDB||readLocal();
   const by={};r0.forEach(x=>{by[x.d]=(by[x.d]||0)+1});Object.keys(by).forEach(d=>pushed.set(d,by[d]));
   apply({log:mergeLogs(L.log||[],r.log),lv:r.lv,base:r.base,_t:r._t,at:r.at});try{window.__ebResume&&window.__ebResume()}catch(e){}try{window.__ebToc&&window.__ebToc()}catch(e){}push()}
 
 /* ── 엄마 보기(#mom): 책을 고르지 않고 전체 기록 ── */
 const LIST=window.EB_LIST||[];const titleOf=id=>{const x=LIST.find(y=>y.id===id);const b=id.replace(/^e/,'');
-  return (b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,'')+(x?' '+x.t:'')};
+  return (b.startsWith('my')?(/^my[wl]/.test(b)?({s:'과학 ',p:'LA+ ',m:'수학 ',a:'LA '}[b[3]]||'')+(b[2]==='l'?'선생님 말 ':'단어 ')+(m=>+m[1]>=90?'주차 모름':(+m[1])+'주차'+(m[2]?' '+(m[2].charCodeAt(0)-96):''))(b.match(/(\d{2})([a-z]?)$/)):/^my[pmsh]?\d{4}$/.test(b)?({p:'LA+ ',m:'수학 ',s:'과학 ',h:'사회 '}[b.slice(2,-4)]||'')+(+b.slice(-4,-2))+'주차 '+(+b.slice(-2)):'씽커블 '+(+b.replace(/\D/g,''))):(b.startsWith('sci')?'과학 ':'역사 ')+b.replace(/\D/g,''))+(x?' '+x.t:'')};
 const wpmOf=lv=>Math.round(60*Math.pow(1.1,lv));
 const shell=h=>{document.getElementById('app').innerHTML='<div class="mom" style="max-width:980px;margin:24px auto;padding:22px;background:#fff;border:2px solid #dbe4f2;border-radius:18px">'+h+'</div>'};
 async function pinOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('math-notebook:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PIN_HASH}catch(e){return false}}
 function pinPage(){shell('<div style="text-align:center"><div class="big-q">엄마 비밀번호</div><input class="pin" id="pin" type="password" inputmode="numeric"><div style="color:#b5452b;min-height:26px" id="pm"></div><button class="b p" id="pk" style="font-size:20px;padding:10px 26px;border-radius:12px;background:#2f5fa3;color:#fff">열기</button></div>');
   const p=document.getElementById('pin');p.focus();const go=async()=>{if(await pinOk(p.value)){sessionStorage.setItem('enbook:mom','1');momPage()}else document.getElementById('pm').textContent='번호가 달라요.'};
   document.getElementById('pk').onclick=go;p.onkeydown=e=>{if(e.key==='Enter')go()}}
-function report(D,src){const log=D.log||[],wd=wdOf(log);
+function report(D,src){const log=(D.log||[]).filter(r=>!r.id||/^emy/.test(r.id)===(window.EB_ONLY==='my')),wd=wdOf(log);
   const rows={};log.forEach(r=>{const k=r.d+' '+r.id;const o=rows[k]=rows[k]||{d:r.d,id:r.id,f1:'',f2:'',w:[0,0],a:[0,0],q:[0,0],rec:0,end:0,pr:[],ev:[0,0],qf:{},em:[],np:[0,0]};
     if(r.k==='follow1')o.f1=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='follow2')o.f2=r.wpm+(r.ok?' ✓':' 놓침');if(r.k==='word'){o.w[1]++;if(r.first)o.w[0]++}
     if(r.k==='q'||r.k==='np')o.qf[r.n]=!!r.first;if(r.k==='np'){o.np[1]++;if(r.first)o.np[0]++}if(r.k==='ev'){o.ev[1]++;if(r.first)o.ev[0]++;else o.em.push(r.n)}
@@ -93,16 +94,21 @@ function report(D,src){const log=D.log||[],wd=wdOf(log);
   const doneIds=new Set(log.filter(r=>r.k==='end'||r.k==='q').map(r=>r.id.replace(/^e/,'')));
   const miss=Object.entries(wd).map(([w,r])=>[w,r.quiz.filter(x=>!x[1]).length+r.write.filter(x=>!x[1]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const ks=Object.keys(rows).sort().reverse();
-  return '<div class="big-q" style="color:#2f5fa3">📚 오냥이 영어 독해 · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
-   '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편 / 100</p>'+
+  return '<div class="big-q" style="color:#2f5fa3">📚 '+(window.EB_ONLY==='my'?'씽커블 예습':'오냥이 영어 독해')+' · 엄마 보기</div><div class="lbl" style="color:#5d6b85">'+src+'</div>'+
+   '<p>문제까지 한 글: <b>'+doneIds.size+'</b>편'+(window.EB_ONLY==='my'?'':' / 100')+'</p>'+
    '<p>처음 혼자 읽은 빠르기: '+(D.base?'분당 '+D.base+'단어':'아직 안 잼')+' · 따라 읽기 단계 '+(D.lv||0)+' (분당 '+wpmOf(D.lv||0)+'단어)</p>'+
-   bwTxt(log)+mwTxt(log)+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
+   (window.EB_ONLY==='my'?gr2Txt(log):'')+bwTxt(log)+mwTxt(log)+(()=>{const k=log.filter(o=>o.k==='sk');return k.length?'<p>⓪ 오늘의 기술(핵심 말·선생님 말·기술 확인): 처음 맞힘 <b>'+k.filter(o=>o.first).length+'</b> / '+k.length+'</p>':''})()+'<p>단어 기록: '+Object.keys(wd).length+'개'+(miss.length?' · 자주 틀린 단어: '+miss.map(x=>esc(x[0])+'('+x[1]+')').join(', '):'')+'</p>'+
    '<div style="overflow-x:auto"><table><tr><th>날짜</th><th>글</th><th>따라 읽기 1차</th><th>한 번 더</th><th>단어 처음 맞힘</th><th>직독직해·구문 분석 처음 맞힘</th><th>문제 처음 맞힘 (🧠 기억)</th><th>문장 읽기 점수(평균)</th><th>전체 낭독</th></tr>'+
    ks.map(k=>{const o=rows[k];return '<tr><td>'+esc(o.d)+'</td><td>'+esc(titleOf(o.id))+'</td><td>'+esc(o.f1||'-')+'</td><td>'+esc(o.f2||'-')+'</td><td>'+o.w[0]+' / '+o.w[1]+'</td><td>'+o.a[0]+' / '+o.a[1]+'</td><td>'+o.q[0]+' / '+o.q[1]+evTxt(o)+'</td><td>'+prTxt(o)+'</td><td>'+(o.rec?o.rec+'번':'-')+'</td></tr>'}).join('')+'</table></div>'+
    (ks.length?'':'<p style="color:#5d6b85">아직 기록이 없어요.</p>')+'<p style="color:#5d6b85;font-size:15px">따라 읽기 숫자는 분당 단어 수예요. 문장 읽기 점수는 100점 만점(Azure 발음 평가), 문장마다 마지막 점수예요. 빠르기 단계를 바꾸려면 글 하나를 열고 🔒를 눌러요.</p>'+
    '<div id="lg"></div><p><a href="./" style="color:#2f5fa3">📚 목차로</a></p>'}
 /* 🔎 근거 표시(12/12): 근거를 처음에 찾은 수 · 답은 처음에 맞혔는데 근거는 처음에 못 찾은 문제 = 찍었을 수도 */
 function evTxt(o){if(!o.ev[1])return '';const g=o.em.filter(n=>o.qf[n]).length;return '<br><span style="font-size:14px">📖 글 보고 '+o.np[0]+' / '+o.np[1]+' · 🔎 근거 '+o.ev[0]+' / '+o.ev[1]+(g?' · <b style="color:#b5452b">⚠ 찍었을 수도 '+g+'</b>':'')+'</span>'}
+/* 씽커블 수준 이야기(emyWWNN): 최근 14일 첫 시도 정답률 — 2주 뒤 60% 밑이면 이야기를 쉽게(엄마 12/15) */
+function gr2Txt(log){const t0=new Date(Date.now()-14*864e5).toISOString().slice(0,10);const L=log.filter(r=>/^emy[pmsh]?\d{4}$/.test(r.id||'')&&r.d>=t0);
+  const rate=ks=>{const x=L.filter(r=>ks.includes(r.k));return x.length?[x.filter(r=>r.first).length,x.length]:null};const A=rate(['glko','pos','form','role','glc','dx']),T=rate(['tr']),Q=rate(['np']),W=rate(['word']);
+  const f=(n,v)=>v?n+' <b>'+Math.round(100*v[0]/v[1])+'%</b> ('+v[0]+' / '+v[1]+')':n+' -';const all=[A,Q].filter(Boolean),s0=all.reduce((a,v)=>a+v[0],0),s1=all.reduce((a,v)=>a+v[1],0);
+  return '<p style="background:#eef3fb;padding:10px 14px;border-radius:12px">🎯 씽커블 수준 이야기 · 최근 14일 첫 시도 정답률<br>'+f('단어',W)+' · '+f('직독직해',A)+' · '+f('보기 해석',T)+' · '+f('퀴즈식',Q)+(s1?'<br>직독직해+퀴즈 합쳐서 <b>'+Math.round(100*s0/s1)+'%</b> — 60% 밑이 2주 이어지면 이야기를 더 쉽게 해요':'')+'</p>'}
 /* 주요 문장 쓰기 단계: app.js mwCalc와 같은 셈(같은 단계 최근 12문장 중 10 맞으면 +1, 최근 6문장 중 4 틀리면 -1) */
 function mwTxt(log){let lv=1,h=[],n=0,ok=0;const seen=new Set();log.forEach(o=>{if(o.k!=='memow')return;const key=o.d+'|'+o.id+'|'+o.n;if(seen.has(key))return;seen.add(key);n++;if(o.ok)ok++;
   h.push(!!o.ok);const t12=h.slice(-12),t6=h.slice(-6);if(lv<3&&t12.length>=12&&t12.filter(x=>x).length>=10){lv++;h=[]}else if(lv>1&&t6.length>=6&&t6.filter(x=>!x).length>=4){lv--;h=[]}});

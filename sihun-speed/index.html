@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#3b6cf6">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="49";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="53";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("spv")===String(j.v))return;sessionStorage.setItem("spv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,7 +78,7 @@ details summary{cursor:pointer}
 .play{background:var(--chip);border-radius:10px;padding:4px 8px;font-size:14px;margin:2px}
 select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
 </style>
-<script src="drills.js?v=2"></script><script src="talk-core.js?v=10"></script><script src="talk-gen.js?v=18"></script>
+<script src="drills.js?v=2"></script><script src="talk-core.js?v=10"></script><script src="talk-gen.js?v=19"></script><script src="today-words.js?v=1"></script>
 <script type="module">
 /* Firebase 연결(시훈 공부방과 같은 가족 구글 로그인). #mock 이면 연결 없이 시험용 */
 const MOCK=/mock/.test(location.hash);
@@ -160,7 +160,7 @@ const SP=window.SPEED||{STAGES:[],VWORDS:new Set(),byId:()=>null},TK=window.TALK
 const FAST_MS=5000,REC_MAX=55000,DAY_N=10,UNIT_N=10,PREV_U=0;
 const NS=TK?TK.STAGES.length:0,LAPS=['','초등 단어','중등 단어','고등 단어','수능 단어'],LVN=4;
 // 문장 찾기: 새 문장 id = 바퀴.꼴.씨앗.묶음(예: 1.b_pos.12345.b_q). 옛 기록 id는 drills.js에서.
-function IT(id){id=String(id||'');if(TK&&id.split('.').length===4){const it=TK.make(id);if(it)return it}return SP.byId(id)}
+function IT(id){id=String(id||'');const np=id.split('.').length;if(TK&&(np===4||np===5)){const it=TK.make(id);if(it)return it}return SP.byId(id)}
 const stName=n=>TK&&TK.STAGES[n-1]?TK.STAGES[n-1].t:'';
 const seed=()=>Math.floor(Math.random()*4294967295);
 function dayDiff(a,b){return Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5)}
@@ -237,6 +237,21 @@ function unitIds(u,lap,n,avoid){avoid=avoid||new Set();const C=[];
     const c=C.splice(bi,1)[0];avoid.add(c[1].en);out.push(c[0]);uS[c[3]]=(uS[c[3]]||0)+1;c[4].forEach(x=>uF[x]=1);uFm[c[2]]=(uFm[c[2]]||0)+1}
   return out}
 // 오늘 DAY_N문장 = 지금 작은 단계 UNIT_N + 앞 작은 단계 PREV_U개 × UNIT_N(지금은 10 + 0). 묶음 하나 = 꼴 하나, 묶음은 붙여 두고 지금 단계가 맨 앞.
+// 📌 엄마 12/16 「말하기를 그날 해 본 동사·명사로」 → 카드 「10문장 중 5문장」: 그날 ① 불규칙 동사 + ② 명사 블록에서 본 말로 5문장(today-words.js), 나머지 5문장은 지금처럼.
+const TW_N=5;
+async function addToday(ids,kinds,uk,lap){try{if(!window.TW||!TK)return {ids,kinds};const d=today();
+    if(DB){try{IRRST=await DB.get('speed/irr')}catch(e){}try{NOUNST=await DB.get('speed/noun')}catch(e){}}
+    const iD=IRRST&&IRRST.days&&IRRST.days[d],nD=NOUNST&&NOUNST.days&&NOUNST.days[d];
+    const verbs=[...new Set([].concat(iD&&iD.nv||[],(iD&&iD.items||[]).map(x=>x.b).filter(Boolean)))];
+    const nouns=[...new Set([].concat(nD&&nD.nw||[],(nD&&nD.items||[]).map(x=>x.id).filter(Boolean)))];
+    if(!verbs.length&&!nouns.length)return {ids,kinds};
+    const u=unitOfKey(uk)||UNITS[0],avoid=new Set(ids.map(x=>(IT(x)||{}).en));
+    const tw=window.TW.build({forms:u.forms,lap,verbs,nouns,mk:id=>{const it=IT(id);return okIt(it)?it:null},seed,n:TW_N,avoid});
+    if(!tw.length)return {ids,kinds};
+    // 원래 문장 앞쪽 (10 − 오늘 문장 수)개 + 오늘 문장을 번갈아
+    const keepN=Math.max(0,DAY_N-tw.length),A=ids.slice(0,keepN),AK=kinds.slice(0,keepN),O=[],OK=[];let a=0,t=0;
+    while(O.length<DAY_N&&(a<A.length||t<tw.length)){if(a<A.length){O.push(A[a]);OK.push(AK[a]);a++}if(t<tw.length&&O.length<DAY_N){O.push(tw[t]);OK.push('t');t++}}
+    return {ids:O,kinds:OK}}catch(e){return {ids,kinds}}}
 function daySet(key,lap){const u=unitOfKey(key)||UNITS[0],avoid=new Set(),ids=[],kinds=[];
   const add=(x,k,n)=>unitIds(x,lap,n,avoid).forEach(id=>{ids.push(id);kinds.push(k)});
   add(u,'n',Math.min(UNIT_N,DAY_N));
@@ -422,7 +437,7 @@ function homeHTML(){const d=ST.days[today()];
   if(TRY){h+=`<div class="note">👀 <b>미리 해 보기</b> · 기록이 남지 않아요. 작은 단계와 단어 수준을 골라 보세요.</div>
     <div class="row" style="justify-content:flex-start"><select id="tryU" style="max-width:100%">${TK.STAGES.map((x,i)=>`<optgroup label="${i+1}. ${esc(x.t)}">${UNITS.filter(u=>u.s===i+1).map(u=>`<option value="${u.key}"${u.key===unitKey()?' selected':''}>${esc(uName(u))} · ${esc(uEx(u)||'섞기')}</option>`).join('')}</optgroup>`).join('')}</select>
     <select id="tryLap">${[1,2,3,4].map(l=>`<option value="${l}"${l===lapOf()?' selected':''}>${LAPS[l]}</option>`).join('')}</select></div>`}
-  if(!TRY){h+=flowHTML();if(!irrDone())return h+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`}
+  if(!TRY){h+=flowHTML();if(!irrDone()||!nounDone())return h+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`}
   if(d&&d.end&&!TRY){h+=resultCard(d,today())+vsHTML();if(ADMIN)h+=`<button class="light" style="display:block;margin:12px auto 0" data-act="admin">🧩 엄마 화면</button>`;h+=installHTML();return h}
   const uk=unitKey(),u=unitOfKey(uk)||UNITS[0],n=u.s,st=TK.STAGES[n-1];
   h+=`<div class="card"><span class="stage">${n}단계 · 작은 단계 ${esc(uName(u).replace(/^\d+-/,''))}${TRY?' · '+LAPS[lapOf()]:''}</span><h2 style="font:400 26px 'Jua';margin:8px 0 2px">${esc(st.t)}</h2>${u.mix?`<div class="ex">이 단계 꼴을 섞어서</div>`:uEx(u)?`<div class="ex">${esc(uEx(u))}</div>`:''}
@@ -468,10 +483,12 @@ function endHTML(){const d=RUN.day;let h=resultCard(d,RUN.date)+vsHTML();
   <button class="fin" data-act="home">끝 ✓</button>`;return h}
 // 📊 기록 탭(엄마 11/26 「기록 볼 수 있는 탭 따로」): 아이디마다 지금 단계, 올라가는 기준과 얼마나 왔는지, 날짜별 기록, 엑셀 내려받기
 // 엄마 12/12 「탭 없애고 불규칙 동사 → 말하기까지 가는 구조로」: 탭 대신 처음 화면에 오늘 순서. 기록 화면엔 「처음으로」만.
-function tabsHTML(on){return on==='home'?'':`<div class="row" style="justify-content:flex-start;margin-top:0"><button class="link" style="margin:0" data-act="home">← 처음으로</button><a class="link" style="margin:0" href="irr.html#log">🔤 불규칙 동사 기록</a></div>`}
-let IRRST=null;const irrDone=()=>!!(IRRST&&IRRST.days&&IRRST.days[today()]&&IRRST.days[today()].end);
-function flowHTML(){const a=irrDone(),b=!!(ST.days[today()]&&ST.days[today()].end);const st=(on,ok,t)=>`<div style="display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:17px;background:${ok?'var(--ok-soft)':on?'var(--en-soft)':'var(--chip)'}${on&&!ok?';outline:2px solid var(--en)':''}">${t}${ok?' ✓':''}</div>`;
-  return `<div class="card"><h2 style="margin:0 0 4px;font-size:22px">오늘 순서</h2>${st(!a,a,'① 🔤 불규칙 동사')}${st(a&&!b,b,'② ⚡ 말하기 '+DAY_N+'문장')}${a?'':`<button class="big" data-act="irr">① 불규칙 동사 시작 ▶</button>`}</div>`}
+function tabsHTML(on){return on==='home'?'':`<div class="row" style="justify-content:flex-start;margin-top:0"><button class="link" style="margin:0" data-act="home">← 처음으로</button><a class="link" style="margin:0" href="irr.html#log">🔤 불규칙 동사 기록</a><a class="link" style="margin:0" href="noun.html#log">🧱 명사 블록 기록</a></div>`}
+let IRRST=null,NOUNST=null;const irrDone=()=>!!(IRRST&&IRRST.days&&IRRST.days[today()]&&IRRST.days[today()].end);
+// 엄마 12/16 「관사·단수복수 블록 드릴」: ② 🧱 명사 블록(noun.html)이 불규칙 동사와 말하기 사이에 들어가요.
+const nounDone=()=>!!(NOUNST&&NOUNST.days&&NOUNST.days[today()]&&NOUNST.days[today()].end);
+function flowHTML(){const a=irrDone(),n=nounDone(),b=!!(ST.days[today()]&&ST.days[today()].end);const st=(on,ok,t)=>`<div style="display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:17px;background:${ok?'var(--ok-soft)':on?'var(--en-soft)':'var(--chip)'}${on&&!ok?';outline:2px solid var(--en)':''}">${t}${ok?' ✓':''}</div>`;
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:22px">오늘 순서</h2>${st(!a,a,'① 🔤 불규칙 동사')}${st(a&&!n,n,'② 🧱 명사 블록')}${st(a&&n&&!b,b,'③ ⚡ 말하기 '+DAY_N+'문장')}${!a?`<button class="big" data-act="irr">① 불규칙 동사 시작 ▶</button>`:!n?`<button class="big" data-act="noun">② 명사 블록 시작 ▶</button>`:''}</div>`}
 // 달력(엄마 11/26 「달력으로 보이게, 그 밑에 단계」): 한 날짜 칸 = 그날 단계 + 회색/한글만 + 통과. 날짜를 누르면 그날 문장별 기록
 let CALM=0,CALSEL={};
 // 🔒 관리자 모드(엄마 11/26 「엑셀은 관리자 모드에만」): 비밀번호는 코드에 그대로 두지 않고 SHA-256 값으로만 비교. 이 탭을 닫으면 풀림.
@@ -557,9 +574,9 @@ function logHTML(){let h=tabsHTML('log')+`<h1>📊 기록</h1>`;
 // model: 정답 소리 · fready/frec: 따라 말하기 · good: 따라 말하기 맞음
 function drillHTML(){const R=RUN,it=IT(R.ids[R.i]),ph=R.ph,fol=ph[0]==='f',k=R.kinds[R.i];
   if(!it)return `<div class="err">이 문장을 못 불러왔어요.</div><button class="fin" data-act="skip">다음 ▶</button>`;
-  let h=`<div class="top"><div class="prog"><b style="width:${Math.round(R.i/R.ids.length*100)}%"></b></div><span class="cnt">${R.i+1} / ${R.ids.length}</span><button class="x" data-act="quit">그만</button></div>`;
+  let h=`<div class="top"><div class="prog"><b style="width:${Math.round(R.i/R.ids.length*100)}%"></b></div><span class="cnt">${R.i+1} / ${R.ids.length}</span>${TRY&&!/think/.test(R.ph)?'<button class="x" data-act="tryskip" title="안 풀고 넘어가기">⏭ 건너뛰기</button> ':''}<button class="x" data-act="quit">그만</button></div>`;
   const sn=it.stage||0;
-  h+=`<div class="base">${k==='a'||k==='r'||k==='v'?`<span class="tag re">🔁 ${k==='a'?'다시':k==='v'?'다지기':'한 번 더'}</span>`:k==='z'?`<span class="tag">👯 짝 연습</span>`:''}<small>${sn?sn+'단계 · '+esc(stName(sn)):''}</small></div>`;
+  h+=`<div class="base">${k==='a'||k==='r'||k==='v'?`<span class="tag re">🔁 ${k==='a'?'다시':k==='v'?'다지기':'한 번 더'}</span>`:k==='z'?`<span class="tag">👯 짝 연습</span>`:k==='t'?`<span class="tag">📌 오늘 배운 말</span>`:''}<small>${sn?sn+'단계 · '+esc(stName(sn)):''}</small></div>`;
   h+=`<div class="ko">${esc(it.ko)}</div>`;
   // 엄마 11/28 「정확하게」: 한국어만으로 꼴이 안 정해지는 문장은 👉 꼴 힌트(정답은 하나)
   if(it.cue)h+=`<div class="sub" style="text-align:center;font-size:17px;margin-top:-2px">👉 <b style="color:var(--en)">${esc(it.cue)}</b></div>`;
@@ -614,7 +631,7 @@ const ACT={
       // 엄마 11/28 하루 10문장: 전에 만든 50문장 묶음은 10문장(이미 10 넘게 했으면 지금 문장)까지만
       const cut=Math.max(DAY_N,i+1);ids=ids.slice(0,cut);kinds=kinds.slice(0,cut)}
     else if(pre){ids=[];kinds=[];pre.ids.forEach((id,j)=>{if(ids.length<DAY_N&&okIt(IT(id))){ids.push(id);kinds.push(pre.kinds[j]||'n')}})}
-    else{({ids,kinds}=daySet(uk,lap))}
+    else{({ids,kinds}=daySet(uk,lap));if(!TRY)({ids,kinds}=await addToday(ids,kinds,uk,lap))}
     if(!ids.length){alert('문장을 만들지 못했어요. 앱을 닫았다가 다시 열어 주세요.');return}
     RUN={date:today(),stage,u:uk,lap,ids,kinds,i,res,ms,t:Date.now(),blobs:[],day:null};keepCur();
     V={view:'drill',tryU:V.tryU,tryLap:V.tryLap};runItem()},
@@ -638,6 +655,8 @@ const ACT={
   nextq(){if(RUN&&RUN.ph==='model')next()},
   tryNext(){const R=RUN;if(!TRY||!R)return;try{speechSynthesis.cancel()}catch(e){}R.skipped='try';next()},
   skip(){const R=RUN;if(R.ph[0]!=='f')R.skipped=R.tries===0?'quiet':'wrong';next()},
+  /* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 이 문장 안 하고 다음 문장으로 */
+  tryskip(){const R=RUN;if(!TRY||!R||/think/.test(R.ph))return;recCancel();try{speechSynthesis.cancel()}catch(e){}R.skipped='try';next()},
   quit(){RUN.quit=true;recCancel();try{speechSynthesis.cancel()}catch(e){}pauseClock();keepCur();micClose();V={view:'home',tryU:V.tryU,tryLap:V.tryLap};render()},
   home(){V={view:'home',tryU:V.tryU,tryLap:V.tryLap};render()},
   async log(){V={view:'log'};render();if(!TRY){await loadOther();if(V.view==='log')render()}},
@@ -673,6 +692,7 @@ const ACT={
   async install(){if(INSTALL){INSTALL.prompt();try{await INSTALL.userChoice}catch(e){}INSTALL=null;render()}},
   try(){location.hash='try';location.reload()},
   irr(){location.href='irr.html'+(TRY?'#try':MOCK?'#mock':'')},
+  noun(){location.href='noun.html'+(TRY?'#try':MOCK?'#mock':'')},
   mine(b){const bl=RUN.blobs[+b.dataset.i];if(bl){try{const a=new Audio(URL.createObjectURL(bl));a.play()}catch(e){}}},
   ans(b){const r=RUN.res[+b.dataset.i];if(r)speak(r.en)}
 };
@@ -776,7 +796,7 @@ function finishDay(){const R=RUN;pauseClock();micClose();
 (async function boot(){$('#app').innerHTML='<p class="sub" style="text-align:center;margin-top:40px">여는 중…</p>';
   if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));
   if(/log/.test(location.hash))V={view:'log'};
-  DB=await window.__SP.ready;USER=window.__SP.user||{email:'',name:'나'};WHO=keyOf(USER.email);await tabletSihun();ST=await load();if(DB&&!TRY){try{IRRST=await DB.get('speed/irr')}catch(e){}}else if(MOCK){try{IRRST=JSON.parse(localStorage.getItem('mockdbspeed/irr')||'null')}catch(e){}}await loadFlags();if(!TRY){PLAN=await getPlan(WHO);syncPlan()}await loadOther();if(TRY){V.tryU=ST.u||firstUnit(ST.stage||1).key;V.tryLap=ST.lap||1}render()})();
+  DB=await window.__SP.ready;USER=window.__SP.user||{email:'',name:'나'};WHO=keyOf(USER.email);await tabletSihun();ST=await load();if(DB&&!TRY){try{IRRST=await DB.get('speed/irr')}catch(e){}try{NOUNST=await DB.get('speed/noun')}catch(e){}}else if(MOCK){try{IRRST=JSON.parse(localStorage.getItem('mockdbspeed/irr')||'null');NOUNST=JSON.parse(localStorage.getItem('mockdbspeed/noun')||'null')}catch(e){}}await loadFlags();if(!TRY){PLAN=await getPlan(WHO);syncPlan()}await loadOther();if(TRY){V.tryU=ST.u||firstUnit(ST.stage||1).key;V.tryLap=ST.lap||1}render()})();
 </script>
 <script src="../lab/home.js" defer></script>
 </body>

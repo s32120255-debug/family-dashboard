@@ -63,15 +63,15 @@ export function itemDef(key, r) {
   if (src === 'club') {
     const P = CLUB && CLUB[id]; if (!P) return null;
     const br = [];
-    if (P.g) br.push({ l: '중심 내용', a: P.g.a, x: P.g.x || [] });
     const W = P.w || [], k = W.length;
+    /* 엄마 12/15 「이것도 길어」 「중심 내용 말고는 꺼내기」: 긴 중심 내용 칸은 빼고, 짧은 한자어 뜻 2칸만 */
     const pick = k ? [W[r % k], W[(r + 1) % k]].filter((w, i, a) => w && a.indexOf(w) === i) : [];
-    pick.slice(0, 2).forEach((w) => br.push({ l: '「' + w.w + '」 뜻', a: w.m, x: w.x || [], w: w.w }));
+    pick.forEach((w) => br.push({ l: '「' + w.w + '」 뜻', a: w.m, x: w.x || [], w: w.w }));
     if (!br.length) return null;
     const words = br.filter((b) => b.w).map((b) => '「' + b.w + '」').join(' ');
     return {
       key, src, icon: '📚', c: P.t, from: '독서클럽 · ' + P.s + ' ' + pad(P.n), br,
-      ask: '지난번 읽은 글이에요. ' + (P.g ? '중심 내용과 ' : '') + words + ' 뜻을 떠올리고, 알맞은 블록을 가지에 넣어요.',
+      ask: '지난번 읽은 글이에요. ' + words + ' 뜻을 떠올리고, 알맞은 블록을 넣어요.',
     };
   }
   if (src === 'lit') {
@@ -204,9 +204,10 @@ export function run(o) {
         ${!PV && !o.list && it2 && !s.skip ? `<br>다음 꺼내기: ${it2.next.slice(5).replace('-', '월 ')}일` : ''}</div>
         <button class="btn big" id="nx">${D.i + 1 < D.list.length ? '다음 꺼내기' : '끝'}</button>`;
     }
-    root.innerHTML = `<div class="w">${head}${map}${body}</div>` + nav([['⏮ 처음으로', 'kfirst'], ['◀ 이전', 'kprev', D.i === 0], ['다음 ▶', 'knext']]);
+    root.innerHTML = `<div class="w">${head}${map}${body}</div>` + nav([['⏮ 처음으로', 'kfirst'], ['◀ 이전', 'kprev', D.i === 0], ['다음 ▶', 'knext']].concat(PV ? [['⏭ 건너뛰기', 'kskip']] : []));
     const $ = (id) => root.querySelector('#' + id);
     $('kfirst').onclick = () => go(0); $('kprev').onclick = () => go(D.i - 1); $('knext').onclick = skip;
+    if ($('kskip')) $('kskip').onclick = skip; /* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만 */
     if ($('nx')) $('nx').onclick = () => go(D.i + 1);
     root.querySelectorAll('.bk').forEach((e) => e.onclick = () => { B.sel = +e.dataset.k; B.msg = ''; draw() });
     root.querySelectorAll('.br.now').forEach((e) => e.onclick = () => place(k, +e.dataset.s));

@@ -37,8 +37,11 @@ function chkList(D){return D.cards.filter(c=>{if(c.ty==='E')return !ST.ez[c.k]&&
 function learnList(D){return D.cards.filter(c=>!learned(c.k)&&(c.ty==='B'||ST.ez[c.k]==='pro'))}
 function pairList(){return allCards().filter(c=>c.ty==='B'&&(c.syn||c.ant)&&ST.w[c.k]&&ST.w[c.k].at<today&&!ST.esa[c.k])}
 const newLeft=()=>TRY?DAILY:Math.max(0,DAILY-day().n);
-function head(t){return '<div class="top"><h1>📝 '+esc(t)+'</h1><div class="chips">'+(TRY?'<span class="tryb">👀 미리보기 · 기록 안 남아요</span>':'')+
+function head(t){return '<div class="top"><h1>📝 '+esc(t)+'</h1><div class="chips">'+(TRY?'<span class="tryb">👀 미리보기 · 기록 안 남아요</span>'+(skipQ()?'<button class="ic" id="skipTry" title="안 풀고 넘어가기" style="width:auto;padding:0 10px">⏭ 건너뛰기</button>':''):'')+
   '<a class="ic" href="./'+(TRY?'#try':'')+'" title="처음 화면">🏠</a><a class="ic" href="#mom" title="엄마">🔒</a></div></div>'}
+/* 엄마 12/15 「모든 미리보기엔 건너뛰기」: 미리보기에서만, 지금 문제를 안 풀고 다음 문제로(기록 안 남음) */
+function skipQ(){if(!TRY)return null;const Q={rev:ST.sess.r,chk:ST.sess.c,learn:ST.sess.e,re:ST.sess.x,pair:ST.sess.p,test:ST.sess.t}[V.m];return Q&&Q.q&&Q.q.length?Q:null}
+document.addEventListener('click',e=>{if(!e.target.closest('#skipTry'))return;const Q=skipQ();if(!Q)return;Q.q.shift();V.ans=null;V.hold=null;render();scrollTo(0,0)});
 function opts3(c,pool,field){const same=pool.filter(x=>x.k!==c.k&&x[field]!==c[field]&&x.w!==c.w);
   const pp=same.filter(x=>x.p===c.p);let pick=ES.shuffle(pp).slice(0,2);if(pick.length<2)pick=pick.concat(ES.shuffle(same.filter(x=>!pick.includes(x))).slice(0,2-pick.length));
   const seen=new Set([c[field]]);pick=pick.filter(x=>!seen.has(x[field])&&seen.add(x[field]));return ES.shuffle([c].concat(pick)).map(x=>x[field])}
