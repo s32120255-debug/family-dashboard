@@ -87,11 +87,15 @@ function renderIntro(D){if(!D.rv.length&&!D.newId)return afterIntro(D);const P=D
     L.push(`✍️ <b>${P.a} 공책에 전체 옮겨 쓰기</b> — 다 쓰면 「다 옮겨 썼어요」`);
     L.push(`🔓 <b>마지막 ${B.length>1?B.length+'줄':'줄'} 내가 정리하기</b> — 단서가 열리면 ${esc(P.pg||'교재')} 보고 내 말로 짧게`);
     L.push(`📷 <b>공책 사진 → 첨삭</b> — 고칠 곳은 빨간 펜으로`)}
+  const I=Math.min(D.introI||0,L.length);   // 엄마 12/20 「순서도 차례차례 누르게, 안 볼 가능성이 높다」
   const main=api.main();main.innerHTML=css()+`<div class="cn-card"><h2 style="margin:0 0 6px">📕 오늘의 코넬노트</h2>${P?`<div class="muted">${P.w}주차 ${P.a} 「${esc(P.t)}」 · ${P.a} 공책</div>`:''}${stepsBar(D)}</div>
-   <div class="cn-card"><div class="cn-lab">📋 오늘은 이런 순서로 가요</div><ol style="font-size:17px;line-height:1.8;margin:6px 0;padding-left:24px">${L.map(x=>`<li>${x}</li>`).join('')}</ol>
-   <div class="cn-tip" style="margin-top:10px">💡 <b>스스로 정리해 봤을 때 내 것이 돼요.</b> 블록과 옮겨 쓰기는 준비 운동, 진짜는 내가 직접 정리하는 마지막 줄이에요.</div>
-   <div class="cn-go"><button class="cn-btn" id="cnStart">시작 ▶</button></div></div>`;window.scrollTo(0,0);
-  $('#cnStart').onclick=()=>afterIntro(D)}
+   <div class="cn-card"><div class="cn-lab">📋 오늘은 이런 순서로 가요 <span class="muted" style="font-weight:400">· 하나씩 읽고 눌러요</span></div>
+   <div style="font-size:17px;line-height:1.6;margin:6px 0">${L.slice(0,I+1).map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;border:2px solid ${i===I?'#2f5fa3':'#c9d5ea'};border-radius:12px;padding:8px 12px;margin:6px 0;background:${i<I?'#f5f8fd':'#fff'}"><b style="color:#2f5fa3">${i+1}</b><span style="flex:1">${x}</span>${i<I?'<span style="color:#2e7d4f">✓</span>':''}</div>`).join('')}</div>
+   ${I<L.length?`<div class="cn-go"><button class="cn-btn" id="cnSeen">${I+1}번 알겠어요 ✓</button></div>`
+     :`<div class="cn-tip" style="margin-top:10px">💡 <b>스스로 정리해 봤을 때 내 것이 돼요.</b> 블록과 옮겨 쓰기는 준비 운동, 진짜는 내가 직접 정리하는 마지막 줄이에요.</div>
+   <div class="cn-go"><button class="cn-btn" id="cnStart">시작 ▶</button></div>`}</div>`;window.scrollTo(0,0);
+  const sb=$('#cnSeen');if(sb)sb.onclick=()=>{D.introI=I+1;save();renderIntro(D)};
+  const st=$('#cnStart');if(st)st.onclick=()=>afterIntro(D)}
 function render(){const D=ST.day;if(D.ph==='intro')return renderIntro(D);if(D.ph==='rv')return renderRv(D);if(D.ph==='new')return renderNew(D);return renderEnd(D)}
 /* ---------- 코넬 한 장 그리기 ---------- */
 // o.blank: 비울 줄 번호, o.show(j): 빈 줄도 모범 노트 보이기, o.mine: {j:시훈이가 쓴 글}, o.cur, o.hide(j): 노트 가림, o.sum
