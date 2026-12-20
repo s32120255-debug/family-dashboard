@@ -111,7 +111,7 @@ function noteLine(P,N,i,o){const r=P.rows[i];const red=N.red.includes(i);
   return `${esc(m.pr.pre)}<span class="cn-gap ${m.pk==null||m.pk==='?'?'unk':''}">${m.pk==null?'?':m.pk==='?'?'몰라요':esc(m.pk)}</span>${esc(m.pr.post)}`}
 function sheet(P,N,o){o=o||{};const rows=P.rows.map((r,i)=>i).filter(i=>o.all||!P.rows[i].x||N.red.includes(i));
   return `<div class="cn-sheet"><div class="cn-hd"><b>${esc(P.t)}</b><span class="muted" style="font-size:13px">${P.w}주차 · ${esc(P.path)}</span></div>
-   <div class="cn-cue"><div class="cn-lab">❓ 단서</div>${rows.map(i=>`<div class="cn-ln ${o.cur===i?'cur':''}">${o.cues&&N.cue[i]!=null?esc(P.rows[i].cue):o.cues?'<span class="muted">?</span>':''}</div>`).join('')}</div>
+   <div class="cn-cue"><div class="cn-lab">❓ 단서</div>${rows.map(i=>`<div class="cn-ln ${o.cur===i?'cur':''}">${o.cues&&N.cue[i]!=null?esc(P.rows[i].cue):o.cues?'<span class="muted">?</span>':i===rows[0]?'<span class="muted" style="font-size:13px">③에서 질문을 골라 채워요</span>':''}</div>`).join('')}</div>
    <div class="cn-note"><div class="cn-lab">📝 노트</div>${rows.map(i=>`<div class="cn-ln ${o.cur===i?'cur':''}">${noteLine(P,N,i)}</div>`).join('')}</div>
    <div class="cn-sum"><div class="cn-lab">✏️ 요약</div>${o.sum?esc(P.sum.p.join(' ')):''}</div></div>`}
 function stRecall(D,N,P){const S=shown(P);if(N.i>=S.length)N.i=S.length-1;const i=S[N.i],m=mine(P,N,i);const opts=seeded(m.pr.opts,P.id+i);const all=S.every(k=>N.picks[k]!=null);
