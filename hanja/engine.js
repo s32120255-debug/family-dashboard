@@ -374,7 +374,7 @@
     const nAll = R.day.nw.list.length, idx = R.day.nw.g * 5 + s.ci + 1;
     shell('🆕 새 글자', `<div class="card center-box ccard">
       <div class="kind">${idx} / ${nAll} · ${o.lv}</div>
-      ${(window.HJIMG || '').includes(c) ? `<img class="cimg" src="img/${c.codePointAt(0).toString(16)}.webp?v=1" alt="${c} ${esc(o.h)} ${esc(o.e)}">` : `<div class="han huge">${c}</div>
+      ${(window.HJIMG || '').includes(c) ? `<img class="cimg" src="img/${c.codePointAt(0).toString(16)}.webp?v=2" alt="${c} ${esc(o.h)} ${esc(o.e)}">` : `<div class="han huge">${c}</div>
       <div class="hn">${esc(o.h)} <b>${esc(o.e)}</b></div>
       <div class="muted">부수 <span class="han">${radTxt(o.b)}</span></div>`}
       <div class="wl">${ws.map((w) => `<div class="w"><span class="han">${w.w.replace(c, `<b>${c}</b>`)}</span> ${esc(w.r)}${w.m ? `<div class="muted">${esc(w.m)}</div>` : ''}</div>`).join('')}</div>
