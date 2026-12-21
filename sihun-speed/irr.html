@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="53";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="54";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +44,7 @@ label.f{display:block;margin-top:12px;font-size:15px;color:var(--sub)}
 input.t{display:block;width:100%;font-size:22px;padding:11px 12px;border-radius:12px;border:2px solid var(--en);background:#fff;color:var(--ink);font-family:ui-sans-serif,system-ui,sans-serif;margin-top:4px}
 input.t.ok{border-color:var(--ok);background:var(--ok-soft)}input.t.bad{border-color:var(--bad)}
 input.t:disabled{color:var(--ink);opacity:1}
+#app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app input{-webkit-user-select:text;user-select:text}
 .opts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.opts button{flex:1;min-width:30%;border-radius:12px;padding:11px 6px;font-size:19px;background:#fff;border:2px solid var(--en);color:var(--en);font-family:ui-sans-serif,system-ui,sans-serif}
 .opts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.opts button.wrong{border-color:var(--bad);color:var(--bad)}
 .msg{text-align:center;font-size:17px;margin-top:10px;min-height:26px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
@@ -250,6 +251,13 @@ function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='ste
 function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act](b));
   document.querySelectorAll('#app input.t').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const nx=[...document.querySelectorAll('#app input.t:not([disabled])')];const i=nx.indexOf(el);if(i>=0&&i<nx.length-1)nx[i+1].focus();else{const c=$('[data-act="check"],[data-act="tcheck"]');if(c)c.click()}}})}
 
+// 엄마 12/21 「복사 붙여넣기 하고 앉았음, 막아줘」: 화면 글자는 복사가 안 되고, 답 칸엔 붙여넣기·끌어 놓기가 안 돼요. (손으로 한 글자씩 쓰기·S펜 손글씨는 그대로 돼요.)
+(function noPaste(){const ans=t=>t&&t.matches&&t.matches('input.t:not([type=password])');
+  ['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{if(!(e.target&&e.target.closest&&e.target.closest('input[type=password]')))e.preventDefault()},true));
+  ['paste','drop','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(ans(e.target))e.preventDefault()},true));
+  document.addEventListener('beforeinput',e=>{if(ans(e.target)&&/^insertFrom(Paste|Drop|Yank|PasteAsQuotation)$/.test(e.inputType||''))e.preventDefault()},true);
+  document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('input[type=password]')))e.preventDefault()},true);
+  document.addEventListener('dragstart',e=>e.preventDefault(),true)})();
 // ---------- 결과 기록 ----------
 function keep(){if(TRY||!R||(ST.days[R.date]&&ST.days[R.date].end))return;ST.cur={date:R.date,steps:R.steps,i:R.i,res:R.res,nv:R.nv};save()}
 function done1(ok,extra){const s=R.steps[R.i];if(R.res[R.i])return;R.res[R.i]=Object.assign({t:s.t,b:s.b,ok:!!ok},extra||{});
