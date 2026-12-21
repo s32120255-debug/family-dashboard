@@ -280,3 +280,23 @@ window.NOUN={G:[
   ['TV 꺼','Turn off the TV','a','"TV라는 기계" → the.']]}
 
 ]};
+
+/* 📘 개념 카드 확인 문제(엄마 12/21 「다 안 읽어, 그렇다고 줄이는 건 답이 아니고」 → 한 화면에 한 줄 + 둘 중 고르기, 맞혀야 다음)
+   묶음마다 [card.why 한 줄씩 …, 마지막은 card.test] 순서. 한 줄 = [물음, 맞는 것, 틀린 것]. 줄 수가 why+1과 같아야 해요. */
+window.NOUN.CHK={
+aan:[['a가 원래 나온 말은?','one (하나)','the (그)'],['맞는 것은?','a book','a books'],['apple 앞에는?','an apple','a apple'],['uniform(「유」 소리) 앞에는?','a uniform','an uniform']],
+pl:[['「사과 세 개」에 「들」이 있나요?','없어요','있어요'],['사과 세 개','three apples','three apple'],['나는 개를 좋아해 (개 전체)','I like dogs','I like dog'],['공 하나','one ball','one balls']],
+sp:[['box 여럿은?','boxes','boxs'],['boy 여럿은?','boys','boies'],['leaf 여럿은?','leaves','leafs'],['piano 여럿은?','pianos','pianoes'],['watch 여럿은?','watches','watchs']],
+irr:[['foot 여럿은?','feet','foots'],['child 여럿은?','children','childs'],['사람 다섯 명','five people','five peoples'],['human 여럿은?','humans','humen']],
+same:[['사슴 세 마리','three deer','three deers'],['양 두 마리','two sheep','two sheeps'],['a sheep / two sheep에서 몇 마리인지 알려 주는 것은?','앞의 a·two','sheep 끝의 -s'],['물고기 다섯 마리','five fish','five fishes']],
+pair:[['바지가 늘 -s 꼴인 까닭은?','두 쪽이 한 몸이라서','바지가 많아서'],['내 바지는 새것이야','My pants are new','My pant is new'],['청바지 두 벌','two pairs of jeans','two jeans'],['가위 하나','a pair of scissors','a scissor']],
+unc:[['물을 반으로 나누면?','그래도 물 → 셀 수 없음','물 두 개 → 셀 수 있음'],['숙제가 많아','a lot of homework','a lot of homeworks'],['좋은 소식','good news','a good news'],['물 좀','some water','a water'],['사과 반쪽도 「사과 하나」일까?','아니요 → 사과는 셀 수 있음','네 → 사과는 셀 수 없음']],
+unit:[['커피는?','셀 수 없어요','셀 수 있어요'],['커피 한 잔','a cup of coffee','a coffees'],['커피 두 잔','two cups of coffee','two cup of coffees'],['바나나 한 송이','a bunch of bananas','a bunch of banana'],['케이크 세 조각','three pieces of cake','three piece of cakes']],
+both:[['케이크 두 개 (통째로)','two cakes','two cake'],['케이크 좀 먹을래? (잘라서)','some cake','some cakes'],['나는 닭고기를 먹었어','I ate chicken','I ate a chicken'],['유리컵 하나','a glass','glass'],['피자 한 판 (통째로)','a pizza','pizza']],
+agr:[['is / are를 고르는 기준은?','실제로 몇 개인지','낱말 끝에 -s가 있는지'],['The news ___ good.','is','are'],['People ___ kind.','are','is'],['Everyone ___ here.','is','are'],['The children ___ playing.','are','is']],
+qty:[['많다·적다를 말하기 전에 먼저 볼 것은?','셀 수 있는지','낱말이 몇 글자인지'],['나는 책이 많아','I have many books','I have much books'],['나는 물이 많이 없어',"I don't have much water","I don't have many water"],['모든 학생 (한 명 한 명 다)','every student','every students'],['사과 몇 개','a few apples','a little apples']],
+ath:[['the가 나온 말은?','that (그)','one (하나)'],['(처음 말할 때) 나 공 하나 주웠어','I found a ball','I found the ball'],['(우리가 찾던 그 공) 찾았어!','I found the ball','I found a ball'],['a / the를 고르는 기준은?','듣는 사람이 어느 건지 아는지','몇 번째로 나왔는지'],['옛날에 호랑이가 살았어요. 호랑이는 배가 고팠어요. → 두 번째 호랑이는?','the tiger','a tiger'],['우리 아빠는 의사야','My dad is a doctor','My dad is the doctor'],['(친구는 모르는) 내가 산 새 책','a new book','the new book']],
+the0:[['the를 고르는 기준은?','듣는 사람이 찾을 수 있는지','처음 나왔는지'],['(교실에서) 칠판 봐','Look at the board','Look at a board'],['(방금 말한 자전거의) 벨이 고장 났어','The bell is broken','A bell is broken'],['해가 떴어','The sun is up','A sun is up'],['빨간 모자를 쓴 그 남자아이','the boy in the red hat','a boy in a red hat'],['우리 반에서 가장 키 큰 아이','the tallest kid','a tallest kid'],['내 가방','my bag','the my bag'],['한강 · 한국','the Han River · Korea','Han River · the Korea'],['(거실에서) TV 꺼','Turn off the TV','Turn off a TV']],
+kind:[['나는 토끼 한 마리를 갖고 싶어','I want a rabbit','I want rabbits'],['나는 토끼를 좋아해 (토끼라는 동물)','I like rabbits','I like a rabbit'],['「I like rabbit」은 어떻게 들릴까?','토끼고기를 좋아해','토끼 한 마리를 좋아해'],['고양이는 잠을 많이 자 (고양이 전체)','Cats sleep a lot','The cat sleeps a lot'],['우유는 하얘 (우유 전부)','Milk is white','The milk is white'],['부자들 (부자인 사람들)','the rich','a rich'],['이 파이에는 사과가 들어 있어 (재료)','There is apple in this pie','There is an apple in this pie']],
+act:[['나는 학교에 다녀 (공부하러)','I go to school','I go to the school'],['나는 9시에 자러 가','I go to bed at nine','I go to the bed at nine'],['침대 위에 앉아','Sit on the bed','Sit on bed'],['버스로 (가는 방법)','by bus','by the bus'],['버스에 모자를 두고 내렸어','I left my hat on the bus','I left my hat on bus'],['나는 TV를 봐','I watch TV','I watch a TV'],['(선생님 만나러) 엄마가 학교에 갔어','Mom went to the school','Mom went to school']]
+};
