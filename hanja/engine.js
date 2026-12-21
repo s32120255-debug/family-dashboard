@@ -363,6 +363,14 @@
     if (s.step === 'card') return card(grp);
     if (s.step === 'drill') return drill(grp);
   }
+  /* 소리 가족: 같은 소리 부품을 가진 글자를 묶어 보여 줌 (fam.js) */
+  function famBox(c) {
+    const FM = window.HJFAM; const k = FM && FM.BY[c]; if (!k) return '';
+    const f = FM.F[k], kn = known();
+    const chips = f.m.map((x) => `<span class="fc${x === c ? ' cur' : kn.has(x) ? '' : ' nw'}"><span class="han">${x}</span><small>${esc(hun(x))}</small></span>`).join('');
+    const head = f.m.includes(k) ? '' : `<span class="fc pt"><span class="han">${k}</span><small>소리 ${esc(f.r)}</small></span>`;
+    return `<div class="fam"><div class="ft">🔊 소리 가족 · <span class="han">${k}</span> 부품이 들어가면 소리가 비슷해요</div><div class="fm">${head}${chips}</div></div>`;
+  }
   function card(grp) {
     const s = R.day.nw;
     if (s.ci >= grp.length) { s.step = 'drill'; s.ci = 0; s.dq = null; save(); return nw() }
@@ -377,6 +385,7 @@
       ${(window.HJIMG || '').includes(c) ? `<img class="cimg" src="img/${c.codePointAt(0).toString(16)}.webp?v=2" alt="${c} ${esc(o.h)} ${esc(o.e)}">` : `<div class="han huge">${c}</div>
       <div class="hn">${esc(o.h)} <b>${esc(o.e)}</b></div>
       <div class="muted">부수 <span class="han">${radTxt(o.b)}</span></div>`}
+      ${famBox(c)}
       <div class="wl">${ws.map((w) => `<div class="w"><span class="han">${w.w.replace(c, `<b>${c}</b>`)}</span> ${esc(w.r)}${w.m ? `<div class="muted">${esc(w.m)}</div>` : ''}</div>`).join('')}</div>
       ${extra.length ? `<div class="muted ex2">${extra.join('<br>')}</div>` : ''}
       <button class="btn" id="go">가리고 확인 ▶</button></div>`, stepBar('new'));
