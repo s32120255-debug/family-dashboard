@@ -1,4 +1,5 @@
-/* 별빛 한능검 엔진 — 단원마다 📖 이야기 → 🧩 체화(2·3·5개) → 🃏 단서 카드 → 🎯 심화 5지선다 → ⏳ 순서, 🔁 다시 보기(1·3·7·14·30일), 🔎 찾아보기.
+/* 별빛 한능검 엔진 (완성판 바탕) — 단원마다 📖 이야기 → 🧩 체화(묶음마다 두 개씩, 쉬운 말 ↔ 이름 두 방향) → 🎯 심화(묶음마다 시험 단서·표현·짝, 단원 종합 자료) → ⏳ 순서.
+   🔁 다시 보기(1·3·7·14·30일 + 심화 오답), 📝 실전 50문제 20회(전 범위), 🔎 찾아보기.
    기록은 한 문서(rec), 답마다 저장. 미리보기(try)는 저장 안 함 + ⏭ 건너뛰기. 리포트(mom)는 엄마 비밀번호 뒤. */
 (function () {
   const U = window.HN.U, EX = window.HN.EX;
@@ -10,46 +11,31 @@
   const shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
   const INT = [1, 3, 7, 14, 30];
   const NUM = ['①', '②', '③', '④', '⑤'];
-  const SETS = [[0, 1], [2, 3, 4], [0, 1, 2, 3, 4]], SETN = ['둘을 비교해', '세 개를 구별해', '다섯 개를 섞어 봐'];
-  const CARDS_PER = 10, REV_MAX = 20;
+  const REV_MAX = 20, WR_MAX = 10;
+  const short1 = (t) => t.split(' ')[0];
 
-  let R, SAVE, MODE, APP, MOMOK;
+  /* ---------- 문제 은행(완성판과 같은 순서): 묶음마다 [시험 단서→이름, 쉬운 말→시험 표현] × 단서 + 짝 찾기 1, 단원마다 종합 자료 5 = 1,000문제 ---------- */
+  const EXTRA = { 1: 44, 2: 53, 3: 20, 5: 3 }; // 4개짜리 묶음에 붙이는 다섯째 보기
+  const POOL = U.map((u, ui) => u.g.map(([, ls]) => ls.length < 5 ? ls.concat([EXTRA[ui]]) : ls.slice()));
+  const GOF = U.map((u) => { const m = {}; u.g.forEach(([, ls], j) => ls.forEach((id) => m[id] = j)); return m });
+  const BANK = [];
+  U.forEach((u, ui) => {
+    u.g.forEach(([, ls], j) => {
+      ls.forEach((id) => { BANK.push({ ui, j, id, kind: 0, k: ui + '-0-' + id }); BANK.push({ ui, j, id, kind: 1, k: ui + '-1-' + id }) });
+      BANK.push({ ui, j, id: ls[j % ls.length], kind: 2, k: ui + '-2-g' + j });
+    });
+    u.m.forEach((m, id) => BANK.push({ ui, j: -1, id, kind: 3, k: ui + '-3-' + id }));
+  });
+  const BK = {}; BANK.forEach((b) => BK[b.k] = b);
+  const TESTS = Array.from({ length: 20 }, () => []); { let s = 0; U.forEach((u, ui) => BANK.filter((b) => b.ui === ui).forEach((b) => TESTS[s++ % 20].push(b.k))) }
+  const KLAB = ['시험 단서 → 이름', '쉬운 말 → 시험 표현', '옳은 짝 찾기', '종합 자료', '쉬운 말 → 이름', '이름 → 쉬운 말'];
+
+  let R, SAVE, MODE, APP;
   const save = () => { if (MODE === 'try') return; try { SAVE(R) } catch (e) { } };
-
-  /* ---------- 문장 나누기 ---------- */
-  const sents = (t) => t.split(/(?<=[.?!])\s+/).filter(Boolean);
-
-  /* ---------- 단서 카드(q + 보충 낱말 w) ---------- */
-  const CARD = U.map((u, ui) => u.q.map((q, i) => ({ k: ui + '-q' + i, a: q[0], t: q[1] })).concat(u.w.map((w, i) => ({ k: ui + '-w' + i, a: w[0], t: w[1], w: 1 }))));
-  const base = (s) => s.replace(/\(.*?\)/g, '').replace(/\s/g, '').replace(/^(고구려|백제|신라|발해|고려|조선|통일신라)/, '').replace(/(대왕|왕|여왕)$/, '') || s.replace(/\s/g, '');
-  const flat = (s) => s.replace(/\s|·|\(|\)/g, '');
-  const STOP = new Set(['하였다', '있었다', '되었다', '이었다', '였다', '이다', '것이다', '설치', '관련', '연결된다', '연결', '사용', '중심', '활동', '시기', '국가', '정부', '전개', '추진', '이후', '당시', '지역', '우리', '나라', '사람', '처음', '신라', '백제', '고구려', '고려', '조선', '발해', '일본', '중국', '왕의', '왕이', '때의', '이야', '거야', '있어', '했어', '만든', '세운', '시대', '조직', '세력', '운동', '전쟁', '사건', '정치', '제도', '기구', '단체', '이름', '수도', '국왕', '하는', '나중', '함께', '모든', '다른', '대한', '통해', '위해', '이끈', '맺은', '만들', '그때', '이때', '지금', '최초', '마지막', '주도', '기반', '강화', '확대', '이루', '영향', '계기', '결과', '대표', '실시', '시행', '발표', '시작', '발생', '수립', '확립', '조선의', '년대']);
-  const toks = (s) => (s.match(/[가-힣A-Za-z0-9]{2,}/g) || []).map((w) => w.replace(/(으로|에서|에게|하고|하여|하며|이며|이고|이나|와의|과의|을|를|은|는|이|가|의|와|과|에|도|로)$/, '')).filter((w) => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w));
-  const KIND = (a) => /(왕|종|조|군)$/.test(a) && a.length <= 5 ? 'king' : /(운동|항쟁|혁명|시위|봉기|의병|정변|군란|난)$/.test(a) ? 'mov' : /(전투|대첩|싸움|양요|호란|참변|전쟁)$/.test(a) ? 'war' : /(조약|협약|선언|성명|장정|각서|합의서|의정서|조규|약조)$/.test(a) ? 'deal' : /(법|제|령|과|전)$/.test(a) ? 'law' : /(회|단|당|부|군|대|사|청|원|감|성)$/.test(a) ? 'org' : 'x';
-  function cardOpts(ui, card, n) {
-    const A = base(card.a), T = flat(card.t), Tt = new Set(toks(card.t));
-    const names = {}; CARD[ui].forEach((c) => { (names[c.a] = names[c.a] || []).push(c.t) });
-    U[ui].m.forEach((m) => { (names[m[0]] = names[m[0]] || []).push(m[1] + ' ' + m[2]) });
-    const ok = (x) => {
-      if (x === card.a) return false; const B = base(x);
-      if (B === A || B.includes(A) || A.includes(B)) return false;
-      if (T.includes(B) || (B.length >= 4 && T.includes(B.slice(0, B.length - 2)))) return false;
-      if (names[x].some((t) => flat(t).includes(A))) return false;
-      if (names[x].some((t) => toks(t).some((w) => Tt.has(w)))) return false;
-      return true;
-    };
-    const cand = shuf(Object.keys(names).filter(ok)), kind = KIND(card.a);
-    const out = [], seen = new Set();
-    for (const x of cand.filter((x) => KIND(x) === kind).concat(cand.filter((x) => KIND(x) !== kind))) {
-      const B = base(x); if (seen.has(B) || [...seen].some((y) => y.includes(B) || B.includes(y))) continue;
-      seen.add(B); out.push(x); if (out.length >= n) break;
-    }
-    return out;
-  }
 
   /* ---------- 기록 ---------- */
   function initR() {
-    R.p = R.p || {}; R.m = R.m || {}; R.c = R.c || {}; R.stg = R.stg || {}; R.hard = R.hard || {}; R.ord = R.ord || {};
+    R.p = R.p || {}; R.L = R.L || {}; R.h = R.h || {}; R.wr = R.wr || {}; R.ex = R.ex || {}; R.ord = R.ord || {}; R.gi = R.gi || {};
     R.hist = R.hist || {}; R.ty = R.ty || {}; R.mc = R.mc || {}; R.log = R.log || []; R.cur = R.cur || 0;
   }
   const H = () => { const d = today(); return R.hist[d] = R.hist[d] || { a: 0, f: 0, s: 0, sk: 0 } };
@@ -57,30 +43,38 @@
     const h = H(); h.a++; if (first) h.f++;
     const t = R.ty[type] = R.ty[type] || [0, 0]; t[1]++; if (first) t[0]++;
     if (!first) R.mc[key] = (R.mc[key] || 0) + 1;
-    R.log.push([today(), type, key, first ? 1 : 0, String(wrong || '').replace(/\|/g, '/')].join('|')); // Firestore는 배열 속 배열을 못 담아 글로 저장 if (R.log.length > 300) R.log = R.log.slice(-300);
+    R.log.push([today(), type, key, first ? 1 : 0, String(wrong || '').replace(/\|/g, '/')].join('|')); // Firestore는 배열 속 배열을 못 담아 글로 저장
+    if (R.log.length > 300) R.log = R.log.slice(-300);
   }
-  const skipMark = () => { H().sk++ };
-  function sched(obj, ok) { // 간격 복습: 첫 시도 정답이면 한 칸 올라감, 틀리면 처음부터(내일)
-    if (ok) { const l = obj.l || 0; obj.nx = addDays(today(), INT[Math.min(4, l)]); obj.l = l + 1 } else { obj.l = 0; obj.nx = addDays(today(), 1) }
+  const lk = (ui, id) => ui + '-' + id;
+  const learned = (ui, id) => { const o = R.L[lk(ui, id)]; return !!(o && o.b === 3) };
+  function learnMark(ui, id, bit, ok) { // bit 1 = 쉬운 말→이름, 2 = 이름→쉬운 말. 둘 다 혼자 맞히면 익힘 → 1·3·7·14·30일
+    const o = R.L[lk(ui, id)] = R.L[lk(ui, id)] || { b: 0, l: 0 };
+    if (!ok) { o.b = (o.b || 0) & ~bit; o.l = 0; o.nx = addDays(today(), 1); return }
+    o.b = (o.b || 0) | bit;
+    if (o.b === 3 && (!o.nx || o.nx <= today()) && o.sd !== today()) { const l = o.l || 0; o.nx = addDays(today(), INT[Math.min(4, l)]); o.l = l + 1; o.sd = today() }
   }
-  const stg = (ui) => R.stg[ui] = R.stg[ui] || [0, 0, 0];
+  const grpDone = (ui, j) => U[ui].g[j][1].every((id) => learned(ui, id));
+  const learnedN = (ui) => U[ui].q.filter((_, id) => learned(ui, id)).length;
+  const ALLQ = U.reduce((a, u) => a + u.q.length, 0);
+  const allLearned = () => U.reduce((a, u, ui) => a + learnedN(ui), 0);
   const pDone = (ui) => U[ui].p.filter((_, j) => R.p[ui + '-' + j]).length;
-  const cKnown = (ui) => CARD[ui].filter((c) => R.c[c.k] && R.c[c.k].l >= 2).length;
-  const cSeen = (ui) => CARD[ui].filter((c) => R.c[c.k]).length;
-  const hardN = (ui) => U[ui].m.filter((_, i) => R.hard[ui + '-' + i]).length;
   const ordN = (ui) => U[ui].o.filter((_, i) => R.ord[ui + '-' + i]).length;
+  const UB = U.map((u, ui) => BANK.filter((b) => b.ui === ui));
+  const unitBank = (ui) => UB[ui];
+  const hardN = (ui) => UB[ui].filter((b) => R.h[b.k]).length;
+  const grpBank = (ui, j) => UB[ui].filter((b) => b.j === j);
+  const gi = (ui) => { let j = R.gi[ui] || 0; if (j >= U[ui].g.length) j = 0; return j };
   function dueList() {
     const d = today(), out = [];
-    U.forEach((u, ui) => u.m.forEach((m, i) => { const o = R.m[ui + '-' + i]; if (o && o.nx && o.nx <= d) out.push({ t: 'm', ui, i, nx: o.nx }) }));
-    U.forEach((u, ui) => CARD[ui].forEach((c) => { const o = R.c[c.k]; if (o && o.nx && o.nx <= d) out.push({ t: 'c', ui, c, nx: o.nx }) }));
+    U.forEach((u, ui) => u.q.forEach((_, id) => { const o = R.L[lk(ui, id)]; if (o && o.nx && o.nx <= d) out.push({ ui, id, nx: o.nx }) }));
     return out.sort((a, b) => a.nx < b.nx ? -1 : a.nx > b.nx ? 1 : 0);
   }
-  function nextStep(ui) { // 단원에서 지금 할 것
-    const s = stg(ui);
+  const wrongList = () => Object.keys(R.wr).filter((k) => BK[k]);
+  function nextStep(ui) {
     if (pDone(ui) < U[ui].p.length) return 'story';
-    if (!s[0] || !s[1] || !s[2]) return 'body';
-    if (cKnown(ui) < CARD[ui].length && CARD[ui].some((c) => !R.c[c.k])) return 'card';
-    if (hardN(ui) < 5) return 'deep';
+    if (learnedN(ui) < U[ui].q.length) return 'body';
+    if (hardN(ui) < UB[ui].length) return 'deep';
     if (ordN(ui) < U[ui].o.length) return 'ord';
     return null;
   }
@@ -94,8 +88,8 @@
   const bar = (i, n) => `<div class="bar"><div style="width:${Math.round(100 * i / Math.max(1, n))}%"></div></div><div class="cnt">${i} / ${n}</div>`;
   const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f };
 
-  /* 고르기 한 문제: 두 번 기회(보기 2개면 한 번), 두 번 틀리면 정답 + 까닭.
-     opt = {title, sub, kind, q, opts:[html], a, why, one, done(first, wrongIdx|null, skipped), back} */
+  /* 고르기 한 문제: 보기 3개 이상이면 두 번 기회, 두 번 틀리면 정답 + 까닭. 보기 2개면 한 번.
+     opt = {title, sub, kind, q, opts:[html], a, why:[html per option]|html, hint, back, one, done(first, wrongIdx|null, skipped)} */
   function ask(opt) {
     const tries = { n: 0, w: null }; if (window.HN_TEST) window.__A = opt.a;
     const two = !opt.one && opt.opts.length > 2;
@@ -107,70 +101,77 @@
     let hinted = false;
     on('hint', () => { hinted = true; document.getElementById('hintbox').innerHTML = `<div class="fb show">💡 ${opt.hint}</div>` });
     on('back', opt.back);
-    on('skip', () => { if (MODE !== 'try') skipMark(); opt.done(MODE === 'try' ? true : null, null, true) });
+    on('skip', () => { if (MODE !== 'try') H().sk++; opt.done(MODE === 'try' ? true : null, null, true) });
     const fb = document.getElementById('fb'), bs = [...APP.querySelectorAll('.opt')];
+    const whyOf = (i) => Array.isArray(opt.why) ? opt.why[i] : opt.why;
     bs.forEach((b) => b.onclick = () => {
       const i = +b.dataset.i; if (b.disabled) return;
       tries.n++;
       if (i === opt.a) {
         bs.forEach((x) => x.disabled = true); b.classList.add('ok');
         const first = tries.n === 1 && !hinted;
-        fb.innerHTML = `<div class="fb ok">${first ? '맞아요.' : '맞아요. 다음에 다시 나와요.'}${opt.why ? '<br>' + opt.why : ''}</div><div class="nav"><span></span><button class="btn" id="go">다음 ▶</button></div>`;
+        fb.innerHTML = `<div class="fb ok">${first ? '맞아요.' : hinted && tries.n === 1 ? '힌트로 찾았어요. 다음에 다시 나와요.' : '맞아요. 다음에 다시 나와요.'}${whyOf(i) ? '<br>' + whyOf(i) : ''}</div><div class="nav"><span></span><button class="btn" id="go">다음 ▶</button></div>`;
         on('go', () => opt.done(first, tries.w, false));
         return;
       }
       b.classList.add('no'); b.disabled = true; if (tries.w == null) tries.w = i;
       if (two && tries.n === 1) { fb.innerHTML = `<div class="fb try">한 번 더 생각해 봐요.</div>`; return }
       bs.forEach((x) => x.disabled = true); bs[opt.a].classList.add('ok');
-      fb.innerHTML = `<div class="fb show">답은 ${NUM[opt.a]} ${opt.opts[opt.a]}${opt.why ? '<br>' + opt.why : ''}</div><div class="nav"><span></span><button class="btn" id="go">다음 ▶</button></div>`;
+      fb.innerHTML = `<div class="fb show">답은 ${NUM[opt.a]} ${opt.opts[opt.a]}${whyOf(opt.a) ? '<br>' + whyOf(opt.a) : ''}${tries.w != null && Array.isArray(opt.why) ? `<hr>고른 것: ${opt.opts[tries.w]}<br>${opt.why[tries.w]}` : ''}</div><div class="nav"><span></span><button class="btn" id="go">다음 ▶</button></div>`;
       on('go', () => opt.done(false, tries.w, false));
     });
   }
+  const desc = (ui, x) => { const q = U[ui].q[x]; return `<b>${esc(q[0])}</b> · ${esc(q[2])}<br><span class="muted">${esc(q[1])}</span>` };
 
   /* ---------- 처음 화면 ---------- */
   function home() {
-    const due = dueList(), ui = R.cur, ns = nextStep(ui);
-    const NS = { story: '📖 이야기 읽기', body: '🧩 체화 연습', card: '🃏 단서 카드', deep: '🎯 심화 5문제', ord: '⏳ 순서 연습' };
-    let now = '';
+    const due = dueList(), wr = wrongList(), ui = R.cur, ns = nextStep(ui);
+    const NS = { story: '📖 이야기 읽기', body: '🧩 체화 연습', deep: '🎯 심화', ord: '⏳ 순서 연습' };
+    let now;
     if (due.length) now = `<button class="btn big" id="now">🔁 오늘 다시 보기 ${Math.min(due.length, REV_MAX)}개부터</button>`;
-    else if (ns) now = `<button class="btn big" id="now">${U[ui].title.split(' ')[0]} · ${NS[ns]}</button>`;
+    else if (ns) now = `<button class="btn big" id="now">${short1(U[ui].title)} · ${NS[ns]}</button>`;
     else now = `<div class="fb ok">${esc(U[ui].title)}을(를) 다 했어요. 아래에서 다음 단원을 골라요.</div>`;
-    page('별빛 한능검', `<div class="card"><h2>지금 할 것</h2>${now}</div>
+    const al = allLearned();
+    page('별빛 한능검', `<div class="card"><h2>지금 할 것</h2>${now}
+      <div class="muted" style="margin-top:10px">체화한 단서 ${al} / ${ALLQ} · 심화 맞힌 문제 ${Object.keys(R.h).length} / ${BANK.length}</div>${bar(al, ALLQ)}</div>
       <div class="card"><h2>단원</h2>${U.map((u, i) => {
-        const s = stg(i), done = !nextStep(i);
-        return `<div class="lrow${i === ui ? ' on' : ''}"><div><div class="ln">${done ? '✓ ' : ''}${esc(u.title)}</div><div class="muted">이야기 ${pDone(i)}/${u.p.length} · 체화 ${s.filter(Boolean).length}/3 · 카드 ${cKnown(i)}/${CARD[i].length} · 심화 ${hardN(i)}/5 · 순서 ${ordN(i)}/${u.o.length}</div></div><button class="btn light" data-u="${i}">열기</button></div>`
+        const done = !nextStep(i);
+        return `<div class="lrow${i === ui ? ' on' : ''}"><div><div class="ln">${done ? '✓ ' : ''}${esc(u.title)}</div><div class="muted">이야기 ${pDone(i)}/${u.p.length} · 체화 ${learnedN(i)}/${u.q.length} · 심화 ${hardN(i)}/${UB[i].length} · 순서 ${ordN(i)}/${u.o.length}</div></div><button class="btn light" data-u="${i}">열기</button></div>`
       }).join('')}</div>
+      <div class="card"><h2>더 하기</h2>
+        <div class="lrow"><div><div class="ln">🔁 다시 보기</div><div class="muted">오늘 볼 단서 ${due.length}개 · 심화 오답 ${wr.length}개</div></div><button class="btn light" id="rev">하기</button></div>
+        <div class="lrow"><div><div class="ln">📝 실전 50문제</div><div class="muted">전 범위 20회 · 배우지 않은 것도 나와요 · 정답은 끝나고 확인</div></div><button class="btn light" id="ex">열기</button></div>
+      </div>
       <div class="foot"><button class="lnk" id="find">🔎 찾아보기</button></div>
       <div class="muted foot">연습 문제는 공부용으로 새로 쓴 것이라 기출 원문과 달라요.</div>`);
     on('now', () => due.length ? review() : go(ui, ns));
-    on('find', () => find(ui));
+    on('rev', review); on('ex', examList); on('find', () => find(ui));
     APP.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { R.cur = +b.dataset.u; save(); unit(R.cur) });
   }
-  function go(ui, s) { ({ story: () => story(ui), body: () => body(ui), card: () => cards(ui), deep: () => deep(ui), ord: () => ordList(ui) })[s]() }
+  function go(ui, s) { ({ story: () => story(ui), body: () => groups(ui, 'body'), deep: () => groups(ui, 'deep'), ord: () => ordList(ui) })[s]() }
 
   function unit(ui) {
-    const u = U[ui], s = stg(ui), ns = nextStep(ui), lock = !s[2] && MODE !== 'try';
-    const row = (k, name, info, btn) => `<div class="lrow${ns === k ? ' on' : ''}${btn === 'lock' ? ' lock' : ''}"><div><div class="ln">${name}</div><div class="muted">${info}</div></div>${btn === 'lock' ? '<span class="muted">🔒</span>' : `<button class="btn${ns === k ? '' : ' light'}" data-s="${k}">${ns === k ? '지금 하기' : '열기'}</button>`}</div>`;
+    const u = U[ui], ns = nextStep(ui);
+    const row = (k, name, info) => `<div class="lrow${ns === k ? ' on' : ''}"><div><div class="ln">${name}</div><div class="muted">${info}</div></div><button class="btn${ns === k ? '' : ' light'}" data-s="${k}">${ns === k ? '지금 하기' : '열기'}</button></div>`;
     page(u.title, `<div class="card">
       ${row('story', '📖 이야기', `한 문장씩 읽고 확인 · ${pDone(ui)} / ${u.p.length}`)}
-      ${row('body', '🧩 체화 연습', `둘 비교 → 셋 구별 → 다섯 섞기 · ${s.filter(Boolean).length} / 3단계`)}
-      ${row('card', '🃏 단서 카드', `단서 보고 이름 고르기 · 익힌 카드 ${cKnown(ui)} / ${CARD[ui].length}`)}
-      ${row('deep', '🎯 심화 5지선다', lock ? '체화 3단계를 마치면 열려요' : `긴 문장에서 찾기 · 혼자 맞힌 개념 ${hardN(ui)} / 5`, lock ? 'lock' : '')}
-      ${row('ord', '⏳ 순서 연습', `무엇이 먼저 일어났을까 · ${ordN(ui)} / ${u.o.length}`)}
+      ${row('body', '🧩 체화', `묶음 ${u.g.length}개 · 두 개씩 · 두 방향 다 맞히면 익힘 · ${learnedN(ui)} / ${u.q.length}`)}
+      ${row('deep', '🎯 심화', `묶음을 체화하면 열려요 · 맞힌 문제 ${hardN(ui)} / ${UB[ui].length}`)}
+      ${row('ord', '⏳ 순서', `무엇이 먼저 일어났을까 · ${ordN(ui)} / ${u.o.length}`)}
       </div><div class="foot"><button class="lnk" id="find">🔎 이 단원 찾아보기</button></div>`);
     APP.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => go(ui, b.dataset.s));
     on('find', () => find(ui));
   }
 
   /* ---------- 📖 이야기: 한 화면 한 문장 → 두 개 중 고르기 ---------- */
-  function story(ui, j0) {
-    const u = U[ui];
-    let j = j0 != null ? j0 : u.p.findIndex((_, j) => !R.p[ui + '-' + j]); if (j < 0) j = 0;
+  const sents = (t) => t.split(/(?<=[.?!])\s+/).filter(Boolean);
+  function story(ui) {
+    let j = U[ui].p.findIndex((_, j) => !R.p[ui + '-' + j]); if (j < 0) j = 0;
     readP(ui, j, 0);
   }
   function readP(ui, j, k) {
     const u = U[ui], p = u.p[j], ss = sents(p[1]);
-    page('📖 ' + p[0], `<div class="card"><div class="kind">${esc(u.title.split(' ')[0])} 이야기 ${j + 1} / ${u.p.length} · 문장 ${k + 1} / ${ss.length}</div>
+    page('📖 ' + p[0], `<div class="card"><div class="kind">${esc(short1(u.title))} 이야기 ${j + 1} / ${u.p.length} · 문장 ${k + 1} / ${ss.length}</div>
       <div class="sent">${esc(ss[k])}</div></div>
       <div class="nav"><button class="btn light" id="back">◀ 이전</button><button class="btn" id="next">다음 ▶</button></div>
       <div class="foot"><button class="lnk" id="list">이야기 목록</button></div>`);
@@ -185,7 +186,7 @@
     ask({
       title: '📖 ' + p[0], kind: '방금 읽은 이야기를 떠올려요', q: '방금 읽은 이야기의 <b class="k">시험 단서</b>는 어느 쪽일까요?',
       opts: ord.map(esc), a: ord.indexOf(p[2]), one: true, back: () => readP(ui, j, sents(p[1]).length - 1),
-      why: '', done: (first, w, sk) => {
+      done: (first, w, sk) => {
         if (sk) { if (MODE === 'try') R.p[ui + '-' + j] = 1; return clueP(ui, j, false) }
         mark('story', ui + '-p' + j, first); H().s++;
         if (first) R.p[ui + '-' + j] = 1;
@@ -202,7 +203,7 @@
     on('next', () => {
       if (!last) return readP(ui, j + 1, 0);
       const miss = u.p.findIndex((_, x) => !R.p[ui + '-' + x]);
-      if (miss >= 0 && miss !== j && MODE !== 'try') return page('📖 이야기', `<div class="card center-box"><p>아직 확인을 못 한 이야기가 있어요.</p><button class="btn" id="m">${esc(u.p[miss][0])} 다시 읽기</button></div>`, '') || on('m', () => readP(ui, miss, 0));
+      if (miss >= 0 && miss !== j && MODE !== 'try') { page('📖 이야기', `<div class="card center-box"><p>아직 확인을 못 한 이야기가 있어요.</p><button class="btn" id="m">${esc(u.p[miss][0])} 다시 읽기</button></div>`); on('m', () => readP(ui, miss, 0)); return }
       unit(ui);
     });
   }
@@ -212,127 +213,171 @@
     APP.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => readP(ui, +b.dataset.j, 0));
   }
 
-  /* ---------- 🧩 체화: 장면 → 이름, 이름 → 단서 ---------- */
-  function body(ui) {
-    const s = stg(ui); let k = s.indexOf(0); if (k < 0) k = 2;
-    bodyIntro(ui, k);
-  }
-  function bodyIntro(ui, k) {
-    const u = U[ui], s = stg(ui);
-    const tabs = SETN.map((n, i) => `<button class="chip${i === k ? ' on' : ''}" data-k="${i}"${i > 0 && !s[i - 1] && MODE !== 'try' ? ' disabled' : ''}>${s[i] ? '✓ ' : ''}${i + 1}단계</button>`).join('');
-    page('🧩 체화 · ' + SETN[k], `<div class="chips">${tabs}</div><div class="card">
-      ${SETS[k].map((i) => `<div class="ccard"><b>${esc(u.m[i][0])}</b><div>${esc(u.m[i][1])}</div><div class="muted">단서: ${esc(u.m[i][2])}</div></div>`).join('')}
-      <p class="muted">이름을 가리면 어떤 말로 설명할 수 있을까요?</p>
-      <button class="btn" id="go">카드 덮고 시작하기</button></div>`);
-    APP.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { if (!b.disabled) bodyIntro(ui, +b.dataset.k) });
-    on('go', () => bodyRun(ui, k));
-  }
-  function bodyRun(ui, k) {
-    const g = SETS[k], a = shuf(g);
-    const Q = a.map((i) => ({ i, f: k < 2 ? 1 : 2 })); if (k < 2) Q.push(...shuf(g).map((i) => ({ i, f: 0 })));
-    const st = { Q, n: Q.length, d: 0, miss: {} };
-    bodyAsk(ui, k, st);
-  }
-  function bodyAsk(ui, k, st) {
-    if (!st.Q.length) return bodyEnd(ui, k, st);
-    const u = U[ui], it = st.Q.shift(), m = u.m[it.i], g = SETS[k], ans = shuf(g);
-    const f = it.f;
-    const head = f === 0 ? '이 이름에 맞는 단서는?' : f === 1 ? '어떤 이름과 이어질까?' : '이 단서는 누구(무엇)일까?';
-    ask({
-      title: '🧩 ' + SETN[k], sub: bar(st.d, st.n), kind: head, q: `<div class="quote">${esc(f === 0 ? m[0] : f === 1 ? m[1] : m[2])}</div>`,
-      opts: ans.map((x) => esc(f === 0 ? u.m[x][2] : u.m[x][0])), a: ans.indexOf(it.i), one: true,
-      hint: f === 0 ? esc(m[1]) : f === 1 ? esc(m[2]) : esc(m[1]),
-      done: (first, w, sk) => {
-        st.d++; const key = ui + '-' + it.i;
-        if (sk && MODE === 'try') return bodyAsk(ui, k, st);
-        if (sk) { if (!it.r) { st.Q.push(Object.assign({}, it, { r: 1 })); st.n++ } st.miss[it.i] = 1; return bodyAsk(ui, k, st) }
-        mark('body', key, first, w != null ? u.m[ans[w]][0] : '');
-        const o = R.m[key] = R.m[key] || {};
-        if (!first) { st.miss[it.i] = 1; o.l = 0; o.nx = addDays(today(), 1); if (!it.r) { st.Q.push(Object.assign({}, it, { r: 1 })); st.n++ } }
-        else if (k === 2 || f === 0 || it.r) { delete st.miss[it.i]; if (!o.nx || o.nx <= today()) sched(o, true) }
-        save();
-        if (!first && w != null) return compare(ui, it.i, ans[w], () => bodyAsk(ui, k, st));
-        bodyAsk(ui, k, st);
-      }
-    });
-  }
-  function compare(ui, a, b, next) {
-    const u = U[ui], c = (i) => `<div class="ccard"><b>${esc(u.m[i][0])}</b><div>${esc(u.m[i][1])}</div><div class="muted">단서: ${esc(u.m[i][2])}</div></div>`;
-    page('헷갈린 두 가지', `<div class="card"><div class="kind">차이를 찾아봐요</div>${c(a)}${c(b)}<p class="muted">다음에는 단서를 소리 내서 말해 봐요. 이 문제는 뒤에서 한 번 더 나와요.</p><button class="btn" id="go">다음 ▶</button></div>`);
-    on('go', next);
-  }
-  function bodyEnd(ui, k, st) {
-    const s = stg(ui), ok = !Object.keys(st.miss).length;
-    if (ok || MODE === 'try') { s[k] = 1; save() }
-    if (!ok && MODE !== 'try') return page('🧩 ' + SETN[k], `<div class="card center-box"><p>헷갈린 개념이 남았어요. 잠깐 쉬고 이 단계를 다시 해 봐요.</p><button class="btn" id="re">이 단계 다시 하기</button></div><div class="foot"><button class="lnk" id="u">단원으로</button></div>`) || (on('re', () => bodyIntro(ui, k)), on('u', () => unit(ui)));
-    const m = U[ui].m[SETS[k][SETS[k].length - 1]];
-    page('🧩 ' + SETN[k] + ' 마침', `<div class="card"><div class="kind">마지막으로 말해 볼까요?</div><div class="ccard"><b>${esc(m[0])}</b><div>무슨 단서로 알아봤어요? 한 가지만 소리 내서 말해 봐요.</div></div>
-      <details><summary>단서 확인</summary>${esc(m[2])}</details>
-      <div class="nav"><button class="btn light" id="u">단원으로</button><button class="btn" id="go">${k < 2 ? '다음 단계 ▶' : '🃏 단서 카드로 ▶'}</button></div></div>`);
-    on('u', () => unit(ui)); on('go', () => k < 2 ? bodyIntro(ui, k + 1) : cards(ui));
+  /* ---------- 묶음 고르기 ---------- */
+  function groups(ui, mode) {
+    const u = U[ui], cur = gi(ui);
+    page((mode === 'body' ? '🧩 체화 · ' : '🎯 심화 · ') + short1(u.title), `<div class="card"><h2>공부할 묶음</h2>
+      ${u.g.map(([name, ls], j) => {
+        const d = grpDone(ui, j), ln = ls.filter((id) => learned(ui, id)).length, gb = grpBank(ui, j), hn = gb.filter((b) => R.h[b.k]).length;
+        const lock = mode === 'deep' && !d && MODE !== 'try';
+        const info = mode === 'body' ? `익힌 단서 ${ln} / ${ls.length}` : lock ? '체화를 마치면 열려요' : `맞힌 문제 ${hn} / ${gb.length}`;
+        const fin = mode === 'body' ? d : hn === gb.length;
+        return `<div class="lrow${j === cur ? ' on' : ''}${lock ? ' lock' : ''}"><div><div class="ln">${fin ? '✓ ' : (j + 1) + '. '}${esc(name)}</div><div class="muted">${info}</div></div>${lock ? '<span class="muted">🔒</span>' : `<button class="btn light" data-g="${j}">하기</button>`}</div>`
+      }).join('')}
+      ${mode === 'deep' ? `<div class="lrow"><div><div class="ln">📚 단원 종합 자료</div><div class="muted">긴 문장 → 다섯 이름 · ${UB[ui].filter((b) => b.kind === 3 && R.h[b.k]).length} / ${u.m.length}</div></div><button class="btn light" id="m3">하기</button></div>` : ''}
+      </div><div class="foot"><button class="lnk" id="u">단원으로</button></div>`);
+    APP.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { const j = +b.dataset.g; R.gi[ui] = j; save(); mode === 'body' ? bodyIntro(ui, j) : deepRun(ui, grpBank(ui, j), j) });
+    on('m3', () => deepRun(ui, UB[ui].filter((b) => b.kind === 3), -1));
+    on('u', () => unit(ui));
   }
 
-  /* ---------- 🃏 단서 카드: 단서 보고 이름 셋 중 고르기 ---------- */
-  function cards(ui) {
-    const d = today();
-    const due = CARD[ui].filter((c) => R.c[c.k] && R.c[c.k].nx && R.c[c.k].nx <= d);
-    const fresh = CARD[ui].filter((c) => !R.c[c.k]);
-    let pick = due.concat(fresh).slice(0, CARDS_PER), extra = false;
-    if (!pick.length) { pick = shuf(CARD[ui]).slice(0, CARDS_PER); extra = true }
-    const st = { Q: pick.map((c) => ({ c })), n: pick.length, d: 0, wrong: 0, extra };
-    cardAsk(ui, st);
+  /* ---------- 🧩 체화: 두 개씩 카드 → 덮고 쉬운 말→이름, 이름→쉬운 말 ---------- */
+  function bodyIntro(ui, j) {
+    const u = U[ui], [name, ls] = u.g[j], un = ls.filter((id) => !learned(ui, id));
+    const all = !un.length, ids = all ? ls : un.slice(0, 2);
+    page('🧩 ' + name, `<div class="card"><div class="kind">${esc(short1(u.title))} · 묶음 ${j + 1} / ${u.g.length} · 익힌 단서 ${ls.length - un.length} / ${ls.length}</div>
+      <h2>${all ? '다 익혔어요. 묶음 전체를 섞어 볼까요?' : ids.length === 2 ? '둘은 뭐가 다를까요?' : '한 가지 더 기억해 볼까요?'}</h2>
+      ${ids.map((id) => `<div class="ccard"><b>${esc(u.q[id][0])}</b><div>${esc(u.q[id][2])}</div><div class="muted">시험 단서: ${esc(u.q[id][1])}</div></div>`).join('')}
+      <p class="muted">이름을 손으로 가리고 쉬운 말을 소리 내 말해 봐요. 다음엔 이름만 보고 뜻을 골라요.</p>
+      <button class="btn" id="go">카드 덮고 ${ids.length * 2}문제 풀기</button></div>
+      <div class="nav"><button class="btn light" id="gl">◀ 묶음 목록</button>${grpDone(ui, j) ? '<button class="btn light" id="dp">🎯 이 묶음 심화 ▶</button>' : '<span></span>'}</div>`);
+    on('go', () => bodyRun(ui, j, ids));
+    on('gl', () => groups(ui, 'body')); on('dp', () => deepRun(ui, grpBank(ui, j), j));
   }
-  function cardAsk(ui, st) {
-    if (!st.Q.length) return cardEnd(ui, st);
-    const it = st.Q.shift(), c = it.c, ds = cardOpts(ui, c, 2), opts = shuf([c.a].concat(ds));
+  function bodyRun(ui, j, ids) {
+    const Q = shuf(ids).map((id) => ({ ui, id, k: 4 })).concat(shuf(ids).map((id) => ({ ui, id, k: 5 })));
+    bodyAsk({ Q, n: Q.length, d: 0, score: 0, ids, ui, j });
+  }
+  function learnOpts(ui, id, small) { // 두 개 비교 중이면 그 둘, 아니면 묶음에서 세 개
+    if (small && small.length === 2 && small.includes(id)) return shuf(small);
+    const pool = POOL[ui][GOF[ui][id]];
+    return shuf([id].concat(shuf(pool.filter((x) => x !== id)).slice(0, 2)));
+  }
+  function bodyAsk(st) {
+    if (!st.Q.length) return bodyEnd(st);
+    const it = st.Q.shift(), ui = it.ui, u = U[ui], q = u.q[it.id], opts = learnOpts(ui, it.id, st.rev ? null : st.ids);
+    const toName = it.k === 4;
     ask({
-      title: '🃏 단서 카드', sub: bar(st.d, st.n), kind: c.w ? '보충 낱말 · 설명을 보고 이름을 골라요' : '단서를 보고 이름을 골라요',
-      q: `<div class="quote">${esc(c.t)}</div>`, opts: opts.map(esc), a: opts.indexOf(c.a),
-      why: `<b>${esc(c.a)}</b> — ${esc(c.t)}`,
+      title: st.rev ? '🔁 다시 보기' : '🧩 ' + u.g[GOF[ui][it.id]][0], sub: bar(st.d, st.n),
+      kind: (st.rev ? esc(short1(u.title)) + ' · ' : '') + (toName ? '이야기와 어울리는 이름은?' : '이 이름과 이어지는 이야기는?'),
+      q: `<div class="quote">${esc(toName ? q[2] : q[0])}</div>`,
+      opts: opts.map((x) => esc(toName ? u.q[x][0] : u.q[x][2])), a: opts.indexOf(it.id), one: opts.length === 2,
+      hint: esc(toName ? q[1] : '시험 단서: ' + q[1]), why: opts.map((x) => desc(ui, x)),
       done: (first, w, sk) => {
         st.d++;
-        if (sk && MODE === 'try') return cardAsk(ui, st);
-        if (sk) { if (!it.r) { st.Q.push({ c, r: 1 }); st.n++ } return cardAsk(ui, st) }
-        mark('card', c.k, first, w != null ? opts[w] : '');
-        const o = R.c[c.k] = R.c[c.k] || { l: 0 };
-        if (!it.r && !st.extra) sched(o, first);
-        if (!first) { st.wrong++; if (!it.r) { st.Q.push({ c, r: 1 }); st.n++ } }
-        save(); cardAsk(ui, st);
+        if (sk && MODE === 'try') return bodyAsk(st);
+        if (sk) { if (!it.r) { st.Q.push(Object.assign({}, it, { r: 1 })); st.n++ } return bodyAsk(st) }
+        mark(st.rev ? 'rev' : 'body', lk(ui, it.id), first, w != null ? (toName ? u.q[opts[w]][0] : u.q[opts[w]][2]) : '');
+        learnMark(ui, it.id, toName ? 1 : 2, first);
+        if (first) st.score++; else if (!it.r) { st.Q.push(Object.assign({}, it, { r: 1 })); st.n++ }
+        save(); bodyAsk(st);
       }
     });
   }
-  function cardEnd(ui, st) {
-    const left = CARD[ui].filter((c) => !R.c[c.k]).length;
-    page('🃏 단서 카드', `<div class="card center-box"><p>${st.n}문제를 마쳤어요.${st.wrong ? ` 헷갈린 카드 ${st.wrong}장은 내일 다시 나와요.` : ''}</p>
-      <p class="muted">처음 보는 카드 ${left}장 남음 · 두 번 다른 날 혼자 맞히면 「익힌 카드」가 돼요.</p>
-      <div class="nav"><button class="btn light" id="u">단원으로</button>${left ? '<button class="btn" id="more">10장 더 ▶</button>' : ''}</div></div>`);
-    on('u', () => unit(ui)); on('more', () => cards(ui));
+  function bodyEnd(st) {
+    if (st.rev) return review();
+    const ui = st.ui, j = st.j, ls = U[ui].g[j][1], ln = ls.filter((id) => learned(ui, id)).length, done = grpDone(ui, j);
+    page('🧩 연습 마침', `<div class="card center-box"><p>도움 없이 ${st.score} / ${st.n}번 맞혔어요.</p>
+      <p class="muted">이 묶음에서 두 방향을 다 익힌 단서 ${ln} / ${ls.length}</p>
+      <div class="nav"><button class="btn light" id="gl">묶음 목록</button>${done ? '<button class="btn" id="dp">🎯 이 묶음 심화 ▶</button>' : '<button class="btn" id="more">이어서 하기 ▶</button>'}</div></div>`);
+    on('gl', () => groups(ui, 'body')); on('more', () => bodyIntro(ui, j)); on('dp', () => deepRun(ui, grpBank(ui, j), j));
   }
 
-  /* ---------- 🎯 심화: 긴 문장 → 다섯 이름 ---------- */
-  function deep(ui) {
-    if (!stg(ui)[2] && MODE !== 'try') return unit(ui);
-    const st = { Q: shuf([0, 1, 2, 3, 4]).map((i) => ({ i })), n: 5, d: 0 };
-    deepAsk(ui, st);
+  /* ---------- 🎯 심화 ---------- */
+  function makeQ(b) {
+    const u = U[b.ui], q = u.q, id = b.id;
+    if (b.kind === 3) {
+      const picks = shuf([0, 1, 2, 3, 4]), m = u.m;
+      return { kind: '자료가 가리키는 것은?', q: m[id][3], opts: picks.map((x) => m[x][0]), a: picks.indexOf(id), why: picks.map((x) => `<b>${esc(m[x][0])}</b> · ${esc(m[x][1])}<br><span class="muted">${esc(m[x][2])}</span>`) };
+    }
+    const pool = POOL[b.ui][b.j], picks = [id].concat(shuf(pool.filter((x) => x !== id)).slice(0, 4));
+    if (b.kind === 2) { // 이름 — 단서가 바르게 이어진 짝 (틀린 짝은 서로 단서를 바꿔 붙임)
+      const raw = picks.map((x, r) => { const y = r === 0 ? x : picks[r % 4 + 1]; return { ok: r === 0, t: q[x][0] + ' — ' + q[y][1], why: desc(b.ui, x) + (r === 0 ? '' : `<br>이 단서의 주인공은 <b>${esc(q[y][0])}</b>이에요.`) } });
+      const o = shuf(raw);
+      return { kind: '이름과 단서가 바르게 이어진 짝은?', q: u.g[b.j][0], opts: o.map((x) => x.t), a: o.findIndex((x) => x.ok), why: o.map((x) => x.why) };
+    }
+    const o = shuf(picks);
+    if (b.kind === 0) return { kind: '이 단서는 무엇을 가리킬까?', q: q[id][1], opts: o.map((x) => q[x][0]), a: o.indexOf(id), why: o.map((x) => desc(b.ui, x)) };
+    return { kind: '같은 내용을 시험에서는 어떻게 표현할까?', q: q[id][2], opts: o.map((x) => q[x][1]), a: o.indexOf(id), why: o.map((x) => desc(b.ui, x)) };
   }
-  function deepAsk(ui, st) {
-    const u = U[ui];
-    if (!st.Q.length) { page('🎯 심화', `<div class="card center-box"><p>혼자 맞힌 개념 ${hardN(ui)} / 5</p><div class="nav"><button class="btn light" id="u">단원으로</button><button class="btn" id="go">⏳ 순서 연습 ▶</button></div></div>`); on('u', () => unit(ui)); on('go', () => ordList(ui)); return }
-    const it = st.Q.shift(), m = u.m[it.i], ans = shuf([0, 1, 2, 3, 4]);
+  function deepRun(ui, list, j) {
+    const left = list.filter((b) => !R.h[b.k]);
+    const pick = shuf(left.length ? left : list).slice(0, 5);
+    deepAsk({ Q: pick.map((b) => ({ b })), n: pick.length, d: 0, ui, j, score: 0 });
+  }
+  function deepAsk(st) {
+    if (!st.Q.length) return deepEnd(st);
+    const it = st.Q.shift(), b = it.b, mq = makeQ(b), u = U[b.ui];
     ask({
-      title: '🎯 심화 5지선다', sub: bar(st.d, st.n), kind: '자료가 가리키는 것은?', q: `<div class="quote">${esc(m[3])}</div>`,
-      opts: ans.map((x) => esc(u.m[x][0])), a: ans.indexOf(it.i), why: `${esc(m[0])} · ${esc(m[2])}`,
+      title: st.wr ? '🔁 심화 오답' : '🎯 심화', sub: bar(st.d, st.n), kind: esc(short1(u.title)) + ' · ' + mq.kind,
+      q: `<div class="quote">${esc(mq.q)}</div>`, opts: mq.opts.map(esc), a: mq.a, why: mq.why,
+      hint: b.kind === 3 ? esc(u.m[b.id][2]) : b.kind === 2 ? '먼저 이 단서를 찾아봐요: ' + esc(u.q[b.id][2]) : b.kind === 0 ? esc(u.q[b.id][2]) : '이름은 ' + esc(u.q[b.id][0]) + '이에요.',
       done: (first, w, sk) => {
         st.d++;
-        if (sk) { if (MODE !== 'try' && !it.r) { st.Q.push({ i: it.i, r: 1 }); st.n++ } return deepAsk(ui, st) }
-        const key = ui + '-' + it.i; mark('deep', key, first, w != null ? u.m[ans[w]][0] : '');
-        if (first) R.hard[key] = 1;
-        const o = R.m[key] = R.m[key] || {}; if (!first) { o.l = 0; o.nx = addDays(today(), 1) }
-        save();
-        if (!first && w != null) return compare(ui, it.i, ans[w], () => deepAsk(ui, st));
-        deepAsk(ui, st);
+        if (sk) { if (MODE !== 'try' && !it.r) { st.Q.push({ b, r: 1 }); st.n++ } return deepAsk(st) }
+        mark(st.wr ? 'rev' : 'deep', b.k, first, w != null ? mq.opts[w] : '');
+        if (first) { R.h[b.k] = 1; delete R.wr[b.k]; st.score++ } else { R.wr[b.k] = 1; if (!it.r) { st.Q.push({ b, r: 1 }); st.n++ } }
+        save(); deepAsk(st);
       }
     });
+  }
+  function deepEnd(st) {
+    if (st.wr) return review();
+    const ui = st.ui;
+    page('🎯 심화 마침', `<div class="card center-box"><p>도움 없이 ${st.score} / ${st.n}번 맞혔어요.</p><p class="muted">이 단원 심화 ${hardN(ui)} / ${UB[ui].length} · 틀린 문제는 🔁 다시 보기에 모였어요.</p>
+      <div class="nav"><button class="btn light" id="gl">묶음 목록</button><button class="btn" id="more">5문제 더 ▶</button></div></div>`);
+    on('gl', () => groups(ui, 'deep'));
+    on('more', () => deepRun(ui, st.j >= 0 ? grpBank(ui, st.j) : UB[ui].filter((b) => b.kind === 3), st.j));
+  }
+
+  /* ---------- 🔁 다시 보기(모든 단원) ---------- */
+  function review() {
+    const due = dueList(), wr = wrongList();
+    page('🔁 다시 보기', `<div class="card"><h2>기억을 꺼내 봐요</h2>
+      ${due.length ? `<button class="btn big" id="d">단서 ${Math.min(REV_MAX, due.length)}개 다시 보기</button>` : '<p class="muted">오늘 다시 볼 단서는 없어요.</p>'}
+      ${wr.length ? `<button class="btn big light" id="w" style="margin-top:10px">심화 오답 ${Math.min(WR_MAX, wr.length)}개 풀기</button>` : '<p class="muted">남은 심화 오답이 없어요.</p>'}
+      <p class="muted">혼자 두 방향을 맞힌 단서는 1일, 3일, 7일, 14일, 30일 뒤에 다시 만나요. 틀리면 다음 날 처음부터.</p></div>
+      <div class="foot"><button class="lnk" id="h">처음으로</button></div>`);
+    on('h', home);
+    on('d', () => { const Q = shuf(due.slice(0, REV_MAX).map((x) => ({ ui: x.ui, id: x.id, k: Math.random() < .5 ? 4 : 5 }))); bodyAsk({ Q, n: Q.length, d: 0, score: 0, rev: true }) });
+    on('w', () => { const L = shuf(wr).slice(0, WR_MAX).map((k) => ({ b: BK[k] })); deepAsk({ Q: L, n: L.length, d: 0, score: 0, wr: true }) });
+  }
+
+  /* ---------- 📝 실전 50문제 20회: 고르면 저장하고 다음, 정답은 끝나고 ---------- */
+  const exA = (i) => (R.ex[i] = R.ex[i] || { a: [] }).a;
+  const okN = (a) => a.filter((x) => x.split('|')[1] === '1').length;
+  function examList() {
+    page('📝 실전 50문제', `<div class="card"><p class="muted">모든 단원이 섞여 있어요. 20회는 서로 겹치지 않아요. 고르면 바로 저장되고, 정답은 50문제를 다 풀고 확인해요.</p>
+      <div class="grid">${TESTS.map((t, i) => { const a = (R.ex[i] || { a: [] }).a; return `<button class="gbtn${a.length === 50 ? ' done' : ''}" data-t="${i}">${i + 1}회<br><small>${a.length === 50 ? okN(a) + ' / 50' : a.length ? a.length + '번까지' : '시작'}</small></button>` }).join('')}</div></div>
+      <div class="foot"><button class="lnk" id="h">처음으로</button></div>`);
+    APP.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => exam(+b.dataset.t));
+    on('h', home);
+  }
+  function exam(i) {
+    const a = exA(i);
+    if (a.length >= TESTS[i].length) return examReport(i);
+    const b = BK[TESTS[i][a.length]], mq = makeQ(b); if (window.HN_TEST) window.__A = mq.a;
+    page('📝 ' + (i + 1) + '회', `<div class="card"><div class="kind">${a.length + 1} / ${TESTS[i].length} · ${esc(short1(U[b.ui].title))} · ${mq.kind}</div><div class="q"><div class="quote">${esc(mq.q)}</div></div>
+      <div class="opts">${mq.opts.map((o, j) => `<button class="opt" data-i="${j}"><span class="num">${NUM[j]}</span>${esc(o)}</button>`).join('')}</div></div>
+      <div class="foot"><button class="lnk" id="out">◀ 나가기 (이어서 할 수 있어요)</button>${MODE === 'try' ? ' <button class="lnk" id="skip">⏭ 건너뛰기</button>' : ''}</div>`, bar(a.length, TESTS[i].length));
+    on('out', examList);
+    const pickIt = (j) => { // 키|맞음|고른 보기|정답 보기
+      const ok = j === mq.a; a.push([b.k, ok ? 1 : 0, String(mq.opts[j]).replace(/\|/g, '/'), String(mq.opts[mq.a]).replace(/\|/g, '/')].join('|'));
+      if (MODE !== 'try') { mark('exam', b.k, ok, ok ? '' : mq.opts[j]); if (ok) R.h[b.k] = 1; else R.wr[b.k] = 1; save() }
+      exam(i);
+    };
+    on('skip', () => pickIt(mq.a));
+    APP.querySelectorAll('.opt').forEach((x) => x.onclick = () => pickIt(+x.dataset.i));
+  }
+  function examReport(i) {
+    const a = exA(i).map((x) => x.split('|')), w = a.filter((x) => x[1] !== '1');
+    page('📝 ' + (i + 1) + '회 결과', `<div class="card center-box"><p>${a.length - w.length} / ${a.length} 정답</p><p class="muted">배점 없이 맞힌 개수로 셌어요.</p>
+      <div class="nav">${w.length ? '<button class="btn" id="wr">오답만 다시 풀기</button>' : '<span></span>'}<button class="btn light" id="re">이 회차 다시 풀기</button></div></div>
+      <div class="card">${a.map((x, j) => { const b = BK[x[0]]; return `<details><summary>${j + 1}. ${x[1] === '1' ? '✓ 정답' : '✗ 오답'} · ${esc(short1(U[b.ui].title))} · ${KLAB[b.kind]}</summary>${x[1] === '1' ? '' : `<div class="muted">내 답: ${esc(x[2])}</div>`}<div>정답: <b>${esc(x[3])}</b></div><div class="muted">${b.kind === 3 ? esc(U[b.ui].m[b.id][3]) : desc(b.ui, b.id)}</div></details>` }).join('')}</div>
+      <div class="foot"><button class="lnk" id="l">회차 목록</button></div>`);
+    on('l', examList);
+    on('wr', () => { const L = w.map((x) => ({ b: BK[x[0]] })); deepAsk({ Q: L, n: L.length, d: 0, score: 0, wr: true }) });
+    on('re', () => { if (confirm('이 회차 결과를 지우고 처음부터 풀까요? 다시 보기 기록은 남아요.')) { R.ex[i] = { a: [] }; save(); exam(i) } });
   }
 
   /* ---------- ⏳ 순서: 둘 중 먼저 일어난 일 ---------- */
@@ -357,42 +402,16 @@
     }
     const a = seq[step], b = seq[step + 1 + Math.floor(Math.random() * (seq.length - step - 1))];
     const two = Math.random() < .5 ? [a, b] : [b, a]; if (window.HN_TEST) window.__O = two.indexOf(a);
-    const skip = `<div class="foot"><button class="lnk" id="ol">◀ 순서 목록</button>${MODE === 'try' ? ' <button class="lnk" id="skip">⏭ 건너뛰기</button>' : ''}</div>`;
     page('⏳ ' + name, `<div class="card">${step ? `<div class="kind">지금까지</div><div class="clue">${seq.slice(0, step).map((s) => esc(short(s))).join(' → ')}</div>` : ''}
       <div class="q">${step ? '이어서 먼저 일어난 일은?' : '더 먼저 일어난 일은?'}</div>
-      <div class="opts">${two.map((s, j) => `<button class="opt" data-j="${j}">${esc(short(s))}</button>`).join('')}</div><div id="fb"></div></div>${skip}`);
+      <div class="opts">${two.map((s, j) => `<button class="opt" data-j="${j}">${esc(short(s))}</button>`).join('')}</div><div id="fb"></div></div>
+      <div class="foot"><button class="lnk" id="ol">◀ 순서 목록</button>${MODE === 'try' ? ' <button class="lnk" id="skip">⏭ 건너뛰기</button>' : ''}</div>`);
     on('skip', () => ordStep(ui, i, name, seq, step + 1, wrong)); on('ol', () => ordList(ui));
     APP.querySelectorAll('.opt').forEach((btn) => btn.onclick = () => {
       if (two[+btn.dataset.j] === a) return ordStep(ui, i, name, seq, step + 1, wrong);
       btn.classList.add('no'); btn.disabled = true;
       document.getElementById('fb').innerHTML = `<div class="fb try">그 일은 조금 뒤예요. 다른 쪽이 먼저예요.</div>`;
       wrong++;
-    });
-  }
-
-  /* ---------- 🔁 다시 보기(모든 단원) ---------- */
-  function review() {
-    const list = dueList().slice(0, REV_MAX);
-    if (!list.length) return home();
-    const st = { Q: list, n: list.length, d: 0 };
-    revAsk(st);
-  }
-  function revAsk(st) {
-    if (!st.Q.length) { page('🔁 다시 보기', `<div class="card center-box"><p>오늘 다시 보기를 마쳤어요.</p><button class="btn" id="h">처음으로</button></div>`); on('h', home); return }
-    const it = st.Q.shift(), ui = it.ui, u = U[ui];
-    if (it.t === 'm') {
-      const m = u.m[it.i], ans = shuf([0, 1, 2, 3, 4]);
-      return ask({
-        title: '🔁 다시 보기', sub: bar(st.d, st.n), kind: esc(u.title.split(' ')[0]) + ' · 이 단서는 누구(무엇)일까?', q: `<div class="quote">${esc(m[2])}</div>`,
-        opts: ans.map((x) => esc(u.m[x][0])), a: ans.indexOf(it.i), why: `${esc(m[0])} — ${esc(m[1])}`,
-        done: (first, w, sk) => { st.d++; if (!sk) { const key = ui + '-' + it.i; mark('rev', key, first, w != null ? u.m[ans[w]][0] : ''); sched(R.m[key], first); save() } revAsk(st) }
-      });
-    }
-    const c = it.c, opts = shuf([c.a].concat(cardOpts(ui, c, 2)));
-    ask({
-      title: '🔁 다시 보기', sub: bar(st.d, st.n), kind: esc(u.title.split(' ')[0]) + ' · 단서를 보고 이름을 골라요', q: `<div class="quote">${esc(c.t)}</div>`,
-      opts: opts.map(esc), a: opts.indexOf(c.a), why: `<b>${esc(c.a)}</b> — ${esc(c.t)}`,
-      done: (first, w, sk) => { st.d++; if (!sk) { mark('rev', c.k, first, w != null ? opts[w] : ''); sched(R.c[c.k], first); save() } revAsk(st) }
     });
   }
 
@@ -405,7 +424,7 @@
       const u = U[ui];
       body = `<h2>이야기</h2>${u.p.map((p) => `<details><summary>${esc(p[0])}</summary>${sents(p[1]).map(esc).join('<br>')}<div class="clue">${esc(p[2])}</div></details>`).join('')}
         <h2>보충 낱말</h2>${u.w.map(([a, b]) => `<details><summary>${esc(a)}</summary>${esc(b)}</details>`).join('')}
-        <h2>단서 카드</h2>${u.q.map(([a, b]) => `<details><summary>${esc(a)}</summary>${esc(b)}</details>`).join('')}`;
+        <h2>단서 (묶음별)</h2>${u.g.map(([name, ls]) => `<div class="kind" style="margin-top:10px">${esc(name)}</div>` + ls.map((id) => `<details><summary>${esc(u.q[id][0])}</summary>${esc(u.q[id][2])}<div class="muted">${esc(u.q[id][1])}</div></details>`).join('')).join('')}`;
     }
     page('🔎 찾아보기', `<div class="card">${sel}<div class="flist">${body}</div></div>`);
     document.getElementById('us').onchange = (e) => find(e.target.value === 'x' ? 'x' : +e.target.value);
@@ -415,29 +434,37 @@
   function report() {
     const days = Object.keys(R.hist).sort().slice(-14).reverse();
     const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '-';
-    const TY = { story: '📖 이야기 확인', body: '🧩 체화', card: '🃏 단서 카드', deep: '🎯 심화', ord: '⏳ 순서', rev: '🔁 다시 보기' };
-    const nameOf = (k) => { const [ui, r] = k.split('-'); const u = U[+ui]; if (!u) return k; if (r[0] === 'q') return u.q[+r.slice(1)][0]; if (r[0] === 'w') return u.w[+r.slice(1)][0]; if (r[0] === 'p') return '이야기 「' + u.p[+r.slice(1)][0] + '」'; if (r[0] === 'o') return '순서 「' + u.o[+r.slice(1)].split(': ')[0] + '」'; return u.m[+r][0] };
+    const TY = { story: '📖 이야기 확인', body: '🧩 체화', deep: '🎯 심화', rev: '🔁 다시 보기', exam: '📝 실전', ord: '⏳ 순서' };
+    const nameOf = (k) => {
+      if (BK[k]) { const b = BK[k], u = U[b.ui]; return short1(u.title) + ' ' + (b.kind === 3 ? u.m[b.id][0] : b.kind === 2 ? '「' + u.g[b.j][0] + '」 짝' : u.q[b.id][0]) + ' (' + KLAB[b.kind] + ')' }
+      const [ui, r] = k.split('-'); const u = U[+ui]; if (!u || r == null) return k;
+      if (r[0] === 'p') return short1(u.title) + ' 이야기 「' + u.p[+r.slice(1)][0] + '」';
+      if (r[0] === 'o') return short1(u.title) + ' 순서 「' + u.o[+r.slice(1)].split(': ')[0] + '」';
+      return u.q[+r] ? short1(u.title) + ' ' + u.q[+r][0] + ' (체화)' : k;
+    };
     const top = Object.entries(R.mc).sort((a, b) => b[1] - a[1]).slice(0, 15);
-    const recentWrong = R.log.map((x) => typeof x === 'string' ? x.split('|') : x).filter((x) => x[3] === '0' && x[4]).slice(-12).reverse();
+    const recentWrong = R.log.map((x) => typeof x === 'string' ? x.split('|') : x).filter((x) => String(x[3]) === '0' && x[4]).slice(-12).reverse();
+    const exams = TESTS.map((t, i) => R.ex[i] && R.ex[i].a.length ? `<tr><td>${i + 1}회</td><td>${R.ex[i].a.length >= t.length ? okN(R.ex[i].a) + ' / ' + t.length : R.ex[i].a.length + '번까지'}</td></tr>` : '').join('');
     page('📊 별빛 한능검 리포트', `
-      <div class="card"><h2>단원별</h2><table><tr><th>단원</th><th>이야기</th><th>체화</th><th>카드 익힘</th><th>심화</th><th>순서</th></tr>
-      ${U.map((u, i) => `<tr><td>${esc(u.title.split(' ')[0])}</td><td>${pDone(i)}/${u.p.length}</td><td>${stg(i).filter(Boolean).length}/3</td><td>${cKnown(i)}/${CARD[i].length} <span class="muted">(본 ${cSeen(i)})</span></td><td>${hardN(i)}/5</td><td>${ordN(i)}/${u.o.length}</td></tr>`).join('')}</table>
-      <p class="muted">카드 익힘 = 다른 날 두 번 이상 첫 시도에 맞힌 카드. 오늘 다시 볼 것 ${dueList().length}개.</p></div>
+      <div class="card"><h2>단원별</h2><table><tr><th>단원</th><th>이야기</th><th>체화</th><th>심화</th><th>순서</th></tr>
+      ${U.map((u, i) => `<tr><td>${esc(short1(u.title))}</td><td>${pDone(i)}/${u.p.length}</td><td>${learnedN(i)}/${u.q.length}</td><td>${hardN(i)}/${UB[i].length}</td><td>${ordN(i)}/${u.o.length}</td></tr>`).join('')}</table>
+      <p class="muted">체화 = 쉬운 말→이름, 이름→쉬운 말 두 방향을 혼자(힌트 없이 첫 시도) 맞힌 단서. 오늘 다시 볼 단서 ${dueList().length}개 · 심화 오답 ${wrongList().length}개.</p></div>
       <div class="card"><h2>최근 14일</h2>${days.length ? `<table><tr><th>날짜</th><th>푼 문제</th><th>첫 시도 정답</th><th>읽은 이야기</th><th>넘어감</th></tr>${days.map((d) => { const h = R.hist[d]; return `<tr><td>${d.slice(5)}</td><td>${h.a}</td><td>${pct(h.f, h.a)}</td><td>${h.s}</td><td>${h.sk || 0}</td></tr>` }).join('')}</table>` : '<p class="muted">아직 기록이 없어요.</p>'}</div>
       <div class="card"><h2>종류별 첫 시도 정답</h2><table>${Object.keys(TY).map((t) => { const v = R.ty[t] || [0, 0]; return `<tr><td>${TY[t]}</td><td>${v[0]} / ${v[1]}</td><td>${pct(v[0], v[1])}</td></tr>` }).join('')}</table></div>
+      ${exams ? `<div class="card"><h2>📝 실전 50문제</h2><table>${exams}</table></div>` : ''}
       <div class="card"><h2>자주 헷갈린 것</h2>${top.length ? `<table>${top.map(([k, n]) => `<tr><td>${esc(nameOf(k))}</td><td>${n}번</td></tr>`).join('')}</table>` : '<p class="muted">아직 없어요.</p>'}
-      ${recentWrong.length ? `<h2 style="margin-top:14px">최근 고른 오답</h2><table>${recentWrong.map((x) => `<tr><td>${x[0].slice(5)}</td><td>${esc(nameOf(x[2]))}</td><td class="muted">고른 것: ${esc(x[4])}</td></tr>`).join('')}</table>` : ''}</div>
+      ${recentWrong.length ? `<h2 style="margin-top:14px">최근 고른 오답</h2><table>${recentWrong.map((x) => `<tr><td>${String(x[0]).slice(5)}</td><td>${esc(nameOf(x[2]))}</td><td class="muted">고른 것: ${esc(x[4])}</td></tr>`).join('')}</table>` : ''}</div>
       <div class="foot"><a class="lnk" href="./">앱 열기</a> · <a class="lnk" href="./#try">👀 미리보기</a></div>`);
   }
 
   window.HNE = {
     boot(o) {
-      R = o.rec || {}; SAVE = o.save; MODE = o.mode || ''; MOMOK = o.momOk; APP = document.getElementById('app');
+      R = o.rec || {}; SAVE = o.save; MODE = o.mode || ''; APP = document.getElementById('app');
       if (MODE === 'try') R = JSON.parse(JSON.stringify(R));
       initR();
       if (MODE === 'mom') return report();
       home();
     },
-    _t: { CARD, cardOpts, base, toks, KIND, short, sents }
+    _t: { BANK, TESTS, POOL, makeQ }
   };
 })();
