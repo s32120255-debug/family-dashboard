@@ -5,7 +5,8 @@
   const C = {}; D.C.forEach((r, i) => { C[r[0]] = { c: r[0], h: r[1], e: r[2], b: r[3], lv: r[4], i } });
   const ALL = D.C.map((r) => r[0]);
   const BASE = ALL.filter((c) => ['8급', '7급', '6급', '준5급'].includes(C[c].lv));
-  const NEWORD = ALL.filter((c) => !BASE.includes(c));
+  /* 새 글자 순서: ord.js(모양 비슷한 글자끼리, 급수 상관없이) 있으면 그것, 없으면 급수·가나다 */
+  const NEWORD = (() => { const d = ALL.filter((c) => !BASE.includes(c)); const o = [...(window.HJORD || '')].filter((c) => d.includes(c)); return o.length === d.length ? o : d })();
   const LVS = ['8급', '7급', '6급', '준5급', '5급', '준4급', '4급', '준3급', '3급'];
   const W = D.W.map(([w, r]) => ({ w, r, m: D.M[w] || '' }));
   const WBY = {}; W.forEach((o) => { for (const ch of new Set(o.w)) (WBY[ch] = WBY[ch] || []).push(o) });
@@ -363,13 +364,11 @@
     if (s.step === 'card') return card(grp);
     if (s.step === 'drill') return drill(grp);
   }
-  /* 소리 가족: 같은 소리 부품을 가진 글자를 묶어 보여 줌 (fam.js) */
+  /* 모양 가족: 같은 부품이 든 글자를 묶어 보여 줌 (ord.js HJSHP) */
   function famBox(c) {
-    const FM = window.HJFAM; const k = FM && FM.BY[c]; if (!k) return '';
-    const f = FM.F[k], kn = known();
-    const chips = f.m.map((x) => `<span class="fc${x === c ? ' cur' : kn.has(x) ? '' : ' nw'}"><span class="han">${x}</span><small>${esc(hun(x))}</small></span>`).join('');
-    const head = f.m.includes(k) ? '' : `<span class="fc pt"><span class="han">${k}</span><small>소리 ${esc(f.r)}</small></span>`;
-    return `<div class="fam"><div class="ft">🔊 소리 가족 · <span class="han">${k}</span> 부품이 들어가면 소리가 비슷해요</div><div class="fm">${head}${chips}</div></div>`;
+    const SH = window.HJSHP || {}; const k = Object.keys(SH).find((x) => SH[x].includes(c)); if (!k) return '';
+    const chips = SH[k].map((x) => `<span class="fc${x === c ? ' cur' : ''}"><span class="han">${x}</span><small>${esc(hun(x))}</small></span>`).join('');
+    return `<div class="fam"><div class="ft">🧩 모양이 비슷한 글자 · <span class="han">${k}</span> 부품이 들어 있어요</div><div class="fm">${chips}</div></div>`;
   }
   function card(grp) {
     const s = R.day.nw;
