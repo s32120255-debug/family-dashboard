@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798076404";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798077221";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3545,12 +3545,58 @@ const DRCARDS=()=>{const ex={xs:[1,2,3],ys:[4,5,6,7],f:[4,6,6]};
    +card("④ 판별법","1. 화살이 떠나는 쪽인가, 받는 쪽인가?<br>2. 받는 쪽이면: 오른쪽 전부인가, 화살 받은 것만인가?<br>3. 같은 수에 화살 두 개 → 한 번만 센다냥.")};
 TYPES.DRG.cards=DRCARDS;
 /* 12/18 sy: 12~19단(25단계, 정순·역순)은 「입력 많고 남는 거 없는」 쪽 → 빼고, 자주 쓰는 같은 수 곱하기 9개(11×11 ~ 19×19)만 매일 */
-TYPES.SQN={forever:true,n:9,name:"제곱수 (11~19)",code:"0-2",ex:"13 × 13 = 169",sec:3,why:"12~19단을 다 외우는 대신, 자주 나오는 같은 수 곱하기 9개만 바로 꺼낸다냥. 넓이, 약수, 중학교 제곱근에 그대로 쓰인다옹.",
-  idea:"13 × 13 = 13 × 10 + 13 × 3 = 130 + 39 = 169다냥.",hard:p=>p.x>=16?1:0,
-  rand:()=>({x:ri(11,19)}),key:p=>"q"+p.x,
-  make:({x})=>({html:`${x} × ${x} = [[0]]`,a:[String(x*x)],kind:"num",text:`${x}×${x}`}),
-  steps:({x})=>({head:`${x} × ${x} = ?`,list:[{h:`${x} × 10 = [[0]]`,a:[String(x*10)],hints:["10을 곱하면 0이 하나 붙는다냥."]},{h:`${x} × ${x-10} = [[0]]`,a:[String(x*(x-10))],hints:["일의 자리 수만큼 곱한다냥."]},{h:`${x*10} + ${x*(x-10)} = [[0]]`,a:[String(x*x)],hints:["둘을 더한다냥."]}]}),
-  pat:()=>"제곱수"};
+/* 12/24 sy: 「제곱수 그리 매일 하면 어려울 거 같고 원리를 알려주자」 → 「매일 5개」. 외우기 대신 원리: (10 + a) × (10 + a) 정사각형을 네 조각(100 · 10a · 10a · a×a)으로 나눈 멈춘 그림.
+   ① 그림 속 조각 고르기 → ② 빈 조각 고르기 → ③ 답 고르기 → 섞어서. 전부 고르기(보기 3), 시간 안 봄 */
+/* hi: 노란 조각(0 왼쪽 위 · 1 오른쪽 위 · 2 왼쪽 아래 · 3 오른쪽 아래), lab: 조각 안 글자 4개 */
+function sqSVG(a,hi,lab){const S=170,o=34,u=S/(10+a),w=[10*u,a*u],xs=[o,o+w[0]],P=[[0,0],[1,0],[0,1],[1,1]];let g="";
+  P.forEach(([c,r],i)=>{const x=xs[c],y=xs[r],W=w[c],H=w[r],on=i===hi;g+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${on?"#f2c94c":"none"}" stroke="currentColor" stroke-width="2.5"/>`;
+    const t=(lab||[])[i];if(t)g+=`<text x="${x+W/2}" y="${y+H/2+6}" text-anchor="middle" font-size="${i===3&&a<4?13:17}" font-weight="700" fill="${on?"#222":"currentColor"}">${t}</text>`});
+  [[xs[0]+w[0]/2,"10"],[xs[1]+w[1]/2,String(a)]].forEach(([x,t])=>{g+=`<text x="${x}" y="${o-10}" text-anchor="middle" font-size="16" fill="currentColor">${t}</text><text x="${o-12}" y="${x+6}" text-anchor="middle" font-size="16" fill="currentColor">${t}</text>`});
+  return `<svg viewBox="0 0 ${o+S+8} ${o+S+8}" role="img" aria-label="정사각형 네 조각">${g}</svg>`}
+const sqSh=a=>a.sort(()=>Math.random()-.5),sqOpt=(x,ds)=>{const o=[x];ds.forEach(d=>{if(o.length<3&&!o.includes(d))o.push(d)});return sqSh(o)};
+TYPES.SQN={forever:true,n:5,name:"제곱수 (11~19)",code:"0-2",ex:"13 × 13 = 100 + 30 + 30 + 9 = 169",sec:99,secAt:()=>99,
+  why:"외우지 않고 원리로 푼다냥. 13 × 13 네모를 10과 3으로 나누면 100 + 30 + 30 + 9. 넓이, 중학교 제곱 공식 (a + b)²에 그대로 쓰인다옹.",
+  idea:"10 × 10 = 100, 10 × 3 = 30이 두 번, 3 × 3 = 9. 모두 더하면 169다냥.",
+  lv:["그림 속 조각 고르기","빈 조각 고르기","답 고르기","섞어서"],
+  rand:L=>{const k=L>=3?ri(0,2):L,a=ri(1,9);return k===0?{k,a,hi:pick([0,1,2,3,1,2,3])}:{k,a}},key:p=>JSON.stringify(p),
+  make:p=>{const{k,a}=p,x=10+a,X=x*x,W=(html,ans,opts,why,text,fig)=>({html,a:[String(ans)],opts:opts.map(String),why,kind:"ch",chw:true,cls:"mid stack",text,fig});
+    if(k===0){const hi=p.hi,ans=[100,10*a,10*a,a*a][hi],lab=["","","",""];lab[hi]="?";const sz=[["10","10"],["10",a],[a,"10"],[a,a]][hi];
+      const ds=hi===0?[20,10,110]:hi===3?[2*a,10*a,a+a+1]:[a,10+a,a*a];
+      return W(`<span class="sub">${x} × ${x}</span><span class="sub small">노란 조각의 넓이는?</span>`,ans,sqOpt(ans,ds),`노란 조각은 가로 ${sz[0]}, 세로 ${sz[1]}이다냥. ${sz[0]} × ${sz[1]} = ${ans}다옹.`,`${x}² 조각 ${["10×10","10×a","a×10","a×a"][hi]}`,sqSVG(a,hi,lab))}
+    if(k===1){const ans=`${10*a} , ${10*a}`;return W(`<span class="sub">${x} × ${x}</span><span class="sub small">= 100 + ? + ? + ${a*a}</span><span class="sub small">? 두 조각은?</span>`,ans,sqOpt(ans,sqSh([`${a} , ${a}`,`${10*a} , ${a*a}`,`${x} , ${x}`])),
+      `가로 10, 세로 ${a}인 조각이 두 개다냥. 10 × ${a} = ${10*a}이 두 번이다옹.`,`${x}² 빈 조각`,sqSVG(a,-1,["100","?","?",String(a*a)]))}
+    const d1=100+10*a+a*a,d2=100+a*a;return W(`<span class="sub">${x} × ${x} = ?</span>`,X,sqOpt(X,sqSh([d1,d2,X+10])),`100 + ${10*a} + ${10*a} + ${a*a} = ${X}이다냥. 가운데 ${10*a}${eul(10*a)} 두 번 더하는 걸 잊으면 안 된다옹.`,`${x}×${x}`,sqSVG(a,-1,[]))},
+  steps:p=>{const{a}=p,x=10+a,O=(h,hint)=>({h,a:["O"],kind:"ox",hints:[hint]});return{head:`${x} × ${x}`,fig:sqSVG(a,-1,["100",String(10*a),String(10*a),String(a*a)]),list:[
+    O(`${x}${eul(x)} 10과 ${a}로 나누면 네모가 네 조각 맞아?`,"가로도 세로도 10과 "+a+"로 나눈다냥."),
+    O(`조각은 10 × 10 = 100, 10 × ${a} = ${10*a} 두 개, ${a} × ${a} = ${a*a} 맞아?`,"조각마다 가로 × 세로다냥."),
+    O(`100 + ${10*a} + ${10*a} + ${a*a} = ${x*x} 맞아?`,"네 조각을 모두 더한다냥.")]}},
+  pat:p=>["조각 넓이","빈 조각","답"][p.k]||"제곱수",
+  cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
+    return card("① 제곱수","같은 수를 두 번 곱한 수다냥. 13 × 13은 한 변이 13인 <b>정사각형의 넓이</b>다옹.")
+     +card("② 기준","13을 <b>10과 3</b>으로 나눈다. 가로도 세로도 똑같이 나누면 네 조각이 된다.")
+     +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${sqSVG(3,-1,["100","30","30","9"])}</span><span class="ccd">10 × 10 = 100 · 10 × 3 = 30 · 3 × 10 = 30 · 3 × 3 = 9<br>100 + 30 + 30 + 9 = <b>169</b></span></span>`
+     +card("④ 판별법","1. 10과 몇으로 나눴나?<br>2. 가운데 조각(10 × 몇)을 <b>두 번</b> 더했나?<br>3. 끝 조각(몇 × 몇)을 더했나?")}};
+/* 12/24 sy: 「나눗셈도 그리 가 보자, 오늘부터」 → 나눗셈 검산식(DVC). 초3 17 ÷ 5 = 3 … 2 → 5 × 3 + 2 = 17 → 중1 5n + 2 → 고1 나머지정리(나누는 식 × 몫 + 나머지).
+   ① 검산식 답 → ② 검산식 빈칸 하나 → ③ 「5로 나누면 2가 남는 수」 고르기 → 섞어서. 빈칸은 늘 한 칸, 시간 안 봄 */
+TYPES.DVC={name:"나눗셈 검산식",code:"3-2",ex:"17 ÷ 5 = 3 … 2 → 5 × 3 + 2 = 17",sec:99,secAt:()=>99,n:8,
+  why:"나눗셈을 거꾸로 곱셈과 덧셈으로 다시 쓰는 힘이다냥. 답이 맞는지 스스로 확인하고, 중학교 5n + 2, 고등학교 나머지정리로 그대로 이어진다옹.",
+  idea:"나누는 수 × 몫 + 나머지 = 나누어지는 수다냥.",
+  lv:["검산식 답 (5 × 3 + 2 = ?)","검산식 빈칸 하나","나머지가 같은 수 고르기 (5n + 2)","섞어서"],
+  rand:L=>{const k=L>=3?ri(0,2):L,b=ri(2,9),q=ri(2,9),r=ri(1,b-1);return k===1?{k,b,q,r,bl:pick([0,1,2])}:{k,b,q,r}},key:p=>JSON.stringify(p),
+  make:p=>{const{k,b,q,r}=p,N=b*q+r,top=`<span class="sub">${N} ÷ ${b} = ${q} … ${r}</span>`;
+    if(k===0)return{html:top+`<span class="sub">${b} × ${q} + ${r} = [[0]]</span>`,a:[String(N)],kind:"num",cls:"mid stack",text:`검산 ${N}÷${b}`};
+    if(k===1){const v=[b,q,r],f=v.map((x,i)=>i===p.bl?"[[0]]":String(x));return{html:top+`<span class="sub">${f[0]} × ${f[1]} + ${f[2]} = ${N}</span>`,a:[String(v[p.bl])],kind:"num",cls:"mid stack",text:`검산 빈칸 ${["나누는 수","몫","나머지"][p.bl]} ${N}÷${b}`}}
+    const ds=[];[r+1,r-1,0].forEach(rr=>{if(rr>=0&&rr<b&&rr!==r)ds.push(b*ri(2,9)+rr)});for(let g=0;g<60;g++){const rr=ri(0,b-1);if(rr!==r)ds.push(b*ri(2,9)+rr)}const o=[N];ds.forEach(d=>{if(o.length<3&&!o.includes(d)&&d%b!==r)o.push(d)});
+    return{html:`<span class="sub">${b}${ro(b)} 나누면 ${r}${iga(r)} 남는 수는?</span><span class="sub small">${b} × □ + ${r} 꼴</span>`,a:[String(N)],opts:o.sort(()=>Math.random()-.5).map(String),why:`${N} = ${b} × ${q} + ${r}이다냥. 그래서 ${N} ÷ ${b} = ${q} … ${r}, ${r}${iga(r)} 남는다옹.`,kind:"ch",chw:true,cls:"mid stack",text:`${b}n+${r} 고르기`}},
+  steps:p=>{const{k,b,q,r}=p,N=b*q+r;
+    if(k===2)return{head:`${b}${ro(b)} 나누면 ${r}${iga(r)} 남는 수`,list:[{h:`${N} ÷ ${b} = [[0]] … [[1]]`,a:[String(q),String(r)],hints:[`${b}단에서 ${N}${eul(N)} 넘지 않는 마지막 곱을 찾는다냥.`]},{h:`그래서 ${N} = ${b} × ${q} + [[0]]`,a:[String(r)],hints:["남는 수가 나머지다냥."]}]};
+    return{head:`${N} ÷ ${b} = ${q} … ${r}`,list:[{h:`나누는 수 × 몫: ${b} × ${q} = [[0]]`,a:[String(b*q)],hints:[`${b}단이다냥.`]},{h:`거기에 나머지를 더한다: ${b*q} + ${r} = [[0]]`,a:[String(N)],hints:["더해 본다냥."]},{h:`나누어지는 수 ${N}${iga(N)} 나왔다. 검산식 ${b} × ${q} + ${r} = ${N} 맞아?`,a:["O"],kind:"ox",hints:["처음 수와 같으면 맞게 나눈 거다냥."]}]}},
+  pat:p=>["검산식 답","검산식 빈칸","나머지 같은 수"][p.k]||"검산식",
+  cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
+    return card("① 검산식","나눗셈을 거꾸로 써서 맞았는지 확인하는 식이다냥.")
+     +card("② 기준","<b>나누는 수 × 몫 + 나머지 = 나누어지는 수</b>. 나머지는 나누는 수보다 작다.")
+     +card("③ 예시","17 ÷ 5 = 3 … 2 → 5 × 3 + 2 = 17<br>5로 나누면 2가 남는 수: 7, 12, 17, 22 … (5 × □ + 2)")
+     +card("④ 판별법","1. 나누는 수와 몫을 곱했나?<br>2. 나머지를 더했나?<br>3. 처음 수(나누어지는 수)가 나왔나?")}};
 /* 12/15 FA 글 판 개념 카드 4장: 개념 → 기준 → 예시 → 판별법 (그림 없음) */
 TYPES.FA.cards=()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;
   return card("① 분수","전체를 <b>똑같이</b> 나눈 것 중 몇 개인지 나타내는 수다냥.")
@@ -3648,7 +3694,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
  NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
- CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
+ CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],DVC:["3-2","나눗셈 검산식"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
  HP:["공통수학1","다항식"],HR:["공통수학1","다항식 (항등식과 나머지정리)"],HF:["공통수학1","다항식 (인수분해)"],HC:["공통수학1","방정식과 부등식 (복소수)"],HQ:["공통수학1","방정식과 부등식 (이차방정식)"],HM:["공통수학1","방정식과 부등식 (이차방정식과 이차함수)"],HE:["공통수학1","방정식과 부등식 (여러 가지 방정식)"],HI:["공통수학1","방정식과 부등식 (여러 가지 부등식)"],HK:["공통수학1","경우의 수"],HX:["공통수학1","행렬"],
@@ -3677,9 +3723,9 @@ const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 �
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
-ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
-const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1};
+const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3741,6 +3787,9 @@ function loadFix(){
   if(!S.cfg.nvAdd){S.cfg.nvAdd=true;const o=S.cfg.order,i=o.indexOf("NV");if(i>=0)o.splice(i,1);const k=o.indexOf("BN");o.splice(k<0?o.length:k+1,0,"NV");if(!S.cfg.plan.NV)S.cfg.plan.NV=1;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 12/24 sy: 맨 위 항목은 그림그래프가 아니라 함수 그래프(FNG) */
   if(!S.cfg.fgAdd){S.cfg.fgAdd=true;const o=S.cfg.order,i=o.indexOf("FNG");if(i>=0)o.splice(i,1);o.unshift("FNG");if(!S.cfg.plan.FNG)S.cfg.plan.FNG=1;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
+  /* 12/24 sy: 제곱수를 원리(네 조각) 고르기 판으로 → 단계 처음부터, 지난 기록은 그대로 */
+  if(!S.cfg.dvcAdd){S.cfg.dvcAdd=true;const o=S.cfg.order,i=o.indexOf("DVC");if(i>=0)o.splice(i,1);const k=o.indexOf("A1");o.splice(k<0?o.length:k+1,0,"DVC");if(!S.cfg.plan.DVC)S.cfg.plan.DVC=1}
+  if(!S.cfg.sqP){S.cfg.sqP=true;const st=S.ts.SQN;if(st){st.step=0;st.stepLab=TYPES.SQN.lv[0];st.rev=[];st.okS=0;st.okN=0;st.conceptDone=false;st.facts={};st.pool=[];st.grad=false;st.gradDays=[]}if(S.cfg.tc&&S.cfg.tc.SQN)delete S.cfg.tc.SQN.n;if(!S.cfg.plan.SQN)S.cfg.plan.SQN=1}
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.coRef){S.cfg.coRef=true;const st=S.ts.CO;if(st&&st.step)st.step=[0,2,4,6,8,9,10][Math.min(st.step,6)]}
   if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}}
@@ -3758,7 +3807,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="62";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="63";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -3778,7 +3827,7 @@ function fracNow(){if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S
 /* 하루 계획: 부모가 정한 유형(통과하면 저절로 빠짐) + 남는 칸은 대기 줄에서 채움. 칸이 3개 이상이면 하나는 다음 학기 미리 보기 */
 /* 11/26 sy: 15세트쯤에서 힘들어함 → 평일은 핵심 계산만(하루 세트 수 − 5), 주말(토·일)은 단위·그래프·도형(가벼운 유형)만으로 하루 세트 수를 다 채워 진도를 뺀다 */
 /* 12/21 sy: 수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 12/24 sy: 맨 위는 그림그래프(PG)가 아니라 함수 그래프(FNG), FNG도 매일 */
-const DAILY=new Set(["FNG","NV"]),TOPF=["FNG"];
+const DAILY=new Set(["FNG","NV","SQN","DVC"]),TOPF=["FNG"];
 const isWE=()=>{const g=new Date().getDay();return g===0||g===6},wkOn=()=>S.cfg.wkSplit!==false;
 /* 관리자에서 고칠 수 있는 값: 평일 세트 수(wdTotal), 주말 세트 수(weTotal), 주말 항목(weSet, 없으면 가벼운 유형 중 지금 차례인 다섯 개) */
 const wdT=()=>S.cfg.wdTotal??Math.max(5,(S.cfg.total||20)-5),weT=()=>S.cfg.weTotal??(S.cfg.total||20),isWeT=(id,cf)=>{cf=cf||S.cfg;return cf.weSet?cf.weSet.includes(id):LIGHT.has(id)};
