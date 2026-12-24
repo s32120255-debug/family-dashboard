@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1797814203";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798076404";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3252,6 +3252,18 @@ Object.assign(TYPES,{NV:{name:"수직선 (분수 · 소수 · 어림)",code:"3-2
      +card("② 기준","0과 1 사이가 <b>몇 칸</b>인지 센다. 눈금 막대 수가 아니라 <b>칸 수</b>. 한 칸 = 1 ÷ 칸 수.")
      +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${nvSVG(8,nvInt(2,4),[[3,"3/4"],[5,"5/4"]])}</span><span class="ccd">0과 1 사이가 4칸 → 한 칸은 1/4. 3칸이면 3/4, 5칸이면 5/4 = 1과 1/4.<br>10칸이면 한 칸은 1/10 = 0.1 → 7칸이면 7/10 = 0.7.</span></span>`
      +card("④ 판별법","1. 기준 사이가 몇 칸인지 셌나?<br>2. 한 칸이 얼마인지 알았나?<br>3. 몇 칸 왔는지 셌나? (어림이면 양쪽까지 칸 수를 견줌)")}}});
+/* 12/24 sy: 「그림그래프가 아니라 함수 그래프를 항목에 넣어서 젤 첨에」 → 함수 상자(BX)의 점·그래프 단계만 떼어 낸 항목(FNG). 문제와 계단은 BX 그대로, 하루 1판, 하루 목록 맨 위. 시간 안 봄 */
+TYPES.FNG={name:"함수 그래프",code:"함수",ex:"(넣은 공, 나온 공)을 점으로 · 그래프 보고 상자 맞히기",sec:99,secAt:()=>99,n:8,
+  why:"함수 상자에 넣은 공과 나온 공을 짝 지어 점으로 찍으면 그래프가 된다냥. 그래프만 보고 상자 규칙을 맞히는 눈을 기른다옹.",
+  idea:"점 ( 넣은 공 , 나온 공 ). 앞 수는 가로(아래 줄), 뒤 수는 세로(위로 몇 칸)다냥.",
+  lv:["표의 짝을 점으로","점 찍기","그래프 읽기","그래프 보고 상자 맞히기 (+)","그래프 보고 상자 맞히기 (×)","그래프 다음 점","섞어서"],
+  rand:L=>TYPES.BX.rand(18+(L>=6?ri(0,5):Math.min(L,5))),key:p=>JSON.stringify(p),
+  make:p=>TYPES.BX.make(p),steps:p=>TYPES.BX.steps(p),pat:(p,g)=>["표 → 점","점 찍기","그래프 읽기","그래프 → 상자 (+)","그래프 → 상자 (×)","다음 점"][p.L-16]||"함수 그래프",
+  cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`,P=[[0,2],[1,3],[2,4],[3,5]];
+    return card("① 함수 그래프","함수 상자에 공을 넣고 나온 공과 짝을 지어 <b>점</b>으로 찍는다냥. 그 점들을 모은 것이 함수 그래프다옹.")
+     +card("② 기준","점 ( <b>넣은 공</b> , <b>나온 공</b> ). 앞 수는 가로, 뒤 수는 세로.")
+     +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${graphSVG(P,10,{line:true})}</span><span class="ccd">상자 +2: 0 → 2, 1 → 3, 2 → 4 … 점 (0, 2), (1, 3), (2, 4)가 한 줄로 선다냥.</span></span>`
+     +card("④ 판별법","1. 가로 수(넣은 공)를 먼저 찾았나?<br>2. 위로 올라가 세로 수(나온 공)를 읽었나?<br>3. 점 두 개 이상에 같은 규칙이 맞나?")}};
 /* 11/28 sy: "한자가 있는 개념들은 시작할 때 한자 뜻풀이를 해 주고 가자, 매일. 그걸 누르면 연산 시작" */
 const HJD={"소수(素數)":["素數","바탕 소 · 셈 수","1과 자기 자신만 약수인 수"],"최대공약수":["最大公約數","가장 최 · 큰 대 · 함께 공 · 묶을 약 · 셈 수","함께 가진 약수 가운데 가장 큰 수"],"최소공배수":["最小公倍數","가장 최 · 작을 소 · 함께 공 · 곱 배 · 셈 수","함께 가진 배수 가운데 가장 작은 수"],
 "공약수":["公約數","함께 공 · 묶을 약 · 셈 수","두 수가 함께 가진 약수"],"공배수":["公倍數","함께 공 · 곱 배 · 셈 수","두 수가 함께 가진 배수"],"약수":["約數","묶을 약 · 셈 수","어떤 수를 남김없이 똑같이 묶는(나누는) 수"],"배수":["倍數","곱 배 · 셈 수","어떤 수를 몇 곱절 한 수"],
@@ -3636,7 +3648,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
  NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
- CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
+ CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
  HP:["공통수학1","다항식"],HR:["공통수학1","다항식 (항등식과 나머지정리)"],HF:["공통수학1","다항식 (인수분해)"],HC:["공통수학1","방정식과 부등식 (복소수)"],HQ:["공통수학1","방정식과 부등식 (이차방정식)"],HM:["공통수학1","방정식과 부등식 (이차방정식과 이차함수)"],HE:["공통수학1","방정식과 부등식 (여러 가지 방정식)"],HI:["공통수학1","방정식과 부등식 (여러 가지 부등식)"],HK:["공통수학1","경우의 수"],HX:["공통수학1","행렬"],
@@ -3665,9 +3677,9 @@ const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 �
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
-ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
-const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1};
+const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3727,6 +3739,8 @@ function loadFix(){
     try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 12/21 sy: 수직선 판(NV) 하루 1판 · 그래프(PG)는 하루 목록 맨 위 */
   if(!S.cfg.nvAdd){S.cfg.nvAdd=true;const o=S.cfg.order,i=o.indexOf("NV");if(i>=0)o.splice(i,1);const k=o.indexOf("BN");o.splice(k<0?o.length:k+1,0,"NV");if(!S.cfg.plan.NV)S.cfg.plan.NV=1;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
+  /* 12/24 sy: 맨 위 항목은 그림그래프가 아니라 함수 그래프(FNG) */
+  if(!S.cfg.fgAdd){S.cfg.fgAdd=true;const o=S.cfg.order,i=o.indexOf("FNG");if(i>=0)o.splice(i,1);o.unshift("FNG");if(!S.cfg.plan.FNG)S.cfg.plan.FNG=1;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.coRef){S.cfg.coRef=true;const st=S.ts.CO;if(st&&st.step)st.step=[0,2,4,6,8,9,10][Math.min(st.step,6)]}
   if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}}
@@ -3744,7 +3758,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="61";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="62";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -3763,8 +3777,8 @@ function queueList(){const now=SEMS.indexOf(NOW_SEM),rk=id=>{const i=semIx(id);r
 function fracNow(){if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S.ts[id]||{}).grad&&!(S.cfg.tc[id]||{}).home)||null}
 /* 하루 계획: 부모가 정한 유형(통과하면 저절로 빠짐) + 남는 칸은 대기 줄에서 채움. 칸이 3개 이상이면 하나는 다음 학기 미리 보기 */
 /* 11/26 sy: 15세트쯤에서 힘들어함 → 평일은 핵심 계산만(하루 세트 수 − 5), 주말(토·일)은 단위·그래프·도형(가벼운 유형)만으로 하루 세트 수를 다 채워 진도를 뺀다 */
-/* 12/21 sy: 그래프(PG)·수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 그래프는 하루 목록 맨 위 */
-const DAILY=new Set(["PG","NV"]),TOPF=["PG"];
+/* 12/21 sy: 수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 12/24 sy: 맨 위는 그림그래프(PG)가 아니라 함수 그래프(FNG), FNG도 매일 */
+const DAILY=new Set(["FNG","NV"]),TOPF=["FNG"];
 const isWE=()=>{const g=new Date().getDay();return g===0||g===6},wkOn=()=>S.cfg.wkSplit!==false;
 /* 관리자에서 고칠 수 있는 값: 평일 세트 수(wdTotal), 주말 세트 수(weTotal), 주말 항목(weSet, 없으면 가벼운 유형 중 지금 차례인 다섯 개) */
 const wdT=()=>S.cfg.wdTotal??Math.max(5,(S.cfg.total||20)-5),weT=()=>S.cfg.weTotal??(S.cfg.total||20),isWeT=(id,cf)=>{cf=cf||S.cfg;return cf.weSet?cf.weSet.includes(id):LIGHT.has(id)};
