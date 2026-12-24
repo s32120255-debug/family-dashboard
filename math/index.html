@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798077221";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798077460";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3679,7 +3679,7 @@ if(LVX)Object.keys(LVX).forEach(id=>{const T=TYPES[id],X=LVX[id];if(!T||!SPL[id]
   const inR=(v,R)=>v>=R[0]-1e-9&&v<=R[1]+1e-9;
   T.rand=L=>{const it=list[Math.min(L,list.length-1)];let p,g=0;do{p=r(it[1])}while((it[2]||it[4])&&g++<1500&&!((!it[2]||inR(SPL[id][3*(it[3]||0)](p),it[2]))&&(!it[4]||inR(ansV(T,p),it[4]))));return p}});
 [["GC","CD"],["LC","CM"]].forEach(([a,b])=>{TYPES[a].lv=TYPES[b].lv;TYPES[a].lvBase=TYPES[b].lvBase});
-const RETIRED=["T19"],HIDE_BANK=["FR"];
+const RETIRED=["T19","PG"]/* 12/24 sy: 그림그래프 삭제 (기록은 그대로 남음) */,HIDE_BANK=["FR"];
 const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱셈"],U2:["3-1","길이와 시간"],FA:["3-1","분수와 소수"],D1:["3-1","분수와 소수"],
  A2:["3-2","나눗셈"],B9:["3-2","나눗셈"],B6:["3-2","곱셈"],B7:["3-2","곱셈"],FN:["3-2","분수"],FV1:["3-2","분수"],FV2:["3-2","분수"],FC:["3-2","분수"],OF:["3-2","분수"],U1:["3-2","들이와 무게 (길이 포함)"],
  B11:["4-1","곱셈과 나눗셈"],E3:["4-1","규칙 찾기"],
@@ -3792,7 +3792,9 @@ function loadFix(){
   if(!S.cfg.sqP){S.cfg.sqP=true;const st=S.ts.SQN;if(st){st.step=0;st.stepLab=TYPES.SQN.lv[0];st.rev=[];st.okS=0;st.okN=0;st.conceptDone=false;st.facts={};st.pool=[];st.grad=false;st.gradDays=[]}if(S.cfg.tc&&S.cfg.tc.SQN)delete S.cfg.tc.SQN.n;if(!S.cfg.plan.SQN)S.cfg.plan.SQN=1}
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.coRef){S.cfg.coRef=true;const st=S.ts.CO;if(st&&st.step)st.step=[0,2,4,6,8,9,10][Math.min(st.step,6)]}
-  if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}}
+  if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}
+  /* 옮기기가 다시 넣은 유형도 마지막에 한 번 더 뺀다 (12/24 그림그래프) */
+  S.cfg.order=S.cfg.order.filter(id=>!RETIRED.includes(id));if(S.cfg.weSet)S.cfg.weSet=S.cfg.weSet.filter(id=>!RETIRED.includes(id))}
 loadLocal();
 
 /* 단계마다 걸리는 시간이 크게 다른 유형은 T.secAt(바탕 단계)로 문제당 초를 따로 준다. 부모가 관리자에서 직접 고친 값이 있으면 그 값이 먼저 */
@@ -3807,7 +3809,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="63";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="64";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
