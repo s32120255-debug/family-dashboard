@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798077460";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798734000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -191,6 +191,7 @@ details.card summary{cursor:pointer;padding:4px 0}
 .ox button{height:110px;border-radius:18px;background:var(--card);border:2px solid var(--line);font-family:var(--f-disp);font-size:64px}
 .ox.ch{grid-template-columns:1fr 1fr 1fr}.ox.ch button{font-size:34px;color:var(--ink,#222)}
 .ox.ch.wide{grid-template-columns:1fr}.ox.ch.wide button{height:62px;font-size:26px;letter-spacing:.5px}
+.ox.ch.tgc button{height:auto;min-height:58px;font-size:min(21px,4.9vw);line-height:1.3;padding:8px;letter-spacing:0;font-family:var(--f-ui);word-break:keep-all}.ox.ch.tgg button{height:auto;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px}.tgg svg{width:100%;height:auto}.tgg span{font-size:24px}.tgone{max-width:210px;margin:0 auto}.stage:has(.tgq) .fig:has(svg.wide){width:min(100%,430px)}.qline .sub.tgq{font-size:min(25px,5.8vw);line-height:1.45}.tgt{width:100%;border-collapse:collapse;margin-top:6px;background:var(--card);font-size:18px}.tgt th,.tgt td{border:1px solid var(--line);height:32px;text-align:center;width:16.6%}.tgt th{color:var(--ink-2);font-weight:400}
 .under{flex:none;display:flex;gap:8px;justify-content:space-between;padding-top:4px}
 
 /* 풀이 순서 틀 */
@@ -3264,6 +3265,133 @@ TYPES.FNG={name:"함수 그래프",code:"함수",ex:"(넣은 공, 나온 공)을
      +card("② 기준","점 ( <b>넣은 공</b> , <b>나온 공</b> ). 앞 수는 가로, 뒤 수는 세로.")
      +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${graphSVG(P,10,{line:true})}</span><span class="ccd">상자 +2: 0 → 2, 1 → 3, 2 → 4 … 점 (0, 2), (1, 3), (2, 4)가 한 줄로 선다냥.</span></span>`
      +card("④ 판별법","1. 가로 수(넣은 공)를 먼저 찾았나?<br>2. 위로 올라가 세로 수(나온 공)를 읽었나?<br>3. 점 두 개 이상에 같은 규칙이 맞나?")}};
+/* 1/1 sy: 「그래프 연습을 매일 연산처럼, 글과 그래프를 오가는, 그리기 연습도, 수학 함수 대비」 → TG 글과 그래프. 하루 5문제, 시계 없음, 4일마다 다음 단계(T.byDay).
+   FNG(점 하나·규칙 하나) 다음 자리: 이야기 속 「처음 값 + 일정하게 늘기·줄기」, 점 여러 개로 선 그리기, 선 보고 규칙 고르기. 정답은 모두 점 자료에서 계산 */
+{const NUM=["①","②","③"],perm=()=>{const a=[0,1,2];for(let i=2;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const bat=w=>{const s=String(w).replace(/\(.*\)$/,""),c=s.charCodeAt(s.length-1)-0xAC00;return c>=0&&c<11172&&c%28>0},J=(w,a,b)=>w+(bat(w)?a:b);
+/* 그래프 그림: 큰 것(눈금 있음), 작은 것(보기용, 축 이름만) */
+const tgSVG=o=>{const sm=o.small,two=!sm&&o.lines[0].n,W=sm?150:320,H=sm?176:190,l=sm?14:46,b=sm?30:34,t=sm?30:26,r=sm?10:two?72:16,f=sm?17:14,X=v=>l+(W-l-r)*v/o.xm,Y=v=>H-b-(H-b-t)*v/o.ym;
+  const T=(x,y,v,a,c,z)=>`<text x="${x}" y="${y}" font-size="${z||f}" text-anchor="${a||"middle"}" fill="${c||"var(--ink)"}">${v}</text>`;
+  let s=`<svg class="wide" viewBox="0 0 ${W} ${H}" role="img" aria-label="그래프"><rect width="${W}" height="${H}" rx="10" fill="var(--card)"/>`;
+  (o.yt||[]).forEach(v=>{s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`+T(l-6,Y(v)+5,v,"end","var(--ink-2)",13)});
+  (o.xt||[]).forEach(([v,n])=>{s+=T(X(v),H-b+16,n,"middle","var(--ink-2)",13)});
+  s+=`<path d="M${l} ${t-4}V${H-b}H${W-r+4}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  o.lines.forEach((L,i)=>{const c=i?"var(--amber)":"var(--blue)";s+=`<polyline points="${L.p.map(p=>X(p[0])+","+Y(p[1])).join(" ")}" fill="none" stroke="${c}" stroke-width="${sm?3.5:3}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(o.dots)L.p.forEach(p=>{s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="${c}" stroke="var(--card)" stroke-width="2"/>`});
+    if(L.n){const e=L.p[L.p.length-1];s+=T(X(e[0])+8,Y(e[1])+5,L.n,"start")}});
+  return s+(sm?T(4,18,o.y,"start")+T(W-4,H-8,o.x,"end"):T(4,15,o.y,"start")+T(W-4,H-3,o.x,"end"))+"</svg>"};
+/* 보기 그래프 모양 */
+const SH={up:[[0,1],[10,9]],down:[[0,9],[10,1]],flat:[[0,5],[10,5]],upFlatUp:[[0,0],[4,4.5],[6.5,4.5],[10,9]],upDownUp:[[0,0],[4,5],[6,2],[10,9]],upFlat:[[0,0],[6,8.5],[10,8.5]],flatUp:[[0,1.5],[4.5,1.5],[10,9]],upDown:[[0,1],[5,9],[10,1]],downUp:[[0,9],[5,1],[10,9]],downFlat:[[0,9],[5.5,2],[10,2]],flatDown:[[0,8.5],[4.5,8.5],[10,1]],downFlatDown:[[0,9],[3.5,5],[6.5,5],[10,0.5]],
+  fastSlow:[[0,0],[1.5,4],[3,6.4],[5,8],[7.5,8.8],[10,9]],slowFast:[[0,0],[2.5,.3],[5,1.3],[7,3],[8.5,5.4],[10,9]],downFastSlow:[[0,9],[1.5,5.2],[3,3.2],[5,2],[7.5,1.4],[10,1.2]],upFlatDown:[[0,0],[3.5,7.5],[6.5,7.5],[10,0]]};
+/* 글 → 그래프: [글, 가로, 세로, 맞는 모양, [틀린 모양, 그 그래프의 뜻]×2, 이유(맞음), 이유(틀림)×2, 풀이] */
+const STO=[
+["욕조에 물을 받다가 잠깐 잠갔다.<br>그리고 다시 틀어 끝까지 채웠다.","시간","물의 높이","upFlatUp",["upDownUp","가운데에서 물이 빠진 그래프"],["upFlat","다 채운 뒤에 잠근 그래프"],"잠근 동안 물의 높이가 그대로라서","잠근 동안 물이 조금씩 빠져서","물이 다 찬 뒤에 잠가서","잠근 동안은 늘지도 줄지도 않아서 평평하다냥."],
+["떡볶이 값이 오를수록<br>사려는 사람이 줄어들었다.","값","사려는 사람","down",["up","값이 오를수록 사람이 늘어난 그래프"],["flat","값이 올라도 사람 수가 그대로인 그래프"],"값이 오를 때 사람 수는 내려가서","값이 오르니까 선도 올라가서","값이 바뀌어도 사람 수는 같아서","오른쪽으로 갈수록 값이 오르는데, 사려는 사람은 줄어야 하니 내려가는 선이다냥."],
+["사과값이 오를수록<br>농부들은 사과를 더 많이 팔려고 했다.","값","팔려는 사과","up",["down","값이 오를수록 덜 팔려는 그래프"],["flat","값이 올라도 그대로인 그래프"],"값이 오를 때 팔려는 사과도 늘어서","값이 오르면 사과를 덜 팔고 싶어서","값과 상관없이 똑같이 팔아서","값도 오르고 팔려는 사과도 늘어나니 올라가는 선이다냥."],
+["지우는 학교까지 걷다가<br>문구점 앞에 잠깐 서 있었다.<br>그리고 다시 학교까지 걸었다.","시간","집에서 떨어진 거리","upFlatUp",["upDownUp","가다가 집 쪽으로 되돌아온 그래프"],["up","한 번도 서지 않은 그래프"],"서 있는 동안 거리가 그대로라서","서 있는 동안 집에 가까워져서","서 있어도 거리는 계속 늘어서","서 있으면 시간은 가도 거리는 그대로라서 평평하다냥."],
+["민호는 집에서 공원까지 갔다가<br>쉬지 않고 바로 집으로 돌아왔다.","시간","집에서 떨어진 거리","upDown",["up","집으로 돌아오지 않은 그래프"],["upFlatDown","공원에서 한참 머문 그래프"],"돌아올 때 집까지 거리가 줄어서","돌아올 때도 걸은 거리는 늘어서","공원에서 한참 놀아서","세로축은 걸은 거리가 아니라 집에서 떨어진 거리다냥. 돌아오면 줄어든다옹."],
+["수아는 할머니 댁에 가서<br>한참 놀다가 집으로 돌아왔다.","시간","집에서 떨어진 거리","upFlatDown",["upDown","가자마자 바로 돌아온 그래프"],["upFlat","집에 돌아오지 않은 그래프"],"노는 동안은 거리가 그대로고, 올 때 줄어서","도착하자마자 바로 돌아와서","노는 동안에도 거리가 늘어서","노는 동안은 평평하고, 돌아올 때 내려간다냥."],
+["물이 가득한 물통에 구멍을 냈더니<br>물이 새다가, 구멍 높이까지 와서 멈췄다.","시간","남은 물","downFlat",["down","멈추지 않고 계속 샌 그래프"],["flatDown","한참 뒤부터 새기 시작한 그래프"],"멈춘 뒤에는 남은 물이 그대로라서","물이 끝까지 다 새서","처음에는 물이 새지 않아서","새는 동안은 내려가고, 멈춘 뒤에는 평평하다냥."],
+["양초를 켜 두었다가 잠깐 껐다.<br>그리고 다시 켜서 끝까지 태웠다.","시간","양초의 길이","downFlatDown",["down","한 번도 끄지 않은 그래프"],["downUp","양초가 다시 길어진 그래프"],"꺼진 동안 길이가 그대로라서","꺼진 동안 다시 길어져서","꺼져 있어도 계속 짧아져서","꺼 두면 양초는 줄지도 늘지도 않는다냥."],
+["뜨거운 국은 처음에 빨리 식고<br>나중에는 천천히 식었다.","시간","국의 온도","downFastSlow",["down","똑같은 빠르기로 식은 그래프"],["downFlat","식다가 갑자기 멈춘 그래프"],"처음 선이 가파르고 뒤로 갈수록 완만해서","처음부터 끝까지 똑같이 기울어서","중간에 딱 멈춰서","빨리 바뀌면 가파르고, 천천히 바뀌면 완만하다냥."],
+["씨앗을 심고 며칠 동안은 싹이 안 났다.<br>싹이 난 뒤로는 쑥쑥 자랐다.","날짜","싹의 키","flatUp",["up","첫날부터 자란 그래프"],["upFlat","자라다가 멈춘 그래프"],"처음 며칠은 키가 그대로라서","첫날부터 바로 자라서","나중에 자라기를 멈춰서","싹이 나기 전에는 평평하고, 난 뒤부터 올라간다냥."],
+["연날리기에서 연이 점점 올라가다가<br>바람이 멎자 다시 내려왔다.","시간","연의 높이","upDown",["up","끝까지 올라가기만 한 그래프"],["downUp","내려왔다가 올라간 그래프"],"올라간 다음에 내려와서","내려온 다음에 올라가서","끝까지 올라가기만 해서","올라감이 먼저, 내려옴이 나중이다냥. 차례를 본다옹."],
+["아침에 추웠다가 낮에 따뜻해지고<br>저녁에 다시 추워졌다.","시각","기온","upDown",["downUp","낮에 가장 추운 그래프"],["up","저녁이 가장 따뜻한 그래프"],"가운데인 낮이 가장 높아서","가운데인 낮이 가장 낮아서","저녁으로 갈수록 계속 올라서","낮은 가운데에 있고 가장 따뜻하니 가운데가 높다냥."],
+["학교 앞 길은 아침에 붐비고<br>낮에 한산했다가 하교 때 다시 붐볐다.","시각","사람 수","downUp",["upDown","낮에 가장 붐빈 그래프"],["down","하교 때 가장 한산한 그래프"],"낮에 사람 수가 가장 적어서","낮에 사람 수가 가장 많아서","하교 때 사람이 가장 적어서","많다가, 적다가, 다시 많아지니 가운데가 낮다냥."],
+["새로 나온 게임은 처음에 조금씩 알려지다가<br>갈수록 빠르게 퍼졌다.","날짜","하는 사람","slowFast",["fastSlow","처음에 빨리 퍼진 그래프"],["up","똑같은 빠르기로 퍼진 그래프"],"뒤로 갈수록 선이 가팔라져서","처음 선이 가장 가팔라서","선이 곧게 올라가서","갈수록 빠르게 늘면 뒤로 갈수록 가팔라진다냥."],
+["새 단어를 외울 때 처음에는 빨리 늘고<br>갈수록 천천히 늘었다.","날짜","외운 단어","fastSlow",["slowFast","갈수록 빨리 는 그래프"],["upFlat","늘다가 딱 멈춘 그래프"],"처음이 가파르고 갈수록 완만해서","갈수록 더 가팔라져서","중간부터 하나도 안 늘어서","천천히라도 늘고 있으니 평평하지는 않고, 점점 완만해진다냥."],
+["비가 오는 동안 저수지 물이 불어났다.<br>비가 그친 뒤에는 물이 그대로였다.","시간","저수지의 물","upFlat",["upDown","비가 그치자 물이 빠진 그래프"],["flatUp","한참 뒤에야 불어난 그래프"],"비가 그친 뒤 물이 그대로라서","비가 그친 뒤 물이 빠져서","비가 와도 처음엔 그대로라서","그대로면 평평하다냥. 줄어들었다는 말은 글에 없다옹."],
+["가게는 문을 열고 한동안 과자가 안 팔렸다.<br>점심때부터 줄어들기 시작했다.","시각","남은 과자","flatDown",["down","문을 열자마자 줄어든 그래프"],["downFlat","팔리다가 안 팔린 그래프"],"처음에는 남은 과자가 그대로라서","문을 열자마자 팔려서","점심때부터 안 팔려서","안 팔리면 남은 과자는 그대로라서 처음이 평평하다냥."],
+["승강기가 1층에서 올라가다가<br>5층에서 멈춰 사람을 태우고<br>다시 위로 올라갔다.","시간","승강기의 높이","upFlatUp",["upDownUp","가운데에서 내려간 그래프"],["upFlat","다시 올라가지 않은 그래프"],"멈춘 동안 높이가 그대로라서","멈춘 동안 아래로 내려가서","멈춘 뒤에 움직이지 않아서","멈추면 높이가 그대로니 평평하고, 그 뒤에 다시 올라간다냥."],
+["비행기가 떠올라 한참 같은 높이로 날다가<br>공항에 내렸다.","시간","비행기의 높이","upFlatDown",["upDown","뜨자마자 내려온 그래프"],["upFlat","아직 내리지 않은 그래프"],"같은 높이로 난 동안 평평해서","뜨자마자 바로 내려와서","끝까지 높이 떠 있어서","올라가고, 그대로 날고, 내려온다냥. 세 토막이다옹."],
+["마을 사람이 늘어도 줄어도<br>동네 우물의 개수는 바뀌지 않았다.","마을 사람 수","우물의 개수","flat",["up","사람이 늘면 우물도 는 그래프"],["down","사람이 늘면 우물이 준 그래프"],"사람 수가 바뀌어도 우물은 그대로라서","사람이 늘면 우물도 늘어서","사람이 늘면 우물이 줄어서","가로축이 커져도 세로축이 그대로면 평평하다냥."]];
+/* 그래프 → 문장 (빠르기) */
+const SPD=[["뜨거운 물을 컵에 담아 두었다.","물은 어떻게 식었을까?","물의 온도(도)","시간(분)",-1,"식었다",[90,30],[0]],["지호가 할머니 댁까지 걸었다.","지호는 어떻게 걸었을까?","걸은 거리(m)","시간(분)",1,"걸었다",[0,900],[0,1,2]],["빈 수조에 물을 받았다.","물은 어떻게 찼을까?","물의 높이(cm)","시간(분)",1,"찼다",[0,90],[0,1,2]],["마당의 눈사람이 녹았다.","눈사람은 어떻게 녹았을까?","눈사람의 키(cm)","시간(시간)",-1,"녹았다",[90,10],[0,1,2]],["달팽이가 풀잎을 기어갔다.","달팽이는 어떻게 갔을까?","기어간 거리(cm)","시간(분)",1,"갔다",[0,45],[0,1,2]],["화분에 해바라기를 심었다.","해바라기는 어떻게 자랐을까?","키(cm)","날짜(일)",1,"자랐다",[0,90],[0,1,2]]];
+const SPT=v=>[`처음에 빨리, 나중엔 천천히 ${v}`,`처음에 천천히, 나중엔 빨리 ${v}`,`처음부터 끝까지 똑같은 빠르기로 ${v}`],SPF=[t=>1-(1-t)**2.4,t=>t**2.4,t=>t];
+const TRN=[["도서관 열람실","사람 수(명)","시각(시)",40],["주차장","차 수(대)","시각(시)",40],["빗물 통","물의 양(L)","시간(분)",20],["빵집 진열대","빵 수(개)","시각(시)",80]],TRW=["계속 늘었다","계속 줄었다","늘다가 그대로였다","늘다가 줄었다","줄다가 늘었다"],TRS=[[1,3,5,7,9],[9,7,5,3,1],[1,4,7,7,7],[2,5,8,5,2],[8,5,2,5,8]];
+/* 일정하게 늘기·줄기: [글(처음 값 b, 한 번에 a), 세로 이름, 가로 이름, 단위, 한 번에, 한 칸 이름] */
+const LUP=[[(b,a)=>`${b?`물통에 물이 <b>${b}L</b> 있다.`:"빈 물통이 있다."}<br>1분마다 <b>${a}L씩</b> 더 붓는다.`,"물의 양","시간","L","1분마다","분"],[(b,a)=>`${b?`싹의 키가 <b>${b}cm</b>다.`:"싹이 막 나왔다. 키는 <b>0cm</b>다."}<br>1주마다 <b>${a}cm씩</b> 자란다.`,"싹의 키","시간","cm","1주마다","주"],[(b,a)=>`${b?`스티커가 <b>${b}장</b> 있다.`:"스티커가 한 장도 없다."}<br>하루에 <b>${a}장씩</b> 모은다.`,"스티커","지난 날","장","하루에","일"],[(b,a)=>`${b?`블록을 <b>${b}층</b> 쌓아 두었다.`:"아직 블록을 안 쌓았다."}<br>1분마다 <b>${a}층씩</b> 더 쌓는다.`,"블록의 높이","시간","층","1분마다","분"],[(b,a)=>`${b?`저금통에 동전이 <b>${b}개</b> 있다.`:"빈 저금통이 있다."}<br>하루에 <b>${a}개씩</b> 넣는다.`,"동전","지난 날","개","하루에","일"]];
+const LDN=[[(b,a)=>`양초의 길이가 <b>${b}cm</b>다.<br>1시간마다 <b>${a}cm씩</b> 짧아진다.`,"양초의 길이","시간","cm","1시간마다","시간"],[(b,a)=>`물통에 물이 <b>${b}L</b> 있다.<br>1분마다 <b>${a}L씩</b> 빠진다.`,"물의 양","시간","L","1분마다","분"],[(b,a)=>`초콜릿이 <b>${b}개</b> 있다.<br>하루에 <b>${a}개씩</b> 먹는다.`,"초콜릿","지난 날","개","하루에","일"],[(b,a)=>`읽을 책이 <b>${b}권</b> 남았다.<br>하루에 <b>${a}권씩</b> 읽는다.`,"남은 책","지난 날","권","하루에","일"]];
+const LC=p=>(p.dn?LDN:LUP)[p.c],LV=p=>Array.from({length:p.n},(_,x)=>p.b+(p.dn?-1:1)*p.a*x);
+const lfig=(p,ax)=>{const C=LC(p);return tgSVG({y:`${C[1]}(${C[3]})`,x:`${C[2]}(${C[5]})`,xm:p.n-1,ym:10,yt:[0,2,4,6,8,10],xt:Array.from({length:p.n},(_,v)=>[v,v]),dots:1,lines:[{p:LV(p).map((y,x)=>[x,y])}]})};
+const lrand=(dn,zero,n)=>{let b,a,g=0;do{a=ri(1,3);b=dn?ri(4,10):zero?0:ri(1,5)}while(((dn?b-a*(n-1)<0:b+a*(n-1)>10)||a===b)&&g++<300);return{dn,b,a,n,c:ri(0,(dn?LDN:LUP).length-1)}};
+/* 막대 대신 점·선으로 본 자료: 문장을 만들고 참·거짓을 자료로 계산 */
+const DAT=[["도서관에 온 사람(명)","온 사람","온 사람 수","날",["월","화","수","목","금"],"요일",10,"요일"],["팔린 붕어빵(개)","팔린 붕어빵","팔린 붕어빵 수","날",["월","화","수","목","금"],"요일",10,"요일"],["읽은 책(권)","읽은 책","읽은 책 수","달",["3","4","5","6","7"],"월",2,"달"],["줄넘기(번)","줄넘기 횟수","줄넘기 횟수","날",["월","화","수","목","금"],"요일",20,"요일"],["비 온 날(일)","비 온 날","비 온 날수","달",["3","4","5","6","7"],"월",2,"달"]];
+const facts=p=>{const D=DAT[p.c],N=D[4].map(x=>x+D[5]),V=p.V.map(v=>v*D[6]),F=[],mx=Math.max(...V),mn=Math.min(...V),u=/\((.*)\)/.exec(D[0])[1];
+  N.forEach((n,i)=>{if(V.filter(v=>v===mx).length===1)F.push(["max",`${J(D[1],"이","가")} 가장 많은 ${J(D[3],"은","는")} ${n}이다`,V[i]===mx]);if(V.filter(v=>v===mn).length===1)F.push(["min",`${J(D[1],"이","가")} 가장 적은 ${J(D[3],"은","는")} ${n}이다`,V[i]===mn]);
+    for(let j=i+1;j<5;j++)F.push(["eq",`${J(n,"과","와")} ${J(N[j],"은","는")} ${J(D[2],"이","가")} 같다`,V[i]===V[j]]);
+    if(i<3){F.push(["run",`${n}부터 ${N[i+2]}까지 계속 늘었다`,V[i]<V[i+1]&&V[i+1]<V[i+2]],["run",`${n}부터 ${N[i+2]}까지 계속 줄었다`,V[i]>V[i+1]&&V[i+1]>V[i+2]])}
+    if(i<4&&V[i+1]>V[i])[V[i+1]-V[i],V[i+1]].forEach(k=>F.push(["diff",`${J(N[i+1],"은","는")} ${n}보다 ${k}${u} 더 많다`,k===V[i+1]-V[i]]))});return F};
+const TWO=[["강낭콩","해바라기","키(cm)","심은 뒤 지난 시간(주)","주가","컸다"],["언니","동생","모은 스티커(장)","지난 날(일)","일이","많이 모았다"],["토끼","거북","간 거리(m)","지난 시간(분)","분이","멀리 갔다"],["형","나","읽은 책(권)","지난 날(일)","일이","많이 읽었다"]];
+const R={
+ read:()=>({...lrand(false,Math.random()<.4,5),x:ri(1,3)}),
+ g2s:(st,L)=>L===0||Math.random()<.4?{f:1,c:ri(0,TRN.length-1),h:ri(0,TRW.length-1),w:ri(0,5)}:(()=>{const c=ri(0,SPD.length-1);return{f:0,c,h:pick(SPD[c][7])}})(),
+ s2g:(st,L)=>{const seen=(st&&st.sg)||[],A=STO.map((_,i)=>i),fresh=A.filter(i=>!seen.includes(i));return{i:pick(fresh.length?fresh:A),t:L>0&&Math.random()<.6?1:0,o2:perm()}},
+ neg:()=>{for(let g=0;g<500;g++){const c=ri(0,DAT.length-1),V=Array.from({length:5},()=>ri(1,4)),neg=Math.random()<.65,p={c,V,neg},F=facts(p),want=neg?[true,true,false]:[false,false,true],used=new Set(),pickd=[];
+   for(const w of want.slice().reverse()){const C=F.map((f,i)=>i).filter(i=>F[i][2]===w&&!used.has(F[i][0]));if(!C.length)break;const i=pick(C);used.add(F[i][0]);pickd.push(i)}if(pickd.length===3)return{...p,F:pickd}}throw Error("neg")},
+ two:()=>{for(let g=0;g<2000;g++){const x=ri(2,4),a1=ri(2,4),a2=ri(1,2),b2=ri(2,6),b1=b2+(a2-a1)*x;if(a1>a2&&b1>=0&&b1+a1*6<=24&&b1<b2)return{c:ri(0,TWO.length-1),x,a1,a2,b1,b2,sw:ri(0,1),z:ri(0,1)}}throw Error("two")},
+ draw:(st,L)=>lrand(L===2||(L>=3&&Math.random()<.5),L===0,5),
+ rule:(st,L)=>({...lrand(L===2||(L>=3&&Math.random()<.5),L===0,4),z:ri(0,9)})};
+const MIX=[["read","g2s","s2g","draw","rule"],["g2s","s2g","neg","draw","rule"],["two","s2g","neg","draw","rule"],["g2s","s2g","neg","draw","rule"]];
+const mk=(k,st,L)=>({k,o:perm(),...R[k](st,L)});
+const W=(p,q,opts,why,text,fig,x)=>({html:`<span class="sub w tgq">${q}</span>`,a:[opts[0]],opts:p.o.map(i=>opts[i]),why,text,fig,kind:"ch",chw:true,cls:"mid stack",tg:true,...x});
+const M={
+ read:p=>{const C=LC(p),v=LV(p),t=p.x+C[5],y=v[p.x];return W(p,`${J(t,"이","가")} 지났을 때<br>${J(C[1],"은","는")} 몇 ${C[3]}일까?`,[y,v[p.x+1],v[p.x-1]].map(k=>k+C[3]),`가로축에서 ${p.x} 자리를 찾아 위로 올라가면 점이 있다냥. 거기서 왼쪽 세로축을 읽으면 ${y}${C[3]}다옹.`,`읽기: ${C[1]} ${t}`,lfig(p))},
+ g2s:p=>{if(p.f){const T=TRN[p.c],others=TRW.map((_,i)=>i).filter(i=>i!==p.h),a=others[p.w%4],b=others[(p.w%4+1+Math.floor(p.w/4)*2)%4],V=TRS[p.h];return W(p,`${T[0]}의 ${J(T[1].replace(/\(.*/,""),"은","는")}<br>어떻게 바뀌었을까?`,[p.h,a,b].map(i=>TRW[i]),`왼쪽에서 오른쪽으로 따라간다냥. 올라가면 는 것, 평평하면 그대로, 내려가면 준 것이다옹. 그래서 「${TRW[p.h]}」.`,`그래프→문장: ${T[0]}`,tgSVG({y:T[1],x:T[2],xm:4,ym:T[3],yt:[0,T[3]/2,T[3]],xt:(/시각/.test(T[2])?[10,11,12,1,2]:[0,5,10,15,20]).map((n,i)=>[i,n]),lines:[{p:V.map((v,i)=>[i,v*T[3]/10])}]}))}
+  const S=SPD[p.c],f=SPF[p.h],[y0,y1]=S[6],top=Math.max(y0,y1)>100?1000:Math.max(y0,y1)>50?100:50,o=SPT(S[5]);
+  return W(p,`${S[0]}<br>${S[1]}`,[p.h,(p.h+1)%3,(p.h+2)%3].map(i=>o[i]),p.h===2?"선이 처음부터 끝까지 곧다냥. 기울기가 안 바뀌면 똑같은 빠르기다옹.":`선이 가파른 곳이 빨리 바뀐 때다냥. ${p.h?"뒤쪽":"앞쪽"}이 더 가파르니 ${p.h?"나중에":"처음에"} 빨리 ${S[5]}옹.`,`그래프→문장: ${S[0]}`,tgSVG({y:S[2],x:S[3],xm:10,ym:top,yt:[0,top/2,top],xt:[0,5,10].map(v=>[v,v]),lines:[{p:Array.from({length:21},(_,i)=>[i/2,y0+(y1-y0)*f(i/20)])}]}))},
+ s2g:p=>{const S=STO[p.i],sh=[S[3],S[4][0],S[5][0]],g={};p.o.forEach((j,i)=>{g[NUM[i]]=tgSVG({small:1,x:S[1],y:S[2],xm:10,ym:10,lines:[{p:SH[sh[j]]}]})});const at=j=>NUM[p.o.indexOf(j)],why=`${S[9]} ${at(1)}${at(1)==="②"?"는":"은"} ${S[4][1]}, ${at(2)}${at(2)==="②"?"는":"은"} ${S[5][1]}다옹.`,q=W(p,S[0],["","",""],why,`글→그래프: ${S[0].replace(/<br>/g," ")}`,"",{a:[at(0)],opts:NUM.slice(),g});
+  if(p.t)q.then=W({o:p.o2},`${S[0]}<br>왜 ${at(0)}${at(0)==="②"?"가":"이"} 맞을까?`,[S[6],S[7],S[8]],S[9],`글→그래프+이유: ${S[0].replace(/<br>/g," ")}`,"",{fig:`<div class="tgone">${g[at(0)]}</div>`});return q},
+ neg:p=>{const D=DAT[p.c],F=facts(p),[a,b,c]=p.F.map(i=>F[i]),V=p.V.map(v=>v*D[6]),u=/\((.*)\)/.exec(D[0])[1];return W(p,`그래프와 ${p.neg?"<u>맞지 않는</u>":"맞는"} 문장은?`,[a,b,c].map(f=>f[1]),`점의 높이를 차례로 읽으면 ${D[4].map((n,i)=>`${n}${D[5]} ${V[i]}${u}`).join(", ")}다냥. 문장을 하나씩 견주면 「${a[1]}」만 ${p.neg?"어긋난다옹":"맞는다옹"}.`,`${p.neg?"맞지 않는":"맞는"} 문장: ${D[0]}`,tgSVG({y:D[0],x:D[7],xm:4,ym:5*D[6],yt:[0,1,2,3,4,5].map(v=>v*D[6]),xt:D[4].map((n,i)=>[i,D[5]==="월"?n+"월":n]),dots:1,lines:[{p:V.map((v,i)=>[i,v])}]}))},
+ two:p=>{const T=TWO[p.c],[A,B]=p.sw?[T[1],T[0]]:[T[0],T[1]],L1=Array.from({length:7},(_,x)=>[x,p.b1+p.a1*x]),L2=Array.from({length:7},(_,x)=>[x,p.b2+p.a2*x]),y=L1[p.x][1],w=n=>`${J(n,"이","가")} 더 ${T[5]}`,u=/\((.*)\)/.exec(T[2])[1];
+  return W(p,"그래프와 맞는 문장은?",[`${p.x}${T[4]} 지난 뒤로는 ${w(A)}`,p.z?`${p.x}${T[4]} 지난 뒤로는 ${w(B)}`:`${p.x}${T[4]} 지나기 전에는 ${w(A)}`,`처음부터 끝까지 ${w(A)}`],`${p.x}에서 두 선이 만난다냥. 둘 다 ${y}${u}로 같다는 뜻이다옹. 그 앞에서는 ${B} 선이 위에, 그 뒤에서는 ${A} 선이 위에 있다냥.`,`두 선: ${T[0]}·${T[1]}`,tgSVG({y:T[2],x:T[3],xm:6,ym:25,yt:[0,5,10,15,20,25],xt:[0,1,2,3,4,5,6].map(v=>[v,v]),lines:[{n:A,p:L1},{n:B,p:L2}]}))},
+ draw:p=>{const C=LC(p),v=LV(p);return{html:`<span class="sub w tgq">${C[0](p.b,p.a)}</span>`,a:[v.join(", ")],why:`0${C[5]} 자리는 처음 값 ${p.b}${C[3]}다냥. 그다음부터 ${C[4]} ${p.a}${C[3]}씩 ${p.dn?"줄어서":"늘어서"} ${v.join(", ")}다옹.`,text:`그리기: ${p.b}에서 ${p.a}씩 ${p.dn?"줄기":"늘기"}`,kind:"draw",draw:{want:v,n:p.n,x:`${C[2]}(${C[5]})`,y:`${C[1]}(${C[3]})`,xu:C[5],yu:C[3]},cls:"mid stack",tg:true}},
+ rule:p=>{const C=LC(p),v=LV(p),s=(b,a,d)=>`${b}${C[3]}에서 시작해 ${C[4]} ${a}${C[3]}씩 ${d?"줄었다":"늘었다"}`,c=p.dn?[[p.b,p.a+1,1],[v[p.n-1],p.a,0],[p.b,p.a,0],[v[1],p.a,1]]:[[p.b+p.a,p.a,0],[p.b,p.a+1,0],...(p.b?[[0,p.a,0]]:[])],w=!p.dn&&p.b?[[p.a,p.b,0],c[p.z%c.length]]:[c[p.z%c.length],c[(p.z+1)%c.length]];
+  return W(p,`${J(C[1],"은","는")} 어떻게 바뀌었을까?`,[s(p.b,p.a,p.dn),...w.map(z=>s(...z))],`0${C[5]} 자리의 점이 ${p.b}${C[3]}라서 시작은 ${p.b}${C[3]}다냥. 한 칸 갈 때마다 ${v.join(", ")}${C[3]}로 ${p.a}${C[3]}씩 ${p.dn?"줄었다옹":"늘었다옹"}.`,`그래프→규칙: ${p.b}에서 ${p.a}씩 ${p.dn?"줄기":"늘기"}`,lfig(p))}};
+const KN={read:"축 읽기",g2s:"그래프 → 문장",s2g:"글 → 그래프",neg:"문장 견주기",two:"두 선 견주기",draw:"그래프 그리기",rule:"그래프 → 규칙"};
+TYPES.TG={forever:true,byDay:4,noT:true,n:5,name:"글과 그래프",code:"그래프",ex:"글 읽고 그래프 고르기 · 그래프 그리기 · 규칙 찾기",sec:99,secAt:()=>99,
+  why:"글로 된 이야기를 그래프로, 그래프를 다시 글로 바꾼다냥. 국어 비문학 그래프 문제와 수학 함수의 바탕이다옹.",idea:"가로축과 세로축이 무엇인지 먼저 본다냥. 그다음 왼쪽에서 오른쪽으로 따라간다옹.",
+  lv:["축 읽기부터 차근차근","글과 그래프 오가기","두 선 · 줄어드는 선","섞어서"],
+  rand:L=>mk(pick(MIX[Math.min(L,3)]),null,L),key:p=>JSON.stringify({...p,o:0,o2:0}),make:p=>M[p.k](p),pat:p=>KN[p.k],
+  build:(st,n)=>{const L=Math.min(st.step||0,3),K=MIX[L].slice();if(L===3&&Math.random()<.5)K[0]="two";const old=T0(st,1),out=[];old.forEach(p=>{const i=K.indexOf(p.k);K.splice(i<0?0:i,1)});
+    K.forEach(k=>{const p=mk(k,st,L);if(k==="s2g"&&!PREVIEW)st.sg=((st.sg||[]).concat(p.i)).slice(-16);out.push(p)});const at={read:0,g2s:1,two:1,s2g:2,neg:3,draw:4,rule:5};out.push(...old);out.sort((a,b)=>at[a.k]-at[b.k]);while(out.length<n)out.push(mk(pick(K),st,L));return out.slice(0,n)},
+  steps:p=>{const q=M[p.k](p),fig=p.k==="draw"?tgDraw(q.draw,q.draw.want):q.g?`<div class="tgone">${q.g[q.a[0]]}</div>`:q.fig;return{head:`<span style="font-size:.7em">${KN[p.k]}</span>`,fig,list:[{h:`<span class="sub w">${p.k==="s2g"?STO[p.i][0]+"<br>":p.k==="draw"?LC(p)[0](p.b,p.a)+"<br>":""}${p.k==="s2g"?"이 그래프":p.k==="draw"?"점의 높이는 "+q.a[0]:`${p.neg?"맞지 않는 문장은 ":""}「${q.a[0]}」`}. 맞아?</span>`,a:["O"],kind:"ox",hints:[q.why]}]}},
+  cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;return card("① 그래프","두 가지가 함께 어떻게 바뀌는지 선으로 보여 준 그림이다냥. 아래 줄이 <b>가로축</b>, 왼쪽 줄이 <b>세로축</b>이다옹.")+card("② 기준","왼쪽에서 오른쪽으로 갈 때 선이 <b>올라가면</b> 늘어난 것, <b>평평하면</b> 그대로, <b>내려가면</b> 줄어든 것.")
+    +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${tgSVG({y:"물의 높이(cm)",x:"시간(분)",xm:10,ym:10,yt:[0,5,10],xt:[0,5,10].map(v=>[v,v]),lines:[{p:SH.upFlatUp}]})}</span><span class="ccd">물을 받다가(올라감) → 잠그고(평평) → 다시 틀었다(올라감).</span></span>`+card("④ 판별법","1. 가로축과 세로축이 무엇인지 읽었나?<br>2. 처음 점은 어디서 시작하나?<br>3. 한 칸 갈 때 얼마나 바뀌나?")}};
+window.TGT={STO,SH,M,R,mk,MIX,facts,LV,DAT,TRS,TRW,SPF,LUP,LDN,TWO};}
+/* 지난 판에서 틀린 문제를 다음 날부터 섞어 낸다 (T.build를 쓰는 유형) */
+function T0(st,k){const t=today();return (st.miss||[]).filter(m=>m.d<t).slice(0,k).map(m=>m.p)}
+/* 그리기 판: 세로줄마다 점 하나, 이웃한 점은 앱이 이어 준다. 점을 찍으면 아래 표가 채워진다 */
+const TGD={W:360,H:300,l:44,b:46,t:30,r:20};
+function tgDraw(d,u){const {W,H,l,b,t,r}=TGD,n=d.n,X=x=>l+(W-l-r)*x/(n-1),Y=y=>H-b-(H-b-t)*y/10,T=(x,y,v,a,z)=>`<text x="${x}" y="${y}" font-size="${z||14}" text-anchor="${a||"middle"}" fill="var(--ink)">${v}</text>`;u=u||[];
+  let q=`<svg data-tgd="${n}" class="wide" viewBox="0 0 ${W} ${H}" role="img" aria-label="점 찍는 그래프"><rect width="${W}" height="${H}" rx="10" fill="var(--card)"/>`;
+  for(let y=0;y<=10;y++)q+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)" stroke-width="1.5"/>`+T(l-8,Y(y)+5,y,"end",13);
+  for(let x=0;x<n;x++)q+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(10)}" stroke="var(--grid)" stroke-width="1.5"/>`+T(X(x),H-b+17,x,"middle",13);
+  q+=`<path d="M${l} ${t-6}V${H-b}H${W-r+6}" fill="none" stroke="var(--ink)" stroke-width="2"/>`+T(4,17,d.y,"start")+T(W-4,H-7,d.x,"end");
+  for(let x=1;x<n;x++)if(u[x]!=null&&u[x-1]!=null)q+=`<line x1="${X(x-1)}" y1="${Y(u[x-1])}" x2="${X(x)}" y2="${Y(u[x])}" stroke="var(--blue)" stroke-width="3"/>`;
+  for(let x=0;x<n;x++)if(u[x]!=null)q+=`<circle cx="${X(x)}" cy="${Y(u[x])}" r="7" fill="var(--blue)" stroke="var(--card)" stroke-width="2"/>`;
+  return q+`</svg><table class="tgt"><tr><th>${d.xu}</th>${Array.from({length:n},(_,x)=>`<td>${x}</td>`).join("")}</tr><tr><th>${d.yu}</th>${Array.from({length:n},(_,x)=>`<td>${u[x]??""}</td>`).join("")}</tr></table>`}
+function tgTap(svg,e){const g=svg.getBoundingClientRect(),n=+svg.dataset.tgd,{W,H,l,b,t,r}=TGD,x=Math.round(((e.clientX-g.left)*W/g.width-l)/((W-l-r)/(n-1))),y=Math.round((H-b-(e.clientY-g.top)*H/g.height)/((H-b-t)/10));if(x<0||x>=n||y<0||y>10)return;
+  const u=Array.isArray(RUN.user)?RUN.user.slice():Array(n).fill(null);u[x]=y;RUN.user=u;RUN.say="";render()}
+/* 1/1 sy: 세 자리 × 두 자리를 무척 어려워하고 종이에 안 씀 → MUL 곱셈 나눠 풀기. 한 곱셈을 세 칸(곱하기 두 번 + 더하기)으로. 앞 칸을 맞혀야 다음 칸이 열린다.
+   잘해야 넘어가는 게 아니라 푼 날 4일마다 다음 단계(T.byDay). 틀린 문제는 다음 날부터 섞여 다시 나온다. 어느 칸에서 틀렸는지 pat에 남긴다 */
+{const nz=(a,b)=>{let x;do{x=ri(a,b)}while(String(x).includes("0"));return x},cr=(x,d)=>String(x).split("").some(c=>+c*d>=10);
+const box=({x,y})=>{let A;if(y<10){const m=x>=100?100:10,r=x%m;A=[[x-r,y],[r,y]]}else{const o=y%10;A=[[x,o],[x,y-o]]}return A};
+const NM=p=>p.y<10?["앞자리 곱하기","뒷자리 곱하기","더하기"]:["× 일의 자리","× 몇십","더하기"];
+const why=(p,k,g)=>{const B=box(p),w=k<2?B[k][0]*B[k][1]:p.x*p.y,v=+g;if(k<2&&(v*10===w||v*100===w||v===w*10||v===w*100))return "0 붙이기";const df=Math.abs(w-v);if(v&&df%10===0&&df<=900)return k<2?"올림":"받아올림";return k<2?"곱셈":"덧셈"};
+const lines=p=>{const B=box(p),v=B.map(([a,b])=>a*b);return[...B.map(([a,b],i)=>`${a} × ${b} = [[${i}]]`),`${v[0]} + ${v[1]} = [[2]]`]};
+TYPES.MUL={forever:true,byDay:4,noT:true,n:5,ml:5,name:"곱셈 나눠 풀기",code:"4-1",ex:"243 × 36 = 243 × 6 과 243 × 30 을 더하기",sec:99,secAt:()=>99,
+  why:"큰 곱셈도 작은 곱셈 두 번과 더하기 한 번이다냥. 한 칸씩 풀면 기억할 게 줄어든다옹.",idea:"한 번에 하지 말고 둘로 나눠 곱한 다음 더한다냥.",
+  lv:["두 자리 × 한 자리 (올림)","세 자리 × 한 자리","두 자리 × 두 자리","세 자리 × 두 자리"],
+  rand:L=>{let x,y,g=0;do{x=L===0||L===2?nz(12,99):nz(112,L===1?989:499);y=L<2?ri(3,9):nz(12,L===2?89:59)}while(g++<300&&!(L===0?(x%10)*y>=10:cr(x,y%10)));return{L,x,y}},key:p=>p.x+"x"+p.y,
+  make:p=>{const B=box(p),v=B.map(([a,b])=>a*b),ln=lines(p);return{html:`<span class="sub">${p.x} × ${p.y}</span>`+ln.map(h=>`<span class="sub">${h}</span>`).join(""),a:[...v,p.x*p.y].map(String),kind:"num",ord:true,ordL:ln,ordE:[1,2,3],ordH:`${p.x} × ${p.y}`,cls:"hs stack ordq",ml:5,text:`${p.x} × ${p.y}`,
+    pb:(k,g)=>`${NM(p)[k]} 칸: ${why(p,k,g)}`,whyH:`<p>${p.y<10?`${p.x} = ${B[0][0]} + ${B[1][0]}`:`${p.y} = ${B[0][1]} + ${B[1][1]}`}. 둘로 나눠서 곱한다냥.</p>`+B.map(([a,b],i)=>`<p>${i+1}. ${a} × ${b} = <b>${v[i]}</b></p>`).join("")+`<p>3. ${v[0]} + ${v[1]} = <b>${p.x*p.y}</b></p>`}},
+  build:(st,n)=>{const L=Math.min(st.step||0,3),out=T0(st,2),k=new Set(out.map(TYPES.MUL.key));for(let g=0;out.length<n&&g<500;g++){const p=TYPES.MUL.rand(L),q=TYPES.MUL.key(p);if(!k.has(q)){k.add(q);out.push(p)}}return out},
+  steps:p=>{const B=box(p);return{head:`${p.x} × ${p.y}`,list:lines(p).map((h,i)=>({h:h.replace(/\[\[\d\]\]/,"[[0]]"),a:[String(i<2?B[i][0]*B[i][1]:p.x*p.y)],hints:[i<2?(B[i][1]>=10?`먼저 ${B[i][0]} × ${B[i][1]/10} 답을 내고, 그 뒤에 0을 하나 붙인다냥.`:B[i][0]%100===0?`먼저 ${B[i][0]/100} × ${B[i][1]} 답을 내고, 그 뒤에 0을 두 개 붙인다냥.`:B[i][0]%10===0?`먼저 ${B[i][0]/10} × ${B[i][1]} 답을 내고, 그 뒤에 0을 하나 붙인다냥.`:"일의 자리부터 곱하고, 올림한 수를 잊지 않는다냥."):"일의 자리부터 더한다냥."]}))}},
+  pat:()=>"곱셈",
+  cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`,L=Math.min(tst("MUL").step||0,3),E=[["34 × 6","30 × 6 = 180","4 × 6 = 24","180 + 24 = 204"],["243 × 6","200 × 6 = 1200","43 × 6 = 258","1200 + 258 = 1458"],["27 × 34","27 × 4 = 108","27 × 30 = 810","108 + 810 = 918"],["243 × 36","243 × 6 = 1458","243 × 30 = 7290","1458 + 7290 = 8748"]][L];
+    return card("① 나눠 풀기","큰 곱셈을 <b>작은 곱셈 두 번</b>으로 나누고, 마지막에 <b>더한다</b>냥.")+card("② 기준",L<2?"곱해지는 수를 앞자리와 뒷자리로 나눈다옹.":"뒤의 수를 일의 자리와 몇십으로 나눈다옹.")+card("③ 예시",`${E[0]}<br>1. ${E[1]}<br>2. ${E[2]}<br>3. ${E[3]}`)+card("④ 판별법","1. 몇십·몇백을 곱했으면 0을 붙였나?<br>2. 올림한 수를 더했나?<br>3. 두 답을 다 더했나?")}};
+}
 /* 11/28 sy: "한자가 있는 개념들은 시작할 때 한자 뜻풀이를 해 주고 가자, 매일. 그걸 누르면 연산 시작" */
 const HJD={"소수(素數)":["素數","바탕 소 · 셈 수","1과 자기 자신만 약수인 수"],"최대공약수":["最大公約數","가장 최 · 큰 대 · 함께 공 · 묶을 약 · 셈 수","함께 가진 약수 가운데 가장 큰 수"],"최소공배수":["最小公倍數","가장 최 · 작을 소 · 함께 공 · 곱 배 · 셈 수","함께 가진 배수 가운데 가장 작은 수"],
 "공약수":["公約數","함께 공 · 묶을 약 · 셈 수","두 수가 함께 가진 약수"],"공배수":["公倍數","함께 공 · 곱 배 · 셈 수","두 수가 함께 가진 배수"],"약수":["約數","묶을 약 · 셈 수","어떤 수를 남김없이 똑같이 묶는(나누는) 수"],"배수":["倍數","곱 배 · 셈 수","어떤 수를 몇 곱절 한 수"],
@@ -3308,7 +3436,7 @@ function concOf(id){const T=TYPES[id];if(!T)return [];const st=tst(id),stp=st.st
   let bs=0;try{bs=baseOf(T,stp)}catch(e){}const rot=base.length?base.slice(bs%base.length).concat(base.slice(0,bs%base.length)):[];
   if(id==="GB"&&!stepW.length&&/각/.test(lab))stepW.push("각");const sw=[...new Set(stepW)].filter(w=>CONC[w]||HJD[w]).slice(0,4);const bset=new Set(base);return CCACHE[key]=sw.length>=2||sw.some(w=>bset.has(w))?sw:[...new Set([...sw,...base])].filter(w=>CONC[w]||HJD[w]).slice(0,2)}
 let CTHINK={};
-function stepThink(id){const T=TYPES[id],stp=tst(id).step||0,key=id+":"+stp;if(CTHINK[key])return CTHINK[key];const G=[],seen={};let txt="",qt="";try{if(!T.seq&&T.rand&&T.steps){for(let n=0;n<24;n++){const p=T.rand(stp),q=T.make(p),s=T.steps(p),hs=[];(s.list||[]).forEach(x=>(x.hints||[]).forEach(h=>{h=String(h);if(h&&!hs.includes(h)&&hs.length<2)hs.push(h)}));if(!hs.length)continue;txt+=" "+(q.text||"")+" "+hs.join(" ");qt+=" "+(q.text||"");const k=hs[0].replace(/<[^>]+>/g,"").replace(/[\d.,]+/g,"#");if(seen[k]||G.length>=4)continue;seen[k]=1;G.push({ex:q.text||"",hs})}}}catch(e){}if(G.length>1)G.forEach(g=>g.hs=g.hs.slice(0,1));return CTHINK[key]={G,txt,qt}}
+function stepThink(id){const T=TYPES[id],stp=tst(id).step||0,key=id+":"+stp;if(CTHINK[key])return CTHINK[key];const G=[],seen={};let txt="",qt="";try{if(!T.seq&&!T.byDay&&T.rand&&T.steps){for(let n=0;n<24;n++){const p=T.rand(stp),q=T.make(p),s=T.steps(p),hs=[];(s.list||[]).forEach(x=>(x.hints||[]).forEach(h=>{h=String(h);if(h&&!hs.includes(h)&&hs.length<2)hs.push(h)}));if(!hs.length)continue;txt+=" "+(q.text||"")+" "+hs.join(" ");qt+=" "+(q.text||"");const k=hs[0].replace(/<[^>]+>/g,"").replace(/[\d.,]+/g,"#");if(seen[k]||G.length>=4)continue;seen[k]=1;G.push({ex:q.text||"",hs})}}}catch(e){}if(G.length>1)G.forEach(g=>g.hs=g.hs.slice(0,1));return CTHINK[key]={G,txt,qt}}
 function conceptCard(id){const T=TYPES[id],st=tst(id),th=stepThink(id),W=concOf(id);let lab="";try{if(STEPT(T))lab=stepLabel(T,st.step||0)}catch(e){}
   const wh=W.map((w,i)=>{const b=w.replace(/\(.*\)$/,""),H=HJD[w]||HJD[b],C=CONC[w];return `<span class="ccw"><b class="ccn">${b}</b>${H?` <span class="cch">${H[0]}</span> <span class="small muted">${H[1]}</span>`:""}<span class="ccd">${C?esc(C[0]):H?H[2]:""}</span>${C&&C[1]?`<span class="small muted" style="display:block">예) ${esc(C[1])}</span>`:""}${i===0&&C&&C[2]&&C[3]?`<span class="small" style="display:block">⚠ 틀리기 쉬운 생각: “${esc(C[3])}” → ${esc(C[2])}</span>`:""}</span>`}).join("");
   const sh=lab||th.G.length?`<span class="ccw ccs">${lab?`<span class="pill new">이번 단계</span> <b>${lab}</b>`:""}${th.G.map(g=>`${g.ex&&g.ex!==lab?`<span class="small muted" style="display:block;margin-top:4px">예) ${esc(g.ex)}</span>`:""}${g.hs.map(h=>`<span class="small" style="display:block">· ${h}</span>`).join("")}`).join("")}</span>`:"";
@@ -3694,7 +3822,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
  NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
- CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],DVC:["3-2","나눗셈 검산식"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
+ CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],TG:["보충","글과 그래프 (국어 비문학 · 함수 준비)"],MUL:["4-1","곱셈 나눠 풀기"],DVC:["3-2","나눗셈 검산식"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
  HP:["공통수학1","다항식"],HR:["공통수학1","다항식 (항등식과 나머지정리)"],HF:["공통수학1","다항식 (인수분해)"],HC:["공통수학1","방정식과 부등식 (복소수)"],HQ:["공통수학1","방정식과 부등식 (이차방정식)"],HM:["공통수학1","방정식과 부등식 (이차방정식과 이차함수)"],HE:["공통수학1","방정식과 부등식 (여러 가지 방정식)"],HI:["공통수학1","방정식과 부등식 (여러 가지 부등식)"],HK:["공통수학1","경우의 수"],HX:["공통수학1","행렬"],
@@ -3723,9 +3851,11 @@ const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 �
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
-ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG","TG","MUL");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
-const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1};
+/* 1/1 하루표(아래 dpPlan) */
+const DP0=[["FNG"],["TG"],["MUL"],["A6"],["FR"],["NV"],["BX","DRG"],["GU"],["SQN"],["A1"],["DVC"],["A3","AP"],["NS","CK","BN","FV1"]],DPW=["FNG","TG","MUL","SQN","DVC","NV"],DPWE=["UW","GA","GL","GO"],DPN={FNG:8,TG:5,MUL:5,A6:10,NV:8,BX:10,DRG:10,GU:10,SQN:5,A1:10,DVC:8,A3:10,AP:10,NS:10,CK:10,BN:10,FA:10,FN:10,FV1:10,FV2:10,UW:10,GA:10,GL:10,GO:10};
+const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1,TG:1,MUL:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3793,6 +3923,10 @@ function loadFix(){
   if(!S.cfg.ckBase){S.cfg.ckBase=true;const st=S.ts.CK;if(st&&!st.grad){st.step=0;st.stepLab=TYPES.CK.lv[0];st.rev=[];st.conceptDone=false}if(S.cfg.plan.A1===3)S.cfg.plan.A1=2;if((S.cfg.plan.CK||0)<=1)S.cfg.plan.CK=2;try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   if(!S.cfg.coRef){S.cfg.coRef=true;const st=S.ts.CO;if(st&&st.step)st.step=[0,2,4,6,8,9,10][Math.min(st.step,6)]}
   if(!S.cfg.t12){S.cfg.t12=true;if(S.cfg.plan.T19&&!S.cfg.plan.T12){S.cfg.plan.T12=S.cfg.plan.T19;S.cfg.plan.T19=0}const o=S.cfg.order;if(o.includes("T19")&&o.indexOf("T12")>o.indexOf("T19")){o.splice(o.indexOf("T12"),1);o.splice(o.indexOf("T19"),0,"T12")}}
+  /* 1/1 sy: 스피드연산 하루표 새로(아이 계정만, 엄마·아빠 계정은 그대로). 뺀 유형의 기록은 그대로 두고, 예전 세트 수는 plan0에 남긴다 */
+  if(PID==="sihun"&&!S.cfg.d0101){S.cfg.d0101=true;const c=S.cfg,use=new Set(DP0.flat());c.plan0=clone(c.plan);c.weSet0=c.weSet?c.weSet.slice():null;Object.keys(c.plan).forEach(id=>{if(!use.has(id))c.plan[id]=0});use.forEach(id=>{c.plan[id]=1});
+    if(!c.tc)c.tc={};Object.keys(DPN).forEach(id=>{const T=TYPES[id];if(T)(c.tc[id]=c.tc[id]||{}).n=DPN[id]});c.weSet=DPWE.slice();c.wkSplit=true;c.dp=true;["MUL","TG","FNG"].forEach(id=>{const o=c.order,i=o.indexOf(id);if(i>=0)o.splice(i,1);o.unshift(id)});
+    try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 옮기기가 다시 넣은 유형도 마지막에 한 번 더 뺀다 (12/24 그림그래프) */
   S.cfg.order=S.cfg.order.filter(id=>!RETIRED.includes(id));if(S.cfg.weSet)S.cfg.weSet=S.cfg.weSet.filter(id=>!RETIRED.includes(id))}
 loadLocal();
@@ -3809,7 +3943,7 @@ const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="64";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="65";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -3824,12 +3958,22 @@ function ensureToday(){
 /* 대기 줄: 지금 학기 → 지난 학기(가까운 것부터) → 다음 학기. 잠긴 것·통과한 것은 빠짐 */
 const semIx=id=>SEMS.indexOf((CUR[id]||["보충"])[0]);
 function queueList(){const now=SEMS.indexOf(NOW_SEM),rk=id=>{const i=semIx(id);return i===now?0:i<now?1+(now-i):100+i};
-  return S.cfg.order.filter(id=>TYPES[id]&&CUR[id]&&!HIDE_BANK.includes(id)&&!isLocked(id)&&!passedT(id)&&!(S.cfg.tc[id]||{}).home).map((id,i)=>[id,rk(id),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])}
+  return S.cfg.order.filter(id=>TYPES[id]&&CUR[id]&&!TYPES[id].byDay&&!HIDE_BANK.includes(id)&&!isLocked(id)&&!passedT(id)&&!(S.cfg.tc[id]||{}).home).map((id,i)=>[id,rk(id),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])}
 function fracNow(){if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S.ts[id]||{}).grad&&!(S.cfg.tc[id]||{}).home)||null}
 /* 하루 계획: 부모가 정한 유형(통과하면 저절로 빠짐) + 남는 칸은 대기 줄에서 채움. 칸이 3개 이상이면 하나는 다음 학기 미리 보기 */
 /* 11/26 sy: 15세트쯤에서 힘들어함 → 평일은 핵심 계산만(하루 세트 수 − 5), 주말(토·일)은 단위·그래프·도형(가벼운 유형)만으로 하루 세트 수를 다 채워 진도를 뺀다 */
 /* 12/21 sy: 수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 12/24 sy: 맨 위는 그림그래프(PG)가 아니라 함수 그래프(FNG), FNG도 매일 */
-const DAILY=new Set(["FNG","NV","SQN","DVC"]),TOPF=["FNG"];
+const DAILY=new Set(["FNG","TG","MUL","NV","SQN","DVC"]),TOPF=["FNG"];
+/* 1/1 sy(엄마 OK): 하루표. 자리마다 한 판, 한 자리에 여럿이면 평일마다 번갈아. 빈 칸 자동 채우기·약한 유형 더 주기 없이 표 그대로.
+   관리자에서 +/−로 세트 수를 바꾸면 그대로 따라가고, 표에 없는 유형도 +로 넣으면 평일에 나온다. 주말은 앞 여섯 자리 + 주말 항목(weSet) 한 판씩. S.cfg.dp=false면 예전 방식 */
+const dpOn=()=>!!S.cfg.dp;
+const dpDay=()=>{const g=new Date(),d=(g.getDay()+6)%7,k=Math.round((Date.UTC(g.getFullYear(),g.getMonth(),g.getDate())/864e5-d-4)/7);return k*5+Math.min(d,4)};/* 평일만 센 차례 */
+function dpPlan(we){const p={},ok=id=>TYPES[id]&&!tc(id).home&&!passedT(id),n=id=>S.cfg.plan[id]||0,add=id=>{if(!id)return;if(id==="FR"){id=fracNow();if(!id)return;p[id]=(p[id]||0)+n("FR");return}p[id]=(p[id]||0)+n(id)};
+  const fv=id=>id==="FV1"&&!(ok("FV1")&&fracNow()!=="FV1")?(ok("FV2")&&fracNow()!=="FV2"?"FV2":null):id,use=id=>id==="FR"?n("FR")>0:id==="FV2"?n("FV1")>0:!!id&&n(id)>0&&ok(id);
+  if(we){DPW.forEach(id=>{if(use(id))add(id)});weList().forEach(id=>{if(!p[id])p[id]=1});return p}
+  const day=dpDay(),seen=new Set(DP0.flat());
+  DP0.forEach(sl=>{const L=sl.filter(id=>use(fv(id)));if(!L.length)return;const id=fv(L[((day%L.length)+L.length)%L.length]);if(id==="FV2")p.FV2=n("FV1");else add(id)});
+  S.cfg.order.forEach(id=>{if(!seen.has(id)&&!p[id]&&n(id)>0&&ok(id)&&!isWeT(id))p[id]=n(id)});return p}
 const isWE=()=>{const g=new Date().getDay();return g===0||g===6},wkOn=()=>S.cfg.wkSplit!==false;
 /* 관리자에서 고칠 수 있는 값: 평일 세트 수(wdTotal), 주말 세트 수(weTotal), 주말 항목(weSet, 없으면 가벼운 유형 중 지금 차례인 다섯 개) */
 const wdT=()=>S.cfg.wdTotal??Math.max(5,(S.cfg.total||20)-5),weT=()=>S.cfg.weTotal??(S.cfg.total||20),isWeT=(id,cf)=>{cf=cf||S.cfg;return cf.weSet?cf.weSet.includes(id):LIGHT.has(id)};
@@ -3837,6 +3981,7 @@ function weList(){const ok=id=>TYPES[id]&&!tc(id).home&&!passedT(id);if(S.cfg.we
   const b=planBase(false);let L=S.cfg.order.filter(id=>LIGHT.has(id)&&b[id]&&!DAILY.has(id));
   if(L.length<5)L=L.concat(queueList().filter(id=>LIGHT.has(id)&&!DAILY.has(id)&&!L.includes(id)&&ok(id)&&!isLocked(id)).slice(0,5-L.length));return L}
 function planNow(){const wk=wkOn();
+  if(dpOn())return dpPlan(isWE());
   if(wk&&isWE()){const L=weList();if(L.length){const p={};let T=weT();/* 구구단 무작위는 주말에도 매일 1세트 */if(TYPES.GU&&(S.cfg.plan.GU||0)>0&&!tc("GU").home&&!L.includes("GU")){p.GU=1;T=Math.max(1,T-1)}DAILY.forEach(id=>{const n=S.cfg.plan[id]||0;if(TYPES[id]&&n>0&&!tc(id).home&&!passedT(id)&&!isLocked(id)){p[id]=n;T=Math.max(1,T-n)}});for(let k=0;k<T;k++){const id=L[k%L.length];p[id]=(p[id]||0)+1}return p}}
   const p=planBase(wk);try{weakBoost(p)}catch(e){}return p}
 function planBase(wk){const p={},fp=fracNow();let tot=0;
@@ -3893,7 +4038,7 @@ function sumText(){const days=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
 function claudeText(core,days){const S0=S,D0=DAYS,P0=PID;
   try{S=clone(core);if(!S.cfg)S.cfg={};["plan","tc"].forEach(k=>{if(!S.cfg[k])S.cfg[k]={}});if(!S.cfg.order)S.cfg.order=ORDER0.slice();if(!S.ts)S.ts={};DAYS=days||{};PID="sihun";
     const t=today(),cf=S.cfg,wk=wkOn(),pl=planNow(),L=[`[스피드연산 · 아이 설정과 기록] ${t}`];
-    L.push("","■ 하루 세트",wk?`평일 ${wdT()}세트 · 주말 ${weT()}세트 (평일·주말 나눔)`:`매일 ${cf.total||20}세트`,`단계 통과: 안 틀린 세트 ${passN("T12")}번 (분수 ${passN("OF")}번) · 빈 칸 자동 채우기 ${cf.newRot!==false?"켜짐":"꺼짐"} · 약한 유형 더 주기 ${cf.weakFill!==false?"켜짐":"꺼짐"}`);
+    L.push("","■ 하루 세트",cf.dp?"1/1 하루표대로 (자동 채우기·약한 유형 더 주기 없음)":wk?`평일 ${wdT()}세트 · 주말 ${weT()}세트 (평일·주말 나눔)`:`매일 ${cf.total||20}세트`,`단계 통과: 안 틀린 세트 ${passN("T12")}번 (분수 ${passN("OF")}번) · 빈 칸 자동 채우기 ${cf.newRot!==false?"켜짐":"꺼짐"} · 약한 유형 더 주기 ${cf.weakFill!==false?"켜짐":"꺼짐"}`);
     if(wk){const W=weList();L.push(`주말 항목: ${W.length?W.map(id=>TYPES[id].name).join(", "):"없음"}`)}
     const dt=Object.entries(pl).filter(([id,n])=>TYPES[id]&&n>0);
     L.push("",`■ 오늘 실제 계획 (${isWE()&&wk?"주말":"평일"}) · ${dt.reduce((a,x)=>a+x[1],0)}세트`,dt.map(([id,n])=>`${TYPES[id].name} ${n}`).join(" · ")||"없음");
@@ -3959,7 +4104,7 @@ const duVs=r=>r.vs||["sihun","mom"],duDone=r=>duVs(r).every(w=>r.res[w]);
 const duMine=()=>DU.rounds.filter(r=>duVs(r).includes(PID)&&TYPES[r.type]),duWith=o=>duMine().filter(r=>duVs(r).includes(o)).pop()||null;
 const duTodo=()=>duMine().filter(r=>!r.res[PID]).length;
 const duKid=()=>{if(PID==="sihun")return S;try{const c=JSON.parse(localStorage.getItem(KCORE)||"null");return c&&c.ts?c:null}catch(e){return null}};
-const duOK=id=>{const T=TYPES[id];return T&&!T.seq&&!T.scaffold&&!HIDE_BANK.includes(id)&&!HSIDS.includes(id)};
+const duOK=id=>{const T=TYPES[id];return T&&!T.byDay&&!T.seq&&!T.scaffold&&!HIDE_BANK.includes(id)&&!HSIDS.includes(id)};
 function duPick(K){const ts=(K&&K.ts)||{},used=DU.rounds.slice(-3).map(r=>r.type);
   let c=Object.keys(ts).filter(id=>duOK(id)&&(ts[id].runs||[]).length&&!LIGHT.has(id));if(c.length<3)c=["T12","A1","A3","B5","A6","NS"].filter(duOK);
   const f=c.filter(id=>!used.includes(id)),L=f.length?f:c,id=L[Math.floor(Math.random()*L.length)];return{type:id,step:Math.min((ts[id]||{}).step||0,stepMax(TYPES[id])||0)}}
@@ -4138,7 +4283,7 @@ const afterOf=id=>{const k=Object.keys(PRE).find(k=>PRE[k].includes(id)&&TYPES[k
 const pathTxt=id=>{const c=curTxt(id),n=afterOf(id);return (c||n)?`<span class="path">${c}${c&&n?" · ":""}${n?`통과하면 → ${n}`:""}</span>`:""};
 /* 하루 순서: 힘 있을 때 핵심 계산 먼저, 시계·도형·그래프·단위는 뒤로 (부모 화면에서 끌 수 있음) */
 const LIGHT=new Set(["CL","GB","U2","GL","PG","UW","U1","GO","GA","LN","GQ","GP","GS","GV","GR"]);
-const dayOrder=()=>{const o=S.cfg.order.filter(id=>!TOPF.includes(id)),t=TOPF.filter(id=>S.cfg.order.includes(id));return S.cfg.coreFirst===false?[...t,...o]:[...t,...o.filter(id=>!LIGHT.has(id)),...o.filter(id=>LIGHT.has(id))]};
+const dayOrder=()=>{if(dpOn()){const h=DP0.flat().flatMap(id=>id==="FR"?FRP:[id]).filter((x,i,a)=>TYPES[x]&&a.indexOf(x)===i);return[...h,...S.cfg.order.filter(id=>!h.includes(id))]}const o=S.cfg.order.filter(id=>!TOPF.includes(id)),t=TOPF.filter(id=>S.cfg.order.includes(id));return S.cfg.coreFirst===false?[...t,...o]:[...t,...o.filter(id=>!LIGHT.has(id)),...o.filter(id=>LIGHT.has(id))]};
 /* 뒤로 갈수록 느려지는지: 세트마다 (문제당 시간 ÷ 그 유형의 전날까지 평소 시간), 앞 절반과 뒤 절반 평균 */
 function tiredOf(k){const d=DAYS[k];if(!d||!(d.sets||[]).length)return null;const prev=Object.keys(DAYS).filter(x=>x<k&&(DAYS[x].sets||[]).length),R=[];
   d.sets.forEach((x,i)=>{const b=[];prev.forEach(q=>DAYS[q].sets.forEach(y=>{if(y.type===x.type&&y.n)b.push(y.t/y.n)}));if(!b.length||!x.n)return;b.sort((a,c)=>a-c);const m=b[b.length>>1];if(m>0)R.push([i,(x.t/x.n)/m])});
@@ -4222,9 +4367,9 @@ function vIntro(){
     :``;
   return `${bar(T.name)}<div class="page">
    <div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span>${T.name}</span> <span class="small muted">${T.seq?T.seq(st.step||0).list.length:n}문제</span><button class="nb" data-act="concept" style="margin-left:auto;padding:6px 12px;font-size:14px;min-height:0;${needConcept?"background:var(--blue,#1f4e9c);color:#fff;border-color:transparent":""}">첫 체험</button></h2>
-     ${lr?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
+     ${lr&&!T.noT?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
      ${T.scaffold?`<p class="small"><span class="pill new">${lvl(id)===0?"칸 채우기":"답만"}</span></p>`:""}
-     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${passN(id)>1&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?st.okN||0:0}/${passN(id)}</span>`:""} 목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
+     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&passN(id)>1&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?st.okN||0:0}/${passN(id)}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
    ${T.link?`<div class="notice" style="text-align:left;font-size:15px">🐾 ${T.link}</div>`:""}
    ${conceptCard(id)}
   </div>`;
@@ -4244,10 +4389,12 @@ function fviewT(v){v=String(v);if(!/[&\\]/.test(v))return fview(v);const t=typed
 function fparse(v){const m=String(v).match(/^(-?)(\d*)(&?)(\d*)(\\?)(\d*)$/);if(!m)return null;const sg=m[1];if(!m[3]&&!m[5])return{sg,w:m[2]};return m[3]?{sg,w:m[2],n:m[4],d:m[6],bar:!!m[5]}:{sg,w:"",n:m[2],d:m[6],bar:true}}
 function fview(v){v=String(v);if(!/[&\\]/.test(v))return esc(v).replace(/-/g,"−");const f=fparse(v);if(!f)return esc(v);const sp='<span class="ph"></span>';
   return `${f.sg?"<span>−</span>":""}${f.w?`<span>${esc(f.w)}</span>`:""}<span class="fr"><span>${f.n?esc(f.n):sp}</span><span>${f.d?esc(f.d):sp}</span></span>`}
-const padKind=q=>q.kind==="ox"||q.kind==="ch"||q.kind==="plot"||q.kind==="multi"?q.kind:q.fr?(q.sg?"sfrac":"frac"):q.sg?"signed":q.kind;
+const padKind=q=>q.kind==="ox"||q.kind==="draw"||q.kind==="ch"||q.kind==="plot"||q.kind==="multi"?q.kind:q.fr?(q.sg?"sfrac":"frac"):q.sg?"signed":q.kind;
 function padHTML(kind,canSubmit,q){
+  if(kind==="ch"&&q&&q.g)return `<div class="ox ch tgg">${q.opts.map(o=>`<button data-act="ox" data-arg="${o}">${q.g[o]}<span>${o}</span></button>`).join("")}</div>`;
+  if(kind==="draw"){const u=RUN&&RUN.user,ok=Array.isArray(u)&&u.every(y=>y!=null);return `<div class="pad" style="grid-template-columns:1fr 1fr"><button class="key fn" data-act="plotclear">다시 찍기</button><button class="key go" data-act="submit" ${ok?"":"disabled"} style="${ok?"":"opacity:.4"}">확인</button></div>`}
   /* 12/15 보기 고르기(ch): q.opts 중 하나를 누른다. 두 번 틀리면 힌트(정답+이유) */
-  if(kind==="ch")return `<div class="ox ch${q&&q.chw?" wide":""}">${((q&&q.opts)||[]).map(o=>`<button data-act="ox" data-arg="${esc(o)}">${fview(o)}</button>`).join("")}</div>`;
+  if(kind==="ch")return `<div class="ox ch${q&&q.chw?" wide":""}${q&&q.tg?" tgc":""}">${((q&&q.opts)||[]).map(o=>`<button data-act="ox" data-arg="${esc(o)}">${fview(o)}</button>`).join("")}</div>`;
   if(kind==="ox")return `<div class="ox"><button data-act="ox" data-arg="O" aria-label="맞아요">O</button><button data-act="ox" data-arg="X" aria-label="아니에요">X</button></div>`;
   if(kind==="plot")return `<div class="pad" style="grid-template-columns:1fr 1fr"><button class="key fn" data-act="plotclear">다시 찍기</button><button class="key go" data-act="submit" ${canSubmit?"":"disabled"}>확인</button></div>`;
   const K=n=>`<button class="key" data-key="${n}">${n}</button>`;
@@ -4256,12 +4403,13 @@ function padHTML(kind,canSubmit,q){
   if(kind==="frac"||kind==="sfrac")return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key nk" data-key="amp" aria-label="자연수 다음">&amp;</button>${K(4)}${K(5)}${K(6)}<button class="key nk" data-key="bs" aria-label="분수 막대">\\</button>${K(7)}${K(8)}${K(9)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${kind==="sfrac"?MK+K(0)+CL:(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL)}${okk&&kind==="sfrac"?"":okk?'<button class="key go" data-key="ok">확인</button>':""}<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>${okk&&kind==="sfrac"?'<button class="key go" data-key="ok" style="grid-column:span 4">확인</button>':""}</div>`;
   return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${K(4)}${K(5)}${K(6)}${okk?'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>':CL}${K(7)}${K(8)}${K(9)}${okk?'<button class="key go" data-key="ok" style="grid-row:span 2;height:auto">확인</button>':'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px;grid-row:span 2;height:auto">다음</button>'}${kind==="signed"?MK+(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'):(okk?'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL:'<button class="key" data-key="0" style="grid-column:span 3">0</button>')}</div>`;
 }
-function figHTML(q,user){if(!q.fig)return "";const f=q.fig==="PLOT"?coordSVG(null,user,true):q.fig;return `<div class="fig">${f}</div>`}
+function figHTML(q,user){if(q.kind==="draw")return `<div class="fig">${tgDraw(q.draw,user)}</div>`;if(!q.fig)return "";const f=q.fig==="PLOT"?coordSVG(null,user,true):q.fig;return `<div class="fig">${f}</div>`}
 
 /* ── 세트 ── */
 /* 알짜만: 문제(사실)마다 기록. 처음에 맞히고 자기 평균보다 빠르게 두 번 연속이면 쉬어 가고(7일 뒤 다시 확인),
    틀리거나 느린 건 다음 세트에 다시 나와요. 7·8·9단, 받아올림, 0 낀 수 같은 어려운 것에 무게. */
 function buildSet(id,lvOver){
+  if(TYPES[id].build){const T=TYPES[id];RUN.rev=null;RUN.label=null;return T.build(tst(id),tc(id).n).map(p=>({p,q:T.make(p)}))}
   if(TYPES[id].seq){const sq=TYPES[id].seq(tst(id).step||0);RUN.label=sq.label;return sq.list.map(p=>({p,q:TYPES[id].make(p)}))}
   const T=TYPES[id],n=tc(id).n,st=tst(id),F=st.facts,now=Date.now(),cand=new Map();
   Object.values(F).forEach(f=>{if(f.p)cand.set(T.key(f.p),f.p)});
@@ -4312,7 +4460,8 @@ function vPlay(){
   const it=RUN.items[i],allow=tc(RUN.type).allow,wn=RUN.items.reduce((a,x)=>a+(x.wn!=null?x.wn:(x.tries.length&&!x.ok1?1:0)),0);
   const lives=Array.from({length:allow},(_,k)=>`<i class="${k<allow-wn?"f":""}"></i>`).join("");
   const stT=tst(RUN.type),lrT=lastRun(RUN.type),goal=stT.target?["목표",stT.target*n]:lrT?["지난번",lrT.t/lrT.n*n]:["기준",finalPQ(RUN.type)*n];
-  return `${bar(`<span class="prog">${RUN.label?RUN.label+" · ":""}${Math.min(doneN+1,n)} / ${n}</span>`,`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
+  const noT=!!TYPES[RUN.type].noT;
+  return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RUN.label?RUN.label+" · ":""}${Math.min(doneN+1,n)} / ${n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
    ${allow>=99?"":`<div class="lives" aria-label="남은 실수 ${Math.max(0,allow-wn)}개">${lives}${wn>allow?`<span class="small muted">기록만 남기는 세트</span>`:""}</div>`}
    <div class="stage">${q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q)}
      ${q.kind==="multi"?`<div class="big">${q.big}</div><div class="cnt">${q.cntL?`${q.cntL} ${q.need.length}개 · 찾은 것 ${(it.found||[]).length}개`:`[${(it.found||[]).length}/${q.need.length}]`}</div>${(it.found||[]).length?`<div class="found">`:"<div>"}${(it.found||[]).map(v=>`<span>${v}</span>`).join("")}</div><div class="qline">${boxesHTML("[[0]]",RUN.vals,0,RUN.boxState)}</div>`
@@ -4366,6 +4515,7 @@ function submit(){if(view==="play"&&RUN.lock)return;
     if(!it.misAsked&&g.length>maxL){it.misAsked=true;it.mis++;stopClock();modal=()=>`<div class="veil"><div class="sheet"><h3>이렇게 낼 거냥?</h3><p class="qline mid">${esc(g)}</p><div class="row"><button class="bigbtn ghost" style="flex:1" data-act="misfix">고칠래</button><button class="bigbtn" style="flex:1" data-act="miskeepm">낼래</button></div></div></div>`;render();return}
     judgeMulti(g);return}
   if(q.kind==="plot"){if(!RUN.user)return;given=[RUN.user.join(",")]}
+  else if(q.kind==="draw"){if(!Array.isArray(RUN.user)||RUN.user.some(y=>y==null))return;given=[RUN.user.join(", ")]}
   else if(q.kind==="ox"||q.kind==="ch")given=RUN.vals.slice(0,1);
   else{given=q.a.map((_,k)=>q.fr?canonF(RUN.vals[k]||""):RUN.vals[k]||"");const empty=given.findIndex(v=>!v);if(empty>=0){RUN.act=empty;softRender();return}
     // 잘못 누른 게 분명할 때: 자리 수가 다르면 한 번 묻고, 시간은 멈춤
@@ -4391,7 +4541,7 @@ function hintQ(pr){const T=TYPES[RUN.type];try{const s=T.steps&&T.steps(pr.p),x=
 /* 틀린 답 하나 처리. true면 이미 다음으로 넘어갈 준비(힌트 창)를 했다는 뜻 */
 function wrongOnce(it,pr,one){it.rt=(it.rt||0)+1;if(!it.fz){stopClock();it.fz=true}RUN.cur=null;
   if(it.again)return false;
-  if(it.rt>=(one?1:2)){it.again=true;RUN.order.push(curIdx());RUN.lock=true;modal=()=>`<div class="veil"><div class="sheet"><h3>힌트다냥</h3>${pr.q.why?`<p>정답은 <b>${fview(pr.q.a[0])}</b> 다냥.</p><p>${pr.q.why}</p>`:hintQ(pr)}<p class="small muted">이 문제는 조금 뒤에 한 번 더 나온다냥.</p><button class="bigbtn" data-act="hintok">알겠다냥</button></div></div>`;render();return true}
+  if(it.rt>=(one?1:2)){it.again=true;RUN.order.push(curIdx());RUN.lock=true;modal=()=>`<div class="veil"><div class="sheet"><h3>힌트다냥</h3>${pr.q.whyH?pr.q.whyH:pr.q.why?`<p>정답은 <b>${fview(pr.q.a[0])}</b> 다냥.</p><p>${pr.q.why}</p>`:hintQ(pr)}<p class="small muted">이 문제는 조금 뒤에 한 번 더 나온다냥.</p><button class="bigbtn" data-act="hintok">알겠다냥</button></div></div>`;render();return true}
   return false}
 /* 클릭 미스: 한 글자만 다르면 문제마다 한 번은 오답으로 안 침 */
 const oneOff=(x,y)=>{x=String(x);y=String(y);if(x.length!==y.length)return false;let d=0;for(let k=0;k<x.length;k++)if(x[k]!==y[k])d++;return d===1};
@@ -4399,13 +4549,18 @@ function slip(it){it.misUsed=true;it.mis=(it.mis||0)+1;RUN.say="손이 미끄러
 function judge(given){
   const i=curIdx(),pr=RUN.probs[i],q=pr.q,it=RUN.items[i];
   const ok=[q.a,...(q.alts||[])].some(a=>a.every((v,k)=>v===given[k]));
-  if(!ok&&!it.misUsed&&q.kind==="num"&&oneOff(given.join("|"),q.a.join("|"))){slip(it);return}
+  if(!ok&&!it.misUsed&&!q.pb&&q.kind==="num"&&oneOff(given.join("|"),q.a.join("|"))){slip(it);return}
   it.tries.push(given.join("|"));
-  if(ok){it.ok=true;if(it.tries.length===1&&!it.again)it.ok1=true;RUN.boxState=q.a.map(()=>"ok");stopClock();softRender();RUN.lock=true;setTimeout(nextQ,220);return}
-  if(it.tries.length===1){try{it.pat=(q.ord?"":TYPES[RUN.type].pat(pr.p,given))||""}catch(e){it.pat=""}}
+  /* 이어지는 물음(그래프 고르기 → 이유 고르기): 둘 다 처음에 맞아야 맞은 문제로 친다 */
+  if(ok&&q.then&&!it.again){it.p1=it.tries.length===1;it.g1=it.tries;it.tries=[];it.rt=0;pr.q=q.then;RUN.vals=[];RUN.say="맞았다냥! 이유도 골라 보자옹.";if(it.fz){it.fz=false}resumeClock();render();return}
+  if(ok&&q.then&&it.again){pr.q=q.then;it.rt=0;RUN.vals=[];RUN.say="맞았다냥! 이유도 골라 보자옹.";render();return}
+  if(ok){it.ok=true;if(it.tries.length===1&&!it.again&&it.p1!==false)it.ok1=true;RUN.boxState=q.a.map(()=>"ok");stopClock();softRender();RUN.lock=true;setTimeout(nextQ,220);return}
+  if(q.pb&&!it.again){const k=Math.max(0,given.findIndex((v,j)=>v!==q.a[j])),x=q.pb(k,given[k]);it.bx=[...new Set([...(it.bx||[]),x])];it.pat=it.bx.join(" + ")}
+  else if(it.tries.length===1){try{it.pat=(q.ord?"":TYPES[RUN.type].pat(pr.p,given))||""}catch(e){it.pat=""}}
   if(wrongOnce(it,pr,q.kind==="ox"))return;
   if(q.kind==="ox"){RUN.say=`정답은 ${q.a[0]} 다냥. 눌러 보자옹.`;RUN.vals=[];render();return}
   if(q.kind==="ch"){RUN.say=it.again&&it.rt>=2?`정답은 ${fview(q.a[0])} 다냥. 눌러 보자옹.`:"다시 한 번 본다냥. 시간은 안 센다옹.";RUN.vals=[];RUN.user=null;render();return}
+  if(q.kind==="draw"){const u=RUN.user;RUN.user=u.map((y,x)=>y===q.draw.want[x]?y:null);RUN.say=it.again&&it.rt>=2?`점의 높이는 차례로 ${q.a[0]} 다냥. 그대로 찍어 보자옹.`:"맞은 점은 남겨 뒀다냥. 빈 곳을 다시 찍어 보자옹.";render();return}
   if(q.ord){const k0=Math.max(0,given.findIndex((v,k)=>v!==q.a[k]));RUN.say=it.again&&it.rt>=2?`이 칸은 ${fview(q.a[k0])} 다냥. 그대로 써 보자`:"이 칸을 다시 본다냥. 시간은 안 센다옹.";RUN.vals=given.slice(0,k0);RUN.act=k0;RUN.boxState=q.a.map((_,k)=>k===k0?"again":"");render();return}
   RUN.say=it.again&&it.rt>=2?`정답은 ${q.a.map(fview).join(" , ")} 다냥. 그대로 써 보자`:"다시 한 번 본다냥. 시간은 안 센다옹.";RUN.vals=[];RUN.user=null;RUN.act=0;RUN.boxState=q.a.map(()=>"again");render();
 }
@@ -4427,16 +4582,22 @@ function finishSet(){
   const pq=t/n,fin=finalPQ(id),valid=w<=c.allow,clean=w===0&&!RUN.rev,prevRuns=st.runs.slice(),prevBest=bestPQ(id),prevLast=lastRun(id);
   const byO=[...new Set(RUN.order)].map(k=>RUN.items[k].ms),hh=Math.floor(n/2),h1=byO.slice(0,hh).reduce((a,b)=>a+b,0)/1000,h2=byO.slice(hh).reduce((a,b)=>a+b,0)/1000;
   const rec={type:id,n,t:Math.round(t*10)/10,w,h1:Math.round(h1*10)/10,h2:Math.round(h2*10)/10,pred:RUN.pred,at:Date.now(),
-    items:RUN.items.map((x,k)=>({q:RUN.probs[k].q.text,a:(RUN.probs[k].q.a||RUN.probs[k].q.need).join("|"),g:x.tries,ok1:x.ok1,ok:x.ok,ms:Math.round(x.ms),skip:x.skip,mis:x.mis,pat:x.pat||"",o:RUN.order.indexOf(k)}))};
+    items:RUN.items.map((x,k)=>({q:RUN.probs[k].q.text,a:(RUN.probs[k].q.a||RUN.probs[k].q.need).join("|"),g:(x.g1||[]).concat(x.tries),ok1:x.ok1,ok:x.ok,ms:Math.round(x.ms),skip:x.skip,mis:x.mis,pat:x.pat||"",o:RUN.order.indexOf(k)}))};
   const out={quick:false,pass:false,grad:false,tgtBefore:st.target,newStart:false};
+  /* 1/1 sy: 잘해야 넘어가는 대신, 그 단계를 푼 날이 T.byDay일이 되면 다음 단계. 틀린 문제는 st.miss에 남겨 다음 날부터 다시 낸다 */
+  const step0=st.step||0;if(T.byDay){const td=today(),bad=new Map(RUN.probs.map((x,k)=>[T.key(x.p),RUN.items[k].ok1?null:x.p]));
+    st.miss=(st.miss||[]).filter(m=>!bad.has(T.key(m.p))).concat([...bad.values()].filter(Boolean).map(p=>({p,d:td}))).slice(-20);
+    if(st.sdS!==step0){st.sdS=step0;st.sd=[]}if(!st.sd.includes(td))st.sd=st.sd.concat(td);
+    if(st.sd.length>=T.byDay&&step0<stepMax(T)){st.step=step0+1;st.sdS=step0+1;st.sd=[];out.dayUp=stepLabel(T,step0+1)}}
   if(prevRuns.length===0&&valid&&clean&&pq<=fin&&!STEPT(T)&&!T.forever){out.quick=true;out.grad=true;st.grad=true;st.target=fin;st.start=pq}
-  else{
+  else if(!T.byDay){
     if(valid&&clean&&pq<=fin){const d=today();if(!st.gradDays.includes(d))st.gradDays.push(d);if(st.gradDays.length>=2&&!st.grad&&!T.forever&&(!STEPT(T)||(st.step||0)>=stepMax(T))){st.grad=true;out.grad=true}}
     if(st.target==null){if(prevRuns.length+1>=3){const first=prevRuns.slice(0,2).concat([{t,n}]);st.start=first.reduce((a,b)=>a+b.t/b.n,0)/first.length;st.target=Math.max(fin,st.start*.9);out.newStart=true}}
     else if(valid&&clean&&pq<=st.target+1e-9){out.pass=true;st.target=Math.max(fin,st.target*.9)}
   }
   rec.pass=out.pass||out.quick;rec.tgt=out.tgtBefore;rec.lv=lvl(id);
-  if(STEPT(T)){rec.step=RUN.rev?RUN.rev.s:(st.step||0);out.near=!RUN.rev&&valid&&w>0&&pq<=fin&&(st.step||0)<stepMax(T)?w:0;if(!RUN.rev&&valid&&clean&&pq<=fin&&(st.step||0)<stepMax(T)){const os=st.step||0;
+  if(T.byDay)rec.step=step0;
+  else if(STEPT(T)){rec.step=RUN.rev?RUN.rev.s:(st.step||0);out.near=!RUN.rev&&valid&&w>0&&pq<=fin&&(st.step||0)<stepMax(T)?w:0;if(!RUN.rev&&valid&&clean&&pq<=fin&&(st.step||0)<stepMax(T)){const os=st.step||0;
       /* 11/27 sy: "통과 너무 빨라, 의무적으로 체화할 게 있지 않나" → 한 단계에서 빠르고 정확한 세트를 passN()번(처음 값 2) 해야 다음 단계 */
       if(st.okS!==os){st.okS=os;st.okN=0}st.okN=(st.okN||0)+1;if(st.okN<passN(id)){out.okN=st.okN}else{st.okN=0;st.okS=os+1;st.step=os+1;if(ORDT.has(id)){let nb=true;try{nb=baseOf(T,os+1)!==baseOf(T,os)}catch(e){}if(nb)delete st.ordM}out.stepUp=stepLabel(T,st.step);if(!T.seq){st.rev=(st.rev||[]).filter(r=>r.s!==os).concat([{s:os,d:today(),miss:0}]).slice(-6)}}}}
   /* 다지기: 이틀 이상 지난 통과 단계 문제를 세트에 3개 섞어 확인 */
@@ -4445,7 +4606,7 @@ function finishSet(){
   st.runs.push({d:today(),t:rec.t,w,n,pass:rec.pass});st.at=Date.now();if(st.runs.length>200)st.runs=st.runs.slice(-200);
   updateFacts(id,RUN.probs,RUN.items);st.pool=[];
   if(out.levelUp){st.runs0=(st.runs0||[]).concat(st.runs);st.runs=[];st.level=1;st.start=null;st.target=null;st.gradDays=[];st.grad=false;out.grad=false;out.quick=false}
-  rec.lab=STEPT(T)?stepLabel(T,rec.step||0):undefined;rec.up=!!out.stepUp||undefined;rec.rv=out.revOk?"ok":out.revBack?"back":out.revMiss?"miss":undefined;
+  rec.lab=STEPT(T)?stepLabel(T,rec.step||0):undefined;rec.up=!!(out.stepUp||out.dayUp)||undefined;rec.rv=out.revOk?"ok":out.revBack?"back":out.revMiss?"miss":undefined;
   const d=D();d.sets.push(rec);d.done[id]=(d.done[id]||0)+1;
   save(today());
   LAST={rec,out,prevBest,prevLast,id,wrongs:RUN.probs.filter((p,k)=>!RUN.items[k].ok1).map(p=>p.p)};
@@ -4456,8 +4617,9 @@ function finishSet(){
 function vResult(){
   const {rec,out,prevBest,prevLast,id,wrongs}=LAST,T=TYPES[id],c=tc(id),st=tst(id),n=rec.n;
   const facts=[];
-  if(prevLast){const dl=prevLast.t/prevLast.n*n-rec.t;if(dl>=1)facts.push([1,`지난번보다 ${Math.round(dl)}초 빨라졌다냥!`]);else facts.push([0,`지난번은 ${fmt(prevLast.t/prevLast.n*n)}였다냥.`])}
-  if(prevBest!=null&&rec.w<=c.allow&&rec.t/n<prevBest-0.01)facts.push([1,`내 최고 기록이다냥!`]);
+  if(T.noT){facts.push([rec.w?0:1,rec.w?`처음에 맞힌 문제 ${n-rec.w}개. 틀린 문제는 내일 다시 나온다냥.`:"처음부터 다 맞혔다냥!"]);if(out.dayUp)facts.push([1,`이 단계를 ${T.byDay}일 했다냥. 다음부터는 「${out.dayUp}」이다옹.`])}
+  else if(prevLast){const dl=prevLast.t/prevLast.n*n-rec.t;if(dl>=1)facts.push([1,`지난번보다 ${Math.round(dl)}초 빨라졌다냥!`]);else facts.push([0,`지난번은 ${fmt(prevLast.t/prevLast.n*n)}였다냥.`])}
+  if(!T.noT&&prevBest!=null&&rec.w<=c.allow&&rec.t/n<prevBest-0.01)facts.push([1,`내 최고 기록이다냥!`]);
   if(out.stepUp)facts.push([1,`통과! 다음은 ${out.stepUp}이다냥.`]);
   if(out.ord===1)facts.push([1,"순서대로 하나도 안 틀렸다냥. 다음 세트는 답만 쓴다옹. 머릿속으로도 같은 순서로 간다냥."]);
   if(out.ord===2)facts.push([0,"순서 칸 세트는 시간을 안 본다냥. 하나도 안 틀리면 답만 쓰는 세트로 간다옹."]);
@@ -4477,9 +4639,9 @@ function vResult(){
   const bars=`<svg viewBox="0 0 300 90" role="img" aria-label="문제별 걸린 시간">${rec.items.slice().sort((a,b)=>a.o-b.o).map((x,k)=>{const h=Math.max(3,x.ms/mx*70);return `<rect x="${k*bw+1.5}" y="${80-h}" width="${bw-3}" height="${h}" rx="2" fill="${x.ok1?"var(--blue)":"var(--amber)"}"/>`}).join("")}<line x1="0" y1="80.5" x2="300" y2="80.5" stroke="var(--line)"/><text x="0" y="90" font-size="9" fill="var(--ink-2)">1번</text><text x="300" y="90" font-size="9" text-anchor="end" fill="var(--ink-2)">${n}번</text></svg>`;
   const left=owed(id)-(D().done[id]||0);
   return `${bar(T.name)}<div class="page">
-   <div class="row" style="justify-content:space-between;align-items:flex-end"><div><p class="muted small">걸린 시간</p><p class="big">${fmt(rec.t)}</p></div><div style="text-align:right"><p class="muted small">오답</p><p class="big">${rec.w}</p></div></div>
+   <div class="row" style="justify-content:space-between;align-items:flex-end"><div>${T.noT?"":`<p class="muted small">걸린 시간</p><p class="big">${fmt(rec.t)}</p>`}</div><div style="text-align:right"><p class="muted small">오답</p><p class="big">${rec.w}</p></div></div>
    <div class="facts">${facts.map(([s,t])=>`<p class="${s?"star":""}">${t}</p>`).join("")}</div>
-   <div class="card"><p class="small muted">문제별 시간</p><div class="bars">${bars}</div></div>
+   ${T.noT?"":`<div class="card"><p class="small muted">문제별 시간</p><div class="bars">${bars}</div></div>`}
    ${wrongs.length?`<button class="bigbtn ${rec.w>c.allow?"":"ghost"}" data-act="review">틀린 ${wrongs.length}문제 같이 보기</button>`:""}
    ${left>0?`<button class="bigbtn" data-act="again">한 판 더 (${left}판 남음)</button>`:nextItem()&&!PREVIEW?`<button class="bigbtn" data-act="open" data-arg="${nextItem()}">다음: ${TYPES[nextItem()].name} ▶</button>`:""}
    <button class="bigbtn ghost" data-act="home">처음으로</button></div>`;
@@ -4589,7 +4751,7 @@ function sigOf(sets){
   const lateAvg=late.length?late.reduce((a,b)=>a+b,0)/late.length/1000:0;
   let stall=0;sets.forEach(s=>{if(!s.items)return;const ms=s.items.map(x=>x.ms).sort((a,b)=>a-b),med=ms[Math.floor(ms.length/2)]||0;stall+=s.items.filter(x=>x.ok1&&x.ms>med*3&&x.ms>4000).length});
   const fixed=items.filter(x=>!x.ok1&&x.ok).length;
-  const pats={};items.forEach(x=>{if(!x.ok1&&x.pat)pats[x.pat]=(pats[x.pat]||0)+1});
+  const pats={};items.forEach(x=>{if(!x.ok1&&x.pat)String(x.pat).split(" + ").forEach(k=>{pats[k]=(pats[k]||0)+1})});
   return{first3,lateAvg,stall,fixed,pats};
 }
 function vReport(){
@@ -4661,7 +4823,7 @@ function vBank(){
   return vBankPage(ids,typeHTML)}
 function bankBody(id){const T=TYPES[id],st=tst(id),nL=STEPT(T)?stepMax(T)+1:1;
     return `${STEPT(T)?`<div class="lvmap">${Array.from({length:nL},(_,L)=>`<span class="${(st.step||0)===L?"now":""}">${L+1}. ${esc(stepLabel(T,L))}</span>`).join("")}</div>`:""}
-      <p class="small">올라가는 법: ${STEPT(T)?`한 세트를 <b>${fmt(finalPQ(id)*(T.seq?T.seq(0).list.length:tc(id).n))}</b> 안에, 처음에 하나도 안 틀리고 끝내면 다음 단계 → 이틀 뒤 그 단계 문제로 한 세트를 다시 확인(다지기)해서 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아가요 → 마지막 단계에서 서로 다른 날 2번 통과하면 졸업.`:`처음 3판 평균에서 출발해 통과할 때마다 목표를 10%씩 줄여요. 최종 기준 <b>${fmt(finalPQ(id)*tc(id).n)}</b> 안에 하나도 안 틀리고 서로 다른 날 2번이면 졸업.`} 빠르게 두 번 맞힌 문제는 7일 쉬고, 틀리거나 느린 문제는 더 자주 나와요.</p>
+      <p class="small">올라가는 법: ${T.byDay?`그 단계를 푼 날이 <b>${T.byDay}일</b>이 되면 다음 단계로 가요. 다 못 맞혀도 넘어가고, 틀린 문제는 다음 날부터 섞여서 다시 나와요. 시간은 안 재요.`:STEPT(T)?`한 세트를 <b>${fmt(finalPQ(id)*(T.seq?T.seq(0).list.length:tc(id).n))}</b> 안에, 처음에 하나도 안 틀리고 끝내면 다음 단계 → 이틀 뒤 그 단계 문제로 한 세트를 다시 확인(다지기)해서 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아가요 → 마지막 단계에서 서로 다른 날 2번 통과하면 졸업.`:`처음 3판 평균에서 출발해 통과할 때마다 목표를 10%씩 줄여요. 최종 기준 <b>${fmt(finalPQ(id)*tc(id).n)}</b> 안에 하나도 안 틀리고 서로 다른 날 2번이면 졸업.`} 빠르게 두 번 맞힌 문제는 7일 쉬고, 틀리거나 느린 문제는 더 자주 나와요.</p>
       ${Array.from({length:nL},(_,L)=>`<div class="bk"><h4>${STEPT(T)?(L+1)+"단계 · "+esc(stepLabel(T,L)):"문제"}${STEPT(T)&&(st.step||0)===L?' <span class="pill new">지금</span>':""}</h4>
         <ol>${bankSet(id,L).map(q=>`<li><span>${esc(q.text)}</span><b>${ansTxt(q)}</b></li>`).join("")}</ol></div>`).join("")}
       <button class="nb" data-act="bankre">다른 세트 보기</button>`}
@@ -4706,12 +4868,14 @@ function vParent(){
    ${(()=>{const on=wkOn(),L=on?weList():[],C=S.cfg.order.filter(id=>TYPES[id]&&(LIGHT.has(id)||(S.cfg.weSet||[]).includes(id))),stp=(lab,v,act)=>`<div class="row" style="align-items:center"><span style="flex:1">${lab}</span><button class="nb" data-act="${act}" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${v}</b><button class="nb" data-act="${act}" data-arg="1">+</button></div>`;
      return `<div class="card"><h3>평일·주말 세트</h3>
      <label class="row"><input id="wksplit" type="checkbox" ${on?"checked":""} data-ch="wksplit"> 평일과 주말을 나누기</label>
-     ${on?`${stp("평일 세트 수 (핵심 계산)",wdT(),"wdt")}${stp("주말 세트 수 (토·일)",weT(),"wet")}
+     ${on?`<label class="row"><input id="dpsw" type="checkbox" ${dpOn()?"checked":""} data-ch="dpsw"> 하루표대로 하기 (1월 1일 새로 짠 표)</label>`:""}
+     ${on&&dpOn()?`<p class="small muted">평일은 표에 있는 것만 나와요. 「함수 상자 / 넣는 수·나온 수」, 「배수 / 약수 짝」, 「수 가르기 / 시계 / 큰 수 / 가분수·대분수」는 번갈아 하나씩이에요. 위의 하루 계획에서 +/−로 바꾸면 그대로 따라가요.</p><p class="small muted">주말에는 그래프 둘, 곱셈, 제곱수, 검산식, 수직선에 아래에서 체크한 것이 한 세트씩 더 나와요.</p>
+     ${C.map(id=>`<label class="row"><input type="checkbox" ${(S.cfg.weSet||[]).includes(id)?"checked":""} data-ch="weitem" data-arg="${id}"> ${TYPES[id].name}${passedT(id)?' <span class="pill ok">통과</span>':""}</label>`).join("")}`:on?`${stp("평일 세트 수 (핵심 계산)",wdT(),"wdt")}${stp("주말 세트 수 (토·일)",weT(),"wet")}
      <p class="small muted">주말에 할 항목 (체크한 것만 돌려 가며 나오고, 통과하면 바로 다음 단계). 여기서 체크한 것은 평일에 안 나와요.</p>
      ${C.map(id=>`<label class="row"><input type="checkbox" ${L.includes(id)||(S.cfg.weSet||[]).includes(id)?"checked":""} data-ch="weitem" data-arg="${id}"> ${TYPES[id].name}${passedT(id)?' <span class="pill ok">통과</span>':""}</label>`).join("")}
      <div class="row"><button class="nb" data-act="wereset">처음 값으로 (평일 15 · 주말 20 · 항목 자동)</button></div>`
      :stp("하루 세트 수 (매일 같게)",S.cfg.total||20,"tot")}
-     <p class="small muted">정한 유형을 빼고 남는 칸은 교과 순서대로 저절로 채워져요. 통과한 유형은 빠져요.</p></div>`})()}
+     ${on&&dpOn()?"":`<p class="small muted">정한 유형을 빼고 남는 칸은 교과 순서대로 저절로 채워져요. 통과한 유형은 빠져요.</p>`}</div>`})()}
    <div class="card"><h3>누르기·순서 설정</h3><p class="small muted">밀린 세트는 없어요. 못 한 세트는 다음 날로 넘어가지 않고, 날마다 같은 수만 나와요. 단계는 유형마다 하던 곳에서 이어져요.</p>
      <label class="row"><input id="okkey" type="checkbox" ${S.cfg.okKey?"checked":""} data-ch="okkey"> 확인 키 보이기 (끄면 답 자리 수를 채우면 바로 넘어가고, n이 확인 역할)</label>
      <label class="row"><input id="corefirst" type="checkbox" ${S.cfg.coreFirst!==false?"checked":""} data-ch="corefirst"> 핵심 계산 먼저, 시계·도형·그래프·단위는 뒤로</label>
@@ -4948,6 +5112,7 @@ app.addEventListener("pointerdown",e=>{
   const k=e.target.closest("[data-key]");if(k){e.preventDefault();typeKey(k.dataset.key);return}
   const svg=e.target.closest("svg[data-plot]");if(svg){const c=svgToCoord(svg,e);if(!c)return;const ctx=view==="play"?RUN:CON;if(!ctx)return;ctx.user=c;
     if(view==="play"){const it=RUN.items[curIdx()];}render();return}
+  const dg=e.target.closest("svg[data-tgd]");if(dg){if(view==="play"&&RUN&&!RUN.lock&&!modal&&RUN.probs[curIdx()].q.kind==="draw")tgTap(dg,e);return}
   const g=e.target.closest("[data-hold]");if(g){g.classList.add("hold");const tm=setTimeout(()=>{g.classList.remove("hold");MSG="";go(g.dataset.hold)},1200);
     const up=()=>{clearTimeout(tm);g.classList.remove("hold");window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up)};window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up)}
 });
@@ -4957,6 +5122,7 @@ app.addEventListener("change",e=>{const el=e.target.closest("[data-ch]");if(!el)
   if(k==="weitem"){const id=el.dataset.arg;let W=S.cfg.weSet?S.cfg.weSet.slice():weList();W=el.checked?[...new Set([...W,id])]:W.filter(x=>x!==id);if(W.length)S.cfg.weSet=W;D().plan=planNow();save(today());render();return}
   if(k==="kstep"){kidStep(id,+el.value);return}
   if(k==="ordsw"){S.cfg.ordOff=!el.checked;save();render();return}
+  if(k==="dpsw"){S.cfg.dp=el.checked;D().plan=planNow();save(today());render();return}
   if(k==="wksplit"){S.cfg.wkSplit=el.checked;D().plan=planNow();save(today());render();return}
   if(k==="corefirst"){S.cfg.coreFirst=el.checked;save();return}
   if(k==="okkey"){S.cfg.okKey=el.checked;save();return}
