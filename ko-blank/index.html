@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>주말 백지 테스트</title>
+<link rel="icon" href="../lit/icon-192.png">
+<meta name="theme-color" content="#2f5fa3">
+<meta name="color-scheme" content="light only">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--grid:#e3e9f4;--ink:#1d2a44;--sub:#5d6b85;--line:#d6dfee;--b:#2f5fa3;--bs:#e9f0fb;--y:#fff8e1;--yb:#b07a1f;--ok:#2f7a4f;--oks:#e4f3ea;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:'Gowun Dodum',sans-serif;font-size:19px;line-height:1.5;word-break:keep-all}
+button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+#app{max-width:1120px;margin:0 auto;padding:12px 16px 96px}
+h1,h2,.dh{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0;color:var(--b)}
+h1{font-size:28px}h2{font-size:22px}
+.sub{color:var(--sub);font-size:16px}
+.box{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+.btn{display:inline-block;background:var(--b);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:19px;margin:4px 6px 4px 0;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--b);border:2px solid var(--b)}
+.two{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.two>.pane{order:-1}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}.two>.pane{order:0;position:sticky;top:10px}}
+.grp{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 10px 10px;margin:0 0 10px}
+.grp h2{font-size:19px;margin-bottom:6px}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{border:2px dashed #8aa3c8;background:#fff;border-radius:10px;padding:6px 10px;min-height:62px;text-align:left;font-size:17px;line-height:1.35}
+.cell b{display:block;font-family:'Do Hyeon',sans-serif;font-weight:400;color:var(--b);font-size:17px}
+.cell.fill{border-style:solid}
+.cell.now{border:3px solid var(--b);background:var(--bs)}
+.cell.ok{border:2px solid var(--ok);background:var(--oks)}
+.cell.fix{border:2px solid var(--yb);background:var(--y)}
+.cell .q{color:#8aa3c8}
+.opt{display:block;width:100%;text-align:left;border:2px solid #333;background:#fff;border-radius:12px;padding:10px 14px;margin:8px 0;font-size:19px}
+.opt.no{border-color:var(--line);color:#7b879c;background:#f3f5f9}
+.msg{border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--y)}
+.msg.ok{background:var(--oks)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}
+.nav button{border:2px solid var(--b);color:var(--b);border-radius:12px;padding:8px 16px;font-size:18px;background:#fff}
+.nav button:disabled{opacity:.35}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.center-box{text-align:center;margin-top:60px}
+</style>
+</head>
+<body>
+<div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
+<script src="data.js?v=1"></script>
+<script type="module">
+/* 📝 주말 백지 테스트: 토 = 문법, 일 = 문학, 1주차부터 차례로 (엄마 1/1)
+   두 바퀴 앱(rounds/)이 iframe으로 열어요: ?part=1 첫 바퀴 · ?part=2 둘째 바퀴. 끝나면 부모에게 {type:'ko-blank-done',date,part}.
+   한 바퀴 = 지도 반쪽: 빈 지도 채우기(맞았는지 안 알려 줌) → 채점 → 놓친 칸만 설명 + 다른 모양 확인 → 다 채운 지도.
+   놓친 칸은 다음 주말 같은 과목 첫 바퀴에 「지난 지도에서」로 다시 나와요.
+   기록: sihun/data/koBlank/state { days:{날짜:{u:[반쪽 둘],p1,p2,fin}}, units:{'g1-1':{a:{칸:고른 보기 번호|-1 모르겠어요},due:[칸],g:채점함,re:{칸:1|0},d:끝낸 날}}, cells:{칸:{ok,d,n,m}} }
+   늘 바뀐 곳만 합쳐서 저장(문서 통째로 덮어쓰지 않기). 어느 계정으로 열어도 시훈 기록. */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { firebaseConfig } from '../config.js';
+const app = initializeApp(firebaseConfig), auth = getAuth(app), fs = getFirestore(app);
+const REF = doc(fs, 'sihun', 'data', 'koBlank', 'state');
+const START = '2027-01-02', DUE_MAX = 4;
+const M = window.KO_BLANK, $ = (s) => document.querySelector(s), APP = $('#app');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const md = (s) => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '—';
+const Q = new URLSearchParams(location.search), FRAMED = window.parent !== window;
+/* 칸 찾기: 열쇠 'g1.um' */
+const CELL = {}, UNIT = {}, ORDER = { '문법': [], '문학': [] };
+M.forEach((m) => m.p.forEach((p, i) => {
+  const u = m.id + '-' + (i + 1), keys = [];
+  const g = p.g.map((x) => ({ h: x.h, keys: x.c.map((c) => { const k = m.id + '.' + c.k; CELL[k] = { ...c, key: k, m, u, a: (c.a || []).map((y) => m.id + '.' + y) }; keys.push(k); return k }) }));
+  UNIT[u] = { id: u, m, t: p.t, g, keys }; ORDER[m.s].push(u);
+}));
+/* 보기 순서: 칸마다 늘 같은 자리(정답이 첫 칸에 몰리지 않게) */
+const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0 };
+const order = (list, seed, fix) => list.map((t, i) => [i, t]).sort((a, b) => fix ? (a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1)) : hash(seed + a[0] + a[1]) - hash(seed + b[0] + b[1])).map((x) => x[0]);
+
+let S = null, PV = false, U = null, PART = 1, DAY = ymd(), sel = null, open = false, ri = 0, picked = {}, rmsg = '', saveBad = false;
+const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) merge(a[k] = a[k] || {}, b[k]); else a[k] = b[k] } return a };
+/* 바뀐 곳만 저장 */
+function put(patch) {
+  merge(S, patch); if (PV) return;
+  setDoc(REF, patch, { merge: true }).then(() => { if (saveBad) { saveBad = false; const w = $('#bad'); if (w) w.remove() } }).catch(() => { saveBad = true; if (!$('#bad')) APP.insertAdjacentHTML('afterbegin', '<div class="msg" id="bad">인터넷이 끊겨서 저장이 안 되고 있어요. 이 화면을 닫지 말고 인터넷을 확인해요.</div>') });
+}
+const st = () => S.units[U.id] || (S.units[U.id] = {});
+const allKeys = () => [...(st().due || []), ...U.keys];
+const right = (k) => (st().a || {})[k] === 0;
+const locked = (k) => { const a = st().a || {}; return !(st().due || []).includes(k) && CELL[k].a.some((x) => a[x] === undefined) };
+
+/* 오늘 할 반쪽 둘: 아직 안 끝낸 것부터 차례로. 한 번 정하면 그날은 그대로 */
+function today() {
+  const dow = new Date(DAY + 'T00:00:00').getDay();
+  if (DAY < START || (dow !== 6 && dow !== 0)) return null;
+  const D = S.days[DAY]; if (D && D.u) return D;
+  const u = ORDER[dow === 6 ? '문법' : '문학'].filter((x) => !(S.units[x] && S.units[x].d)).slice(0, 2);
+  if (!u.length) return { u };   /* 준비된 지도가 없으면 저장하지 않아요(나중에 새 주차가 올라오면 바로 나오게) */
+  put({ days: { [DAY]: { u } } }); return S.days[DAY];
+}
+function tell(part) { if (FRAMED && !PV) window.parent.postMessage({ type: 'ko-blank-done', date: DAY, part }, location.origin) }
+function finPart() {
+  if (PV) return;
+  const D = S.days[DAY], p = 'p' + PART;
+  if (!D[p]) { const q = { [p]: true }; if (D['p' + (3 - PART)]) q.fin = true; put({ days: { [DAY]: q } }) }
+  tell(PART);
+}
+function start() {
+  const D = today();
+  if (!D) return none('오늘은 없어요', '백지 테스트는 토요일과 일요일에 있어요.');
+  PART = Q.get('part') === '2' ? 2 : Q.get('part') === '1' ? 1 : (D.p1 && !D.p2 ? 2 : 1);
+  const id = D.u[PART - 1];
+  if (!id || !UNIT[id]) { tell(PART); return none('오늘은 없어요', '준비된 지도를 다 채웠어요.') }
+  begin(id);
+}
+function begin(id) {
+  U = UNIT[id]; const s = st();
+  if (!s.due) {
+    /* 지난 지도에서: 놓쳤던 칸 먼저, 모자라면 본 지 오래된 칸 */
+    const old = PART === 1 && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, DUE_MAX).map(([k]) => k) : [];
+    put({ units: { [id]: { due: old } } });
+  }
+  sel = null; open = false; picked = {}; rmsg = ''; ri = 0;
+  if (!st().g) next(); else { const l = missed(), i = l.findIndex((k) => (st().re || {})[k] === undefined); ri = i < 0 ? l.length : i }
+  draw();
+}
+const missed = () => allKeys().filter((k) => !right(k));
+function next() {
+  const ks = allKeys(), a = st().a || {}, i = ks.indexOf(sel);
+  sel = [...ks.slice(i + 1), ...ks.slice(0, i + 1)].find((k) => a[k] === undefined && !locked(k)) || null; open = false;
+}
+
+/* ───── 화면 ───── */
+const top = (t) => `<h1>📝 ${esc(U.m.s)} 백지 채우기 · ${esc(U.t)}</h1><div class="sub">${U.m.w}주차 「${esc(U.m.t)}」${PV ? ' · 👀 미리보기(기록 안 남아요)' : ''}${t ? ' · ' + t : ''}</div>`;
+const nav = (l) => `<div class="nav">${l.map(([t, id, dis]) => `<button id="${id}" ${dis ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
+function cellHTML(k, mode) {
+  const c = CELL[k], a = (st().a || {})[k];
+  if (mode === 'test') {
+    if (locked(k)) return `<div class="cell"><b>🔒</b><span class="q">앞 칸을 먼저 채워요</span></div>`;
+    return `<button class="cell ${a !== undefined ? 'fill' : ''} ${k === sel ? 'now' : ''}" data-c="${k}"><b>${esc(c.c)}</b>${a === undefined ? '<span class="q">?</span>' : a === -1 ? '<span class="q">모르겠어요</span>' : esc(c.o[a])}</button>`;
+  }
+  const re = (st().re || {})[k], ok = right(k);
+  return `<div class="cell ${ok ? 'ok' : re !== undefined ? 'fix' : ''}"><b>${esc(c.c)} ${ok ? '✓' : ''}</b>${ok || re !== undefined ? esc(c.o[0]) : '<span class="q">다시 볼 칸</span>'}</div>`;
+}
+function mapHTML(mode) {
+  const due = st().due || [];
+  return `<div>${due.length ? `<div class="grp"><h2>🔁 지난 지도에서</h2><div class="cells">${due.map((k) => cellHTML(k, mode)).join('')}</div></div>` : ''}${U.g.map((g) => `<div class="grp"><h2>${esc(g.h)}</h2><div class="cells">${g.keys.map((k) => cellHTML(k, mode)).join('')}</div></div>`).join('')}</div>`;
+}
+function draw() { if (!st().g) test(); else review() }
+function test() {
+  const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => a[k] !== undefined).length;
+  let pane;
+  if (!sel) pane = `<div class="box pane"><h2>칸을 다 채웠어요</h2><div>바꾸고 싶은 칸이 있으면 그 칸을 눌러요. 없으면 채점해요.</div><button class="btn" id="mark" style="margin-top:10px">채점하기</button></div>`;
+  else {
+    const c = CELL[sel], had = a[sel];
+    pane = `<div class="box pane"><div class="dh">${esc(c.c)}</div><div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>${!open ? `<div class="sub">보기를 보기 전에 머릿속으로 먼저 답해요.</div><button class="btn" id="yes">떠올랐어요</button><button class="btn ghost" id="dunno">모르겠어요</button>`
+      : order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${had === i ? '● ' : ''}${esc(c.o[i])}</button>`).join('')}</div>`;
+  }
+  APP.innerHTML = top(`채운 칸 ${n} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML('test')}${pane}</div>` + nav([['⏮ 처음으로', 'n0'], ['◀ 이전', 'np', !sel || ks.indexOf(sel) === 0], ['다음 ▶', 'nn', !sel]].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
+  APP.querySelectorAll('[data-c]').forEach((e) => e.onclick = () => { sel = e.dataset.c; open = (st().a || {})[sel] !== undefined; test(); up() });
+  APP.querySelectorAll('[data-o]').forEach((e) => e.onclick = () => ans(+e.dataset.o));
+  if ($('#yes')) $('#yes').onclick = () => { open = true; test() };
+  if ($('#dunno')) $('#dunno').onclick = () => ans(-1);
+  if ($('#mark')) $('#mark').onclick = mark;
+  const step = (d) => { let i = ks.indexOf(sel) + d; while (ks[i] && locked(ks[i])) i += d; if (!ks[i]) { if (d > 0) next() } else { sel = ks[i]; open = (st().a || {})[sel] !== undefined } test(); up() };
+  $('#n0').onclick = () => { sel = ks[0]; open = a[sel] !== undefined; test(); up() };
+  $('#np').onclick = () => step(-1); $('#nn').onclick = () => step(1);
+  if ($('#ns')) $('#ns').onclick = () => { const p = {}; ks.forEach((k, i) => { if (a[k] === undefined) p[k] = i % 3 ? 0 : 1 }); put({ units: { [U.id]: { a: p } } }); sel = null; test() };
+}
+const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
+function ans(i) { put({ units: { [U.id]: { a: { [sel]: i } } } }); next(); test(); up() }
+function mark() {
+  const cells = {};
+  allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1) } });
+  put({ units: { [U.id]: { g: DAY } }, cells }); ri = 0; review(); window.scrollTo(0, 0);
+}
+/* 놓친 칸: 설명 한 번 → 다른 모양 확인 */
+function review() {
+  const l = missed(), ks = allKeys(), re = st().re || {};
+  if (ri >= l.length) return done();
+  const k = l[ri], c = CELL[k], was = st().a[k], over = re[k] !== undefined, w = picked[k] || [];
+  APP.innerHTML = top(`한 번에 채운 칸 ${ks.length - l.length} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML('review')}<div class="box pane">
+    <div class="sub">다시 볼 칸 ${ri + 1} / ${l.length}</div><div class="dh">${esc(c.c)}</div>
+    <div class="sub">${was === -1 ? '아까는 「모르겠어요」를 골랐어요.' : '아까 고른 말: ' + esc(c.o[was])}</div>
+    <div class="msg"><b>${esc(c.o[0])}</b><br>${c.e}</div>
+    <div style="font-size:20px;margin-top:8px">${esc(c.r[0])}</div>
+    ${order(c.r.slice(1), k + 'r').map((i) => `<button class="opt ${over ? (i ? 'no' : '') : w.includes(i) ? 'no' : ''}" data-r="${i}" ${over || w.includes(i) ? 'disabled' : ''}>${over && !i ? '✓ ' : ''}${esc(c.r[i + 1])}</button>`).join('')}
+    ${over ? `<div class="msg ${re[k] ? 'ok' : ''}">${re[k] ? '맞아요. 이 칸을 채웠어요.' : '답은 「' + esc(c.r[1]) + '」이에요. 위 설명과 이어서 한 번 더 읽어요.'}</div><button class="btn" id="go">${ri + 1 < l.length ? '다음 칸' : '다 채운 지도 보기'}</button>` : rmsg ? `<div class="msg">${rmsg}</div>` : ''}</div></div>`
+    + nav([['⏮ 처음으로', 'n0', !ri], ['◀ 이전', 'np', !ri], ['다음 ▶', 'nn']].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
+  APP.querySelectorAll('[data-r]').forEach((e) => e.onclick = () => {
+    const i = +e.dataset.r, p = picked[k] = [...w, i];
+    if (i === 0 || p.length >= 2) { rmsg = ''; put({ units: { [U.id]: { re: { [k]: i === 0 ? 1 : 0 } } } }) } else rmsg = '이 말은 설명과 달라요. 위 설명을 다시 읽고 골라요.';
+    review();
+  });
+  const mv = (d) => () => { ri = Math.max(0, d === 0 ? 0 : ri + d); rmsg = ''; review(); window.scrollTo(0, 0) };
+  if ($('#go')) $('#go').onclick = mv(1);
+  $('#n0').onclick = mv(0); $('#np').onclick = mv(-1); $('#nn').onclick = mv(1);
+  if ($('#ns')) $('#ns').onclick = () => { ri = l.length; review() };
+}
+function done() {
+  const l = missed(), n = allKeys().length;
+  /* 안 본 칸도 여기서는 정답을 보여 줘요 */
+  const re = {}; l.forEach((k) => { if ((st().re || {})[k] === undefined) re[k] = 0 });
+  if (!st().d) put({ units: { [U.id]: { d: DAY, re } } });
+  APP.innerHTML = `<h1>📝 ${esc(U.t)} 지도 「완료」</h1><div class="sub">${esc(U.m.s)} ${U.m.w}주차 「${esc(U.m.t)}」${PV ? ' · 👀 미리보기' : ''}</div>
+    <div class="msg ${l.length ? '' : 'ok'}">한 번에 채운 칸 ${n - l.length} / ${n}${l.length ? `<br>노란 칸 ${l.length}개는 다음 주말에 다시 나와요.` : '<br>빈 지도를 한 번에 다 채웠어요.'}</div>${mapHTML('review')}
+    ${PV ? '<button class="btn" id="out">미리보기 목록으로</button>' : FRAMED ? '' : '<button class="btn" id="out">끝내기</button>'}` + (l.length ? nav([['◀ 다시 본 칸 보기', 'np']]) : '');
+  if ($('#np')) $('#np').onclick = () => { ri = l.length - 1; review() };
+  if ($('#out')) $('#out').onclick = () => PV ? preview() : leave();
+  window.scrollTo(0, 0); finPart();
+}
+function leave() { let u = new URL('../sihun/', location.href); try { const b = Q.get('back'); if (b) { const x = new URL(b, location.href); if (x.origin === location.origin) u = x } } catch (e) { } location.href = u.href }
+function none(t, d) { APP.innerHTML = `<div class="box center-box"><h1>${t}</h1><div class="sub" style="margin:6px 0 12px">${d}</div>${FRAMED ? '' : '<button class="btn" id="out">돌아가기</button>'}</div>`; if ($('#out')) $('#out').onclick = leave }
+
+/* 엄마 비밀번호(다른 앱과 같은 것) */
+let MOM = false; try { MOM = sessionStorage.getItem('korc:mom') === '1' } catch (e) { }
+async function momOk() {
+  if (MOM) return true; const v = prompt('엄마 비밀번호'); if (v == null) return false;
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v).replace(/\D/g, '')));
+  if ([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === 'ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928') { MOM = true; try { sessionStorage.setItem('korc:mom', '1') } catch (e) { } return true }
+  alert('엄마 비밀번호(숫자)가 달라요.'); return false;
+}
+/* 👀 미리보기(기록 안 남음) */
+let REAL = null;
+async function preview() {
+  if (!await momOk()) return none('엄마만 볼 수 있어요', '');
+  if (!REAL) REAL = S; PV = true; S = { days: {}, units: {}, cells: {} };
+  APP.innerHTML = `<h1>👀 백지 테스트 미리보기</h1><div class="sub">누르면 그 지도를 해 봐요. 기록은 안 남아요.</div><div class="box">${Object.values(UNIT).map((u) => `<button class="btn ghost" data-u="${u.id}">${esc(u.m.s)} ${u.m.w}주차 · ${esc(u.t)}</button>`).join('')}</div><button class="btn" id="rep">📊 리포트</button>`;
+  APP.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => begin(b.dataset.u));
+  $('#rep').onclick = report;
+}
+/* 📊 엄마 리포트 */
+async function report() {
+  if (!await momOk()) return none('엄마만 볼 수 있어요', '');
+  const R = REAL || S, days = Object.keys(R.days).sort().reverse();
+  const row = (d) => (R.days[d].u || []).map((id, i) => {
+    const u = UNIT[id], s = R.units[id] || {}; if (!u) return '';
+    const ks = [...(s.due || []), ...u.keys], a = s.a || {}, miss = ks.filter((k) => a[k] !== undefined && a[k] !== 0);
+    return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
+  }).join('');
+  const weak = Object.entries(R.cells).filter(([k, c]) => CELL[k] && !c.ok);
+  APP.innerHTML = `<h1>📊 백지 테스트 리포트</h1><div class="sub">시훈 기록 · 토 문법, 일 문학</div>
+    <div class="box"><h2>다음 주말에 다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침)</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
+    <div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>지도</th><th>한 번에</th><th>놓친 칸</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
+  $('#pv').onclick = preview;
+}
+function gate(err) {
+  APP.innerHTML = `<div class="box center-box"><h1>주말 백지 테스트</h1><div class="sub" style="margin:6px 0 12px">가족 구글 계정으로 들어와요</div><button class="btn" id="gl">구글로 로그인</button>${err ? `<div class="msg">${esc(err)}</div>` : ''}</div>`;
+  $('#gl').onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await signInWithPopup(auth, p) } catch (e) { gate('로그인이 안 됐어요. 다시 눌러 주세요.') } };
+}
+let up1 = false;
+onAuthStateChanged(auth, async (u) => {
+  if (!u) return gate(); if (up1) return; up1 = true;
+  try { const s = await getDoc(REF); S = Object.assign({ days: {}, units: {}, cells: {} }, s.exists() ? s.data() : {}) }
+  catch (e) { up1 = false; APP.innerHTML = '<div class="box center-box"><h1>기록을 못 불러왔어요</h1><div class="sub">인터넷을 확인하고 다시 눌러요.</div><button class="btn" id="re">다시</button></div>'; $('#re').onclick = () => location.reload(); return }
+  if (location.hash === '#mom') return report();
+  if (location.hash === '#try') return preview();
+  start();
+});
+</script>
+</body>
+</html>
