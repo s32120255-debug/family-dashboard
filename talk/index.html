@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>AI 토론</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f4f7fa">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* AI 토론: 글·이미지를 올리면 GPT와 Claude가 차례로 말해요. 서버 쪽은 functions/talk.js */
+:root{--bg:#f4f7fa;--card:#fff;--fg:#0f1b2d;--muted:#5f6e80;--line:#dde4ec;--accent:#2f6395;--soft:#e7eff7;--gpt:#1f7a72;--claude:#7a5a9e;--warn:#b23a4d;--warn-soft:#fbecef}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1520;--card:#182131;--fg:#e6ebf2;--muted:#9aa6b6;--line:#2a3547;--accent:#8fb3dd;--soft:#1f2d42;--gpt:#6cc4ba;--claude:#bda2dd;--warn:#e88a94;--warn-soft:#3a1f25;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif;display:grid;grid-template-columns:250px minmax(0,1fr);height:100dvh;overflow:hidden}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:14px 10px;gap:10px}
+aside h1{font-size:1.1rem;font-weight:600;margin:0 6px}
+.new{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;text-align:left;font-weight:500}
+.new:hover{border-color:var(--accent)}
+#rooms{overflow:auto;flex:1;display:grid;gap:2px;align-content:start}
+.room{display:flex;border-radius:8px}
+.room:hover{background:var(--soft)}.room.on{background:var(--soft);font-weight:500}
+.room .t{flex:1;min-width:0;text-align:left;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.94rem}
+.room .x{padding:0 10px;color:var(--muted);font-size:.8rem;font-weight:400}
+#who{font-size:.8rem;color:var(--muted);margin:0 6px;overflow-wrap:anywhere}#who button{text-decoration:underline}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bar{display:none;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bar b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;font-size:.9rem}
+#log{flex:1;overflow:auto;padding:24px 20px}
+.col{max-width:760px;margin:0 auto;width:100%}
+#msgs{display:grid;gap:24px}
+.m{min-width:0}
+.m .n{font-size:.86rem;font-weight:600;margin-bottom:3px}
+.m.gpt .n{color:var(--gpt)}.m.claude .n{color:var(--claude)}
+.m .b{overflow-wrap:anywhere}
+.m .b p{margin:0 0 .6em}.m .b p:last-child,.m .b ul:last-child,.m .b ol:last-child{margin-bottom:0}.m .b ul,.m .b ol{margin:0 0 .6em;padding-left:1.4em}
+.m.me{justify-self:end;max-width:86%;background:var(--soft);border-radius:12px;padding:10px 14px}
+.m.me .b{white-space:pre-wrap}
+.pics{display:flex;flex-wrap:wrap;gap:8px}.m.me .pics+.b{margin-top:8px}
+.pics button{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--card);min-width:80px;min-height:80px}
+.pics img{display:block;max-width:min(280px,60vw);max-height:260px}
+.wait{color:var(--muted)}
+.err{color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:9px 12px;margin-top:4px}
+.err button{text-decoration:underline;margin-left:8px;font-weight:500}
+.empty{color:var(--muted);padding-top:16vh;text-align:center}.empty b{display:block;color:var(--fg);font-size:1.2rem;font-weight:600;margin-bottom:4px}
+footer{padding:0 20px max(14px,env(safe-area-inset-bottom))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box:focus-within{border-color:var(--accent)}
+body.drag .box{border-color:var(--accent);background:var(--soft)}
+#text{width:100%;border:0;outline:0;background:none;resize:none;min-height:28px;max-height:34dvh;display:block;padding:2px}
+#picked{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#picked:empty{display:none}
+#picked div{position:relative}#picked img{height:76px;max-width:130px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+#picked button{position:absolute;top:4px;right:4px;background:rgba(15,27,45,.78);color:#fff;border-radius:6px;font-size:.75rem;padding:1px 7px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:.9rem}
+.ctl select,.ctl .s{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:36px}
+.ctl .go{margin-left:auto;background:var(--accent);color:var(--bg);border-radius:8px;padding:6px 18px;min-height:36px;font-weight:600}
+#note{font-size:.84rem;color:var(--muted);margin:0 2px 6px}#note:empty{display:none}#note.bad{color:var(--warn)}
+#gate{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;z-index:5;text-align:center;padding:20px}
+#gate p{margin:0;white-space:pre-wrap;color:var(--muted)}#gate h2{margin:0;font-weight:600}
+#gate button{background:var(--accent);color:var(--bg);border-radius:8px;padding:10px 22px;font-weight:600}
+#gate button.alt{background:none;color:var(--accent);text-decoration:underline;padding:0}
+#big{border:0;padding:0;background:none;max-width:96vw;max-height:96dvh}#big::backdrop{background:rgba(8,14,24,.86)}#big img{display:block;max-width:96vw;max-height:94dvh}
+#shade{display:none}
+@media (max-width:760px){
+ body{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:0 auto 0 0;width:min(300px,84vw);background:var(--bg);z-index:4;transform:translateX(-102%);visibility:hidden;transition:transform .18s,visibility .18s}
+ body.menu aside{transform:none;visibility:visible}body.menu #shade{display:block;position:fixed;inset:0;background:rgba(8,14,24,.4);z-index:3}
+ .bar{display:flex}#log{padding:18px 14px}footer{padding-left:10px;padding-right:10px}
+ .ctl select,.ctl .s{padding:6px 8px}.ctl .go{padding:6px 14px}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none!important}}
+</style>
+</head>
+<body>
+<aside aria-label="대화 목록"><h1>AI 토론</h1><button class="new" data-new>새 대화</button><div id="rooms"></div><div id="who"></div></aside>
+<div id="shade"></div>
+<main>
+ <div class="bar"><button id="menuBtn">목록</button><b id="title">새 대화</b><button data-new>새 대화</button></div>
+ <div id="log"><div class="col" id="msgs"></div></div>
+ <footer><div class="col">
+  <p id="note" role="status"></p>
+  <div class="box">
+   <div id="picked"></div>
+   <textarea id="text" rows="1" placeholder="무엇을 놓고 이야기할까요?" aria-label="할 말"></textarea>
+   <div class="ctl">
+    <button class="s" id="picBtn">이미지</button><input type="file" id="file" accept="image/*" multiple hidden>
+    <select id="mode" aria-label="누가 말할지"><option value="both">둘이 토론</option><option value="claude">Claude만</option><option value="gpt">GPT만</option></select>
+    <select id="rounds" aria-label="몇 번씩 말할지"><option value="1">한 번씩</option><option value="2" selected>두 번씩</option><option value="3">세 번씩</option></select>
+    <select id="first" aria-label="누가 먼저 말할지"><option value="gpt">GPT 먼저</option><option value="claude">Claude 먼저</option></select>
+    <button class="go" id="go">보내기</button>
+   </div>
+  </div></div></footer>
+</main>
+<dialog id="big"><img alt="크게 본 이미지"></dialog>
+<div id="gate"><h2>AI 토론</h2><p id="gateMsg">불러오는 중…</p><button id="loginBtn" hidden>구글로 들어가기</button><button id="gateOut" class="alt" hidden>다른 계정으로</button></div>
+<script type="module">
+const VERSION=1;
+const GPT_ON=false; // OPENAI_API_KEY를 넣고 talkGpt 함수를 올린 뒤 true로
+const MAX_PICS=4,PIC_CHARS=900000,STUCK=60000,DEAD=330000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAME={gpt:"GPT",claude:"Claude"};
+const day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+let db=null,rooms=[],rid="",msgs=[],offMsgs=null,picked=[],sending=false,pics={};
+const demo=location.hash==="#demo";
+const gptOn=GPT_ON||demo;
+
+// 답 글: 굵게·제목·목록만 꾸며요
+function md(s){
+ const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"$1");
+ let h="",list="",para=[];
+ const flush=()=>{if(para.length)h+=`<p>${para.join("<br>")}</p>`;para=[]},end=()=>{if(list)h+=`</${list}>`;list=""};
+ for(const l of String(s||"").split("\n")){
+  let m;
+  if(!l.trim()){flush();continue}
+  if(m=/^\s*[-*•]\s+(.*)/.exec(l)){flush();if(list!=="ul"){end();h+="<ul>";list="ul"}h+=`<li>${inl(m[1])}</li>`;continue}
+  if(m=/^\s*(\d+)[.)]\s+(.*)/.exec(l)){flush();if(list!=="ol"){end();h+=`<ol start="${+m[1]}">`;list="ol"}h+=`<li>${inl(m[2])}</li>`;continue}
+  end();if(m=/^#{1,4}\s+(.*)/.exec(l)){flush();h+=`<p><b>${inl(m[1])}</b></p>`;continue}
+  para.push(inl(l));
+ }
+ flush();end();return h;
+}
+const room=()=>rooms.find(r=>r.id===rid);
+// 지금 누가 말하는 중인지. 오래 멈춘 건 풀어 줘요
+function busy(){const r=room();if(!r||!r.busy)return"";const age=Date.now()-(r.busyAt||0);
+ if(age>DEAD||(age>STUCK&&!msgs.some(m=>m.id===r.busyJob)))return"";return r.busy}
+const stuck=()=>{const r=room();return r&&r.busy&&!busy()?r:null};
+function note(t,bad){$("note").textContent=t||"";$("note").classList.toggle("bad",!!bad)}
+
+function drawRooms(){
+ $("rooms").innerHTML=rooms.map(r=>`<div class="room ${r.id===rid?"on":""}"><button class="t" data-room="${esc(r.id)}">${esc(r.title||"이미지 대화")}</button><button class="x" data-del="${esc(r.id)}" aria-label="${esc(r.title||"이미지 대화")} 지우기">지우기</button></div>`).join("");
+ $("title").textContent=(room()||{}).title||(rid?"이미지 대화":"새 대화");
+}
+function picHtml(ids){return ids&&ids.length?`<div class="pics">${ids.map(i=>`<button data-pic="${esc(i)}" aria-label="이미지 크게 보기">${pics[i]?`<img src="${esc(pics[i])}" alt="올린 이미지">`:""}</button>`).join("")}</div>`:""}
+function loadPics(){for(const m of msgs)for(const i of m.imgs||[])if(!(i in pics)){pics[i]="";const at=rid;db.img(at,i).then(d=>{pics[i]=d||"";if(at===rid)draw()}).catch(()=>{delete pics[i]})}}
+function draw(){
+ const log=$("log"),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<90;
+ const b=busy(),r=room();
+ let h=msgs.map(m=>{
+  if(m.who==="me")return`<div class="m me">${picHtml(m.imgs)}${m.text?`<div class="b">${esc(m.text)}</div>`:""}</div>`;
+  const dead=m.state==="typing"&&!(b&&r&&r.busyJob===m.id);
+  return`<div class="m ${esc(m.who)}"><div class="n">${NAME[m.who]||""}</div>${m.text?`<div class="b">${md(m.text)}</div>`:""}${m.state==="typing"&&!dead&&!m.text?`<div class="wait">${(msgs.some(x=>(x.imgs||[]).length))?"이미지를 보며 생각하는 중":"생각하는 중"}</div>`:""}${m.cut?`<div class="wait">길어서 여기서 끊겼어요.</div>`:""}${m.state==="error"||dead?`<div class="err">${esc(m.err||"말하다가 끊겼어요.")}<button data-retry="${esc(m.id)}">다시</button></div>`:""}</div>`}).join("");
+ const s=stuck();
+ if(b&&!msgs.some(m=>m.id===r.busyJob))h+=`<div class="m ${b}"><div class="n">${NAME[b]}</div><div class="wait">준비하는 중</div></div>`;
+ else if(s&&!msgs.some(m=>m.id===s.busyJob))h+=`<div class="m ${esc(s.busy)}"><div class="n">${NAME[s.busy]}</div><div class="err">응답이 없어요.<button data-again="${esc(s.busy)}">다시</button></div></div>`;
+ $("msgs").innerHTML=h||`<div class="empty"><b>이미지나 글을 올려 보세요</b>${gptOn?"GPT와 Claude가 같은 걸 보고 차례로 이야기해요.":"지금은 Claude가 보고 이야기해요. GPT는 연결을 기다리는 중이에요."}</div>`;
+ if(bottom)log.scrollTop=log.scrollHeight;
+ ctl();
+}
+function ctl(){
+ const b=busy(),both=$("mode").value==="both";
+ $("rounds").hidden=$("first").hidden=!both;
+ const has=$("text").value.trim()||picked.length;
+ const go=$("go");
+ if(b){const st=(room().stopAt||0)>=(room().startAt||0);go.textContent=st?"멈추는 중":"멈추기";go.disabled=st||room().busyLeft===0}
+ else{go.textContent=!has&&msgs.length?(both?"이어서 토론":"이어서 듣기"):"보내기";go.disabled=sending||!db||(!has&&!msgs.length)}
+}
+function open(id){
+ if(offMsgs)offMsgs();offMsgs=null;rid=id;msgs=[];pics={};document.body.classList.remove("menu");note("");drawRooms();draw();
+ if(id)offMsgs=db.watch(id,l=>{const first=!msgs.length;msgs=l;loadPics();draw();if(first)$("log").scrollTop=$("log").scrollHeight});
+ else if(matchMedia("(min-width:761px)").matches)$("text").focus();
+}
+
+// 이미지: 긴 쪽 2000까지, 저장 한 칸(1MB)에 들어가게 줄여요
+async function shrink(file){
+ const u=URL.createObjectURL(file);
+ try{
+  const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("열 수 없는 이미지예요. JPG나 PNG로 올려 주세요."));i.src=u});
+  const c=document.createElement("canvas"),x=c.getContext("2d");
+  for(let M=2000;M>=600;M-=350){
+   const k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
+   c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+   x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+   for(const q of[.88,.78,.66]){const d=c.toDataURL("image/jpeg",q);if(d.length<=PIC_CHARS)return d}
+  }
+  throw new Error("이미지가 너무 커요.");
+ }finally{URL.revokeObjectURL(u)}
+}
+async function addFiles(files){
+ const l=[...files].filter(f=>f.type.startsWith("image/")||/\.(heic|heif)$/i.test(f.name));
+ if(!l.length)return note("이미지 파일만 올릴 수 있어요.",true);
+ note("");
+ for(const f of l){
+  if(picked.length>=MAX_PICS){note(`이미지는 한 번에 ${MAX_PICS}장까지예요.`,true);break}
+  try{const d=await shrink(f);if(picked.length<MAX_PICS)picked.push(d)}catch(e){note(e.message,true)}
+ }
+ drawPicked();
+}
+function drawPicked(){$("picked").innerHTML=picked.map((d,i)=>`<div><img src="${d}" alt="올릴 이미지 ${i+1}"><button data-unpick="${i}" aria-label="이미지 ${i+1} 빼기">빼기</button></div>`).join("");ctl()}
+
+function plan(){const mode=$("mode").value;if(mode!=="both")return{who:mode,left:0,both:false};return{who:$("first").value,left:2*+$("rounds").value-1,both:true}}
+async function start(p){const now=Date.now();await db.job(rid,{...p,rid,at:now,startAt:now,day:day()})}
+async function send(){
+ if(sending||!db)return;
+ const text=$("text").value.trim(),imgs=picked;
+ if(!text&&!imgs.length&&!msgs.length)return;
+ sending=true;ctl();note(imgs.length?"이미지 올리는 중":"");
+ try{
+  const p=plan();
+  // 이어서: 방금 말한 사람 말고 상대부터
+  if(!text&&!imgs.length&&p.both){const l=[...msgs].reverse().find(m=>m.who!=="me"&&m.state==="ok");if(l)p.who=l.who==="gpt"?"claude":"gpt"}
+  if(!rid){const id=await db.newRoom((text||"이미지 대화").replace(/\s+/g," ").slice(0,40));open(id)}
+  if(text||imgs.length){
+   const ids=[];for(const d of imgs){const i=await db.putImg(rid,d);pics[i]=d;ids.push(i)}
+   const last=msgs.length?msgs[msgs.length-1].at:0;
+   await db.msg(rid,{who:"me",text,imgs:ids,at:Math.max(Date.now(),last+1)});
+   $("text").value="";picked=[];grow();drawPicked();
+  }
+  await start(p);note("");$("log").scrollTop=$("log").scrollHeight;
+ }catch(e){note("보내지 못했어요. 인터넷을 확인하고 다시 해 주세요. "+(e&&e.code||e&&e.message||""),true)}
+ sending=false;draw();
+}
+async function retry(p){if(busy()||sending)return;sending=true;try{await start(p)}catch(e){note("다시 하지 못했어요.",true)}sending=false;draw()}
+
+function grow(){const t=$("text");t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+$("text").oninput=()=>{grow();ctl()};
+$("text").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches){e.preventDefault();if(!busy())send()}};
+$("go").onclick=()=>busy()?db.stop(rid).catch(()=>note("멈추지 못했어요.",true)):send();
+$("picBtn").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=[...e.target.files];e.target.value="";await addFiles(f)};
+document.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>x.type.startsWith("image/"));if(f.length){e.preventDefault();addFiles(f)}});
+document.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();document.body.classList.add("drag")}});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag")});
+document.addEventListener("drop",e=>{document.body.classList.remove("drag");if(e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
+$("menuBtn").onclick=()=>document.body.classList.add("menu");$("shade").onclick=()=>document.body.classList.remove("menu");
+$("big").onclick=()=>$("big").close();
+document.addEventListener("click",async e=>{
+ const t=e.target.closest("[data-new],[data-room],[data-del],[data-pic],[data-unpick],[data-retry],[data-again]");if(!t)return;const d=t.dataset;
+ if("new"in d)open("");
+ else if(d.room)open(d.room);
+ else if(d.del){const r=rooms.find(x=>x.id===d.del);if(confirm(`「${r&&r.title||"이미지 대화"}」를 지울까요? 이미지까지 지워지고 되돌릴 수 없어요.`)){if(rid===d.del)open("");try{await db.del(d.del)}catch(x){note("지우지 못했어요.",true)}}}
+ else if(d.pic&&pics[d.pic]){$("big").firstElementChild.src=pics[d.pic];$("big").showModal()}
+ else if(d.unpick){picked.splice(+d.unpick,1);drawPicked()}
+ else if(d.retry){const m=msgs.find(x=>x.id===d.retry);if(m)retry({who:m.who,left:m.left||0,both:!!m.both})}
+ else if(d.again)retry({who:d.again,left:0,both:$("mode").value==="both"});
+});
+for(const k of["mode","rounds","first"]){try{const v=localStorage.getItem("talk."+k);if(v&&[...$(k).options].some(o=>o.value===v))$(k).value=v}catch(e){}
+ $(k).onchange=()=>{try{localStorage.setItem("talk."+k,$(k).value)}catch(e){}ctl()}}
+if(!gptOn){for(const o of $("mode").options)if(o.value!=="claude"){o.disabled=true;o.textContent+=" (GPT 연결 전)"}$("mode").value="claude"}
+setInterval(()=>{const r=room();if(r&&r.busy)draw()},5000);
+
+function gate(t,login,out){$("gate").hidden=false;$("gateMsg").textContent=t;$("loginBtn").hidden=!login;$("gateOut").hidden=!out}
+function gotRooms(l){rooms=l;$("gate").hidden=true;if(rid&&!room())open("");else{drawRooms();draw()}}
+
+if(demo){
+ // 미리보기: 저장 안 됨, 가짜 답
+ const R={};let n=0;const id=()=>"d"+(++n);let cb=null;
+ const out=()=>gotRooms(Object.values(R).map(x=>x.r).sort((a,b)=>b.upAt-a.upAt).map(x=>({...x})));
+ const push=r=>{if(rid===r&&cb)cb(R[r].m.map(x=>({...x})))};
+ const L={gpt:["왼쪽 안은 제목이 크고 여백이 넓어서 **첫눈에 읽히는 힘**이 좋습니다. 다만 아래쪽 버튼이 배경과 색이 비슷해 묻힙니다.","버튼 색 지적은 맞습니다. 그래도 저는 왼쪽을 고르겠습니다. 버튼 색은 바꾸면 되지만 오른쪽의 빽빽한 배치는 구조를 바꿔야 하기 때문입니다."],
+  claude:["여백은 동의합니다. 그런데 GPT가 놓친 점이 있습니다.\n\n- 왼쪽 안은 가격이 보이지 않습니다.\n- 오른쪽 안은 가격이 제목 바로 아래에 있습니다.\n\n물건을 파는 화면이라면 이 차이가 더 큽니다.","정리하면 **왼쪽 구조에 가격을 제목 아래로 올리는 쪽**이 낫습니다. 둘의 의견이 갈린 건 이 화면을 소개용으로 보느냐, 판매용으로 보느냐였습니다."]};
+ const run=async(r,j)=>{const x=R[r];const k=x.m.filter(m=>m.who===j.who).length%2;const jid=id();Object.assign(x.r,{busy:j.who,busyAt:Date.now(),busyJob:jid,busyLeft:j.left,startAt:j.startAt});out();
+  await new Promise(s=>setTimeout(s,300));const m={id:jid,who:j.who,text:"",state:"typing",at:Date.now(),both:j.both,left:j.left};x.m.push(m);push(r);
+  const t=L[j.who][k];for(let i=20;i<t.length+20;i+=20){await new Promise(s=>setTimeout(s,60));m.text=t.slice(0,i);push(r)}
+  m.state="ok";if(j.left>0&&!(x.r.stopAt>=j.startAt)){push(r);return run(r,{...j,who:j.who==="gpt"?"claude":"gpt",left:j.left-1})}x.r.busy="";push(r);out()};
+ db={newRoom:async title=>{const i=id();R[i]={r:{id:i,title,upAt:Date.now()},m:[],p:{}};out();return i},watch:(r,f)=>{cb=f;push(r);return()=>{cb=null}},
+  img:async(r,i)=>R[r].p[i],putImg:async(r,d)=>{const i=id();R[r].p[i]=d;return i},msg:async(r,m)=>{R[r].m.push({id:id(),...m});push(r)},
+  job:async(r,j)=>{run(r,j)},stop:async r=>{R[r].r.stopAt=Date.now();out()},del:async r=>{delete R[r];out()}};
+ $("who").textContent="미리보기 (저장 안 됨)";gotRooms([]);
+}else{
+ try{const v=await(await fetch("version.json?t="+Date.now(),{cache:"no-store"})).json();if(v.v>VERSION&&!location.search.includes("v="+v.v))location.replace("?v="+v.v)}catch(e){}
+ const V="https://www.gstatic.com/firebasejs/10.14.1/";
+ const[{initializeApp},{getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut},F,{firebaseConfig}]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-firestore.js"),import("../config.js?v=30")]).catch(e=>{gate("불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.");throw e});
+ const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=F.getFirestore(app);
+ const roomsC=F.collection(fs,"seoyun","talk","rooms"),jobsC=F.collection(fs,"seoyun","talk","jobs");
+ const sub=(r,c)=>F.collection(roomsC,r,c),roomD=r=>F.doc(roomsC,r),docs=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+ const real={
+  newRoom:async title=>{const r=F.doc(roomsC);await F.setDoc(r,{title,at:Date.now(),upAt:Date.now(),busy:""});return r.id},
+  watch:(r,f)=>F.onSnapshot(F.query(sub(r,"msgs"),F.orderBy("at")),s=>f(docs(s)),()=>note("대화를 불러오지 못했어요. 새로고침해 주세요.",true)),
+  img:async(r,i)=>(await F.getDoc(F.doc(sub(r,"imgs"),i))).data()?.d,
+  putImg:async(r,d)=>(await F.addDoc(sub(r,"imgs"),{d,at:Date.now()})).id,
+  msg:(r,m)=>F.addDoc(sub(r,"msgs"),m),
+  job:async(r,j)=>{const x=F.doc(jobsC),b=F.writeBatch(fs);b.set(x,j);b.update(roomD(r),{busy:j.who,busyAt:j.at,busyJob:x.id,startAt:j.startAt,stopAt:0,upAt:j.at});await b.commit()},
+  stop:r=>F.updateDoc(roomD(r),{stopAt:Date.now()}),
+  del:async r=>{for(const c of["imgs","msgs"]){const s=await F.getDocs(sub(r,c));await Promise.all(s.docs.map(d=>F.deleteDoc(d.ref)))}
+   const j=await F.getDocs(F.query(jobsC,F.where("rid","==",r)));await Promise.all(j.docs.filter(d=>d.data().day!==day()).map(d=>F.deleteDoc(d.ref)));await F.deleteDoc(roomD(r))}};
+ $("loginBtn").onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});try{await signInWithPopup(auth,p)}catch(e){gate((e.code==="auth/popup-blocked"?"로그인 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.":"로그인하지 못했어요.")+"\n"+(e.code||""),true)}};
+ $("gateOut").onclick=()=>signOut(auth);
+ let off=null;
+ onAuthStateChanged(auth,u=>{if(off)off();off=null;db=null;rooms=[];open("");
+  if(!u)return gate("서윤 계정으로 들어와요.",true);
+  gate("불러오는 중…");db=real;
+  off=F.onSnapshot(F.query(roomsC,F.orderBy("upAt","desc"),F.limit(100)),s=>gotRooms(docs(s)),e=>{db=null;gate(e.code==="permission-denied"?`${u.email} 계정으로는 열 수 없어요.`:"불러오지 못했어요. 새로고침해 주세요.",false,true)});
+  $("who").innerHTML=`${esc(u.email)} <button id="out">로그아웃</button>`;$("out").onclick=()=>signOut(auth)});
+}
+</script>
+</body>
+</html>

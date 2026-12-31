@@ -1981,3 +1981,6 @@ exports.voiceClaude = onDocumentCreated(
     }
   }
 );
+
+// AI 토론(talk/): GPT와 Claude가 이미지를 보고 토론해요. 내용은 talk.js
+Object.assign(exports, require("./talk"));
