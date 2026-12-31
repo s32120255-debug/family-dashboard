@@ -8,10 +8,12 @@ const isTry=()=>!!window.HUBTRY,today=()=>api.today(),NUM='①②③④⑤';
 const blank=()=>({v:1,u:{},mock:{a:{},i:0},re:null,day:''});
 const plain=s=>String(s||'').replace(/<보기>/g,'〈보기〉').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 function order(n,seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;const j=((t^(t>>>14))>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-async function load(){if(ST&&LT===isTry())return;let s=null;LT=isTry();V={v:'home'};if(!isTry()){try{const db=await api.db();const d=await db.doc('kocornell/w9').get();if(d.exists)s=d.data()}catch(e){ST=null;throw e}}ST=Object.assign(blank(),s||{})}
-let Q=Promise.resolve();
-function save(){if(isTry())return;const c=JSON.parse(JSON.stringify(ST));c.at=new Date().toISOString();
-  Q=Q.then(async()=>{const db=await api.db();await db.doc('kocornell/w9').set(c)}).then(()=>warn(''),()=>warn('저장이 안 됐어요. 인터넷을 확인해요. 다음 답을 누를 때 다시 저장해요.'))}
+async function load(){if(ST&&LT===isTry())return;let s=null;LT=isTry();V={v:'home'};if(!isTry()){try{const db=await api.db();const d=await db.doc('kocornell/w9').get();if(d.exists)s=d.data()}catch(e){ST=null;throw e}
+  const b=buf();if(b&&(!s||(b.at||'')>(s.at||''))){ST=Object.assign(blank(),b);save();return}if(b)unbuf()}ST=Object.assign(blank(),s||{})}
+/* 답마다 바로 서버로. 서버에 닿기 전에 앱이 꺼지거나 인터넷이 끊기면 마지막 것만 기기에 잠깐 두었다가 다음에 열 때 올리고 지움 */
+const BK='kocornell:w9:buf',buf=()=>{try{return JSON.parse(localStorage.getItem(BK)||'null')}catch(e){return null}},unbuf=()=>{try{localStorage.removeItem(BK)}catch(e){}};let SN=0;
+function save(){if(isTry())return;const c=JSON.parse(JSON.stringify(ST)),n=++SN;c.at=new Date().toISOString();try{localStorage.setItem(BK,JSON.stringify(c))}catch(e){}
+  Promise.resolve(api.db()).then(db=>db.doc('kocornell/w9').set(c)).then(()=>{if(n===SN){unbuf();warn('')}},()=>warn('저장이 안 됐어요. 인터넷을 확인해요. 다음 답을 누를 때 다시 저장해요.'))}
 function warn(t){const e=$('#k9warn');if(e)e.textContent=t}
 function tell(t){const e=$('#k9tell');if(e)e.textContent=t}
 function rec(r){if(isTry())return;api.push(r);api.flush&&api.flush()}
