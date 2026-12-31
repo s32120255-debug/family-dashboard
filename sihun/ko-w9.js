@@ -8,12 +8,42 @@ const isTry=()=>!!window.HUBTRY,today=()=>api.today(),NUM='①②③④⑤';
 const blank=()=>({v:1,u:{},mock:{a:{},i:0},re:null,day:''});
 const plain=s=>String(s||'').replace(/<보기>/g,'〈보기〉').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 function order(n,seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;const j=((t^(t>>>14))>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-async function load(){if(ST&&LT===isTry())return;let s=null;LT=isTry();V={v:'home'};if(!isTry()){try{const db=await api.db();const d=await db.doc('kocornell/w9').get();if(d.exists)s=d.data()}catch(e){ST=null;throw e}
-  const b=buf();if(b&&(!s||(b.at||'')>(s.at||''))){ST=Object.assign(blank(),b);save();return}if(b)unbuf()}ST=Object.assign(blank(),s||{})}
+/* 🛟 1/1 엄마 「잘못 누르니 다 날아감」: 문서를 통째로 덮어쓰지 않고, 저장할 때마다 서버 것과 합침(다른 기기·예전 화면이 지울 수 없음).
+   BASE = 마지막으로 서버와 맞춘 내용. 내가 안 바꾼 칸은 서버 것을, 내가 바꾼 칸은 내 것을 씀. 한쪽에만 있는 답은 늘 남김. */
+let BASE={};const cp=x=>x==null?x:JSON.parse(JSON.stringify(x)),J=JSON.stringify;
+function mapMerge(l,b,v){l=l||{};b=b||{};Object.keys(v||{}).forEach(k=>{if(l[k]==null||J(l[k])===J(b[k]))l[k]=cp(v[k])});return l}
+const mockMerge=(l,b,v)=>{b=b||{};if(!v)return l;if(!l)return cp(v);if(v.done)return Object.assign(l,cp(v));if(l.done)return l;l.a=mapMerge(l.a,b.a,v.a);if(l.i===b.i)l.i=v.i;if(v.chk)l.chk=1;return l};
+const runMerge=(l,b,v)=>!v?l:!l?cp(v):v.done&&!l.done?Object.assign(l,cp(v)):J(l)===J(b)?Object.assign(l,cp(v)):l;
+function merge(v){if(!v)return;const b=BASE||{};Object.keys(v.u||{}).forEach(id=>{const x=v.u[id],l=U(id),o=(b.u||{})[id]||{};
+    ['a','b','la'].forEach(k=>l[k]=mapMerge(l[k],o[k],x[k]));if(x.done&&!l.done){l.done=x.done;l.ph='card'}else ['i','l','ph'].forEach(k=>{if(l[k]===o[k]||(o[k]===undefined&&(l[k]===0||l[k]==='ls')))l[k]=x[k]})});
+  Object.keys(v).forEach(k=>{if(/^mock/.test(k))ST[k]=mockMerge(ST[k],b[k],v[k])});['re','rv'].forEach(k=>{const m=runMerge(ST[k],b[k],v[k]);if(m)ST[k]=m});if(!ST.day||ST.day<(v.day||''))ST.day=v.day||''}
+async function pull(){const db=await api.db();const d=await db.doc('kocornell/w9').get();const v=d.exists?d.data():null;if(v){merge(v);BASE=cp(v)}return v}
+async function load(){if(ST&&LT===isTry()){if(!isTry()){try{await pull()}catch(e){}}return}
+  LT=isTry();V={v:'home'};ST=blank();BASE={};
+  if(isTry()){try{const t=JSON.parse(sessionStorage.getItem(TK)||'null');if(t)ST=Object.assign(blank(),t)}catch(e){}return}
+  try{await pull()}catch(e){ST=null;throw e}
+  const b=buf();if(b){const sv=ST;ST=Object.assign(blank(),b);BASE={};merge(sv);BASE=cp(sv);save()}
+  await rebuild()}
+/* 결과 기록(results)에는 끝낸 묶음·모의시험의 답이 남음. 진행 문서에 없으면 그 기록으로 되살림 */
+async function rebuild(){try{if(W().units.every(u=>U(u.id).done)&&ST.mock.done)return;
+    const db=await api.db();const q=await db.collection('results').orderBy('at','desc').limit(150).get();let n=0;
+    q.docs.map(d=>d.data()).filter(r=>r&&r.type==='w9').forEach(r=>{const day=dayOf(r.at);
+      if(r.part==='mock'){const m=ST.mock;if(m.done)return;const a={};W().mock.forEach((_,j)=>a[j]=0);(r.miss||[]).forEach(x=>{const k=pickOf(W().mock[x.no-1],x.pick);a[x.no-1]=k>0?k:1});Object.assign(m,{a,i:0,done:day,score:r.score,nae:r.nae,su:r.su});n++;return}
+      const u=unit(r.part);if(!u)return;const s=U(u.id);if(s.done)return;const LL=LS(u.id);LL.forEach((_,j)=>{if(!(s.la[j]&&s.la[j].ok!=null))s.la[j]={m:[],ok:1}});
+      u.qs.forEach((p,i)=>{const x=(r.miss||[]).find(x=>x.q===plain(p[0].q)&&x.ans===plain(p[0].o[0]));if(x){const k=pickOf(p[0],x.pick);s.a[i]=k>0?k:1;s.b[i]=x.again?0:1}else s.a[i]=0});s.done=day;s.ph='card';s.i=0;n++});
+    if(n)save()}catch(e){}}
+const pickOf=(x,t)=>x?x.o.findIndex(o=>plain(o)===t):-1,dayOf=at=>{const d=new Date(at||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* 답마다 바로 서버로. 서버에 닿기 전에 앱이 꺼지거나 인터넷이 끊기면 마지막 것만 기기에 잠깐 두었다가 다음에 열 때 올리고 지움 */
 const BK='kocornell:w9:buf',buf=()=>{try{return JSON.parse(localStorage.getItem(BK)||'null')}catch(e){return null}},unbuf=()=>{try{localStorage.removeItem(BK)}catch(e){}};let SN=0;
-function save(){if(isTry())return;const c=JSON.parse(JSON.stringify(ST)),n=++SN;c.at=new Date().toISOString();try{localStorage.setItem(BK,JSON.stringify(c))}catch(e){}
-  Promise.resolve(api.db()).then(db=>db.doc('kocornell/w9').set(c)).then(()=>{if(n===SN){unbuf();warn('')}},()=>warn('저장이 안 됐어요. 인터넷을 확인해요. 다음 답을 누를 때 다시 저장해요.'))}
+const TK='kocornell:w9:try';
+/* 미리보기는 서버에 안 남기고, 이 창에서만 이어 보게 둠. 화면을 연 때와 미리보기 여부가 다르면 저장하지 않음(연습 답이 진짜 기록을 덮지 않게) */
+function save(){if(LT!==isTry())return;if(isTry()){try{sessionStorage.setItem(TK,J(ST))}catch(e){}return}
+  SN++;const c=cp(ST);c.at=new Date().toISOString();try{localStorage.setItem(BK,J(c))}catch(e){}push1()}
+let BUSY=false,AGAIN=false;
+async function push1(){if(BUSY){AGAIN=true;return}BUSY=true;
+  try{do{AGAIN=false;const n=SN;const db=await api.db();await pull();const c=cp(ST);c.at=new Date().toISOString();BASE=cp(c);
+      db.doc('kocornell/w9').set(c).then(()=>{if(n===SN){unbuf();warn('')}},bad)}while(AGAIN)}catch(e){bad()}finally{BUSY=false}}
+const bad=()=>warn('저장이 안 됐어요. 인터넷을 확인해요. 다음 답을 누를 때 다시 저장해요.');
 function warn(t){const e=$('#k9warn');if(e)e.textContent=t}
 function tell(t){const e=$('#k9tell');if(e)e.textContent=t}
 function rec(r){if(isTry())return;api.push(r);api.flush&&api.flush()}
@@ -57,7 +87,7 @@ function quiz(x,seed,pick,cb){const od=order(x.o.length,seed),done=pick!=null;
   return {h,bind(){api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cb(+b.dataset.k))}}}
 /* ---------- 처음 화면 ---------- */
 function home(){V={v:'home'};checkDay();const t=today(),D=due(),now=D[0],WL=wrongList();
-  const tile=(id,name,sub,ok,dis)=>`<button class="k9-t ${id===now?'now':''}" data-go="${id}" ${dis&&!isTry()?'disabled':''}><span><b>${name}</b><br><span style="font-size:14px;color:#4a5a6e">${sub}</span></span><b style="color:${ok?'#2e7d4f':'#2f5fa3'};white-space:nowrap">${ok?'✓ 끝':id===now?'지금 할 것':''}</b></button>`;
+  const tile=(id,name,sub,ok,dis)=>`<button class="k9-t ${id===now?'now':''}" data-go="${id}" ${dis&&!isTry()?'disabled':''}><span><b>${name}</b><br><span style="font-size:14px;color:#4a5a6e">${sub}</span></span><b style="color:${ok?'#2e7d4f':'#2f5fa3'};white-space:nowrap">${ok?'✓ 끝':id===now?(/^\d|배우기 \d|문제 \d/.test(sub)||/· \d+ \/ /.test(sub)?'이어서 ▶':'지금 할 것'):''}</b></button>`;
   const us=d=>W().units.filter(u=>u.day===d).map(u=>{const s=U(u.id);const n=Object.values(s.a);return tile(u.id,`${u.a} · ${u.t}`,s.done?`${u.qs.length}문제 중 ${n.filter(x=>x===0).length}개 한 번에`:s.ph!=='ls'?`문제 ${n.length} / ${u.qs.length}`:Object.keys(s.la).length?`배우기 ${Object.keys(s.la).length} / ${LS(u.id).length}`:`하나씩 배우기 ${LS(u.id).length} → 문제 ${u.qs.length}`,s.done)}).join('');
   const lab=(d,s)=>`<div style="margin-top:12px;font-weight:700;color:#2f5fa3">${s}${d===t?' · 오늘':''}</div>`;const m=ST.mock;
   draw(`<div class="bx"><h2>🎯 9주차 시험 대비</h2>${D.length?'':'<div class="k9-key"><b>오늘 할 것을 다 했어요.</b></div>'}
@@ -101,7 +131,7 @@ function mock(){V={v:'mock'};const m=ST.mock,M=W().mock,n=M.length,i=m.i=Math.ma
 function mockEnd(){V={v:'mockEnd'};const m=ST.mock,M=W().mock,L=M.map((_,j)=>j).filter(j=>m.a[j]!==0);
   draw(`<div class="bx"><h2>📮 모의시험 결과</h2><div class="k9-key"><b>${m.score}점</b> · 내신형 ${m.nae} · 수능형 ${m.su}</div>${L.length?`<b>틀린 ${L.length}문제</b>`:'<b>20문제를 다 맞혔어요.</b>'}</div>${L.map(j=>{const x=M[j];return `<div class="bx"><b style="color:#2f5fa3">${j+1}번 · ${x.a}</b>${body(x)}${m.a[j]!=null?`<div class="k9-o no">내가 고른 답: ${x.o[m.a[j]]}</div>`:''}<div class="k9-o ok">정답: ${x.o[0]}</div><div class="k9-key">${bg(x.y)}${negTip(x)}</div></div>`}).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9h">다 읽었어요 ▶</button></div>`);on('k9h',home)}
 /* ---------- 🔁 틀린 것만: 맞힐 때까지 뒤로 돌아가며 ---------- */
-function reStart(){V={v:'re'};if(!ST.re||ST.re.done||ST.re.date!==today()){const L=wrongList();ST.re={date:today(),q:L.map(e=>({s:e.join('|'),t:0})),n:L.length,first:0,left:[]};save()}re()}
+function reStart(){V={v:'re'};if(!ST.re||!ST.re.q.length){const L=wrongList(),was=ST.re&&ST.re.done;ST.re={date:today(),q:L.map(e=>({s:e.join('|'),t:0})),n:L.length,first:0,left:[]};if(was)ST.re.done=was;save()}re()}
 function re(){const R=ST.re;if(!R.q.length){if(!R.done){if(ST.mock.done){R.done=today();save();rec({type:'w9',part:'re',w:9,area:'틀린 것 다시',title:'틀린 것만 다시',n:R.n,first:R.first,miss:R.left})}}
     draw(`<div class="bx"><h2>🔁 틀린 것 끝</h2><div class="k9-key">${R.n?`${R.n}문제 중 ${R.first}개를 이번에 바로 맞혔고, 나머지도 맞힐 때까지 풀었어요.`:'다시 풀 문제가 없어요.'}</div><div class="k9-n"><span></span><button class="k9-b" id="k9h">다음 ▶</button></div></div>`);on('k9h',home);return}
   const c=R.q[0],e=c.s.split('|'),x=getQ([e[0],e[1],+e[2],+e[3]]);const z=quiz(x,'r'+c.s+c.t,c.p,k=>{c.p=k;save();re()});
