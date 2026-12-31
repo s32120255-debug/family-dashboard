@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px
 /* 「무조건」(이름은 엄마 1/1) = 두 바퀴 (엄마 1/1 「연산·영어·국어를 나눠서 하니 많다고 느낀다」「다 동량으로」「말하기는 빼고」「연산영어국어 다 가자」= 날마다)
    · 한 번 시작하면 국어 → 연산 → 영어, 쉬기, 국어 → 연산 → 영어. 화면엔 「1바퀴·2바퀴」 두 칸만. 문제 수·시간은 안 보임. 토·일 국어는 개념 백지(ko-blank).
    · 다른 앱의 메뉴(처음으로·탭·엄마 보기)는 이 안에서 안 보임(각 앱이 #rd·?rd로 열리면 숨김).
-   · 앱은 그대로 iframe으로 열고, 끝난 것은 그 앱의 기록 문서(읽기만)나 신호(postMessage)로 알아냄 → 아래에 「다음」 띠. 저절로 바꾸지 않음(결과·풀이를 보는 중일 수 있어서).
+   · 앱은 그대로 iframe으로 열고, 끝난 것은 그 앱의 기록 문서(읽기만)나 신호(postMessage)로 알아냄 → 아래에 「다음」 띠, 그리고 저절로 다음 과목(엄마 1/1 「자동으로 안 넘어가고 국어 계속함」). 끝 화면을 만지고 있으면(풀이 보는 중) 멈춘 뒤에. 앱 안의 마지막 단추(rd-next)는 바로.
    · 기록: 가족 Firebase sihun/data/rounds/{날짜} = {mode, b:{칸:{ms,done,skip,at}}, feel, brk, end}. 늘 merge로 저장(다른 기기 것을 덮지 않음).
    · 견주기: 1/11~1/15 한 주는 같은 여섯 덩어리를 과목별로 이어서(SUBJ_WEEK). 주소 #mom 리포트, #try 미리보기(기록 없음). */
 const SUBJ_WEEK=['2027-01-11','2027-01-15'];
@@ -60,15 +60,18 @@ const wd=d=>new Date(d+'T12:00:00').getDay();
 
 /* ---------- 덩어리 ---------- doc = 끝났는지 보는 기록 문서, ok = 끝났나 */
 const fin=(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].end||v.days[d].fin)),dn=(v,...k)=>!!v&&k.every(x=>v[x]&&v[x].done);
-const KO='../sihun/?rd=ko#s=ko',B={
-  cn:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/state',ok:(v,d)=>!!(v&&v.day&&v.day.date===d&&v.day.fin)},
-  w9a:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/w9',ok:v=>dn(v,'fc','fr')},
-  w9b:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/w9',ok:v=>dn(v,'fm')},
+/* wait = 끝난 화면을 가만히 두면 넘어가는 때(ms, 기본 5초). 볼 것이 있는 화면은 길게 */
+/* 1/1 새벽 6시 전에 엄마가 눌러 본 것은 아침에 안 셈 */
+const CUT='2026-12-31T21:00:00.000Z',dawn=t=>!!t&&t<CUT&&new Date().toISOString()>=CUT;
+const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
+  cn:{s:'국어',wait:20000,url:KO+'c#s=ko',tr:KT+'c',doc:'kocornell/state',ok:(v,d)=>!!(v&&v.day&&v.day.date===d&&v.day.fin)},
+  w9a:{s:'국어',url:KO+'a#s=ko',tr:KT+'a',doc:'kocornell/w9',ok:v=>!dawn(v&&v.at)&&dn(v,'fc','fr')},
+  w9b:{s:'국어',wait:25000,url:KO+'b#s=ko',tr:KT+'b',doc:'kocornell/w9',ok:v=>!dawn(v&&v.at)&&dn(v,'fm')},
   five:{s:'국어',url:'../ko-five/',tr:'../ko-five/#try',doc:'koFive/state',ok:fin,msg:'ko-five-done'},
-  bl1:{s:'국어',url:'../ko-blank/?part=1',tr:'../ko-blank/?part=1#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-blank-done',part:1},
-  bl2:{s:'국어',url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
-  m1:{s:'연산',url:'../math/?r=1#rd=1',tr:'../math/#admin',msg:'rd-done'},
-  m2:{s:'연산',url:'../math/?r=2#rd=2',tr:'../math/#admin',msg:'rd-done'},
+  bl1:{s:'국어',wait:20000,url:'../ko-blank/?part=1',tr:'../ko-blank/?part=1#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-blank-done',part:1},
+  bl2:{s:'국어',wait:20000,url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
+  m1:{s:'연산',wait:10000,url:'../math/?r=1#rd=1',tr:'../math/?r=1t#rd=1t',msg:'rd-done'},
+  m2:{s:'연산',wait:10000,url:'../math/?r=2#rd=2',tr:'../math/?r=2t#rd=2t',msg:'rd-done'},
   irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:fin},
   noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin},
   read:{s:'영어',url:'read.html',tr:'read.html#try',doc:'rounds/read',ok:fin}};
@@ -96,6 +99,8 @@ async function connect(){if(MOCK)return MOCK;
     watch:(p,cb)=>F.onSnapshot(ref(p),s=>cb(s.exists()?un(s.data()):null),()=>{}),
     put:(p,v)=>F.setDoc(ref(p),v,{merge:true}),inc:n=>F.increment(n),
     list:async p=>{const q=await F.getDocs(F.collection(fs,'sihun','data',...p.split('/')));return q.docs.map(d=>[d.id,un(d.data())])},
+    /* 이 폰의 주인: 스피드연산에서 고른 사람 */
+    who:async()=>{const s=await F.getDoc(F.doc(fs,'mathApp','family','who',auth.currentUser.uid));try{return JSON.parse(s.data().j).pid}catch(e){return ''}},
     mathDay:async d=>{const s=await F.getDoc(F.doc(fs,'mathApp','family','days',d));if(!s.exists())return null;const v=s.data();if((v.parts||1)>1)return null;return JSON.parse(v.j)}}}
 function login(U,auth,err){pg.innerHTML=`<div class="c card"><h1>무조건</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="big" id="lg">구글로 로그인</button>${err?`<p class="sub">로그인이 안 됐어요. 다시 눌러 주세요. (${esc(err)})</p>`:''}</div>`;
   $('lg').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p);location.reload()}catch(e){login(U,auth,e.code||e.message)}}}
@@ -114,12 +119,13 @@ function frame(url){let f=$('fr');if(f)f.remove();if(!url)return;f=document.crea
   f.src=url;$('main').appendChild(f)}
 function bars(){const run=VIEW==='run';$('top').hidden=!run;if(!run){$('nx').hidden=true;return}
   $('bx').innerHTML=boxes();$('bF').disabled=$('bP').disabled=I===0;const d=isDone(I);$('nx').hidden=!d;if(d)$('nxT').textContent=`✓ ${B[id(I)].s} 여기까지 했어요`}
-function run(i){flush();I=i;VIEW='run';pg.innerHTML='';const b=B[id(i)];frame(TRY?b.tr:b.url);put({b:{[id(i)]:{at:new Date().toISOString()}}});bars()}
+function run(i){flush();I=i;VIEW='run';AUTO=isDone(i)?-1:i;DONEAT=WANT=0;pg.innerHTML='';const b=B[id(i)];frame(TRY?b.tr:b.url);put({b:{[id(i)]:{at:new Date().toISOString()}}});bars()}
 function leave(){flush();VIEW='';frame('')}
-function home(){leave();VIEW='home';const n=nextOpen(0),any=P.L.some((_,i)=>isDone(i)||R.b[id(i)]);if(n<0)return end();
+function home(){leave();VIEW='home';const n=nextOpen(0),any=P.L.some((_,i)=>isDone(i)||(R.b[id(i)]&&!R.b[id(i)].dawn));if(n<0)return end();
   pg.innerHTML=`<div class="c card"><h1>${TRY?'👀 미리보기':'오늘 공부'}</h1>${TRY?'<p class="sub">기록이 안 남아요. 위의 「다음 과목 ▶」으로 안 풀고 넘겨 볼 수 있어요.</p>':''}<div class="two">${boxes()}</div><button class="big" id="go">${any?'이어서 하기 ▶':'시작 ▶'}</button></div>`;
   $('go').onclick=()=>run(n);bars()}
-function step(){const h=HALF(),was=I,n=was+1<P.L.length?nextOpen(was+1):nextOpen(0);
+const tryNext=()=>I<P.L.length-1?(I+1===HALF()?rest(I+1):run(I+1)):end();
+function step(){if(TRY)return tryNext();const h=HALF(),was=I,n=was+1<P.L.length?nextOpen(was+1):nextOpen(0);
   if(n<0)return end();if(was<h&&n>=h&&!R.brk)return rest(n);run(n)}
 function rest(n){leave();VIEW='rest';R.brk=1;put({brk:new Date().toISOString()});pg.innerHTML=`<div class="c card"><h1>${P.mode==='two'&&gDone(1)?'1바퀴 완주!':'잠깐 쉬어요'}</h1><div class="two">${boxes()}</div><p>물도 마시고, 몸도 쭉 펴요.</p><button class="big" id="go">${P.mode==='two'?'2바퀴 시작 ▶':'이어서 하기 ▶'}</button></div>`;$('go').onclick=()=>run(n);bars()}
 const FEEL=['할 만했어요','조금 힘들었어요','많이 힘들었어요'];
@@ -127,15 +133,23 @@ function end(){leave();VIEW='end';if(!R.end){R.end=1;put({end:new Date().toISOSt
   pg.innerHTML=`<div class="c card"><h1>오늘 공부 끝!</h1><div class="two">${boxes()}</div>${R.feel==null?`<p>오늘은 어땠어요?</p>${FEEL.map((t,i)=>`<button class="lt" data-f="${i}">${t}</button>`).join('')}`:'<p>다 했어요. 이제 더 할 것이 없어요.</p>'}</div>`;
   pg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{R.feel=+b.dataset.f;put({feel:R.feel});end()});bars()}
 /* 안 끝내고 넘기면 skip으로 적고, 맨 끝에 다시 나와요 */
-$('bN').onclick=()=>{const k=id(I);if(TRY){if(I<P.L.length-1)return I+1===HALF()?rest(I+1):run(I+1);return end()}
+$('bN').onclick=()=>{const k=id(I);if(TRY)return tryNext();
   if(!isDone(I)){put({b:{[k]:{skip:api.inc(1)}}});const n=nextOpen((I+1)%P.L.length);if(n===I)return bars();return I<HALF()&&n>=HALF()&&!R.brk?rest(n):run(n)}step()};
 $('nxB').onclick=step;$('bP').onclick=()=>I>0&&run(I-1);$('bF').onclick=home;
 function mark(k){if(TRY)return;R.b[k]=R.b[k]||{};if(!R.b[k].done){R.b[k].done=1;put({b:{[k]:{done:new Date().toISOString()}}})}if(VIEW==='run')bars();else if(VIEW==='home')home()}
-addEventListener('message',e=>{if(e.origin!==location.origin||VIEW!=='run'||TRY)return;const f=$('fr'),k=id(I),m=e.data||{};if(!f||e.source!==f.contentWindow||!B[k].msg||m.type!==B[k].msg)return;if((m.date&&m.date!==DAY)||(B[k].part&&m.part&&m.part!==B[k].part))return;GOT[k]=1;mark(k)});
+/* 저절로 다음 과목: AUTO = 이번에 새로 하는 칸(끝난 칸을 다시 보러 온 때는 안 넘어감), WANT = 앱이 넘겨 달라고 한 때(기록이 서버에 닿는 것을 잠깐 기다림) */
+let AUTO=-1,DONEAT=0,WANT=0;
+function pass(){if(VIEW!=='run'||document.hidden)return;const n=Date.now();
+  if(WANT&&(isDone(I)||n-WANT>6000)){const k=id(I);WANT=0;GOT[k]=1;mark(k);return step()}
+  if(AUTO!==I||!isDone(I))return;if(!DONEAT)DONEAT=n;const w=B[id(I)].wait||5000,t=TOUCH>DONEAT;if(n-(t?TOUCH:DONEAT)>=(t?Math.max(w,12000):w))step()}
+addEventListener('message',e=>{if(e.origin!==location.origin||VIEW!=='run')return;const f=$('fr'),k=id(I),m=e.data||{};if(!f||e.source!==f.contentWindow)return;
+  if(m.type==='rd-next'){if(!m.btn&&AUTO!==I)return;if(TRY)return step();WANT=WANT||Date.now();return pass()}
+  if(TRY){if(m.type==='rd-end'||m.type===B[k].msg){GOT[k]=1;bars()}return}
+  if(!B[k].msg||m.type!==B[k].msg)return;if((m.date&&m.date!==DAY)||(B[k].part&&m.part&&m.part!==B[k].part))return;GOT[k]=1;mark(k)});
 
 /* ---------- 걸린 시간(화면에는 안 보임) ---------- 화면이 켜져 있고 3분 안에 만졌을 때만 */
 let TOUCH=0,ACC=0,T0=Date.now();
-setInterval(()=>{const n=Date.now(),dt=n-T0;T0=n;if(VIEW==='run'&&!document.hidden&&dt<5000&&n-TOUCH<180000)ACC+=dt;if(ACC>=20000)flush();
+setInterval(()=>{const n=Date.now(),dt=n-T0;T0=n;if(VIEW==='run'&&!document.hidden&&dt<5000&&n-TOUCH<180000)ACC+=dt;if(ACC>=20000)flush();pass();
   if(DAY!==today()&&!TRY&&!MOM&&VIEW!=='run')location.reload()},1000);
 function flush(){if(ACC<1000||I<0||!P||TRY){ACC=0;return}const v=ACC;ACC=0;put({b:{[id(I)]:{ms:api.inc(v)}}})}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
@@ -167,8 +181,12 @@ function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]
 (async()=>{try{api=await connect()}catch(e){pg.innerHTML='<div class="c card">인터넷에 못 이어졌어요.<button class="big" id="re">다시 열기</button></div>';$('re').onclick=()=>location.reload();return}
   if(MOM||TRY)await gate();await probe();if(MOM)return report();
   if(TRY){try{sessionStorage.setItem('speed:admin','1');sessionStorage.setItem('enstudy:try','1')}catch(e){}P=planOf(DAY);return home()}
+  /* 태블릿은 늘 아이. 다른 기기에서 엄마·아빠 계정이면 누가 하는지 먼저 물음(엄마가 눌러 본 답이 아이 기록에 섞이지 않게) */
+  if(Math.min(screen.width||0,screen.height||0)<600){let w='',me='';try{me=sessionStorage.getItem('rounds:me')}catch(e){}if(!me)try{w=await api.who()}catch(e){}
+    if(!me&&w!=='sihun')await new Promise(res=>{pg.innerHTML='<div class="c card"><h1>누가 하나요?</h1><button class="big" id="kid">공부할게요</button><button class="big" id="pv" style="background:#fff;color:var(--en);border:2px solid var(--en)">엄마가 해 볼게요</button><p class="sub">엄마가 해 보면 기록이 안 남아요.</p></div>';
+      $('kid').onclick=()=>{try{sessionStorage.setItem('rounds:me','1')}catch(e){}res()};$('pv').onclick=()=>{location.hash='try';location.reload()}})}
   P=planOf(DAY);
-  try{R=Object.assign({b:{}},await api.get('rounds/'+DAY)||{});R.b=R.b||{}}catch(e){}
+  try{R=Object.assign({b:{}},await api.get('rounds/'+DAY)||{});R.b=R.b||{};if(DAY==='2027-01-01'){Object.values(R.b).forEach(x=>{if(dawn(x.done))delete x.done;if(dawn(x.at))x.dawn=1});['brk','end'].forEach(k=>{if(dawn(R[k])){delete R[k];if(k==='end')delete R.feel}})}}catch(e){}
   const ds=[...new Set(P.L.map(x=>B[x[0]].doc).filter(Boolean))];
   await Promise.all(ds.map(p=>api.get(p).then(v=>{DOCS[p]=v}).catch(()=>{})));home();
   ds.forEach(p=>api.watch(p,v=>{DOCS[p]=v;P.L.forEach(([k])=>{const b=B[k];if(b.doc===p&&b.ok(v,DAY))mark(k)})}))})();

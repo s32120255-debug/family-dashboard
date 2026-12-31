@@ -6,6 +6,8 @@ const $=api.$,W=()=>window.KO_W9,DAYS=['2026-12-31','2027-01-01'],FRI=DAYS[1],F9
 let ST=null,LT=null,V={v:'home'};
 const isTry=()=>!!window.HUBTRY,today=()=>api.today(),NUM='①②③④⑤';
 const blank=()=>({v:1,u:{},mock:{a:{},i:0},re:null,day:''});
+/* 「무조건」(rounds/) 안: 1바퀴 a = 클리닉·고치기, 2바퀴 b = 모의시험. 제 몫이 끝나면 다음 과목으로 넘김(국어가 이어서 나오지 않게) */
+const RP=()=>window.RDKO?{a:['fc','fr'],b:['fm']}[RDKO.p]||null:null;
 const plain=s=>String(s||'').replace(/<보기>/g,'〈보기〉').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 function order(n,seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;const j=((t^(t>>>14))>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 /* 🛟 1/1 엄마 「잘못 누르니 다 날아감」: 문서를 통째로 덮어쓰지 않고, 저장할 때마다 서버 것과 합침(다른 기기·예전 화면이 지울 수 없음).
@@ -18,7 +20,10 @@ const friMerge=(l,b,v)=>{if(!v)return l;if(!l)return cp(v);if(v.done&&!l.done)re
 function merge(v){if(!v)return;const b=BASE||{};Object.keys(v.u||{}).forEach(id=>{const x=v.u[id],l=U(id),o=(b.u||{})[id]||{};
     ['a','b','la'].forEach(k=>l[k]=mapMerge(l[k],o[k],x[k]));if(x.done&&!l.done){l.done=x.done;l.ph='card'}else ['i','l','ph'].forEach(k=>{if(l[k]===o[k]||(o[k]===undefined&&(l[k]===0||l[k]==='ls')))l[k]=x[k]})});
   Object.keys(v).forEach(k=>{if(/^mock/.test(k))ST[k]=mockMerge(ST[k],b[k],v[k])});['re','rv'].forEach(k=>{const m=runMerge(ST[k],b[k],v[k]);if(m)ST[k]=m});['fc','fr','fm'].forEach(k=>{const m=friMerge(ST[k],b[k],v[k]);if(m)ST[k]=m});if(!ST.day||ST.day<(v.day||''))ST.day=v.day||''}
-async function pull(){const db=await api.db();const d=await db.doc('kocornell/w9').get();const v=d.exists?d.data():null;if(v){merge(v);BASE=cp(v)}return v}
+/* 1/1 새벽 6시 전(엄마가 시험해 본 때)에 들어간 금요일 답은 pre에 따로 두고, 아침엔 처음부터. 6시 뒤에 저장한 것은 그대로 */
+const CUT='2026-12-31T21:00:00.000Z';
+function dawn(v){if(!v||v.pre||!v.at||v.at>=CUT||new Date().toISOString()<CUT||!(v.fc||v.fr||v.fm))return v;const o=Object.assign({},v,{pre:{fc:v.fc||null,fr:v.fr||null,fm:v.fm||null}});['fc','fr','fm'].forEach(k=>delete o[k]);if(o.day===FRI)o.day='';return o}
+async function pull(){const db=await api.db();const d=await db.doc('kocornell/w9').get();const v=dawn(d.exists?d.data():null);if(v&&v.pre)ST.pre=cp(v.pre);if(v){merge(v);BASE=cp(v)}return v}
 async function load(){if(ST&&LT===isTry()){if(!isTry()){try{await pull()}catch(e){}}return}
   LT=isTry();V={v:'home'};ST=blank();BASE={};
   if(isTry()){try{const t=JSON.parse(sessionStorage.getItem(TK)||'null');if(t)ST=Object.assign(blank(),t)}catch(e){}return}
@@ -77,7 +82,7 @@ const css=`<style>.k9{color:#1c2733}.k9 *{box-sizing:border-box}.k9 .bx{backgrou
 .k9-n{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}.k9-t{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:17px;background:#fff;color:#1c2733;border:2px solid #c9d6e8;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}.k9-t.now{border-color:#2f5fa3;background:#eaf1fb}.k9-t:disabled{opacity:.5;cursor:default}
 .k9-s{display:inline;font:inherit;line-height:1.9;text-align:left;background:#fff;color:#1c2733;border:1.5px dashed #8aa3c5;border-radius:8px;padding:3px 7px;margin:3px 1px;cursor:pointer}.k9-s.sel{border:2px solid #2f5fa3;background:#dce8f8}.k9-s.bad{opacity:.45}.k9-s.hi{background:#ffe9a8}
 .k9-g{width:100%;max-width:420px;display:block;margin:8px auto}.k9-g text{font-size:11px}.k9-om{display:flex;flex-wrap:wrap;gap:5px}.k9-om button{font:inherit;font-size:14px;width:36px;height:34px;border:1.5px solid #b9c7da;border-radius:8px;background:#fff;color:#1c2733;cursor:pointer}.k9-om .f{background:#dce8f8}.k9-om .c{border:2.5px solid #2f5fa3}</style>`;
-function draw(h){api.main().innerHTML=css+`<div class="k9"><div id="k9tell" style="color:#b4552d;font-size:16px;margin-bottom:6px"></div>${h}<div id="k9warn" style="color:#b4552d;font-size:15px"></div></div>`;const m=api.main();if(V.v==='home'||!m.scrollIntoView)window.scrollTo(0,0);else m.scrollIntoView({block:'start'})}
+function draw(h){api.main().innerHTML=css+`<div class="k9"><div id="k9tell" style="color:#b4552d;font-size:16px;margin-bottom:6px"></div>${h}<div id="k9warn" style="color:#b4552d;font-size:15px"></div></div>`;if(V.v==='fm'&&RP()){const h=$('#k9h');if(h)h.remove()}const m=api.main();if(V.v==='home'||!m.scrollIntoView)window.scrollTo(0,0);else m.scrollIntoView({block:'start'})}
 const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
 const bg=t=>String(t||'').replace(/<보기>/g,'&lt;보기&gt;');
 /* 거꾸로 묻는 문제(옳지 않은·다른 하나): 6~8주차 시험에서 자꾸 틀린 것. 답을 고른 뒤에만 알려 줌 */
@@ -88,7 +93,11 @@ function quiz(x,seed,pick,cb){const od=order(x.o.length,seed),done=pick!=null;
   const h=body(x)+od.map((k,n)=>`<button class="k9-o ${done?(k===0?'ok':k===pick?'no':''):''}" data-k="${k}" ${done?'disabled':''}>${NUM[n]} ${x.o[k]}</button>`).join('')+(done?`<div class="k9-key"><b>${pick===0?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${bg(x.y)}${pick?negTip(x):''}</div>`:'');
   return {h,bind(){api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cb(+b.dataset.k))}}}
 /* ---------- 처음 화면 ---------- */
-function home(){V={v:'home'};checkDay();const t=today(),D=due(),now=D[0],WL=wrongList();
+function rdHome(rp){const was=V.v;V={v:'home'};checkDay();const left=rp.filter(k=>!(ST[k]&&ST[k].done));if(left.length)return open(left[0]);
+  if(was!=='home')RDKO.next();const nm={fc:'🩺 틀린 문제 클리닉',fr:'🔧 틀린 곳 찾아 고치기',fm:'📮 약한 곳 모의시험'};
+  draw(`<div class="bx"><h2>국어 여기까지 했어요 ✓</h2>${rp.map(k=>`<button class="k9-t" data-go="${k}"><b>${nm[k]}</b><b style="color:#2e7d4f">다시 보기</b></button>`).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9end">다음 과목 ▶</button></div></div>`);
+  api.main().querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>open(b.dataset.go));on('k9end',()=>RDKO.next(1))}
+function home(){const rp=RP();if(rp)return rdHome(rp);V={v:'home'};checkDay();const t=today(),D=due(),now=D[0],WL=wrongList();
   const tile=(id,name,sub,ok,dis)=>`<button class="k9-t ${id===now?'now':''}" data-go="${id}" ${dis&&!isTry()?'disabled':''}><span><b>${name}</b><br><span style="font-size:14px;color:#4a5a6e">${sub}</span></span><b style="color:${ok?'#2e7d4f':'#2f5fa3'};white-space:nowrap">${ok?'✓ 끝':id===now?(/^\d|배우기 \d|문제 \d/.test(sub)||/· \d+ \/ /.test(sub)?'이어서 ▶':'지금 할 것'):''}</b></button>`;
   const uT=u=>{const s=U(u.id);const n=Object.values(s.a);return tile(u.id,`${u.a} · ${u.t}`,s.done?`${u.qs.length}문제 중 ${n.filter(x=>x===0).length}개 한 번에`:s.ph!=='ls'?`문제 ${n.length} / ${u.qs.length}`:Object.keys(s.la).length?`배우기 ${Object.keys(s.la).length} / ${LS(u.id).length}`:`하나씩 배우기 ${LS(u.id).length} → 문제 ${u.qs.length}`,s.done)};
   const lab=s=>`<div style="margin-top:12px;font-weight:700;color:#2f5fa3">${s}</div>`,m=ST.mock,fri=t>=FRI||isTry(),X=ST.fm||{a:{}};
@@ -164,8 +173,8 @@ function fri1(k){V={v:k};const s=F(k),L=FL(k),n=L.length,i=s.i=Math.max(0,Math.m
   const go=j=>{s.i=j;save();fri1(k)};on('k9first',()=>go(0));on('k9prev',()=>go(i-1));
   on('k9next',()=>{if(i<n-1)return go(i+1);const e=L.findIndex((_,j)=>!(s.a[j]&&s.a[j].ok!=null));if(e>=0&&!isTry()){go(e);tell('아직 안 한 것이 있어서 여기로 왔어요.');return}friEnd(k)})}
 function friEnd(k){const s=F(k),L=FL(k),N=L.map((_,i)=>i),good=N.filter(i=>clean(s.a[i])).length,nm=k==='fc'?'틀린 문제 클리닉':'틀린 곳 찾아 고치기';
-  if(!s.done){s.done=today();s.i=0;save();rec({type:'w9',part:k==='fc'?'clinic':'fix',w:9,area:nm,title:nm,n:L.length,first:good,miss:N.filter(i=>!clean(s.a[i])).map(i=>{const x=L[i],a=s.a[i]||{},c=x.s?(a.x||[])[0]:(a.m||[])[0];return {a:x.a+(x.src?' '+x.src:' '+x.wk+'주차'),q:x.s?'틀린 곳: '+plain(x.s[x.w]):plain(x.q),pick:c!=null?ptx(x.o[c]):(x.s&&(a.m||[]).length)?'다른 곳을 먼저 누름: '+plain(x.s[a.m[0]]):'답은 맞고 근거를 헤맴',ans:ptx(x.o[0])}})})}
-  draw(`<div class="bx"><h2>${nm} 끝</h2><div class="k9-key">${L.length}개 중 <b>${good}개</b>를 한 번에 해냈어요.</div><div class="k9-n"><button class="k9-b g" id="k9l">다시 보기</button><button class="k9-b" id="k9h">다음 할 것 ▶</button></div></div>`);on('k9h',home);on('k9l',()=>fri1(k))}
+  if(!s.done){s.done=today();s.i=0;save();rec({type:'w9',part:k==='fc'?'clinic':'fix',w:9,area:nm,title:nm,n:L.length,first:good,miss:N.filter(i=>!clean(s.a[i])).map(i=>{const x=L[i],a=s.a[i]||{},c=x.s?(a.x||[])[0]:(a.m||[])[0];return {a:x.a+(x.src?' '+x.src:' '+x.wk+'주차'),q:x.s?'틀린 곳: '+plain(x.s[x.w]):plain(x.q),pick:c!=null?ptx(x.o[c]):(x.s&&(a.m||[]).length)?'다른 곳을 먼저 누름: '+plain(x.s[a.m[0]]):'답은 맞고 근거를 헤맴',ans:ptx(x.o[0])}})});checkDay()}
+  draw(`<div class="bx"><h2>${nm} 끝</h2><div class="k9-key">${L.length}개 중 <b>${good}개</b>를 한 번에 해냈어요.</div><div class="k9-n"><button class="k9-b g" id="k9l">다시 보기</button><button class="k9-b" id="k9h">${RP()&&k==='fr'?'다음':'다음 할 것'} ▶</button></div></div>`);on('k9h',home);on('k9l',()=>fri1(k))}
 /* ---------- 📮 약한 곳 모의시험: 앞 절반 → 몇 개 맞았을지 예상 → 왜 속았는지 → 내 규칙 → 뒤 절반(근거 누르기) → 견주기 ---------- */
 const mq=(h,i)=>F9()[h][i],hitN=h=>F9()[h].filter((_,i)=>(ST.fm.a[h+i])===0).length,missOf=h=>F9()[h].map((_,i)=>i).filter(i=>ST.fm.a[h+i]!==0);
 function fm(){V={v:'fm'};const s=F('fm');s.e=s.e||{};s.w=s.w||{};s.ph=s.ph||'A';if(s.done)return fmEnd();({A:()=>half('A'),pred:fmPred,resA:()=>fmRes(),revA:()=>fmRev('A'),rule:fmRule,B:()=>half('B'),revB:()=>fmRev('B')}[s.ph])()}
@@ -198,7 +207,7 @@ function fmRule(){const s=F('fm'),c=whyCount('A'),mx=Math.max(...c);
   draw(`<div class="bx"><h2>뒤 절반에서 지킬 내 규칙</h2>${mx?`<div class="k9-key">앞 절반에서 고른 까닭: ${F9().why.map((t,j)=>c[j]?`<br>${t} <b>${c[j]}번</b>`:'').join('')}</div>`:''}<div class="k9-q">뒤 절반을 풀 때 지킬 규칙을 하나만 골라요.</div>${F9().rule.map((t,j)=>`<button class="k9-o ${s.r===j?'sel':''}" data-k="${j}">${t}</button>`).join('')}<div class="k9-key">뒤 절반은 답을 고른 다음, 글에서 <b>근거가 되는 곳</b>도 눌러요.</div><div class="k9-n"><button class="k9-b g" id="k9h">조금 쉬었다 하기</button><button class="k9-b" id="k9n" ${s.r==null&&!isTry()?'disabled':''}>뒤 절반 시작 ▶</button></div></div>`);
   api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{s.r=+b.dataset.k;save();fmRule()});on('k9h',home);on('k9n',()=>goPh('B'))}
 function fmDone(){const s=F('fm');if(!s.done){s.done=today();s.A=hitN('A');s.B=hitN('B');save();const ml=h=>missOf(h).map(i=>{const x=mq(h,i),K=h+i;return {h,no:i+1,a:x.a,q:plain(x.q),pick:s.a[K]==null?'':ptx(x.o[s.a[K]]),ans:ptx(x.o[0]),why:s.w[K]==null?'':F9().why[s.w[K]]}});
-    rec({type:'w9',part:'fm',w:9,area:'약한 곳 모의시험',title:'7·8·9주차 약한 곳 모의시험',n:F9().A.length+F9().B.length,first:s.A+s.B,nH:F9().A.length,A:s.A,B:s.B,p:s.p==null?null:s.p,ev:s.ev==null?null:s.ev,rule:s.r==null?'':F9().rule[s.r],miss:ml('A').concat(ml('B'))})}fmEnd()}
+    rec({type:'w9',part:'fm',w:9,area:'약한 곳 모의시험',title:'7·8·9주차 약한 곳 모의시험',n:F9().A.length+F9().B.length,first:s.A+s.B,nH:F9().A.length,A:s.A,B:s.B,p:s.p==null?null:s.p,ev:s.ev==null?null:s.ev,rule:s.r==null?'':F9().rule[s.r],miss:ml('A').concat(ml('B'))});checkDay()}fmEnd()}
 function fmEnd(){V={v:'fmEnd'};const s=F('fm'),n=F9().A.length,mB=missOf('B'),c=whyCount('B'),up=s.B-s.A,still=F9().why.filter((_,j)=>c[j]);
   draw(`<div class="bx"><h2>📮 앞 절반과 뒤 절반</h2><div style="display:flex;gap:10px;flex-wrap:wrap">${box('앞 절반',`${s.A} / ${n}`)}${box('뒤 절반',`${s.B} / ${n}`)}${s.ev!=null?box('근거를 찾은 것',`${s.ev} / ${n}`):''}</div>
    <div class="k9-key">${up>0?`뒤 절반에서 ${up}개를 더 맞혔어요. 규칙을 정하고 근거를 짚으며 푼 쪽이에요.`:s.B===n?'앞과 뒤를 모두 다 맞혔어요.':`뒤 절반이 앞 절반보다 ${up===0?'늘지는 않았어요. 맞힌 수가 같아요.':-up+'개 적어요.'} ${still.length?'아직 헷갈리게 한 것은 이것이에요.':''}`}${up<=0&&still.length?still.map(t=>`<br>· ${t}`).join(''):''}</div>

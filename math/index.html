@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798740000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798746000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3877,8 +3877,12 @@ function toneText(t,pid){if((pid!=="mom"&&pid!=="dad")||!/[냥옹]/.test(t))retu
   return t.replace(/([가-힣])(냥|옹)(?![가-힣])/g,(m,c)=>c+(fox?"롱":"오"))}
 function toneNode(n){if(PID!=="mom"&&PID!=="dad")return;try{if(view==="who")return}catch(e){return}if(n.nodeType===3){const v=toneText(n.nodeValue,PID);if(v!==n.nodeValue)n.nodeValue=v;return}if(n.nodeType!==1)return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode())){const v=toneText(x.nodeValue,PID);if(v!==x.nodeValue)x.nodeValue=v}}
 try{new MutationObserver(ms=>{if(PID!=="mom"&&PID!=="dad")return;ms.forEach(m=>{if(m.type==="characterData")toneNode(m.target);else m.addedNodes.forEach(toneNode)})}).observe(app,{childList:true,subtree:true,characterData:true})}catch(e){}
+/* 🔁 「무조건」(rounds/) 안(#rd=1|2): 누구 계정·폰이든 시훈이 표·기록으로(엄마 1/1 「원래 꺼 뜨던데」). 스피드연산을 따로 열면 계정마다 그대로.
+   #rd=1t = 미리보기: 시훈이 표로 해 보지만 기기에도 서버에도 아무것도 안 남김 */
+const RD=(()=>{try{const m=/^#rd=([12])/.exec(location.hash);return m&&window.parent!==window?+m[1]:0}catch(e){return 0}})();
+const RDT=RD>0&&/^#rd=[12]t/.test(location.hash);
 let PID=null;try{PID=localStorage.getItem("sihun-app-pid")}catch(e){}
-if(!PROFILES.some(p=>p.id===PID))PID="sihun";
+if(RD||!PROFILES.some(p=>p.id===PID))PID="sihun";
 /* 📱 태블릿은 어떤 구글 계정으로 들어가도 시훈 기록(엄마 11/29, 개념 카드·스피드영어와 같은 방식) */
 const TABLET=Math.min(screen.width||0,screen.height||0)>=600;
 const kCore=()=>PID==="sihun"?KCORE:KCORE+"-"+PID,kDays=()=>PID==="sihun"?KDAYS:KDAYS+"-"+PID;
@@ -4001,7 +4005,7 @@ let DB=null,sync="local";const dirty=new Set();let flushT=null,flushing=false;
 /* 하루 한 번 자동 백업 (최근 4일). 부모 화면에서 되살릴 수 있음 */
 function bakNow(){try{const k=kCore()+"-bak",t=today(),B=JSON.parse(localStorage.getItem(k)||"{}");if(B[t]&&Date.now()-B[t].at<600000)return;const n=Object.keys(S.ts).filter(id=>(S.ts[id].runs||[]).length).length;if(!n)return;B[t]={at:Date.now(),n,core:S};const ks=Object.keys(B).sort();while(ks.length>4)delete B[ks.shift()];localStorage.setItem(k,JSON.stringify(B))}catch(e){}}
 const bakList=()=>{try{const B=JSON.parse(localStorage.getItem(kCore()+"-bak")||"{}");return Object.keys(B).sort().reverse().map(d=>({d,n:B[d].n,at:B[d].at}))}catch(e){return []}};
-function persistLocal(){bakNow();
+function persistLocal(){if(RDT)return;bakNow();
   try{localStorage.setItem(kCore(),JSON.stringify(S))}catch(e){}
   try{const keys=Object.keys(DAYS).sort(),cut=keys.length-45,slim={};keys.forEach((k,i)=>{slim[k]=i<cut?{...DAYS[k],sets:DAYS[k].sets.map(s=>({...s,items:undefined}))}:DAYS[k]});localStorage.setItem(kDays(),JSON.stringify(slim))}catch(e){}
 }
@@ -4074,7 +4078,7 @@ function claudeCopy(){const ta=$("#ctxt");const sel=()=>{if(ta){ta.focus();ta.se
   const fb=()=>{sel();let ok=false;try{ok=document.execCommand("copy")}catch(e){}const p=document.querySelector(".sheet .small");if(p)p.textContent=ok?"복사했어요. Claude 채팅에 붙여 넣으세요.":"글을 길게 눌러 전체 선택 → 복사해 주세요."};
   try{navigator.clipboard.writeText(CTXT).then(()=>{const p=document.querySelector(".sheet .small");if(p)p.textContent="복사했어요. Claude 채팅에 붙여 넣으세요."},fb)}catch(e){fb()}}
 let HASCUR=false;try{if(/^https?:/.test(location.protocol))fetch("curriculum.html",{method:"HEAD",cache:"no-store"}).then(r=>{if(r.ok&&/html/.test(r.headers.get("content-type")||"")){HASCUR=true;try{if(view==="parent")render()}catch(e){}}}).catch(()=>{})}catch(e){}
-let DBH=null;
+let DBH=null,RDS0=0;
 async function connectDB(light){
   try{if(!DBH){if(!window.claude||!window.claude.use)return;DBH=await window.claude.use("db");if(!DBH)return}const db=DBH,pid=PID;
     const core=await db.doc(dCore()).get();let changed=false;if(pid!==PID)return;
@@ -4089,7 +4093,7 @@ async function connectDB(light){
     DB=db;sync="db";
     if(!core.exists){dirty.add("core");Object.keys(DAYS).forEach(k=>dirty.add("d:"+k))}
     else if(!light){const rem={};docs.forEach(d=>{rem[d.id]=d.data()});Object.keys(DAYS).forEach(k=>{if((DAYS[k].sets||[]).length&&(!rem[k]||dayNewer(DAYS[k],rem[k])))dirty.add("d:"+k)})}
-    S.lastDay=S.lastDay||null;ensureToday();persistLocal();flush();
+    S.lastDay=S.lastDay||null;ensureToday();if(RDT&&!RDS0){RDS0=1;const d=D();d.sets=[];d.done={}}persistLocal();flush();
     if(changed&&(view==="home"||view==="parent"||view==="report"||view==="mine"))render();
   }catch(e){sync=FBU?"err":"local"}
 }
@@ -4213,7 +4217,7 @@ const FBV="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
 function fbDB(F,fs){const R=["mathApp","family"],CH=700000,pk=o=>{const j=JSON.stringify(o),n=Math.ceil(j.length/CH)||1;return Array.from({length:n},(_,i)=>i?{j:j.slice(i*CH,(i+1)*CH)}:{j:j.slice(0,CH),parts:n,savedAt:o.savedAt||0})};
   const rd=async p=>{const s=await F.getDoc(F.doc(fs,...R,...p.split("/")));if(!s.exists())return null;const d=s.data();let j=d.j||"";for(let i=1;i<(d.parts||1);i++){const x=await F.getDoc(F.doc(fs,...R,...(p+"~"+i).split("/")));j+=x.exists()?x.data().j:""}try{return JSON.parse(j)}catch(e){return null}};
   const un=d=>{try{return d&&d.j&&(d.parts||1)===1?JSON.parse(d.j):null}catch(e){return null}};
-  return{doc:p=>({get:async()=>{const v=await rd(p);return{exists:!!v,data:()=>v}},set:async o=>{const P=pk(o),b=F.writeBatch(fs);P.forEach((x,i)=>b.set(F.doc(fs,...R,...(i?p+"~"+i:p).split("/")),x));await b.commit()}}),
+  return{doc:p=>({get:async()=>{const v=await rd(p);return{exists:!!v,data:()=>v}},set:async o=>{if(RDT)return;const P=pk(o),b=F.writeBatch(fs);P.forEach((x,i)=>b.set(F.doc(fs,...R,...(i?p+"~"+i:p).split("/")),x));await b.commit()}}),
     collection:p=>({limit:n=>({get:async()=>{const s=await F.getDocs(F.query(F.collection(fs,...R,...p.split("/")),F.limit(n)));return{docs:s.docs.filter(d=>!d.id.includes("~")).map(d=>({id:d.id,data:()=>un(d.data())}))}}})})}}
 async function fbStart(){if(!fbCan()||FB)return;FBWAIT=true;let A,U,F,C;
   try{[A,U,F,C]=await Promise.all([import(FBV+"app.js"),import(FBV+"auth.js"),import(FBV+"firestore.js"),import("../config.js")])}catch(e){FBOFF=true;FBWAIT=false;fbPaint();return}
@@ -4224,7 +4228,7 @@ async function fbStart(){if(!fbCan()||FB)return;FBWAIT=true;let A,U,F,C;
       if(e&&e.code==="permission-denied"){FBDENY=true;FBMSG="이 구글 계정은 아직 가족 목록에 없어요.";view="who";render();return}
       const a=authGet();if(a&&a.uid===u.uid){fbPaint();return}FBMSG="지금은 계정 저장소에 못 들어갔어요. 잠시 뒤 다시 열어 주세요.";view="who";render();return}
     FBMSG="";DBH=fbDB(F,fs);
-    if(TABLET){authSet({uid:u.uid,pid:"sihun"});if(PID!=="sihun"||view==="who")await switchTo("sihun");else{await connectDB();fbPaint()}return}
+    if(TABLET||RD){if(!RD)authSet({uid:u.uid,pid:"sihun"});if(PID!=="sihun"||view==="who")await switchTo("sihun");else{await connectDB();fbPaint()}return}
     const a=authGet();let pid=a&&a.uid===u.uid?a.pid:null;
     if(!pid){try{const r=await DBH.doc("who/"+u.uid).get(),v=r.exists?r.data():null;if(v&&PROFILES.some(p=>p.id===v.pid))pid=v.pid}catch(e){}}
     if(!pid){FBASK=true;view="who";render();return}
@@ -4240,7 +4244,7 @@ function fbHTML(){if(!fbCan())return "";
 
 async function switchTo(pid){
   if(DB){clearTimeout(flushT);await flush()}
-  PID=pid;try{localStorage.setItem("sihun-app-pid",pid)}catch(e){}
+  PID=pid;if(!RD)try{localStorage.setItem("sihun-app-pid",pid)}catch(e){}
   REMAT=0;CFGJ=null;loadLocal();DB=null;sync="local";dirty.clear();ensureToday();
   view="home";render();connectDB();
 }
@@ -4297,11 +4301,14 @@ function tiredHTML(){const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
   const slow=rs.filter(x=>x[1].b>x[1].f*1.2).length;
   return `<div class="card"><h3>뒤로 갈수록 느려지나요?</h3><p class="small muted">세트마다 평소 자기 시간과 견줘요. ×1.00이 평소, 숫자가 크면 느린 거예요. 5일 모이면 판단해요.</p>${rs.length?rs.map(([k,r])=>`<p class="tab small">${k.slice(5)} · 앞 ×${r.f.toFixed(2)} · 뒤 ×${r.b.toFixed(2)}${r.b>r.f*1.2?" <b>뒤가 느림</b>":""}</p>`).join("")+(rs.length>=5?`<p class="small"><b>${slow>=3?"뒤쪽이 자주 느려요. 하루 세트 수를 줄여 보세요.":"뒤쪽도 잘 버텨요. 지금 양 그대로 괜찮아요."}</b></p>`:`<p class="small muted">지금 ${rs.length}일 모였어요.</p>`):`<p class="small muted">아직 견줄 기록이 없어요. 이틀째부터 보여요.</p>`}</div>`}
 /* 🔁 두 바퀴(rounds/) 안에서 열리면 주소 끝 #rd=1|2: 오늘 표를 둘로 나눠 1바퀴엔 RD1에 있는 자리만, 2바퀴엔 나머지(1바퀴에서 남긴 것이 있으면 그다음) */
-const RD=(()=>{try{const m=/^#rd=([12])/.exec(location.hash);return m&&window.parent!==window?+m[1]:0}catch(e){return 0}})();
 if(RD)document.head.insertAdjacentHTML("beforeend","<style>.tabs{display:none!important}</style>");
-const RD1=new Set(["FNG","MUL","A6","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
-function rdNext(){const L=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id)),A=L.filter(id=>RD1.has(id)&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||A[0]||null}
-function rdTell(){if(RD&&!PREVIEW&&(D().sets||[]).length&&!nextItem())try{parent.postMessage({type:"rd-done",app:"math"},location.origin)}catch(e){}}
+/* 엄마 1/1 「글과 그래프는 없고?」 → TG를 1바퀴 앞쪽에, 같은 크기 A6은 2바퀴로 */
+const RD1=new Set(["FNG","TG","MUL","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
+function rdNext(){const L=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id)),A=L.filter(id=>RD1.has(id)&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
+let RDK0=0;
+if(RDT){document.body.insertAdjacentHTML("beforeend",'<button id="rdsk" style="position:fixed;left:10px;bottom:10px;z-index:99;border:0;border-radius:12px;padding:11px 16px;font:600 16px sans-serif;background:#ffe36e;color:#3a2e00">⏭ 건너뛰기 (기록 안 남음)</button>');
+  document.getElementById("rdsk").onclick=()=>{const id=(view!=="home"&&RUN&&RUN.type)||nextItem();if(id)D().done[id]=Math.max(owed(id),1);RDK0=1;RUN=null;CON=null;modal=null;stopTick();const n=nextItem();if(n)ACT.open(n);else go("home")}}
+function rdTell(){if(RD&&!PREVIEW&&((D().sets||[]).length||RDK0)&&!nextItem())try{parent.postMessage({type:"rd-done",app:"math"},location.origin)}catch(e){}}
 function nextItem(){if(RD)return rdNext();for(const id of TOPF){const o=owed(id);if(o>0&&(D().done[id]||0)<o)return id}if(wkOn()&&isWE()){/* 주말: 다섯 항목을 돌려 가며 */const c=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id));if(c.length)return c.reduce((a,b)=>(D().done[b]||0)<(D().done[a]||0)?b:a)}
   for(const id of dayOrder()){const o=owed(id);if(o>0&&(D().done[id]||0)<o)return id}return null}
 function vHome(){
@@ -4376,7 +4383,7 @@ function vIntro(){
     :st.runs.length===0?`목표 <b>${fmt(finalPQ(id)*n)}</b>`
     :``;
   return `${bar(T.name)}<div class="page">
-   <div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span>${T.name}</span> <span class="small muted">${T.seq?T.seq(st.step||0).list.length:n}문제</span><button class="nb" data-act="concept" style="margin-left:auto;padding:6px 12px;font-size:14px;min-height:0;${needConcept?"background:var(--blue,#1f4e9c);color:#fff;border-color:transparent":""}">첫 체험</button></h2>
+   <div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span>${T.name}</span> ${RD?"":`<span class="small muted">${T.seq?T.seq(st.step||0).list.length:n}문제</span>`}<button class="nb" data-act="concept" style="margin-left:auto;padding:6px 12px;font-size:14px;min-height:0;${needConcept?"background:var(--blue,#1f4e9c);color:#fff;border-color:transparent":""}">첫 체험</button></h2>
      ${lr&&!T.noT?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
      ${T.scaffold?`<p class="small"><span class="pill new">${lvl(id)===0?"칸 채우기":"답만"}</span></p>`:""}
      ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&passN(id)>1&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?st.okN||0:0}/${passN(id)}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
@@ -4471,7 +4478,7 @@ function vPlay(){
   const lives=Array.from({length:allow},(_,k)=>`<i class="${k<allow-wn?"f":""}"></i>`).join("");
   const stT=tst(RUN.type),lrT=lastRun(RUN.type),goal=stT.target?["목표",stT.target*n]:lrT?["지난번",lrT.t/lrT.n*n]:["기준",finalPQ(RUN.type)*n];
   const noT=!!TYPES[RUN.type].noT;
-  return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RUN.label?RUN.label+" · ":""}${Math.min(doneN+1,n)} / ${n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
+  return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RD?RUN.label||"":(RUN.label?RUN.label+" · ":"")+Math.min(doneN+1,n)+" / "+n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
    ${allow>=99?"":`<div class="lives" aria-label="남은 실수 ${Math.max(0,allow-wn)}개">${lives}${wn>allow?`<span class="small muted">기록만 남기는 세트</span>`:""}</div>`}
    <div class="stage">${q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q)}
      ${q.kind==="multi"?`<div class="big">${q.big}</div><div class="cnt">${q.cntL?`${q.cntL} ${q.need.length}개 · 찾은 것 ${(it.found||[]).length}개`:`[${(it.found||[]).length}/${q.need.length}]`}</div>${(it.found||[]).length?`<div class="found">`:"<div>"}${(it.found||[]).map(v=>`<span>${v}</span>`).join("")}</div><div class="qline">${boxesHTML("[[0]]",RUN.vals,0,RUN.boxState)}</div>`
@@ -5152,7 +5159,7 @@ app.addEventListener("change",e=>{const el=e.target.closest("[data-ch]");if(!el)
 document.addEventListener("keydown",e=>{if(view!=="play"&&view!=="concept")return;if(/^[0-9]$/.test(e.key))typeKey(e.key);else if(e.key==="Backspace")typeKey("del");else if(e.key==="Enter")typeKey("ok");else if(e.key==="&")typeKey("amp");else if(e.key==="\\"||e.key==="/")typeKey("bs");else if(e.key==="n")typeKey("n")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&view==="play"&&RUN&&!modal){ACT.pause()}});
 
-if(fbCan()){FBWAIT=true;const a=authGet();if(a){const ap=TABLET?"sihun":a.pid;if(PID!==ap){PID=ap;loadLocal()}view="home"}}
+if(fbCan()){FBWAIT=true;const a=authGet();if(a){const ap=TABLET||RD?"sihun":a.pid;if(PID!==ap){PID=ap;loadLocal()}view="home"}}
 ensureToday();render();connectDB();fbStart();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&DB&&["who","home","parent","report","mine"].includes(view))connectDB(true)});
 /* 👀 학습랩 「미리보기」(엄마 12/4): 주소 끝 #admin이면 엄마 비밀번호 칸부터 */
