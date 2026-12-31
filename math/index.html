@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798734000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798740000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3854,7 +3854,7 @@ const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1
 ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG","TG","MUL");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
 /* 1/1 하루표(아래 dpPlan) */
-const DP0=[["FNG"],["TG"],["MUL"],["A6"],["FR"],["NV"],["BX","DRG"],["GU"],["SQN"],["A1"],["DVC"],["A3","AP"],["NS","CK","BN","FV1"]],DPW=["FNG","TG","MUL","SQN","DVC","NV"],DPWE=["UW","GA","GL","GO"],DPN={FNG:8,TG:5,MUL:5,A6:10,NV:8,BX:10,DRG:10,GU:10,SQN:5,A1:10,DVC:8,A3:10,AP:10,NS:10,CK:10,BN:10,FA:10,FN:10,FV1:10,FV2:10,UW:10,GA:10,GL:10,GO:10};
+const DP0=[["FNG"],["TG"],["MUL"],["A6"],["FR"],["NV"],["BX","DRG"],["GU"],["SQN"],["A1"],["DVC"],["A3","AP"],["NS","CK","BN","FV1"]],DPW=["FNG","TG","MUL","SQN","DVC","NV"],DPWE=["UW","GA","GL","GO"],DPN1={FNG:5,TG:5,MUL:5,A6:5,NV:3,BX:3,DRG:3,GU:3,SQN:3,A1:3,DVC:3,A3:5,AP:5,NS:3,CK:3,BN:3,FA:5,FN:5,FV1:3,FV2:3}/* 1/1 sy 「문제 양은 줄어도 되니 전체를 훑고 가게」: 매일 모든 종류, 약한 것 5·잘하는 것 3 = 51문제 */,DPN={FNG:8,TG:5,MUL:5,A6:10,NV:8,BX:10,DRG:10,GU:10,SQN:5,A1:10,DVC:8,A3:10,AP:10,NS:10,CK:10,BN:10,FA:10,FN:10,FV1:10,FV2:10,UW:10,GA:10,GL:10,GO:10};
 const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1,TG:1,MUL:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
@@ -3927,6 +3927,7 @@ function loadFix(){
   if(PID==="sihun"&&!S.cfg.d0101){S.cfg.d0101=true;const c=S.cfg,use=new Set(DP0.flat());c.plan0=clone(c.plan);c.weSet0=c.weSet?c.weSet.slice():null;Object.keys(c.plan).forEach(id=>{if(!use.has(id))c.plan[id]=0});use.forEach(id=>{c.plan[id]=1});
     if(!c.tc)c.tc={};Object.keys(DPN).forEach(id=>{const T=TYPES[id];if(T)(c.tc[id]=c.tc[id]||{}).n=DPN[id]});c.weSet=DPWE.slice();c.wkSplit=true;c.dp=true;["MUL","TG","FNG"].forEach(id=>{const o=c.order,i=o.indexOf(id);if(i>=0)o.splice(i,1);o.unshift(id)});
     try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
+  if(PID==="sihun"&&!S.cfg.d0101b){S.cfg.d0101b=true;const c=S.cfg;if(!c.tc)c.tc={};Object.keys(DPN1).forEach(id=>{if(TYPES[id])(c.tc[id]=c.tc[id]||{}).n=DPN1[id]});try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 옮기기가 다시 넣은 유형도 마지막에 한 번 더 뺀다 (12/24 그림그래프) */
   S.cfg.order=S.cfg.order.filter(id=>!RETIRED.includes(id));if(S.cfg.weSet)S.cfg.weSet=S.cfg.weSet.filter(id=>!RETIRED.includes(id))}
 loadLocal();
@@ -3939,11 +3940,11 @@ const lvl=id=>TYPES[id].scaffold?(tst(id).level||0):1;
 /* 어른 계정은 어른 속도 기준: 아이 기준 시간 × adultK (처음 값 0.6) */
 const spdK=()=>PID==="sihun"?1:Math.min(1,Math.max(.3,S.cfg.adultK||.6));
 /* 분수(○의 몇 분의 몇 + 분수 길)는 11/27 sy "기존 연산 문제집만큼 연습을 시키지" → 시중 문제집이 한 가지 꼴에 하루 한 장(20~30문제)을 주는 것에 맞춰 한 단계 3세트(30문제) */
-const FRAC=new Set(["OF",...FRP]),passN=id=>Math.max(1,Math.min(6,FRAC.has(id)?(S.cfg.passF??3):(S.cfg.passN??2)));
+const FRAC=new Set(["OF",...FRP]),passB=id=>Math.max(1,Math.min(6,FRAC.has(id)?(S.cfg.passF??3):(S.cfg.passN??2))),smallS=id=>tc(id).n<=5,passN=id=>passB(id)+(smallS(id)?1:0);/* 1/1: 5문제 이하 짧은 판은 한 번 더 통과해야 다음 단계 */
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 
-const PLANV="65";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
+const PLANV="66";/* 하루 계획 만드는 방식이 바뀔 때마다 올린다 */
 function ensureToday(){
   if(!S.cfg.ten){S.cfg.ten=true;S.cfg.plan=clone(PLAN0);S.lastDay=null}
   Object.keys(S.ts).forEach(id=>{const T=TYPES[id];if(T&&STEPT(T)&&(S.ts[id].step||0)>stepMax(T))S.ts[id].step=stepMax(T)});
@@ -3967,7 +3968,7 @@ const DAILY=new Set(["FNG","TG","MUL","NV","SQN","DVC"]),TOPF=["FNG"];
 /* 1/1 sy(엄마 OK): 하루표. 자리마다 한 판, 한 자리에 여럿이면 평일마다 번갈아. 빈 칸 자동 채우기·약한 유형 더 주기 없이 표 그대로.
    관리자에서 +/−로 세트 수를 바꾸면 그대로 따라가고, 표에 없는 유형도 +로 넣으면 평일에 나온다. 주말은 앞 여섯 자리 + 주말 항목(weSet) 한 판씩. S.cfg.dp=false면 예전 방식 */
 const dpOn=()=>!!S.cfg.dp;
-const dpDay=()=>{const g=new Date(),d=(g.getDay()+6)%7,k=Math.round((Date.UTC(g.getFullYear(),g.getMonth(),g.getDate())/864e5-d-4)/7);return k*5+Math.min(d,4)};/* 평일만 센 차례 */
+const dpDay=()=>{const g=new Date(),d=(g.getDay()+6)%7,k=Math.round((Date.UTC(g.getFullYear(),g.getMonth(),g.getDate())/864e5-d-4)/7);return we7()?k*7+d:k*5+Math.min(d,4)};/* 평일만 센 차례(토·일도 하면 날마다) */
 function dpPlan(we){const p={},ok=id=>TYPES[id]&&!tc(id).home&&!passedT(id),n=id=>S.cfg.plan[id]||0,add=id=>{if(!id)return;if(id==="FR"){id=fracNow();if(!id)return;p[id]=(p[id]||0)+n("FR");return}p[id]=(p[id]||0)+n(id)};
   const fv=id=>id==="FV1"&&!(ok("FV1")&&fracNow()!=="FV1")?(ok("FV2")&&fracNow()!=="FV2"?"FV2":null):id,use=id=>id==="FR"?n("FR")>0:id==="FV2"?n("FV1")>0:!!id&&n(id)>0&&ok(id);
   if(we){DPW.forEach(id=>{if(use(id))add(id)});weList().forEach(id=>{if(!p[id])p[id]=1});return p}
@@ -3980,8 +3981,10 @@ const wdT=()=>S.cfg.wdTotal??Math.max(5,(S.cfg.total||20)-5),weT=()=>S.cfg.weTot
 function weList(){const ok=id=>TYPES[id]&&!tc(id).home&&!passedT(id);if(S.cfg.weSet)return S.cfg.order.filter(id=>S.cfg.weSet.includes(id)&&ok(id)&&!DAILY.has(id));
   const b=planBase(false);let L=S.cfg.order.filter(id=>LIGHT.has(id)&&b[id]&&!DAILY.has(id));
   if(L.length<5)L=L.concat(queueList().filter(id=>LIGHT.has(id)&&!DAILY.has(id)&&!L.includes(id)&&ok(id)&&!isLocked(id)).slice(0,5-L.length));return L}
+/* 1/1 sy 「연산영어국어 다 가자」: 토·일도 평일과 같은 표(주말에만 나오던 항목은 뺌). 관리자에서 끄면(S.cfg.we7=false) 예전 주말 표 */
+const we7=()=>S.cfg.we7!==false&&!!S.cfg.d0101b;
 function planNow(){const wk=wkOn();
-  if(dpOn())return dpPlan(isWE());
+  if(dpOn())return dpPlan(isWE()&&!we7());
   if(wk&&isWE()){const L=weList();if(L.length){const p={};let T=weT();/* 구구단 무작위는 주말에도 매일 1세트 */if(TYPES.GU&&(S.cfg.plan.GU||0)>0&&!tc("GU").home&&!L.includes("GU")){p.GU=1;T=Math.max(1,T-1)}DAILY.forEach(id=>{const n=S.cfg.plan[id]||0;if(TYPES[id]&&n>0&&!tc(id).home&&!passedT(id)&&!isLocked(id)){p[id]=n;T=Math.max(1,T-n)}});for(let k=0;k<T;k++){const id=L[k%L.length];p[id]=(p[id]||0)+1}return p}}
   const p=planBase(wk);try{weakBoost(p)}catch(e){}return p}
 function planBase(wk){const p={},fp=fracNow();let tot=0;
@@ -4038,7 +4041,7 @@ function sumText(){const days=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
 function claudeText(core,days){const S0=S,D0=DAYS,P0=PID;
   try{S=clone(core);if(!S.cfg)S.cfg={};["plan","tc"].forEach(k=>{if(!S.cfg[k])S.cfg[k]={}});if(!S.cfg.order)S.cfg.order=ORDER0.slice();if(!S.ts)S.ts={};DAYS=days||{};PID="sihun";
     const t=today(),cf=S.cfg,wk=wkOn(),pl=planNow(),L=[`[스피드연산 · 아이 설정과 기록] ${t}`];
-    L.push("","■ 하루 세트",cf.dp?"1/1 하루표대로 (자동 채우기·약한 유형 더 주기 없음)":wk?`평일 ${wdT()}세트 · 주말 ${weT()}세트 (평일·주말 나눔)`:`매일 ${cf.total||20}세트`,`단계 통과: 안 틀린 세트 ${passN("T12")}번 (분수 ${passN("OF")}번) · 빈 칸 자동 채우기 ${cf.newRot!==false?"켜짐":"꺼짐"} · 약한 유형 더 주기 ${cf.weakFill!==false?"켜짐":"꺼짐"}`);
+    L.push("","■ 하루 세트",cf.dp?"1/1 하루표대로 (자동 채우기·약한 유형 더 주기 없음)":wk?`평일 ${wdT()}세트 · 주말 ${weT()}세트 (평일·주말 나눔)`:`매일 ${cf.total||20}세트`,`단계 통과: 안 틀린 세트 ${passB("T12")}번 (분수 ${passB("OF")}번) · 빈 칸 자동 채우기 ${cf.newRot!==false?"켜짐":"꺼짐"} · 약한 유형 더 주기 ${cf.weakFill!==false?"켜짐":"꺼짐"}`);
     if(wk){const W=weList();L.push(`주말 항목: ${W.length?W.map(id=>TYPES[id].name).join(", "):"없음"}`)}
     const dt=Object.entries(pl).filter(([id,n])=>TYPES[id]&&n>0);
     L.push("",`■ 오늘 실제 계획 (${isWE()&&wk?"주말":"평일"}) · ${dt.reduce((a,x)=>a+x[1],0)}세트`,dt.map(([id,n])=>`${TYPES[id].name} ${n}`).join(" · ")||"없음");
@@ -4293,10 +4296,17 @@ const tiredTxt=k=>{const r=tiredOf(k);return r?`앞 절반 ×${r.f.toFixed(2)} �
 function tiredHTML(){const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).length).sort().slice(-7),rs=ks.map(k=>[k,tiredOf(k)]).filter(x=>x[1]);
   const slow=rs.filter(x=>x[1].b>x[1].f*1.2).length;
   return `<div class="card"><h3>뒤로 갈수록 느려지나요?</h3><p class="small muted">세트마다 평소 자기 시간과 견줘요. ×1.00이 평소, 숫자가 크면 느린 거예요. 5일 모이면 판단해요.</p>${rs.length?rs.map(([k,r])=>`<p class="tab small">${k.slice(5)} · 앞 ×${r.f.toFixed(2)} · 뒤 ×${r.b.toFixed(2)}${r.b>r.f*1.2?" <b>뒤가 느림</b>":""}</p>`).join("")+(rs.length>=5?`<p class="small"><b>${slow>=3?"뒤쪽이 자주 느려요. 하루 세트 수를 줄여 보세요.":"뒤쪽도 잘 버텨요. 지금 양 그대로 괜찮아요."}</b></p>`:`<p class="small muted">지금 ${rs.length}일 모였어요.</p>`):`<p class="small muted">아직 견줄 기록이 없어요. 이틀째부터 보여요.</p>`}</div>`}
-function nextItem(){for(const id of TOPF){const o=owed(id);if(o>0&&(D().done[id]||0)<o)return id}if(wkOn()&&isWE()){/* 주말: 다섯 항목을 돌려 가며 */const c=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id));if(c.length)return c.reduce((a,b)=>(D().done[b]||0)<(D().done[a]||0)?b:a)}
+/* 🔁 두 바퀴(rounds/) 안에서 열리면 주소 끝 #rd=1|2: 오늘 표를 둘로 나눠 1바퀴엔 RD1에 있는 자리만, 2바퀴엔 나머지(1바퀴에서 남긴 것이 있으면 그다음) */
+const RD=(()=>{try{const m=/^#rd=([12])/.exec(location.hash);return m&&window.parent!==window?+m[1]:0}catch(e){return 0}})();
+if(RD)document.head.insertAdjacentHTML("beforeend","<style>.tabs{display:none!important}</style>");
+const RD1=new Set(["FNG","MUL","A6","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
+function rdNext(){const L=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id)),A=L.filter(id=>RD1.has(id)&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||A[0]||null}
+function rdTell(){if(RD&&!PREVIEW&&(D().sets||[]).length&&!nextItem())try{parent.postMessage({type:"rd-done",app:"math"},location.origin)}catch(e){}}
+function nextItem(){if(RD)return rdNext();for(const id of TOPF){const o=owed(id);if(o>0&&(D().done[id]||0)<o)return id}if(wkOn()&&isWE()){/* 주말: 다섯 항목을 돌려 가며 */const c=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id));if(c.length)return c.reduce((a,b)=>(D().done[b]||0)<(D().done[a]||0)?b:a)}
   for(const id of dayOrder()){const o=owed(id);if(o>0&&(D().done[id]||0)<o)return id}return null}
 function vHome(){
   const d=D(),nx=nextItem(),totalOwed=S.cfg.order.reduce((s,id)=>s+owed(id),0),totalDone=S.cfg.order.reduce((s,id)=>s+Math.min(d.done[id]||0,owed(id)),0);
+  if(RD){rdTell();return `${bar(`<span class="apn">스피드 연산</span>`,"",1)}<div class="page">${nx?`<button class="next" data-act="open" data-arg="${nx}"><span class="k">지금 할 것</span><span class="v">${TYPES[nx].name}</span></button>`:'<div class="notice good"><b>연산은 여기까지! 수고했다냥.</b></div>'}</div>`}
   const carryN=Object.values(d.carry).reduce((a,b)=>a+b,0);
   const items=dayOrder().filter(id=>owed(id)>0).map(id=>{const T=TYPES[id],o=owed(id),dn=d.done[id]||0,plan=d.plan[id]||0,st=tst(id);
     const dots=Array.from({length:o},(_,i)=>`<i class="${i<dn?"f":""} ${i>=plan?"c":""}"></i>`).join("");
@@ -4430,7 +4440,7 @@ function buildSet(id,lvOver){
   RUN.rev=null;RUN.label=null;
   if(!PREVIEW&&!lvOver){const td=Date.parse(today())/864e5,r=(st.rev||[]).find(x=>td-Date.parse(x.d)/864e5>=2&&x.s<(st.step||0));
     /* 다지기 확인: 통과하고 이틀 뒤, 그 단계 문제로 한 세트 전부 (11/26 sy). 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아감 */
-    if(r&&out.length>=6){const keys=new Set(),add=[];for(let g=0;g<800&&add.length<n;g++){const p=T.rand(r.s),k=T.key(p);if(!keys.has(k)){keys.add(k);add.push(p)}}
+    if(r&&out.length>=Math.min(n,6)){const keys=new Set(),add=[];for(let g=0;g<800&&add.length<n;g++){const p=T.rand(r.s),k=T.key(p);if(!keys.has(k)){keys.add(k);add.push(p)}}
       if(add.length>=Math.min(n,6)){out.length=0;out.push(...add);RUN.rev={s:r.s,full:true,idx:out.map((p,i)=>i)};RUN.label="다지기 확인"}}}
   const lv=lvOver??lvl(id);return out.map(p=>{const q=T.make(p,lv);if(q.sg===undefined)q.sg=!!T.sg;if(T.ml&&!q.ml)q.ml=T.ml;if(T.noAuto&&q.kind==="num")q.noAuto=true;return{p,q}});
 }
@@ -4589,9 +4599,9 @@ function finishSet(){
     st.miss=(st.miss||[]).filter(m=>!bad.has(T.key(m.p))).concat([...bad.values()].filter(Boolean).map(p=>({p,d:td}))).slice(-20);
     if(st.sdS!==step0){st.sdS=step0;st.sd=[]}if(!st.sd.includes(td))st.sd=st.sd.concat(td);
     if(st.sd.length>=T.byDay&&step0<stepMax(T)){st.step=step0+1;st.sdS=step0+1;st.sd=[];out.dayUp=stepLabel(T,step0+1)}}
-  if(prevRuns.length===0&&valid&&clean&&pq<=fin&&!STEPT(T)&&!T.forever){out.quick=true;out.grad=true;st.grad=true;st.target=fin;st.start=pq}
+  if(prevRuns.length===0&&!smallS(id)&&valid&&clean&&pq<=fin&&!STEPT(T)&&!T.forever){out.quick=true;out.grad=true;st.grad=true;st.target=fin;st.start=pq}
   else if(!T.byDay){
-    if(valid&&clean&&pq<=fin){const d=today();if(!st.gradDays.includes(d))st.gradDays.push(d);if(st.gradDays.length>=2&&!st.grad&&!T.forever&&(!STEPT(T)||(st.step||0)>=stepMax(T))){st.grad=true;out.grad=true}}
+    if(valid&&clean&&pq<=fin){const d=today();if(!st.gradDays.includes(d))st.gradDays.push(d);if(st.gradDays.length>=(smallS(id)?3:2)&&!st.grad&&!T.forever&&(!STEPT(T)||(st.step||0)>=stepMax(T))){st.grad=true;out.grad=true}}
     if(st.target==null){if(prevRuns.length+1>=3){const first=prevRuns.slice(0,2).concat([{t,n}]);st.start=first.reduce((a,b)=>a+b.t/b.n,0)/first.length;st.target=Math.max(fin,st.start*.9);out.newStart=true}}
     else if(valid&&clean&&pq<=st.target+1e-9){out.pass=true;st.target=Math.max(fin,st.target*.9)}
   }
@@ -4637,7 +4647,7 @@ function vResult(){
   if(rec.w>c.allow)facts.push([0,`이번 판은 기록만 남긴다냥. 틀린 거 같이 보자옹.`]);
   const mx=Math.max(...rec.items.map(x=>x.ms),1),bw=300/n;
   const bars=`<svg viewBox="0 0 300 90" role="img" aria-label="문제별 걸린 시간">${rec.items.slice().sort((a,b)=>a.o-b.o).map((x,k)=>{const h=Math.max(3,x.ms/mx*70);return `<rect x="${k*bw+1.5}" y="${80-h}" width="${bw-3}" height="${h}" rx="2" fill="${x.ok1?"var(--blue)":"var(--amber)"}"/>`}).join("")}<line x1="0" y1="80.5" x2="300" y2="80.5" stroke="var(--line)"/><text x="0" y="90" font-size="9" fill="var(--ink-2)">1번</text><text x="300" y="90" font-size="9" text-anchor="end" fill="var(--ink-2)">${n}번</text></svg>`;
-  const left=owed(id)-(D().done[id]||0);
+  rdTell();const left=RD?0:owed(id)-(D().done[id]||0);
   return `${bar(T.name)}<div class="page">
    <div class="row" style="justify-content:space-between;align-items:flex-end"><div>${T.noT?"":`<p class="muted small">걸린 시간</p><p class="big">${fmt(rec.t)}</p>`}</div><div style="text-align:right"><p class="muted small">오답</p><p class="big">${rec.w}</p></div></div>
    <div class="facts">${facts.map(([s,t])=>`<p class="${s?"star":""}">${t}</p>`).join("")}</div>
@@ -4852,7 +4862,7 @@ function vParent(){
         <label class="full row" style="flex-direction:row"><input id="home-${id}" type="checkbox" ${c.home?"checked":""} data-ch="home" data-arg="${id}"> 집에서 따로 함 (앱에서 빼고 통과로 쳐요)</label>
         <label class="full row" style="flex-direction:row"><input id="skc-${id}" type="checkbox" ${c.skipConcept?"checked":""} data-ch="skipConcept" data-arg="${id}"> 방법 찾기 건너뛰기</label>
         <p class="full small muted">쉬어 가는 문제 ${Object.values(st.facts||{}).filter(f=>f.r).length}개 · 자주 틀린 문제 ${Object.values(st.facts||{}).filter(f=>f.w>=2).map(f=>esc(TYPES[id].make(f.p).text)).slice(0,6).join(", ")||"없음"}</p>
-        <p class="full small muted">최종 기준 ${fmt(c.sec*c.n)} · 지금 목표 ${st.target?fmt(st.target*c.n):"아직 없음"} · 기준 안에 통과한 날 ${st.gradDays.length}/2</p>
+        <p class="full small muted">최종 기준 ${fmt(c.sec*c.n)} · 지금 목표 ${st.target?fmt(st.target*c.n):"아직 없음"} · 기준 안에 통과한 날 ${st.gradDays.length}/${smallS(id)?3:2}</p>
         <div class="full row">${T.scaffold?`<button class="nb" data-act="plv" data-arg="${id}">${lvl(id)===0?"답 칸만으로 바꾸기":"칸 채우기로 되돌리기"}</button>`:""}<button class="nb" data-act="pgrad" data-arg="${id}">${st.grad?"졸업 취소":"졸업 처리"}</button><button class="nb" data-act="preset" data-arg="${id}">이 유형 기록 지우기</button></div>
       </div>`:""}</div>`}).join("");
   const syncTxt=sync==="db"?"이 계정에 저장되고 있어요. 같은 계정으로 다른 기기에서 열어도 이어져요.":sync==="err"?"계정 저장이 잠깐 안 됐어요. 이 기기에는 저장돼 있고, 다음에 다시 시도해요.":"이 기기(브라우저)에만 저장돼요. 가끔 아래에서 기록을 파일로 저장해 두세요.";
@@ -4868,8 +4878,9 @@ function vParent(){
    ${(()=>{const on=wkOn(),L=on?weList():[],C=S.cfg.order.filter(id=>TYPES[id]&&(LIGHT.has(id)||(S.cfg.weSet||[]).includes(id))),stp=(lab,v,act)=>`<div class="row" style="align-items:center"><span style="flex:1">${lab}</span><button class="nb" data-act="${act}" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${v}</b><button class="nb" data-act="${act}" data-arg="1">+</button></div>`;
      return `<div class="card"><h3>평일·주말 세트</h3>
      <label class="row"><input id="wksplit" type="checkbox" ${on?"checked":""} data-ch="wksplit"> 평일과 주말을 나누기</label>
+     ${S.cfg.d0101b?`<label class="row"><input id="we7" type="checkbox" ${we7()?"checked":""} data-ch="we7"> 토·일요일도 평일과 같은 표로</label>`:""}
      ${on?`<label class="row"><input id="dpsw" type="checkbox" ${dpOn()?"checked":""} data-ch="dpsw"> 하루표대로 하기 (1월 1일 새로 짠 표)</label>`:""}
-     ${on&&dpOn()?`<p class="small muted">평일은 표에 있는 것만 나와요. 「함수 상자 / 넣는 수·나온 수」, 「배수 / 약수 짝」, 「수 가르기 / 시계 / 큰 수 / 가분수·대분수」는 번갈아 하나씩이에요. 위의 하루 계획에서 +/−로 바꾸면 그대로 따라가요.</p><p class="small muted">주말에는 그래프 둘, 곱셈, 제곱수, 검산식, 수직선에 아래에서 체크한 것이 한 세트씩 더 나와요.</p>
+     ${on&&dpOn()?`<p class="small muted">평일은 표에 있는 것만 나와요. 「함수 상자 / 넣는 수·나온 수」, 「배수 / 약수 짝」, 「수 가르기 / 시계 / 큰 수 / 가분수·대분수」는 번갈아 하나씩이에요. 위의 하루 계획에서 +/−로 바꾸면 그대로 따라가요.</p><p class="small muted">${we7()?"토·일도 같은 표예요. 위의 체크를 끄면 주말에는":"주말에는"} 그래프 둘, 곱셈, 제곱수, 검산식, 수직선에 아래에서 체크한 것이 한 세트씩 더 나와요.</p>
      ${C.map(id=>`<label class="row"><input type="checkbox" ${(S.cfg.weSet||[]).includes(id)?"checked":""} data-ch="weitem" data-arg="${id}"> ${TYPES[id].name}${passedT(id)?' <span class="pill ok">통과</span>':""}</label>`).join("")}`:on?`${stp("평일 세트 수 (핵심 계산)",wdT(),"wdt")}${stp("주말 세트 수 (토·일)",weT(),"wet")}
      <p class="small muted">주말에 할 항목 (체크한 것만 돌려 가며 나오고, 통과하면 바로 다음 단계). 여기서 체크한 것은 평일에 안 나와요.</p>
      ${C.map(id=>`<label class="row"><input type="checkbox" ${L.includes(id)||(S.cfg.weSet||[]).includes(id)?"checked":""} data-ch="weitem" data-arg="${id}"> ${TYPES[id].name}${passedT(id)?' <span class="pill ok">통과</span>':""}</label>`).join("")}
@@ -4886,8 +4897,8 @@ function vParent(){
      ${c?ids.map(id=>{const T=TYPES[id],k=Math.min((c.ts[id]||{}).step||0,stepMax(T));return `<label class="small" style="display:flex;flex-direction:column;gap:3px;margin:8px 0"><b>${T.name}</b><select style="width:100%;max-width:100%;font-size:15px;padding:8px" data-ch="kstep" data-arg="${id}">${Array.from({length:stepMax(T)+1},(_,i)=>`<option value="${i}" ${i===k?"selected":""}>${i+1}. ${stepLabel(T,i)}</option>`).join("")}</select></label>`}).join("")||'<p class="small">시훈이 기록이 아직 없어요.</p>':""}
      <div class="row"><button class="nb" data-act="kidload">${c?"다시 불러오기":"시훈이 단계 불러오기"}</button></div></div>`})():""}
    <div class="card"><h3>순서 칸</h3><p class="small muted">여러 단계로 푸는 유형(계산 순서, 혼합 계산, 문자와 식, 방정식 등)은 새 단계의 첫 세트를 순서 칸으로 풀어요. 앞 칸을 맞혀야 다음 줄이 열려서 건너뛸 수 없어요. 하나도 안 틀리면 답만 쓰는 세트로 가고, 답만 세트에서 2개 이상 틀리면 순서 칸으로 돌아와요. 순서 칸 세트는 시간과 통과 횟수에 넣지 않아요.</p><label class="row" style="align-items:center;gap:8px"><input type="checkbox" data-ch="ordsw" ${S.cfg.ordOff===true?"":"checked"}> 순서 칸 쓰기</label></div>
-   <div class="card"><h3>단계 통과 횟수</h3><p class="small muted">한 단계에서 시간 안에 하나도 안 틀린 세트를 이만큼 해야 다음 단계로 가요. 한 번 잘한 것만으로는 몸에 붙었다고 보기 어려워서 처음 값은 2번이에요. 이틀 뒤 다지기 확인은 그대로 있어요.</p><div class="row" style="align-items:center"><span style="flex:1">통과해야 하는 횟수</span><button class="nb" data-act="pasn" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${passN("T12")}번</b><button class="nb" data-act="pasn" data-arg="1">+</button></div>
-     <div class="row" style="align-items:center"><span style="flex:1">분수 유형은</span><button class="nb" data-act="pasf" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${passN("OF")}번</b><button class="nb" data-act="pasf" data-arg="1">+</button></div>
+   <div class="card"><h3>단계 통과 횟수</h3><p class="small muted">한 단계에서 시간 안에 하나도 안 틀린 세트를 이만큼 해야 다음 단계로 가요. 한 번 잘한 것만으로는 몸에 붙었다고 보기 어려워서 처음 값은 2번이에요. 이틀 뒤 다지기 확인은 그대로 있어요. 한 세트가 5문제 이하인 유형은 여기 정한 것보다 한 번 더 해야 해요.</p><div class="row" style="align-items:center"><span style="flex:1">통과해야 하는 횟수</span><button class="nb" data-act="pasn" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${passB("T12")}번</b><button class="nb" data-act="pasn" data-arg="1">+</button></div>
+     <div class="row" style="align-items:center"><span style="flex:1">분수 유형은</span><button class="nb" data-act="pasf" data-arg="-1">−</button><b style="min-width:2em;text-align:center">${passB("OF")}번</b><button class="nb" data-act="pasf" data-arg="1">+</button></div>
      <p class="small muted">분수는 시중 연산 문제집이 한 가지 꼴에 하루 한 장(20~30문제)을 주는 것에 맞춰 한 단계 3세트(30문제)예요.</p></div>
    ${PID!=="sihun"?`<div class="card"><h3>어른 통과 기준</h3><p class="small muted">${pname()} 계정은 통과 시간을 아이 기준보다 짧게 잡아요. 초등 3학년은 단순한 계산 속도가 어른의 절반쯤이에요. 다만 폰으로 답을 누르는 시간은 어른도 비슷해서 60%에서 시작해요.</p><div class="row" style="align-items:center"><span>아이 기준의</span><button class="nb" data-act="adk" data-arg="-1">−</button><b>${Math.round(spdK()*100)}%</b><button class="nb" data-act="adk" data-arg="1">+</button><span class="small muted">예: 아이 30초 → ${pname()} ${Math.round(30*spdK())}초</span></div></div>`:""}
    <div class="card"><h3>기록 보관</h3><p class="small">${syncTxt}</p>${fbHTML()}
@@ -5079,8 +5090,8 @@ const ACT={
   preset2:id=>{delete S.ts[id];modal=null;save();render()},
   clearcarry:()=>{D().carry={};save(today());MSG="밀린 세트를 지웠어요.";render()},
   kidload:async()=>{MSG="";await famLoad();KIDED=true;if(!(FAM.sihun&&FAM.sihun.core))MSG="시훈이 기록을 불러오지 못했어요. 로그인과 인터넷을 확인해 주세요.";render()},
-  pasn:a=>{S.cfg.passN=Math.max(1,Math.min(6,passN("T12")+ +a));save();render()},
-  pasf:a=>{S.cfg.passF=Math.max(1,Math.min(6,passN("OF")+ +a));save();render()},
+  pasn:a=>{S.cfg.passN=Math.max(1,Math.min(6,passB("T12")+ +a));save();render()},
+  pasf:a=>{S.cfg.passF=Math.max(1,Math.min(6,passB("OF")+ +a));save();render()},
   adk:a=>{if(PID==='sihun')return;S.cfg.adultK=Math.round(Math.min(1,Math.max(.3,spdK()+ +a*.1))*10)/10;save();render()},
   calm:a=>{const[y,m]=CALM.split('-').map(Number),d=new Date(y,m-1+ +a,1);CALM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');CALD=null;render()},
   cald:k=>{CALD=CALD===k?null:k;render()},
@@ -5122,6 +5133,7 @@ app.addEventListener("change",e=>{const el=e.target.closest("[data-ch]");if(!el)
   if(k==="weitem"){const id=el.dataset.arg;let W=S.cfg.weSet?S.cfg.weSet.slice():weList();W=el.checked?[...new Set([...W,id])]:W.filter(x=>x!==id);if(W.length)S.cfg.weSet=W;D().plan=planNow();save(today());render();return}
   if(k==="kstep"){kidStep(id,+el.value);return}
   if(k==="ordsw"){S.cfg.ordOff=!el.checked;save();render();return}
+  if(k==="we7"){S.cfg.we7=el.checked;D().plan=planNow();save(today());render();return}
   if(k==="dpsw"){S.cfg.dp=el.checked;D().plan=planNow();save(today());render();return}
   if(k==="wksplit"){S.cfg.wkSplit=el.checked;D().plan=planNow();save(today());render();return}
   if(k==="corefirst"){S.cfg.coreFirst=el.checked;save();return}
