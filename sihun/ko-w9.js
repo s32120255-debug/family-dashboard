@@ -1,12 +1,12 @@
 /* 🎯 9주차 시험 대비 (엄마 12/31 「9주차는 복습을 빡세게」) — 12/31~1/2 동안 오늘 국어 = 이것 하나.
-   묶음 5개(핵심 한 장 → 8문제 → 틀린 것은 모양 바꿔 다시) → 📮 모의시험 30(내신형 20 + 수능형 10) → 🔁 틀린 것만.
+   묶음 5개(📘 하나씩 배우기 → 핵심 한 장 → 6문제 → 틀린 것은 모양 바꿔 다시) → 📮 모의시험 20 → 🔁 틀린 것만.
    상태: 가족 Firebase kocornell/w9 (답마다 저장). 기록: results {type:'w9',part}, {type:'w9-day'}. 미리보기(HUBTRY)는 저장·기록 없음. */
 window.KoW9=function(api){
 const $=api.$,W=()=>window.KO_W9,DAYS=['2026-12-31','2027-01-01','2027-01-02'],MOCKDAY=DAYS[1],REDAY=DAYS[2];
 let ST=null,LT=null,V={v:'home'};
 const isTry=()=>!!window.HUBTRY,today=()=>api.today(),NUM='①②③④⑤';
 const blank=()=>({v:1,u:{},mock:{a:{},i:0},re:null,day:''});
-const plain=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+const plain=s=>String(s||'').replace(/<보기>/g,'〈보기〉').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 function order(n,seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;const j=((t^(t>>>14))>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 async function load(){if(ST&&LT===isTry())return;let s=null;LT=isTry();V={v:'home'};if(!isTry()){try{const db=await api.db();const d=await db.doc('kocornell/w9').get();if(d.exists)s=d.data()}catch(e){ST=null;throw e}}ST=Object.assign(blank(),s||{})}
 let Q=Promise.resolve();
@@ -15,7 +15,8 @@ function save(){if(isTry())return;const c=JSON.parse(JSON.stringify(ST));c.at=ne
 function warn(t){const e=$('#k9warn');if(e)e.textContent=t}
 function tell(t){const e=$('#k9tell');if(e)e.textContent=t}
 function rec(r){if(isTry())return;api.push(r);api.flush&&api.flush()}
-const U=id=>ST.u[id]||(ST.u[id]={i:0,a:{},b:{},ph:'card'});
+const U=id=>ST.u[id]||(ST.u[id]={i:0,a:{},b:{},l:0,la:{},ph:'ls'});
+const LS=id=>(window.KO_W9_LS||{})[id]||[];
 const unit=id=>W().units.find(u=>u.id===id);
 /* ---------- 틀린 것 모으기: 묶음에서 처음 틀린 것 + 모의시험에서 틀린 것 ---------- */
 function wrongList(){const L=[];W().units.forEach(u=>{const s=ST.u[u.id];if(s)u.qs.forEach((p,i)=>{if(s.a[i]!=null&&s.a[i]!==0)L.push(['u',u.id,i,s.b[i]===0?0:1])})});
@@ -42,26 +43,35 @@ const css=`<style>.k9{color:#1c2733}.k9 *{box-sizing:border-box}.k9 .bx{backgrou
 .k9-b{font:inherit;font-size:16px;background:#2f5fa3;color:#fff;border:2px solid #2f5fa3;border-radius:12px;padding:10px 16px;cursor:pointer}.k9-b.g{background:#fff;color:#2f5fa3}.k9-b:disabled{opacity:.35}
 .k9-n{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}.k9-t{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:17px;background:#fff;color:#1c2733;border:2px solid #c9d6e8;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}.k9-t.now{border-color:#2f5fa3;background:#eaf1fb}.k9-t:disabled{opacity:.5;cursor:default}
 .k9-g{width:100%;max-width:420px;display:block;margin:8px auto}.k9-g text{font-size:11px}.k9-om{display:flex;flex-wrap:wrap;gap:5px}.k9-om button{font:inherit;font-size:14px;width:36px;height:34px;border:1.5px solid #b9c7da;border-radius:8px;background:#fff;color:#1c2733;cursor:pointer}.k9-om .f{background:#dce8f8}.k9-om .c{border:2.5px solid #2f5fa3}</style>`;
-function draw(h){api.main().innerHTML=css+`<div class="k9"><div id="k9tell" style="color:#b4552d;font-size:16px;margin-bottom:6px"></div>${h}<div id="k9warn" style="color:#b4552d;font-size:15px"></div></div>`;window.scrollTo(0,0)}
+function draw(h){api.main().innerHTML=css+`<div class="k9"><div id="k9tell" style="color:#b4552d;font-size:16px;margin-bottom:6px"></div>${h}<div id="k9warn" style="color:#b4552d;font-size:15px"></div></div>`;const m=api.main();if(V.v==='home'||!m.scrollIntoView)window.scrollTo(0,0);else m.scrollIntoView({block:'start'})}
 const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
-const body=x=>`${x.p?`<div class="k9-p">${x.p}</div>`:''}${x.g?graph(x.g):''}<div class="k9-q">${x.q}</div>`;
+const bg=t=>String(t||'').replace(/<보기>/g,'&lt;보기&gt;');
+const body=x=>`${x.p?`<div class="k9-p">${bg(x.p)}</div>`:''}${x.g?graph(x.g):''}<div class="k9-q">${bg(x.q)}</div>`;
 /* 고르고 바로 이유 보는 문제 한 장 */
 function quiz(x,seed,pick,cb){const od=order(x.o.length,seed),done=pick!=null;
-  const h=body(x)+od.map((k,n)=>`<button class="k9-o ${done?(k===0?'ok':k===pick?'no':''):''}" data-k="${k}" ${done?'disabled':''}>${NUM[n]} ${x.o[k]}</button>`).join('')+(done?`<div class="k9-key"><b>${pick===0?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${x.y}</div>`:'');
+  const h=body(x)+od.map((k,n)=>`<button class="k9-o ${done?(k===0?'ok':k===pick?'no':''):''}" data-k="${k}" ${done?'disabled':''}>${NUM[n]} ${x.o[k]}</button>`).join('')+(done?`<div class="k9-key"><b>${pick===0?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${bg(x.y)}</div>`:'');
   return {h,bind(){api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cb(+b.dataset.k))}}}
 /* ---------- 처음 화면 ---------- */
 function home(){V={v:'home'};checkDay();const t=today(),D=due(),now=D[0],WL=wrongList();
   const tile=(id,name,sub,ok,dis)=>`<button class="k9-t ${id===now?'now':''}" data-go="${id}" ${dis&&!isTry()?'disabled':''}><span><b>${name}</b><br><span style="font-size:14px;color:#4a5a6e">${sub}</span></span><b style="color:${ok?'#2e7d4f':'#2f5fa3'};white-space:nowrap">${ok?'✓ 끝':id===now?'지금 할 것':''}</b></button>`;
-  const us=d=>W().units.filter(u=>u.day===d).map(u=>{const s=U(u.id);const n=Object.values(s.a);return tile(u.id,`${u.a} · ${u.t}`,s.done?`8문제 중 ${n.filter(x=>x===0).length}개 한 번에`:n.length?`${n.length} / 8 풀었어요`:'핵심 한 장 → 8문제',s.done)}).join('');
+  const us=d=>W().units.filter(u=>u.day===d).map(u=>{const s=U(u.id);const n=Object.values(s.a);return tile(u.id,`${u.a} · ${u.t}`,s.done?`${u.qs.length}문제 중 ${n.filter(x=>x===0).length}개 한 번에`:s.ph!=='ls'?`문제 ${n.length} / ${u.qs.length}`:Object.keys(s.la).length?`배우기 ${Object.keys(s.la).length} / ${LS(u.id).length}`:`하나씩 배우기 ${LS(u.id).length} → 문제 ${u.qs.length}`,s.done)}).join('');
   const lab=(d,s)=>`<div style="margin-top:12px;font-weight:700;color:#2f5fa3">${s}${d===t?' · 오늘':''}</div>`;const m=ST.mock;
   draw(`<div class="bx"><h2>🎯 9주차 시험 대비</h2>${D.length?'':'<div class="k9-key"><b>오늘 할 것을 다 했어요.</b></div>'}
    ${lab(DAYS[0],'목요일')}${us(DAYS[0])}${lab(DAYS[1],'금요일')}${us(DAYS[1])}
-   ${tile('mock','📮 모의시험','내신형 20문제 + 수능형 10문제'+(m.done?` · ${m.nae}점, ${m.su}점`:Object.keys(m.a).length?` · ${Object.keys(m.a).length} / 30`:''),m.done)}
+   ${tile('mock','📮 모의시험','시험처럼 20문제'+(m.done?` · ${m.score}점`:Object.keys(m.a).length?` · ${Object.keys(m.a).length} / 20`:''),m.done)}
    ${lab(DAYS[2],'토요일')}${tile('re','🔁 틀린 것만 다시',WL.length?`${WL.length}문제`:'모의시험까지 풀면 나와요',ST.re&&ST.re.done,!m.done&&!WL.length)}
    ${D.length?'':'<div class="k9-n"><span></span><button class="k9-b" id="k9end">오늘 국어 끝 ✓</button></div>'}</div>`);
   api.main().querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>open(b.dataset.go));on('k9end',()=>api.done())}
-function open(id){if(id==='mock')return ST.mock.done?mockEnd():mock();if(id==='re')return reStart();const s=U(id);if(s.done){s.ph='card'}V={v:'u',id};s.ph==='card'?card(id):s.ph==='fix'?fix(id):ask(id)}
-function card(id){const u=unit(id);draw(`<div class="bx"><h2>${u.a} · ${u.t}</h2><div style="font-size:15px;color:#4a5a6e">교재 9주차 ${u.pg}</div>${u.card}<div class="k9-n"><button class="k9-b g" id="k9h">목록</button><button class="k9-b" id="k9s">문제 풀기 ▶</button></div></div>`);on('k9h',home);on('k9s',()=>{const s=U(id);s.ph='q';save();ask(id)})}
+function open(id){if(id==='mock')return ST.mock.done?mockEnd():mock();if(id==='re')return reStart();const s=U(id);if(s.done){s.ph='card'}V={v:'u',id};s.ph==='ls'?lesson(id):s.ph==='card'?card(id):s.ph==='fix'?fix(id):ask(id)}
+/* 📘 하나씩 배우기: 한 가지 알려 주기 → 바로 확인. 두 번 틀리면 정답과 이유 */
+function lesson(id){const u=unit(id),s=U(id),L=LS(id),n=L.length,i=s.l=Math.min(s.l||0,n-1),x=L[i],a=s.la[i]||{m:[]},fin=a.ok!=null,od=order(x.o.length,'ls'+id+i);
+  draw(`<div class="bx"><b style="color:#2f5fa3">📘 ${u.a} 하나씩 배우기 ${i+1} / ${n}</b><h2 style="margin-top:8px">${x.t}</h2><div style="font-size:18px;line-height:1.75">${x.b}</div>${x.g?graph(x.g):''}</div>
+   <div class="bx"><div class="k9-q" style="margin-top:0">${bg(x.q)}</div>${od.map((k,j)=>`<button class="k9-o ${fin&&k===0?'ok':a.m.includes(k)?'no':''}" data-k="${k}" ${fin||a.m.includes(k)?'disabled':''}>${NUM[j]} ${x.o[k]}</button>`).join('')}
+   ${fin?`<div class="k9-key"><b>${a.ok?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${bg(x.y)}</div>`:a.m.length?'<div class="k9-key">위의 설명을 한 번 더 읽고 다시 골라요.</div>':''}${nav(i,n).replace('마치기 ▶','핵심 한 장 ▶')}</div>`);
+  api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;const v=s.la[i]=s.la[i]||{m:[]};if(k===0)v.ok=v.m.length<2?1:0;else{v.m.push(k);if(v.m.length>=2)v.ok=0}save();const y=window.scrollY;lesson(id);window.scrollTo(0,y)});
+  const go=j=>{s.l=j;save();lesson(id)};on('k9first',()=>go(0));on('k9prev',()=>go(i-1));
+  on('k9next',()=>{if(i<n-1)return go(i+1);const e=L.findIndex((_,j)=>!(s.la[j]&&s.la[j].ok!=null));if(e>=0&&!isTry()&&!s.done){go(e);tell('아직 확인 안 한 것이 있어서 여기로 왔어요.');return}s.ph='card';save();card(id)})}
+function card(id){const u=unit(id);draw(`<div class="bx"><h2>${u.a} · ${u.t}</h2><div style="font-size:15px;color:#4a5a6e">교재 9주차 ${u.pg}</div>${u.card}<div class="k9-n"><button class="k9-b g" id="k9h">목록</button><button class="k9-b g" id="k9l">📘 다시 배우기</button><button class="k9-b" id="k9s">문제 풀기 ▶</button></div></div>`);on('k9h',home);on('k9l',()=>{const s=U(id);s.l=0;lesson(id)});on('k9s',()=>{const s=U(id);s.ph='q';save();ask(id)})}
 const nav=(i,n,mid)=>`<div class="k9-n"><button class="k9-b g" id="k9first" ${i?'':'disabled'}>⏮ 처음으로</button><button class="k9-b g" id="k9prev" ${i?'':'disabled'}>◀ 이전</button>${mid||''}<button class="k9-b" id="k9next">${i<n-1?'다음 ▶':'마치기 ▶'}</button></div>`;
 function ask(id){const u=unit(id),s=U(id),n=u.qs.length,i=s.i=Math.min(s.i||0,n-1);const z=quiz(u.qs[i][0],id+i+'a',s.a[i],k=>{s.a[i]=k;save();ask(id)});
   draw(`<div class="bx"><div class="k9-n" style="margin:0 0 6px"><b style="color:#2f5fa3">${u.a} ${i+1} / ${n}</b><button class="k9-b g" id="k9card" style="padding:4px 12px">📖 핵심 보기</button></div>${z.h}${nav(i,n)}</div>`);z.bind();
@@ -71,20 +81,20 @@ function ask(id){const u=unit(id),s=U(id),n=u.qs.length,i=s.i=Math.min(s.i||0,n-
 function fix(id){const u=unit(id),s=U(id),L=u.qs.map((_,i)=>i).filter(i=>s.a[i]!=null&&s.a[i]!==0);const j=L.find(i=>s.b[i]==null||V.hold===i);
   if(j==null)return unitEnd(id,L);const z=quiz(u.qs[j][1],id+j+'b',s.b[j],k=>{s.b[j]=k;V.hold=j;save();fix(id)});
   draw(`<div class="bx"><b style="color:#2f5fa3">틀린 문제를 모양을 바꿔 다시 · ${L.indexOf(j)+1} / ${L.length}</b>${z.h}<div class="k9-n"><button class="k9-b g" id="k9h">목록</button><button class="k9-b" id="k9n" ${s.b[j]==null&&!isTry()?'disabled':''}>다음 ▶</button></div></div>`);z.bind();on('k9h',home);on('k9n',()=>{if(s.b[j]==null)s.b[j]=1;V.hold=null;save();fix(id)})}
-function unitEnd(id,L){const u=unit(id),s=U(id),n=u.qs.length,first=n-L.length;if(!s.done){s.done=today();s.ph='card';s.i=0;save();rec({type:'w9',part:id,w:9,area:u.a,title:u.t,n,first,fixed:L.filter(i=>s.b[i]===0).length,miss:L.map(i=>{const x=u.qs[i][0];return {q:plain(x.q),pick:plain(x.o[s.a[i]]),ans:plain(x.o[0]),again:s.b[i]===0}})})}
-  draw(`<div class="bx"><h2>${u.a} 끝</h2><div class="k9-key">8문제 중 <b>${first}개</b>를 한 번에 맞혔어요.${L.length?`<br>틀린 ${L.length}개는 시험 전에 한 번 더 나와요.`:''}</div><div class="k9-n"><span></span><button class="k9-b" id="k9h">다음 할 것 ▶</button></div></div>`);on('k9h',home)}
+function unitEnd(id,L){const u=unit(id),s=U(id),n=u.qs.length,first=n-L.length;if(!s.done){s.done=today();s.ph='card';s.i=0;save();const LL=LS(id),lf=j=>s.la[j]&&s.la[j].ok===1&&!s.la[j].m.length;rec({type:'w9',part:id,w:9,area:u.a,title:u.t,lsN:LL.length,lsFirst:LL.filter((_,j)=>lf(j)).length,lsMiss:LL.filter((_,j)=>!lf(j)).map(x=>x.t),n,first,fixed:L.filter(i=>s.b[i]===0).length,miss:L.map(i=>{const x=u.qs[i][0];return {q:plain(x.q),pick:plain(x.o[s.a[i]]),ans:plain(x.o[0]),again:s.b[i]===0}})})}
+  draw(`<div class="bx"><h2>${u.a} 끝</h2><div class="k9-key">${n}문제 중 <b>${first}개</b>를 한 번에 맞혔어요.${L.length?`<br>틀린 ${L.length}개는 시험 전에 한 번 더 나와요.`:''}</div><div class="k9-n"><span></span><button class="k9-b" id="k9h">다음 할 것 ▶</button></div></div>`);on('k9h',home)}
 /* ---------- 📮 모의시험: 답은 고칠 수 있고, 제출해야 채점 ---------- */
 function mock(){V={v:'mock'};const m=ST.mock,M=W().mock,n=M.length,i=m.i=Math.max(0,Math.min(m.i||0,n-1)),x=M[i],od=order(x.o.length,'m'+i);
-  draw(`<div class="bx"><b style="color:#2f5fa3">📮 ${x.s?'수능형 '+(i-19)+' / 10':'내신형 '+(i+1)+' / 20'} · ${x.a}</b>${body(x)}${od.map((k,j)=>`<button class="k9-o ${m.a[i]===k?'sel':''}" data-k="${k}">${NUM[j]} ${x.o[k]}</button>`).join('')}
+  draw(`<div class="bx"><b style="color:#2f5fa3">📮 ${i+1} / ${n} · ${x.s?'수능형':'내신형'} · ${x.a}</b>${body(x)}${od.map((k,j)=>`<button class="k9-o ${m.a[i]===k?'sel':''}" data-k="${k}">${NUM[j]} ${x.o[k]}</button>`).join('')}
    <div class="k9-n"><button class="k9-b g" id="k9first" ${i?'':'disabled'}>⏮ 처음으로</button><button class="k9-b g" id="k9prev" ${i?'':'disabled'}>◀ 이전</button><button class="k9-b" id="k9next" ${i<n-1?'':'disabled'}>다음 ▶</button></div></div>
    <div class="bx"><div class="k9-om">${M.map((_,j)=>`<button data-j="${j}" class="${m.a[j]!=null?'f':''} ${j===i?'c':''}">${j+1}</button>`).join('')}</div><div class="k9-n"><button class="k9-b g" id="k9h">목록</button><button class="k9-b" id="k9sub">📮 최종 제출</button></div></div>`);
   const go=j=>{m.i=j;save();mock()};api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.a[i]=+b.dataset.k;save();const y=window.scrollY;mock();window.scrollTo(0,y)});api.main().querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>go(+b.dataset.j));
   on('k9first',()=>go(0));on('k9prev',()=>go(i-1));on('k9next',()=>go(i+1));on('k9h',home);
   on('k9sub',()=>{const e=M.findIndex((_,j)=>m.a[j]==null);if(e>=0&&!isTry()){const c=M.filter((_,j)=>m.a[j]==null).length;go(e);tell(`안 푼 문제가 ${c}개 있어요. 여기부터 풀어요.`);return}
-    const ok=j=>m.a[j]===0;m.nae=M.filter((x,j)=>!x.s&&ok(j)).length*5;m.su=M.filter((x,j)=>x.s&&ok(j)).length*10;m.done=today();save();
-    rec({type:'w9',part:'mock',w:9,area:'모의시험',title:'9주차 모의시험',n:30,first:M.filter((_,j)=>ok(j)).length,nae:m.nae,su:m.su,miss:M.map((x,j)=>({x,j})).filter(o=>!ok(o.j)).map(({x,j})=>({no:j+1,a:x.a,q:plain(x.q),pick:m.a[j]==null?'':plain(x.o[m.a[j]]),ans:plain(x.o[0])}))});mockEnd()})}
+    const ok=j=>m.a[j]===0;const c=f=>[M.filter((x,j)=>f(x)&&ok(j)).length,M.filter(f).length];m.nae=c(x=>!x.s).join('/');m.su=c(x=>x.s).join('/');m.score=M.filter((_,j)=>ok(j)).length*5;m.done=today();save();
+    rec({type:'w9',part:'mock',w:9,area:'모의시험',title:'9주차 모의시험',n:M.length,score:m.score,first:M.filter((_,j)=>ok(j)).length,nae:m.nae,su:m.su,miss:M.map((x,j)=>({x,j})).filter(o=>!ok(o.j)).map(({x,j})=>({no:j+1,a:x.a,q:plain(x.q),pick:m.a[j]==null?'':plain(x.o[m.a[j]]),ans:plain(x.o[0])}))});mockEnd()})}
 function mockEnd(){V={v:'mockEnd'};const m=ST.mock,M=W().mock,L=M.map((_,j)=>j).filter(j=>m.a[j]!==0);
-  draw(`<div class="bx"><h2>📮 모의시험 결과</h2><div class="k9-key">내신형 <b>${m.nae}점</b> · 수능형 <b>${m.su}점</b></div>${L.length?`<b>틀린 ${L.length}문제</b>`:'<b>30문제를 다 맞혔어요.</b>'}</div>${L.map(j=>{const x=M[j];return `<div class="bx"><b style="color:#2f5fa3">${j+1}번 · ${x.a}</b>${body(x)}${m.a[j]!=null?`<div class="k9-o no">내가 고른 답: ${x.o[m.a[j]]}</div>`:''}<div class="k9-o ok">정답: ${x.o[0]}</div><div class="k9-key">${x.y}</div></div>`}).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9h">다 읽었어요 ▶</button></div>`);on('k9h',home)}
+  draw(`<div class="bx"><h2>📮 모의시험 결과</h2><div class="k9-key"><b>${m.score}점</b> · 내신형 ${m.nae} · 수능형 ${m.su}</div>${L.length?`<b>틀린 ${L.length}문제</b>`:'<b>20문제를 다 맞혔어요.</b>'}</div>${L.map(j=>{const x=M[j];return `<div class="bx"><b style="color:#2f5fa3">${j+1}번 · ${x.a}</b>${body(x)}${m.a[j]!=null?`<div class="k9-o no">내가 고른 답: ${x.o[m.a[j]]}</div>`:''}<div class="k9-o ok">정답: ${x.o[0]}</div><div class="k9-key">${bg(x.y)}</div></div>`}).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9h">다 읽었어요 ▶</button></div>`);on('k9h',home)}
 /* ---------- 🔁 틀린 것만: 맞힐 때까지 뒤로 돌아가며 ---------- */
 function reStart(){V={v:'re'};if(!ST.re||ST.re.done||ST.re.date!==today()){const L=wrongList();ST.re={date:today(),q:L.map(e=>({s:e.join('|'),t:0})),n:L.length,first:0,left:[]};save()}re()}
 function re(){const R=ST.re;if(!R.q.length){if(!R.done){if(ST.mock.done){R.done=today();save();rec({type:'w9',part:'re',w:9,area:'틀린 것 다시',title:'틀린 것만 다시',n:R.n,first:R.first,miss:R.left})}}
