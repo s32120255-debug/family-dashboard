@@ -46,10 +46,12 @@ const css=`<style>.k9{color:#1c2733}.k9 *{box-sizing:border-box}.k9 .bx{backgrou
 function draw(h){api.main().innerHTML=css+`<div class="k9"><div id="k9tell" style="color:#b4552d;font-size:16px;margin-bottom:6px"></div>${h}<div id="k9warn" style="color:#b4552d;font-size:15px"></div></div>`;const m=api.main();if(V.v==='home'||!m.scrollIntoView)window.scrollTo(0,0);else m.scrollIntoView({block:'start'})}
 const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
 const bg=t=>String(t||'').replace(/<보기>/g,'&lt;보기&gt;');
+/* 거꾸로 묻는 문제(옳지 않은·다른 하나): 6~8주차 시험에서 자꾸 틀린 것. 답을 고른 뒤에만 알려 줌 */
+const neg=x=>/않은|않는|아닌|다른 하나|잘못/.test(x.q),negTip=x=>neg(x)?'<br>거꾸로 묻는 문제예요. 물음에서 <b>‘않은’, ‘다른’, ‘잘못’</b> 같은 말을 먼저 찾아요.':'';
 const body=x=>`${x.p?`<div class="k9-p">${bg(x.p)}</div>`:''}${x.g?graph(x.g):''}<div class="k9-q">${bg(x.q)}</div>`;
 /* 고르고 바로 이유 보는 문제 한 장 */
 function quiz(x,seed,pick,cb){const od=order(x.o.length,seed),done=pick!=null;
-  const h=body(x)+od.map((k,n)=>`<button class="k9-o ${done?(k===0?'ok':k===pick?'no':''):''}" data-k="${k}" ${done?'disabled':''}>${NUM[n]} ${x.o[k]}</button>`).join('')+(done?`<div class="k9-key"><b>${pick===0?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${bg(x.y)}</div>`:'');
+  const h=body(x)+od.map((k,n)=>`<button class="k9-o ${done?(k===0?'ok':k===pick?'no':''):''}" data-k="${k}" ${done?'disabled':''}>${NUM[n]} ${x.o[k]}</button>`).join('')+(done?`<div class="k9-key"><b>${pick===0?'맞았어요.':'정답은 '+NUM[od.indexOf(0)]+'이에요.'}</b> ${bg(x.y)}${pick?negTip(x):''}</div>`:'');
   return {h,bind(){api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>cb(+b.dataset.k))}}}
 /* ---------- 처음 화면 ---------- */
 function home(){V={v:'home'};checkDay();const t=today(),D=due(),now=D[0],WL=wrongList();
@@ -91,10 +93,11 @@ function mock(){V={v:'mock'};const m=ST.mock,M=W().mock,n=M.length,i=m.i=Math.ma
   const go=j=>{m.i=j;save();mock()};api.main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.a[i]=+b.dataset.k;save();const y=window.scrollY;mock();window.scrollTo(0,y)});api.main().querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>go(+b.dataset.j));
   on('k9first',()=>go(0));on('k9prev',()=>go(i-1));on('k9next',()=>go(i+1));on('k9h',home);
   on('k9sub',()=>{const e=M.findIndex((_,j)=>m.a[j]==null);if(e>=0&&!isTry()){const c=M.filter((_,j)=>m.a[j]==null).length;go(e);tell(`안 푼 문제가 ${c}개 있어요. 여기부터 풀어요.`);return}
+    if(!m.chk&&!isTry()){m.chk=1;const f=M.findIndex(neg);go(f<0?0:f);tell('내기 전에 한 번만 다시 봐요. 물음에 ‘않은’, ‘다른’, ‘잘못’ 같은 말이 있는 문제를 확인하고, 다 봤으면 「최종 제출」을 한 번 더 눌러요.');return}
     const ok=j=>m.a[j]===0;const c=f=>[M.filter((x,j)=>f(x)&&ok(j)).length,M.filter(f).length];m.nae=c(x=>!x.s).join('/');m.su=c(x=>x.s).join('/');m.score=M.filter((_,j)=>ok(j)).length*5;m.done=today();save();
     rec({type:'w9',part:'mock',w:9,area:'모의시험',title:'9주차 모의시험',n:M.length,score:m.score,first:M.filter((_,j)=>ok(j)).length,nae:m.nae,su:m.su,miss:M.map((x,j)=>({x,j})).filter(o=>!ok(o.j)).map(({x,j})=>({no:j+1,a:x.a,q:plain(x.q),pick:m.a[j]==null?'':plain(x.o[m.a[j]]),ans:plain(x.o[0])}))});mockEnd()})}
 function mockEnd(){V={v:'mockEnd'};const m=ST.mock,M=W().mock,L=M.map((_,j)=>j).filter(j=>m.a[j]!==0);
-  draw(`<div class="bx"><h2>📮 모의시험 결과</h2><div class="k9-key"><b>${m.score}점</b> · 내신형 ${m.nae} · 수능형 ${m.su}</div>${L.length?`<b>틀린 ${L.length}문제</b>`:'<b>20문제를 다 맞혔어요.</b>'}</div>${L.map(j=>{const x=M[j];return `<div class="bx"><b style="color:#2f5fa3">${j+1}번 · ${x.a}</b>${body(x)}${m.a[j]!=null?`<div class="k9-o no">내가 고른 답: ${x.o[m.a[j]]}</div>`:''}<div class="k9-o ok">정답: ${x.o[0]}</div><div class="k9-key">${bg(x.y)}</div></div>`}).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9h">다 읽었어요 ▶</button></div>`);on('k9h',home)}
+  draw(`<div class="bx"><h2>📮 모의시험 결과</h2><div class="k9-key"><b>${m.score}점</b> · 내신형 ${m.nae} · 수능형 ${m.su}</div>${L.length?`<b>틀린 ${L.length}문제</b>`:'<b>20문제를 다 맞혔어요.</b>'}</div>${L.map(j=>{const x=M[j];return `<div class="bx"><b style="color:#2f5fa3">${j+1}번 · ${x.a}</b>${body(x)}${m.a[j]!=null?`<div class="k9-o no">내가 고른 답: ${x.o[m.a[j]]}</div>`:''}<div class="k9-o ok">정답: ${x.o[0]}</div><div class="k9-key">${bg(x.y)}${negTip(x)}</div></div>`}).join('')}<div class="k9-n"><span></span><button class="k9-b" id="k9h">다 읽었어요 ▶</button></div>`);on('k9h',home)}
 /* ---------- 🔁 틀린 것만: 맞힐 때까지 뒤로 돌아가며 ---------- */
 function reStart(){V={v:'re'};if(!ST.re||ST.re.done||ST.re.date!==today()){const L=wrongList();ST.re={date:today(),q:L.map(e=>({s:e.join('|'),t:0})),n:L.length,first:0,left:[]};save()}re()}
 function re(){const R=ST.re;if(!R.q.length){if(!R.done){if(ST.mock.done){R.done=today();save();rec({type:'w9',part:'re',w:9,area:'틀린 것 다시',title:'틀린 것만 다시',n:R.n,first:R.first,miss:R.left})}}
