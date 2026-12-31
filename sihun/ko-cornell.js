@@ -62,11 +62,15 @@ async function load(){if(LOADED&&LT===isTry())return;LOADED=true;LT=isTry();ST={
 function save(now){if(isTry())return;clearTimeout(SAVET);const go=async()=>{try{const db=await api.db();if(db)await db.doc('kocornell/state').set(Object.assign({},ST,{v:3,at:new Date().toISOString()}))}catch(e){}};if(now)return go();SAVET=setTimeout(go,250)}
 function rec(r){if(isTry())return;api.push(r)}
 /* ---------- 오늘 할 것 ---------- */
-function nextNew(){return PAGES().find(p=>!(ST.pages[p.id]&&ST.pages[p.id].done))}
+// 엄마 1/4부터 「무조건」 국어 요일: 월 비문학 · 화 문학 · 수 문법 · 목 스키마 → 그 요일 영역에서 안 한 쪽 중 가장 앞 주차. 금 = 이번 주 쪽 🙈 떠올리기만(새 쪽 없음). 주말·그 영역이 다 끝났으면 아무 영역 순서대로.
+const DOW_AREA={1:'비문학',2:'문학',3:'문법',4:'스키마'};
+function wday(){return new Date(today()+'T12:00:00').getDay()}
+function nextNew(){const L=PAGES().filter(p=>!(ST.pages[p.id]&&ST.pages[p.id].done));const a=DOW_AREA[wday()];return (a&&L.find(p=>p.a===a))||L[0]}
 function due(){return PAGES().filter(p=>{const s=ST.pages[p.id];return s&&s.done&&s.next&&s.next<=today()}).sort((a,b)=>ST.pages[a.id].next<ST.pages[b.id].next?-1:1).slice(0,2).map(p=>p.id)}
 function newNP(id){return {id,ph:'block',cq:{},bk:{},blank:ST.blank||1,hint:{},t0:Date.now(),fb:null}}
-function ensureDay(){const t=today();if(ST.day&&ST.day.date===t)return ST.day;const nx=nextNew();
-  ST.day={date:t,rv:due(),rvi:0,ri:0,rvAns:{},rvT0:Date.now(),newId:nx?nx.id:null,np:nx?newNP(nx.id):null,ph:'intro'};save();return ST.day}   // 엄마 12/20 「그 순서를 먼저 알려 주고 시작하자 매일」
+function friRv(){const d=due();const rest=PAGES().filter(p=>{const s=ST.pages[p.id];return s&&s.done&&!d.includes(p.id)}).sort((a,b)=>ST.pages[a.id].done<ST.pages[b.id].done?1:-1).map(p=>p.id);return d.concat(rest).slice(0,4)}
+function ensureDay(){const t=today();if(ST.day&&ST.day.date===t)return ST.day;const fri=wday()===5,frv=fri?friRv():null;const nx=fri&&frv.length?null:nextNew();
+  ST.day={date:t,rv:fri&&frv.length?frv:due(),rvi:0,ri:0,rvAns:{},rvT0:Date.now(),newId:nx?nx.id:null,np:nx?newNP(nx.id):null,ph:'intro'};save();return ST.day}   // 엄마 12/20 「그 순서를 먼저 알려 주고 시작하자 매일」
 // 진행률(엄마 12/20 「진행율 상단에 띄워 주기」): 오늘 할 순서를 위에 늘 보여 주고, 지금 몇 번째인지
 function dayStepsList(D){const L=[];if(D.rv.length)L.push(['rv','🙈 떠올리기']);if(D.newId)[['block','🧱 단서·노트 고르기'],['copy','✍️ 옮겨 쓰기'],['sheet','🔓 내 줄 정리'],['photo','📷 사진'],['fb','🖍 첨삭']].forEach(x=>L.push(x));return L}
 function stepsBar(D){const L=dayStepsList(D);if(!L.length)return '';const ph=D.ph==='intro'?'intro':D.ph==='rv'?'rv':D.ph==='new'?(D.np&&D.np.ph):'end';
