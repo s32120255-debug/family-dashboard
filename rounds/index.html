@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#2f5fa3">
+<title>두 바퀴</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="두 바퀴">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--en:#2f5fa3;--ink:#262a31;--sub:#5d5a52;--line:#dfdacb}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;color:var(--ink);background:#fbfaf4;font-family:'Gowun Dodum','Noto Sans KR',sans-serif;font-size:18px}
+body{display:flex;flex-direction:column;background-image:linear-gradient(rgba(64,112,168,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(64,112,168,.13) 1px,transparent 1px);background-size:24px 24px}
+button,h1,h2{font-family:'Do Hyeon','Gowun Dodum',sans-serif;font-weight:400}button{cursor:pointer;color:var(--ink)}
+#top{display:flex;align-items:center;gap:6px;background:#fff;border-bottom:2px solid var(--en);padding:5px 8px;padding-top:calc(5px + env(safe-area-inset-top,0px));flex:none}
+#top button{border:0;background:#eef2f9;color:var(--en);border-radius:10px;padding:9px 11px;font-size:16px;white-space:nowrap}#top button:disabled{opacity:.35}
+#bx{flex:1;display:flex;gap:6px;justify-content:center;min-width:0}
+.r{border:2px solid var(--en);border-radius:10px;padding:5px 12px;font:400 17px 'Do Hyeon',sans-serif;color:var(--en);background:#fff;white-space:nowrap}
+.r.now{background:#e3ebf7}.r.ok{background:var(--en);color:#fff}
+#main{flex:1;min-height:0;position:relative}
+#fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#pg{position:absolute;inset:0;overflow:auto;padding:24px 16px}
+.w{max-width:760px;margin:0 auto}.c{max-width:560px;margin:5vh auto 0;text-align:center}
+.card{background:#fff;border:2px solid #c9d6e8;border-radius:18px;padding:22px;margin-bottom:14px}
+h1{font-size:34px;margin:0 0 8px;color:var(--en)}h2{font-size:22px;margin:0 0 8px;color:var(--en)}
+.two{display:flex;gap:14px;justify-content:center;margin:22px 0}.two .r{font-size:26px;padding:26px 0;flex:1;border-radius:18px;text-align:center}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:24px;background:var(--en);color:#fff;margin-top:12px}
+.lt{border:2px solid var(--en);background:#fff;color:var(--en);border-radius:12px;padding:12px 16px;font-size:18px;margin:4px}.lt.on{background:#e3ebf7}
+.sub{color:var(--sub);font-size:16px}
+#nx{flex:none;background:#e6f2ea;border-top:2px solid #2e7d4f;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:16px;font-size:18px}
+#nx button{border:0;border-radius:14px;padding:13px 26px;font-size:21px;background:#2e7d4f;color:#fff}
+#top i{font-style:normal}@media(max-width:640px){#top i{display:none}.r{padding:5px 8px;font-size:15px}}
+input{font-size:22px;padding:10px;border-radius:12px;border:2px solid var(--en);width:200px;text-align:center;background:#fff;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:7px 5px;text-align:left;vertical-align:top}.sc{overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="top" hidden><button id="bF" title="처음으로">⏮<i> 처음</i></button><button id="bP">◀ 이전<i> 과목</i></button><div id="bx"></div><button id="bN">다음<i> 과목</i> ▶</button></div>
+<div id="main"><div id="pg"><p class="c sub">여는 중…</p></div></div>
+<div id="nx" hidden><span id="nxT"></span><button id="nxB">다음 ▶</button></div>
+<script type="module">
+/* 🔁 두 바퀴 (엄마 1/1 「연산·영어·국어를 나눠서 하니 많다고 느낀다」「다 동량으로」「말하기는 빼고」「연산영어국어 다 가자」= 날마다)
+   · 한 번 시작하면 국어 → 연산 → 영어, 쉬기, 국어 → 연산 → 영어. 화면엔 「1바퀴·2바퀴」 두 칸만. 문제 수·시간은 안 보임. 토·일 국어는 개념 백지(ko-blank).
+   · 다른 앱의 메뉴(처음으로·탭·엄마 보기)는 이 안에서 안 보임(각 앱이 #rd·?rd로 열리면 숨김).
+   · 앱은 그대로 iframe으로 열고, 끝난 것은 그 앱의 기록 문서(읽기만)나 신호(postMessage)로 알아냄 → 아래에 「다음」 띠. 저절로 바꾸지 않음(결과·풀이를 보는 중일 수 있어서).
+   · 기록: 가족 Firebase sihun/data/rounds/{날짜} = {mode, b:{칸:{ms,done,skip,at}}, feel, brk, end}. 늘 merge로 저장(다른 기기 것을 덮지 않음).
+   · 견주기: 1/11~1/15 한 주는 같은 여섯 덩어리를 과목별로 이어서(SUBJ_WEEK). 주소 #mom 리포트, #try 미리보기(기록 없음). */
+const SUBJ_WEEK=['2027-01-11','2027-01-15'];
+const TRY=/try/.test(location.hash),MOM=/mom/.test(location.hash),MOCK=window.__ROUNDS_MOCK;
+const PW='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928';
+const $=id=>document.getElementById(id),pg=$('pg'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),today=()=>dkey(new Date());
+const wd=d=>new Date(d+'T12:00:00').getDay();
+
+/* ---------- 덩어리 ---------- doc = 끝났는지 보는 기록 문서, ok = 끝났나 */
+const fin=(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].end||v.days[d].fin)),dn=(v,...k)=>!!v&&k.every(x=>v[x]&&v[x].done);
+const KO='../sihun/?rd=ko#s=ko',B={
+  cn:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/state',ok:(v,d)=>!!(v&&v.day&&v.day.date===d&&v.day.fin)},
+  w9a:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/w9',ok:v=>dn(v,'fc','fr')},
+  w9b:{s:'국어',url:KO,tr:'../sihun/?try=ko',doc:'kocornell/w9',ok:v=>dn(v,'fm')},
+  five:{s:'국어',url:'../ko-five/',tr:'../ko-five/#try',doc:'koFive/state',ok:fin,msg:'ko-five-done'},
+  bl1:{s:'국어',url:'../ko-blank/?part=1',tr:'../ko-blank/?part=1#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-blank-done',part:1},
+  bl2:{s:'국어',url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
+  m1:{s:'연산',url:'../math/?r=1#rd=1',tr:'../math/#admin',msg:'rd-done'},
+  m2:{s:'연산',url:'../math/?r=2#rd=2',tr:'../math/#admin',msg:'rd-done'},
+  irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:fin},
+  noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin}};
+/* 1/1 국어는 시험 대비 세트를 둘로 나눔. 아직 안 올라온 쪽(GONE)은 빼고 이어요 */
+const GONE=new Set();
+function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['cn','five'];let P;
+  if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[[k[0],1],[k[1],1],['m1',2],['m2',2],['irr',3],['noun',3]],box:['국어','연산','영어']};
+  else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],[k[1],2],['m2',2]],box:['1바퀴','2바퀴']};
+  P.L=P.L.filter(x=>!GONE.has(x[0]));return P}
+async function probe(){await Promise.all([['five','../ko-five/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
+
+/* ---------- 저장 ---------- */
+let api=null;
+async function connect(){if(MOCK)return MOCK;
+  const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+  const [A,U,F,C]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')]);
+  const app=A.initializeApp(C.firebaseConfig),auth=U.getAuth(app),fs=F.getFirestore(app);
+  const un=v=>{if(v&&typeof v._j==='string')try{return JSON.parse(v._j)}catch(e){return null}return v};
+  const ref=p=>F.doc(fs,'sihun','data',...p.split('/'));
+  await new Promise(res=>U.onAuthStateChanged(auth,async u=>{
+    if(!u){login(U,auth);return}
+    try{await F.getDoc(ref('meta/ping'))}catch(e){if(e&&e.code==='permission-denied'){pg.innerHTML=`<div class="c card"><h2>이 계정은 아직 허용 안 됐어요</h2><button class="lt" id="so">다른 계정으로</button></div>`;$('so').onclick=async()=>{await U.signOut(auth);location.reload()};return}}
+    res()}));
+  return {get:async p=>{const s=await F.getDoc(ref(p));return s.exists()?un(s.data()):null},
+    watch:(p,cb)=>F.onSnapshot(ref(p),s=>cb(s.exists()?un(s.data()):null),()=>{}),
+    put:(p,v)=>F.setDoc(ref(p),v,{merge:true}),inc:n=>F.increment(n),
+    list:async p=>{const q=await F.getDocs(F.collection(fs,'sihun','data',...p.split('/')));return q.docs.map(d=>[d.id,un(d.data())])},
+    mathDay:async d=>{const s=await F.getDoc(F.doc(fs,'mathApp','family','days',d));if(!s.exists())return null;const v=s.data();if((v.parts||1)>1)return null;return JSON.parse(v.j)}}}
+function login(U,auth,err){pg.innerHTML=`<div class="c card"><h1>두 바퀴</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="big" id="lg">구글로 로그인</button>${err?`<p class="sub">로그인이 안 됐어요. 다시 눌러 주세요. (${esc(err)})</p>`:''}</div>`;
+  $('lg').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p);location.reload()}catch(e){login(U,auth,e.code||e.message)}}}
+const put=v=>{if(!TRY&&api)api.put('rounds/'+DAY,Object.assign({mode:P.mode},v)).catch(()=>{})};
+
+/* ---------- 흐름 ---------- */
+let DAY=today(),P=null,R={b:{}},I=-1,VIEW='home',DOCS={},GOT={};
+const id=i=>P.L[i][0],grp=i=>P.L[i][1],HALF=()=>P.mode==='two'?P.L.findIndex(x=>x[1]===2):Math.ceil(P.L.length/2);
+const isDone=i=>{const k=id(i),b=B[k];return !!(R.b[k]&&R.b[k].done)||!!GOT[k]||!!(b.doc&&b.ok(DOCS[b.doc],DAY))};
+const allDone=()=>P.L.every((_,i)=>isDone(i)),nextOpen=from=>{for(let n=0;n<P.L.length;n++){const j=(from+n)%P.L.length;if(!isDone(j))return j}return -1};
+const gDone=g=>P.L.every((x,i)=>x[1]!==g||isDone(i));
+const boxes=()=>P.box.map((t,j)=>`<div class="r ${gDone(j+1)?'ok':VIEW==='run'&&grp(I)===j+1?'now':''}">${gDone(j+1)?'✓ ':''}${t}</div>`).join('');
+function frame(url){let f=$('fr');if(f)f.remove();if(!url)return;f=document.createElement('iframe');f.id='fr';f.title=B[id(I)].s;f.allow='microphone; camera; autoplay; clipboard-write; fullscreen';
+  /* 앱을 만진 때를 알아야 켜 두고 딴 데 간 시간을 빼요 */
+  f.onload=()=>{TOUCH=Date.now();try{const w=f.contentWindow;['pointerdown','keydown','scroll'].forEach(e=>w.addEventListener(e,()=>{TOUCH=Date.now()},true))}catch(e){}};
+  f.src=url;$('main').appendChild(f)}
+function bars(){const run=VIEW==='run';$('top').hidden=!run;if(!run){$('nx').hidden=true;return}
+  $('bx').innerHTML=boxes();$('bF').disabled=$('bP').disabled=I===0;const d=isDone(I);$('nx').hidden=!d;if(d)$('nxT').textContent=`✓ ${B[id(I)].s} 여기까지 했어요`}
+function run(i){flush();I=i;VIEW='run';pg.innerHTML='';const b=B[id(i)];frame(TRY?b.tr:b.url);put({b:{[id(i)]:{at:new Date().toISOString()}}});bars()}
+function leave(){flush();VIEW='';frame('')}
+function home(){leave();VIEW='home';const n=nextOpen(0),any=P.L.some((_,i)=>isDone(i)||R.b[id(i)]);if(n<0)return end();
+  pg.innerHTML=`<div class="c card"><h1>${TRY?'👀 미리보기':'오늘 공부'}</h1>${TRY?'<p class="sub">기록이 안 남아요. 위의 「다음 과목 ▶」으로 안 풀고 넘겨 볼 수 있어요.</p>':''}<div class="two">${boxes()}</div><button class="big" id="go">${any?'이어서 하기 ▶':'시작 ▶'}</button></div>`;
+  $('go').onclick=()=>run(n);bars()}
+function step(){const h=HALF(),was=I,n=was+1<P.L.length?nextOpen(was+1):nextOpen(0);
+  if(n<0)return end();if(was<h&&n>=h&&!R.brk)return rest(n);run(n)}
+function rest(n){leave();VIEW='rest';R.brk=1;put({brk:new Date().toISOString()});pg.innerHTML=`<div class="c card"><h1>${P.mode==='two'&&gDone(1)?'1바퀴 완주!':'잠깐 쉬어요'}</h1><div class="two">${boxes()}</div><p>물도 마시고, 몸도 쭉 펴요.</p><button class="big" id="go">${P.mode==='two'?'2바퀴 시작 ▶':'이어서 하기 ▶'}</button></div>`;$('go').onclick=()=>run(n);bars()}
+const FEEL=['할 만했어요','조금 힘들었어요','많이 힘들었어요'];
+function end(){leave();VIEW='end';if(!R.end){R.end=1;put({end:new Date().toISOString()})}
+  pg.innerHTML=`<div class="c card"><h1>오늘 공부 끝!</h1><div class="two">${boxes()}</div>${R.feel==null?`<p>오늘은 어땠어요?</p>${FEEL.map((t,i)=>`<button class="lt" data-f="${i}">${t}</button>`).join('')}`:'<p>다 했어요. 이제 더 할 것이 없어요.</p>'}</div>`;
+  pg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{R.feel=+b.dataset.f;put({feel:R.feel});end()});bars()}
+/* 안 끝내고 넘기면 skip으로 적고, 맨 끝에 다시 나와요 */
+$('bN').onclick=()=>{const k=id(I);if(TRY){if(I<P.L.length-1)return I+1===HALF()?rest(I+1):run(I+1);return end()}
+  if(!isDone(I)){put({b:{[k]:{skip:api.inc(1)}}});const n=nextOpen((I+1)%P.L.length);if(n===I)return bars();return I<HALF()&&n>=HALF()&&!R.brk?rest(n):run(n)}step()};
+$('nxB').onclick=step;$('bP').onclick=()=>I>0&&run(I-1);$('bF').onclick=home;
+function mark(k){if(TRY)return;R.b[k]=R.b[k]||{};if(!R.b[k].done){R.b[k].done=1;put({b:{[k]:{done:new Date().toISOString()}}})}if(VIEW==='run')bars();else if(VIEW==='home')home()}
+addEventListener('message',e=>{if(e.origin!==location.origin||VIEW!=='run'||TRY)return;const f=$('fr'),k=id(I),m=e.data||{};if(!f||e.source!==f.contentWindow||!B[k].msg||m.type!==B[k].msg)return;if((m.date&&m.date!==DAY)||(B[k].part&&m.part&&m.part!==B[k].part))return;GOT[k]=1;mark(k)});
+
+/* ---------- 걸린 시간(화면에는 안 보임) ---------- 화면이 켜져 있고 3분 안에 만졌을 때만 */
+let TOUCH=0,ACC=0,T0=Date.now();
+setInterval(()=>{const n=Date.now(),dt=n-T0;T0=n;if(VIEW==='run'&&!document.hidden&&dt<5000&&n-TOUCH<180000)ACC+=dt;if(ACC>=20000)flush();
+  if(DAY!==today()&&!TRY&&!MOM&&VIEW!=='run')location.reload()},1000);
+function flush(){if(ACC<1000||I<0||!P||TRY){ACC=0;return}const v=ACC;ACC=0;put({b:{[id(I)]:{ms:api.inc(v)}}})}
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+
+/* ---------- 엄마 ---------- */
+async function gate(){let ok=false;try{ok=sessionStorage.getItem('hub:mom')==='1'}catch(e){}if(ok)return;
+  await new Promise(res=>{pg.innerHTML=`<div class="c card"><h2>${MOM?'📊 두 바퀴 리포트':'👀 두 바퀴 미리보기'}</h2><p class="sub">엄마 비밀번호를 넣어 주세요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><button class="big" id="pk">확인</button><p id="pm" class="sub"></p></div>`;
+    const go=async()=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pw').value));if([...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')!==PW){$('pm').textContent='비밀번호가 달라요.';return}try{sessionStorage.setItem('hub:mom','1')}catch(e){}res()};
+    $('pk').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()}});}
+async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
+  let rows,irr,noun,five,MD;try{[rows,irr,noun,five]=await Promise.all([api.list('rounds'),api.get('speed/irr'),api.get('speed/noun'),api.get('koFive/state')]);
+    rows=rows.filter(x=>/^\d{4}-/.test(x[0])).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20);MD=await Promise.all(rows.map(([d])=>api.mathDay(d).catch(()=>null)))}
+  catch(e){pg.innerHTML='<div class="c card">기록을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>';return}
+  const min=ms=>ms?Math.max(1,Math.round(ms/60000))+'분':'-',pc=(o,n)=>n?Math.round(o/n*100)+'%':'-';
+  const D=rows.map(([d,r],j)=>{const t={국어:0,연산:0,영어:0};let skip=0,done=0;Object.entries(r.b||{}).forEach(([k,x])=>{if(!B[k])return;t[B[k].s]+=x.ms||0;skip+=x.skip||0;if(x.done)done++});
+    let mo=0,mn=0;((MD[j]||{}).sets||[]).forEach(s=>{mn+=s.n||0;mo+=(s.n||0)-(s.w||0)});
+    let eo=0,en=0;((((irr||{}).days||{})[d]||{}).items||[]).forEach(x=>{if(['write','sent','back','pick','pair'].includes(x.t)){en++;if(x.ok)eo++}});
+    const nd=((noun||{}).days||{})[d];if(nd)[nd.nf,nd.mx,nd.rv].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
+    return {d,r,t,skip,done,n:planOf(d).L.length,r1:!!(r.brk&&!r.end),mo,mn,eo,en}});
+  const sum=m=>{const L=D.filter(x=>x.r.mode===m&&x.r.end&&x.d!=='2027-01-01');if(!L.length)return `<td>아직 없음</td>`;const s=f=>L.reduce((a,x)=>a+f(x),0),f=L.filter(x=>x.r.feel!=null);
+    return `<td>${L.length}일 · 하루 ${min(s(x=>x.t.국어+x.t.연산+x.t.영어)/L.length)}<br>연산 한 번에 ${pc(s(x=>x.mo),s(x=>x.mn))} · 영어 ${pc(s(x=>x.eo),s(x=>x.en))}<br>「힘들었어요」 ${f.filter(x=>x.r.feel>0).length} / ${f.length}일</td>`};
+  pg.innerHTML=`<div class="w"><h1>📊 두 바퀴 리포트</h1><div class="card"><h2>두 바퀴와 과목별 견주기</h2><div class="sc"><table><tr><th>두 바퀴</th><th>과목별 (1/11~1/15)</th></tr><tr>${sum('two')}${sum('subj')}</tr></table></div><p class="sub">끝까지 한 날만 세요. 1/1은 시험 전날이라 뺐어요. 두 쪽 모두 5일쯤 모이면 견줄 수 있어요.</p></div>
+  <div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div></div>`}
+
+/* ---------- 시작 ---------- */
+(async()=>{try{api=await connect()}catch(e){pg.innerHTML='<div class="c card">인터넷에 못 이어졌어요.<button class="big" id="re">다시 열기</button></div>';$('re').onclick=()=>location.reload();return}
+  if(MOM||TRY)await gate();await probe();if(MOM)return report();
+  if(TRY){try{sessionStorage.setItem('speed:admin','1')}catch(e){}P=planOf(DAY);return home()}
+  P=planOf(DAY);
+  try{R=Object.assign({b:{}},await api.get('rounds/'+DAY)||{});R.b=R.b||{}}catch(e){}
+  const ds=[...new Set(P.L.map(x=>B[x[0]].doc).filter(Boolean))];
+  await Promise.all(ds.map(p=>api.get(p).then(v=>{DOCS[p]=v}).catch(()=>{})));home();
+  ds.forEach(p=>api.watch(p,v=>{DOCS[p]=v;P.L.forEach(([k])=>{const b=B[k];if(b.doc===p&&b.ok(v,DAY))mark(k)})}))})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -9410,11 +9410,11 @@ KO_PLAN.add['2026-11-25']=[{k:'hw',set:'w5-bi',w:5,label:'📒 보충 · 5주차
 function leafStep(d){const a={1:['bi','비문학'],2:['lit','문학'],4:['sk','스키마']}[new Date(d+'T12:00:00').getDay()];return a?[{k:'leaf',area:a[0],label:`🍃 오늘의 잎 · ${a[1]}`,sub:'국어 나무 한 잎 · 방법 카드 → 블록 → 빈 나무 · 약 10분'}]:[]}
 /* 🧭 오늘의 계통도(엄마 11/26 "매일 복습할 때 넣자"): 📝 복습 바로 뒤 */
 function kgAfterDaily(L){const i=L.findIndex(x=>x.k==='daily');if(i>=0)L.splice(i+1,0,{k:'kg',label:'🧭 오늘의 계통도',sub:'위에서 아래로 쌓기 · 고르기 · 약 3분'});return L}
-/* 엄마 12/20: 오늘 할 것 = 📕 코넬노트 하나(일요일 쉼). 옛 요일 순서(dayBaseOld)는 남겨 둠 */
+/* 엄마 12/20: 오늘 할 것 = 📕 코넬노트 하나(엄마 1/1: 토·일 쉼). 옛 요일 순서(dayBaseOld)는 남겨 둠 */
 const CN_STEP={k:'cornell',label:'📕 오늘의 코넬노트',sub:'가리고 떠올리기 → 공책에 옮겨 쓰며 내 줄 쓰기 → 사진 첨삭 · 약 15분'};
 /* 🎯 엄마 12/31 「9주차 복습을 빡세게, 이번 주 시험」: 12/31~1/1은 코넬노트 대신 이것 하나(ko-w9.js). 못 끝낸 것은 앱이 다음 날로 넘김 */
 const W9_STEP={k:'w9',label:'🎯 9주차 시험 대비',sub:'틀린 문제 클리닉 → 틀린 곳 고치기 → 모의시험'},W9_TEST='2027-01-02'; /* 시험날 아침엔 아무것도 안 넣음(엄마 1/1) */
-function dayBase(d){if(d===W9_TEST)return [];if(window.KoW9.days.includes(d))return [Object.assign({},W9_STEP)];return new Date(d+'T12:00:00').getDay()===0?[]:[Object.assign({},CN_STEP)].concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
+function dayBase(d){if(d===W9_TEST)return [];if(window.KoW9.days.includes(d))return [Object.assign({},W9_STEP)];return [0,6].includes(new Date(d+'T12:00:00').getDay())?[]:[Object.assign({},CN_STEP)].concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBaseOld(d){return (KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat(kgAfterDaily(dayBase0(d))).concat(leafStep(d)).concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const wd=new Date(d+'T12:00:00').getDay();const W=MAXW;const R=Array.from({length:W},(_,i)=>i+1);
   if(wd===0)return [];
@@ -9445,7 +9445,7 @@ function stepDone(i){const s=KO_PLAN.steps[i];const loc=store(PDK())||[];if(loc.
 function stepHit(s,rows){if(!s)return false;
   return rows.some(r=>s.k==='w9'?r.type==='w9-day':s.k==='cornell'?r.type==='cornell-day':s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
 function markStep(i){const loc=store(PDK())||[];if(!loc.includes(i)){loc.push(i);store(PDK(),loc)}}
-function restView(){if(HUB.today()===W9_TEST){$('#main').innerHTML='<div class="card" style="text-align:center;padding:40px 18px"><h2 style="font-size:24px">오늘은 국어 시험 보는 날이에요</h2><div class="muted">앱에서 할 것은 없어요.</div></div>';return}$('#main').innerHTML=`<div class="card" style="text-align:center;padding:40px 18px"><div style="font-size:56px">🛌</div><h2 style="font-size:24px">오늘은 국어 쉬는 날!</h2><div class="muted">일요일은 날개 수업 듣는 날이에요. 내일 다시 만나요.</div></div>`}
+function restView(){if(HUB.today()===W9_TEST){$('#main').innerHTML='<div class="card" style="text-align:center;padding:40px 18px"><h2 style="font-size:24px">오늘은 국어 시험 보는 날이에요</h2><div class="muted">앱에서 할 것은 없어요.</div></div>';return}$('#main').innerHTML=`<div class="card" style="text-align:center;padding:40px 18px"><div style="font-size:56px">🛌</div><h2 style="font-size:24px">오늘은 국어 쉬는 날!</h2><div class="muted">월요일에 다시 만나요.</div></div>`}
 function firstOpen(){const i=KO_PLAN.steps.findIndex((_,k)=>!stepDone(k));return i<0?KO_PLAN.steps.length-1:i}
 function planBar(){const el=$('#kplan');if(!el)return;if(!PLAN){el.innerHTML='';return}const n=KO_PLAN.steps.length;if(!n){el.innerHTML=`<div class="kpbar"><b style="color:var(--navy)">📖 오늘 국어</b> <span class="muted">· 쉬는 날</span><button class="kfull" style="float:right" id="kmom">👩 엄마 보기</button></div>`;const km=$('#kmom');if(km)km.onclick=()=>$('#kprev').click();return}
   el.innerHTML=`<div class="kpbar"><b style="color:var(--navy)">📖 오늘 국어</b> <span class="muted">· ${KO_PLAN.steps.filter((_,i)=>stepDone(i)).length} / ${n} 끝</span><button class="kfull" style="float:right" id="kmom">👩 엄마 보기</button>
@@ -11072,6 +11072,8 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
   render();
   // 엄마 11/27 리포트 한 곳으로: 리포트 탭의 「더 자세히」 → ./?adm=앱:화면 (엄마 비밀번호 연 상태일 때만)
   try{const q=new URLSearchParams(location.search).get('adm');if(q&&sessionStorage.getItem('hub:mom')==='1'){const [ap,v]=q.split(':');history.replaceState(null,'',location.pathname+location.hash);RET='admin';setTimeout(()=>openApp(ap,v),0)}}catch(e){}
+  // 🔁 두 바퀴(rounds/) 안에서 ./?rd=ko 로 열리면 바로 계단국어 오늘 할 것
+  if(window.parent!==window&&/[?&]rd=ko/.test(location.search))setTimeout(()=>{openApp('ko');/* 다른 메뉴는 숨김 */try{const y=document.createElement('style');y.textContent='header,#nav,#kplan,div:has(>#kprev){display:none!important}';document.getElementById('host-ko').shadowRoot.appendChild(y)}catch(e){}},0);
   // 👀 학습랩 「미리보기」(엄마 12/4 「리포트랑 미리보기로 다 넘겨서 해볼수있게」): ./?try=en|ko|m32|write → 엄마 비밀번호 → 관리자 「직접 해 보기」와 똑같이(기록 안 남음)
   try{const q=new URLSearchParams(location.search).get('try');if(q&&/^(en|ko|m32|write)$/.test(q)){history.replaceState(null,'',location.pathname+location.hash);window.__tryGate=true;HUB.gate($h('#hub'),()=>{window.__tryGate=false;window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=q==='en'?'today':'';RET='admin';tryBar();openApp(q)})}}catch(e){}
   setTimeout(()=>{if(VIEW==='home'&&!window.__tryGate&&!document.getElementById('hub').hidden)render()},2500);

@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="55";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("nnv")===String(j.v))return;sessionStorage.setItem("nnv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="56";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("nnv")===String(j.v))return;sessionStorage.setItem("nnv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -113,13 +113,13 @@ else{
 /* 🧱 명사 블록(스피드 영어 안, 엄마 12/16 설계안 OK)
    · 관사·단수/복수·셀 수 없는 말·세는 말·is/are·수량 말 11묶음 + 관사(a·the·관사 없음) 4묶음(12/19) (noun-data.js)
    · 엄마 12/21 「탁 치면 탁」(체화): 문제는 noun-gen.js가 낱말 목록으로 묶음마다 아주 많이 만들어요(손 문제 + 자동 문제).
-   · 하루 20 = 🧱 지금 묶음 새 문제 10 + 🔀 섞기 10(지난 묶음들에서 처음 보는 문제, 규칙 이름 안 보임; 틀렸던 것 다시 최대 4개가 섞기 안에)
+   · 하루 10(엄마 1/1, 전에는 20) = 🧱 지금 묶음 새 문제 5 + 🔀 섞기 5(지난 묶음들에서 처음 보는 문제, 규칙 이름 안 보임; 틀렸던 것 다시 최대 2개가 섞기 안에)
    · 새 묶음 첫날엔 📘 개념 카드(한 화면 한 줄 + 둘 중 고르기, 맞혀야 다음 → 마지막에 모아 보기) + 🗂 나눠 넣기
    · 지금 묶음은 새 문제 한 번에 9/10 넘는 날 또는 3일 뒤 다음 묶음으로. 체화 = 섞기에서 처음 보는 문제 한 번에(정확도만, 엄마 12/21). 블록 시간은 조용히 적어만 둬요(판단·화면에 안 씀)
    · 블록: 한국어 보고 블록을 눌러 영어 만들기(함정 블록 섞음). 틀리면 정답 + 💡 이유 → 오늘 끝에 다시(맞힐 때까지, 최대 3번) + 내일 다시
    · 기록은 가족 Firebase sihun/data/speed/noun 한 문서(어느 기기·계정이든 시훈). 답마다 저장, 끄면 이어서. 블록 시간은 조용히 적기만 해요(판단·화면에 안 씀). */
 const D=window.NOUN,TRY=/try/.test(location.hash),MOCK=/mock/.test(location.hash);
-const IV=[0,1,3,7,14,30],DOC='speed/noun',AGAIN_MAX=3,NEW_N=10,MIX_N=10,MIX_REV=4,G_MAX_DAYS=3;
+const IV=[0,1,3,7,14,30],DOC='speed/noun',AGAIN_MAX=3,NEW_N=5,MIX_N=5,MIX_REV=2,G_MAX_DAYS=4;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -150,7 +150,7 @@ function curG(){if(ST.g==='')return null;if(ST.g&&GB[ST.g])return ST.g;const g=D
 function pickFresh(ids,n,keys,taken){const out=[];for(const id of shuffle(ids)){if(out.length>=n)break;if(ST.intro[id]||taken.has(id))continue;const k=IT[id].k;if(keys.has(k))continue;out.push(id);keys.add(k);taken.add(id)}
   if(out.length<n)for(const id of shuffle(ids)){if(out.length>=n)break;if(taken.has(id))continue;out.push(id);taken.add(id)}return out}
 function buildDay(d,forceG){const S=[],keys=new Set(),taken=new Set();const g=forceG||curG();let nw=[],mx=[],rv=[];
-  if(g){const B=BYG[g],hu=B.hand.filter(id=>!ST.intro[id]).slice(0,forceG?4:5);hu.forEach(id=>{taken.add(id);keys.add(IT[id].k)});nw=hu.concat(pickFresh(B.gen.length?B.gen:B.hand,NEW_N-hu.length,keys,taken))}
+  if(g){const B=BYG[g],hu=B.hand.filter(id=>!ST.intro[id]).slice(0,3);hu.forEach(id=>{taken.add(id);keys.add(IT[id].k)});nw=hu.concat(pickFresh(B.gen.length?B.gen:B.hand,NEW_N-hu.length,keys,taken))}
   // 🔀 섞기: 지난 묶음들(개념 카드 본 묶음)에서. 아직 없으면 지금 묶음에서.
   let past=D.G.filter(x=>x.id!==g&&(forceG?true:ST.gc[x.id])).map(x=>x.id);if(!past.length&&g)past=[g];
   if(!forceG){rv=dueCards(d).filter(id=>!taken.has(id)).slice(0,g?MIX_REV:MIX_REV*2);rv.forEach(id=>taken.add(id))}
@@ -186,13 +186,16 @@ function finishDay(){const d=R.date;const first=R.steps.map((s,j)=>[s,R.res[j]])
     ck:Object.fromEntries(R.steps.map((s,j)=>[s,R.res[j]]).filter(([s,r])=>s.t==='card'&&r&&r.ck).map(([s,r])=>[s.g,r.ck])),items};
   // 엄마 12/21 「속도는 그리 빠르진 못할 거야, 정확도 기준으로」: 체화 = 섞기에서 처음 보는 문제를 한 번에 맞힌 비율. 시간(ms)은 조용히 적어만 두고 판단·화면에 안 써요.
   R.sum=day;if(TRY)return;
-  // 지금 묶음 넘어가기: 새 문제 한 번에 9/10 넘는 날, 또는 그 묶음 3일째
-  if(R.g){ST.gd=ST.gd||{};ST.gd[R.g]=(ST.gd[R.g]||0)+1;const [o,n]=day.nf;if((n>=8&&o/n>=.9)||ST.gd[R.g]>=G_MAX_DAYS){const i=D.G.findIndex(x=>x.id===R.g);ST.g=D.G[i+1]?D.G[i+1].id:'';day.up=1}else ST.g=R.g}
+  // 지금 묶음 넘어가기: 그 묶음 새 문제를 모두 합쳐(이틀이면 10개) 한 번에 90% 넘을 때, 또는 4일째 (1/1 하루 10개로 줄이며 바꿈)
+  if(R.g){ST.gd=ST.gd||{};ST.gd[R.g]=(ST.gd[R.g]||0)+1;const [o,n]=(ST.gr=ST.gr||{})[R.g]=day.nf.map((x,i)=>x+((ST.gr[R.g]||[0,0])[i]));if((n>=8&&o/n>=.9)||ST.gd[R.g]>=G_MAX_DAYS){const i=D.G.findIndex(x=>x.id===R.g);ST.g=D.G[i+1]?D.G[i+1].id:'';day.up=1}else ST.g=R.g}
   ST.days[d]=day;ST.cur=null;save(true)}
 // ---------- 화면 ----------
 let V={view:'home'},R=null,UI={};
-const toSpeak=()=>TRY?'':`<a class="big" href="./${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">③ 이어서 말하기 ▶</a>`;
-function flowLine(){return `<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · ① 불규칙 동사 → <b style="color:var(--en)">② 명사 블록</b> → ③ 말하기</div>`}
+/* 두 바퀴(rounds/) 안에서 열리면(#rd) 여기까지만: 다음 앱으로는 rounds/가 넘겨요 */
+const RDS=/rd/.test(location.hash)&&window.parent!==window;
+if(RDS)document.head.insertAdjacentHTML("beforeend",'<style>[data-act=log]{display:none!important}</style>');
+const toSpeak=()=>TRY||RDS?'':`<a class="big" href="./${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">③ 이어서 말하기 ▶</a>`;
+function flowLine(){return RDS?'':`<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · ① 불규칙 동사 → <b style="color:var(--en)">② 명사 블록</b> → ③ 말하기</div>`}
 function stats(){const all=ORDER.length,inn=Object.keys(ST.intro).filter(id=>IT[id]).length;return {all,inn}}
 function homeHTML(){const d=today(),day=ST.days[d];let h=carryHTML()+(V.view==='home'&&!TRY?flowLine():'')+`<h1>🧱 명사 블록</h1>`;
   if(TRY)h+=`<div class="rule">👀 미리보기예요. 기록이 남지 않아요. 묶음을 골라 해 보세요.</div>`;
@@ -200,7 +203,7 @@ function homeHTML(){const d=today(),day=ST.days[d];let h=carryHTML()+(V.view==='
   const S=stats();
   const cg=curG();h+=`<div class="card"><span class="stat"><b>${S.inn.toLocaleString()}</b><small>푼 문제 (전체 ${S.all.toLocaleString()})</small></span><span class="stat"><b>${D.G.filter(g=>ST.gc[g.id]).length}/${D.G.length}</b><small>묶음</small></span>${cg&&!TRY?`<p class="sub" style="margin:8px 0 0">지금 묶음: ${GB[cg].n}. ${esc(GB[cg].name)}</p>`:''}</div>`;
   if(TRY){h+=`<div class="card"><h2>묶음 골라 해 보기</h2><select id="tg" style="width:100%">${D.G.map(g=>`<option value="${g.id}">${g.n}. ${esc(g.name)} (${g.I.length.toLocaleString()}문제)</option>`).join('')}</select>
-    <p class="sub" style="margin:6px 0 0">📘 개념 카드 → 🗂 나눠 넣기 → 🧱 이 묶음 10 → 🔀 다른 묶음 섞기 10</p>
+    <p class="sub" style="margin:6px 0 0">📘 개념 카드 → 🗂 나눠 넣기 → 🧱 이 묶음 5 → 🔀 다른 묶음 섞기 5</p>
     <button class="big" data-act="tryGo">이 묶음으로 해 보기</button></div>`;return h}
   if(day&&day.end){h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok)">✅ 오늘 완료</h2><p class="sub">새 블록 ${day.nf?day.nf[0]+'/'+day.nf[1]:'0'} 한 번에 · 섞기 ${day.mx?day.mx[0]+'/'+day.mx[1]:(day.rv?day.rv[0]+'/'+day.rv[1]:'0')} 한 번에</p></div>`+toSpeak()+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;return h}
   const cur=ST.cur&&ST.cur.date===d?ST.cur:null;const plan=cur||buildDay(d);
@@ -216,7 +219,7 @@ const STN={card:'📘 개념 카드',sort:'🗂 나눠 넣기',done:'완료'};
 function stepName(s){return s.t==='blk'?(s.again?'🔁 한 번 더':s.mix?'🔀 섞기':'🧱 블록'):STN[s.t]}
 function topHTML(s){const n=R.steps.length,i=R.i;if(i>0)CARRY='';return carryHTML()+topHTML0(s)}
 function topHTML0(s){const n=R.steps.length,i=R.i;const g=s.g?GB[s.g]:s.id&&!s.mix&&!(s.again&&!R.nw.includes(s.id))?GB[IT[s.id].g]:null;
-  return `<div class="top"><button class="x" data-act="home">✕ 나가기</button><div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span>${g?` <span class="sub">${g.n}. ${esc(g.name)}</span>`:''}</div>`}
+  return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span>${g?` <span class="sub">${g.n}. ${esc(g.name)}</span>`:''}</div>`}
 function blkUI(key,it){let u=UI[key];if(!u){const pool=shuffle(it.ans.concat(it.wr)).map((w,i)=>({w,i}));u=UI[key]={pool,built:[],ok:null}}return u}
 function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
   if(s.t==='card'){const g=GB[s.g],c=g.card,L=c.why.concat([c.test]),K=(D.CHK||{})[s.g]||[];let u=UI[key];if(!u)u=UI[key]={ci:R.res[R.i]?L.length:0,bad:{},ck:[]};
@@ -244,7 +247,7 @@ function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
     h+=`</div>`}
   else if(s.t==='done'){const day=R.sum||ST.days[R.date]||{};h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok);font-size:30px">✅ 오늘 완료</h2>
     <p>새 블록 한 번에 ${day.nf?day.nf[0]+' / '+day.nf[1]:'-'} · 섞기 한 번에 ${day.mx?day.mx[0]+' / '+day.mx[1]:'-'}</p>
-    <p class="sub">틀린 블록은 내일 다시 나와요. 맞힌 규칙은 처음 보는 문제로 계속 섞여 나와요.</p>${toSpeak()||'<button class="big" data-act="home">처음 화면으로</button>'}</div>`}
+    <p class="sub">틀린 블록은 내일 다시 나와요. 맞힌 규칙은 처음 보는 문제로 계속 섞여 나와요.</p>${toSpeak()||(RDS?'':'<button class="big" data-act="home">처음 화면으로</button>')}</div>`}
   return h+navHTML()}
 function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='step')h=stepHTML();else if(V.view==='log')h=`<div style="margin-bottom:6px"><button class="link" data-act="home">← 처음으로</button></div>`+NOUN_REPORT(ST,{});else if(V.view==='lock')h=lockHTML();
   $('#app').innerHTML=h;document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act](b))}

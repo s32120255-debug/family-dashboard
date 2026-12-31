@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="55";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="56";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -160,7 +160,10 @@ function pairDone(pid,ok,d){let c=ST.pairs[pid];if(!c)c=ST.pairs[pid]={box:0,due
 // ---------- 화면 ----------
 let V={view:'home'},R=null,STEPUI={};
 function tabs(on){return on==='log'?`<div style="margin-bottom:6px"><button class="link" data-act="home">← 처음으로</button></div>`:`<div class="sub" style="margin-bottom:4px">⚡ 스피드 영어 · <b style="color:var(--en)">① 불규칙 동사</b> → ② 명사 블록 → ③ 말하기</div>`}
-const toSpeak=()=>TRY?'':`<a class="big" href="noun.html${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 명사 블록 ▶</a>`;
+/* 두 바퀴(rounds/) 안에서 열리면(#rd) 여기까지만: 다음 앱으로는 rounds/가 넘겨요 */
+const RDS=/rd/.test(location.hash)&&window.parent!==window;
+if(RDS)document.head.insertAdjacentHTML("beforeend",'<style>[data-act=log]{display:none!important}</style>');
+const toSpeak=()=>TRY||RDS?'':`<a class="big" href="noun.html${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 명사 블록 ▶</a>`;
 function stats(){const L=[1,2,3].map(lv=>{const all=D.G.filter(g=>g.lv===lv).flatMap(g=>g.v.map(v=>v.b));return {lv,n:all.length,in:all.filter(introduced).length,done:all.filter(b=>ST.cards[b]&&ST.cards[b].done).length}});return L}
 const STEPN={rev:'🔁 복습',intro:'🎵 새 묶음',learn:'🎵 새 묶음',write:'✍️ 쓰기',pick:'👀 알아보기',trap:'🪤 함정',sent:'📖 문장',back:'🔄 거꾸로',pair:'⚠ 짝',test:'📝 시험',done:'완료'};
 function stepName(s){return s.rev?'🔁 복습':STEPN[s.t]}
@@ -182,7 +185,7 @@ function homeHTML(){const d=today(),day=ST.days[d];let h=tabs('home')+`<h1>🔤 
   return h}
 
 function navHTML(){return `<div class="nav"><button data-act="first">⏮ 처음</button><button data-act="prev">◀ 이전</button><button data-act="next">다음 ▶</button>${TRY&&R&&R.steps[R.i]&&R.steps[R.i].t!=='done'?'<button data-act="next" title="안 풀고 넘어가기">⏭ 건너뛰기</button>':''}</div>`}
-function topHTML(s){const n=R.steps.length,i=R.i;return `<div class="top"><button class="x" data-act="home">✕ 나가기</button><div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span></div>`}
+function topHTML(s){const n=R.steps.length,i=R.i;return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span></div>`}
 function formsBox(b){const v=VB[b];return `<div class="forms"><div><small>원형</small><b>${esc(v.b)}</b></div><div><small>과거</small><b>${esc(v.p.join(' / '))}</b></div><div><small>과거분사</small><b>${esc(v.pp.join(' / '))}</b></div></div>`}
 
 // 쓰기 계단: 혼자 2번 → 3개 중 고르기 → 다시 쓰기(보기 없음)
@@ -243,7 +246,7 @@ function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
       ${u.score!=null?`<div class="msg ${u.score>=90?'ok':'bad'}">첫 번 점수 ${u.score}점 ${u.score>=90?'· ✅ 통과!':'· 90점이 안 돼요. 틀린 칸만 다시!'}</div>`:''}<div class="msg bad">${esc(u.msg)}</div>
       ${done?`<button class="big" data-act="next">끝내기 ▶</button>`:`<button class="big" data-act="tcheck">채점</button>`}</div>`}}
   else if(s.t==='done'){const day=ST.days[R.date]||R.sum||{};h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok);font-size:30px">✅ 오늘 완료</h2><p>새 동사 ${R.nv.length}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 맞힘 ${day.rv?day.rv[0]+'/'+day.rv[1]:'-'}</p>
-    <p class="sub">오늘 배운 동사는 내일 다시 나와요(1·3·7·14·30일).</p>${toSpeak()||'<button class="big" data-act="home">처음 화면으로</button>'}</div>`}
+    <p class="sub">오늘 배운 동사는 내일 다시 나와요(1·3·7·14·30일).</p>${toSpeak()||(RDS?'':'<button class="big" data-act="home">처음 화면으로</button>')}</div>`}
   return h+navHTML()}
 
 function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='step')h=stepHTML();else if(V.view==='log')h=tabs('log')+IRR_REPORT(ST,{admin:ADMIN,ask:ADMIN_ASK,msg:ADMIN_MSG,self:true});else if(V.view==='lock')h=lockHTML();
@@ -291,7 +294,7 @@ const ACT={
   next(){const s=R.steps[R.i];
     if(['intro','learn'].includes(s.t)&&!R.res[R.i]){R.res[R.i]={t:s.t,ok:true}}
     else if(!R.res[R.i]&&s.t!=='done'){R.res[R.i]={t:s.t,b:s.b,skip:1,ok:false};if(!TRY&&(s.t==='write'||s.t==='pick')&&s.nw){/* 넘어가도 배운 걸로 치고 내일 다시 */newCard(s.b,R.date);ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(!TRY&&s.rev&&s.b)cardWrong(s.b,R.date)}
-    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(!TRY){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
+    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(!TRY&&!RDS){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
   say(){sayForms(R.steps[R.i].b)},
   sayAll(){const g=D.G.find(x=>x.id===R.steps[R.i].g);say(g.v.map(v=>[v.b,v.p[0],v.pp[0]].join(', ')).join('. '))},
   check(){const s=R.steps[R.i],u=STEPUI[R.i];ladderCheck(u,u=>{u.errs.forEach(([k,a])=>{if(k!=='b')logErr(s.b,k,a)});
@@ -318,7 +321,9 @@ const ACT={
 (async function boot(){if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));
   DB=await window.__SP.ready;ST=await load();
   if(TRY){ST=JSON.parse(JSON.stringify(ST));if(!ADMIN&&!MOCK){V={view:'lock'};render();return}}
-  if(/log/.test(location.hash))V={view:'log'};render()})();
+  if(/log/.test(location.hash))V={view:'log'};
+  else if(RDS&&!TRY&&!LOADERR&&!(ST.days[today()]&&ST.days[today()].end)){const cur=ST.cur&&ST.cur.date===today()?ST.cur:null;if(cur||buildDay(today()).steps.length>1){ACT.start();return}}
+  render()})();
 </script>
 <script src="../lab/home.js" defer></script>
 </body>
