@@ -286,7 +286,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #zp{display:flex;gap:2px}#zp[hidden]{display:none}
 </style>
 <!-- 계단영어 2 (엄마 12/3): 스피드영어 66단계 문장 생성기 + 내신 문법 · 직독직해 -->
-<script src="ko-cornell-data.js?v=4"></script><script src="ko-cornell.js?v=5"></script><script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2-gumun.js?v=2"></script><script src="en2.js?v=5"></script>
+<script src="ko-cornell-data.js?v=4"></script><script src="ko-cornell.js?v=5"></script><script src="ko-w9-data.js?v=1"></script><script src="ko-w9.js?v=1"></script><script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2-gumun.js?v=2"></script><script src="en2.js?v=5"></script>
 <script>
 /* 🔍 화면 키우기·줄이기(엄마 11/24: 잘못 눌러 화면이 커졌는데 안 줄여짐).
    두 손가락 확대는 막고(필기 칸에서 손바닥·손가락에 잘못 커지지 않게), 이 버튼으로만 크기를 바꿔요. 기기에 기억. 「100%」 = 한 번에 원래대로. */
@@ -1064,6 +1064,7 @@ table.lmap th small{font-weight:500;color:var(--muted)}
 </header>
 <nav id="nav">
   <!-- 엄마 12/20: 문제 풀이(복습·누테·숙제·워크지·빈칸·계통도·잎) 다 빼고 코넬노트 단권화만. 옛 화면 코드·기록은 그대로 둠 -->
+  <button data-v="w9">🎯 9주차 시험 대비</button>
   <button data-v="cornell">📕 오늘의 코넬노트</button>
   <button data-v="book">📚 내 책</button>
   <button data-v="log">기록</button>
@@ -9411,7 +9412,9 @@ function leafStep(d){const a={1:['bi','비문학'],2:['lit','문학'],4:['sk','�
 function kgAfterDaily(L){const i=L.findIndex(x=>x.k==='daily');if(i>=0)L.splice(i+1,0,{k:'kg',label:'🧭 오늘의 계통도',sub:'위에서 아래로 쌓기 · 고르기 · 약 3분'});return L}
 /* 엄마 12/20: 오늘 할 것 = 📕 코넬노트 하나(일요일 쉼). 옛 요일 순서(dayBaseOld)는 남겨 둠 */
 const CN_STEP={k:'cornell',label:'📕 오늘의 코넬노트',sub:'가리고 떠올리기 → 공책에 옮겨 쓰며 내 줄 쓰기 → 사진 첨삭 · 약 15분'};
-function dayBase(d){return new Date(d+'T12:00:00').getDay()===0?[]:[Object.assign({},CN_STEP)].concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
+/* 🎯 엄마 12/31 「9주차 복습을 빡세게, 이번 주 시험」: 12/31~1/2 사흘은 코넬노트 대신 이것 하나(ko-w9.js). 못 끝낸 것은 앱이 다음 날로 넘김 */
+const W9_STEP={k:'w9',label:'🎯 9주차 시험 대비',sub:'핵심 한 장 → 문제 → 틀린 것 다시'};
+function dayBase(d){if(window.KoW9.days.includes(d))return [Object.assign({},W9_STEP)];return new Date(d+'T12:00:00').getDay()===0?[]:[Object.assign({},CN_STEP)].concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBaseOld(d){return (KO_PLAN.pre[d]||[]).map(x=>Object.assign({},x)).concat(kgAfterDaily(dayBase0(d))).concat(leafStep(d)).concat((KO_PLAN.add[d]||[]).map(x=>Object.assign({},x)))}
 function dayBase0(d){if(KO_PLAN.custom[d])return KO_PLAN.custom[d].slice();const wd=new Date(d+'T12:00:00').getDay();const W=MAXW;const R=Array.from({length:W},(_,i)=>i+1);
   if(wd===0)return [];
@@ -9430,7 +9433,7 @@ const CRK=()=>'sihun_ko_carry_'+HUB.today();
 function carrySteps(){const t=HUB.today();const fz=store(CRK());if(fz)return fz;if(!KS.scanned)return [];
   const wd=weekDates().filter(d=>d<t);const L=[];
   wd.forEach(d=>{const nm='일월화수목금토'[new Date(d+'T12:00:00').getDay()];const yd=d===dkey(new Date(Date.now()-864e5));
-    dayBase(d).filter(x=>x.k!=='kg'&&x.k!=='cornell').forEach(x=>{const c=Object.assign({},x,{from:d,label:`⏪ ${yd?'어제':nm+'요일'} 밀린 것 · ${x.label}`});if(!stepHit(c,KS.all.filter(r=>HUB.dkey(r.at)>=d)))L.push(c)})});
+    dayBase(d).filter(x=>x.k!=='kg'&&x.k!=='cornell'&&x.k!=='w9').forEach(x=>{const c=Object.assign({},x,{from:d,label:`⏪ ${yd?'어제':nm+'요일'} 밀린 것 · ${x.label}`});if(!stepHit(c,KS.all.filter(r=>HUB.dkey(r.at)>=d)))L.push(c)})});
   store(CRK(),L);return L}
 async function loadExtras(d){d=d||HUB.today();if(KS.ready)await KS.ready;let L=null;try{if(!DB)DB=await HUB.db;if(DB){const x=await DB.doc('koextra/'+d).get();if(x.exists)L=(x.data()||{}).steps||[]}}catch(e){}
   if(L===null)L=store(KXK(d))||[];if(d===HUB.today()){KX=L;KO_PLAN.base=(new Date(d+'T12:00:00').getDay()===0?[]:carrySteps()).concat(dayBase(d));KO_PLAN.steps=KO_PLAN.base.concat(L.map(x=>Object.assign({},x,{label:'➕ '+x.label,sub:'엄마 추가 · '+(x.sub||'')})));if(PLAN)planBar()}return L}
@@ -9440,7 +9443,7 @@ let PLAN=true,PS=0;
 const PDK=()=>'sihun_ko_plan_'+HUB.today();
 function stepDone(i){const s=KO_PLAN.steps[i];const loc=store(PDK())||[];if(loc.includes(i))return true;return stepHit(s,s.from?KS.all.filter(r=>HUB.dkey(r.at)>=s.from):KS.today)}
 function stepHit(s,rows){if(!s)return false;
-  return rows.some(r=>s.k==='cornell'?r.type==='cornell-day':s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
+  return rows.some(r=>s.k==='w9'?r.type==='w9-day':s.k==='cornell'?r.type==='cornell-day':s.k==='daily'?r.type==='daily'&&!r.partial&&r.week===s.w&&r.day===s.day:s.k==='note'?r.type==='note'&&r.week===s.w&&r.area===s.area:s.k==='fill'?r.type==='note'&&r.mode==='fill'&&r.week===s.w&&r.area===s.area:s.k==='read'?r.type==='write'&&r.w===s.w&&r.done!==false&&(s.id?r.id===s.id:!r.bi):s.k==='hw'?r.type==='hw'&&r.set===s.set&&r.done:s.k==='test'?r.type==='test'&&String(r.range)===String(s.r)&&(r.area||null)===(s.area||null):s.k==='gram'?r.type==='gram'&&r.mode===s.mode:s.k==='leaf'?r.type==='leaf'&&r.area===s.area&&r.done:s.k==='kg'?r.type==='kg'&&r.done:s.k==='cls'?r.type==='cls'&&r.part===s.part&&r.partDone:false)}
 function markStep(i){const loc=store(PDK())||[];if(!loc.includes(i)){loc.push(i);store(PDK(),loc)}}
 function restView(){$('#main').innerHTML=`<div class="card" style="text-align:center;padding:40px 18px"><div style="font-size:56px">🛌</div><h2 style="font-size:24px">오늘은 국어 쉬는 날!</h2><div class="muted">일요일은 날개 수업 듣는 날이에요. 내일 다시 만나요.</div></div>`}
 function firstOpen(){const i=KO_PLAN.steps.findIndex((_,k)=>!stepDone(k));return i<0?KO_PLAN.steps.length-1:i}
@@ -9456,6 +9459,7 @@ async function openStep(i){PS=i;const s=KO_PLAN.steps[i];planBar();window.scroll
   if(s.k==='cls'){KH='cls';viewCls(s.part,s.cid||'w5');return}
   if(s.k==='leaf'){KH='map';ktOpenStep(s);return}
   if(s.k==='kg'){KH='kg';viewKG();return}
+  if(s.k==='w9'){KH='w9';W9.view();return}
   if(s.k==='cornell'){KH='cornell';CN.viewToday();return}
   if(s.k==='daily'){KH='daily';DW=s.w;R=null;await loadProg();const wd=weekDates();const di=DAYS.findIndex(d=>d[0]===s.day);startDaily(s.day,s.area,wd[di]||HUB.today())}
   else if(s.k==='note'){KH='note';NT={w:s.w,i:0,only:s.area,hide:false};viewNote()}
@@ -9505,7 +9509,8 @@ function momRow(r){const t=fmtT(r.at);let a='',b='',more='';
   else if(r.type==='kg'){a=`🧭 계통도 · ${r.title||''}`;b=`한 번에 ${r.first}/${r.n}`}
   else if(r.type==='cornell'){a=`📕 코넬노트 · ${r.w}주차 ${r.area} 「${r.title}」`;b=`${r.v===3?`${r.cueFirst!=null?`단서 순서 한 번에 ${r.cueFirst}/${r.blockN} · `:''}노트 고르기 한 번에 ${r.blockFirst}/${r.blockN} · 내가 쓴 줄 ${r.ok}/${r.blank} 핵심 맞음${r.hint?` (힌트 ${r.hint})`:''}${r.photo?'':' · 사진 첨삭 없음'}${r.up?` · 🎉 다음부터 ${r.level}줄`:''}${(r.hand||[]).length?` · 글씨: ${r.hand.join(' / ')}`:''}`:r.v===2?`적을 말 한 번에 ${r.pickFirst}/${r.n} · 줄여 적기 한 번에 ${r.shortFirst}/${r.n}${r.chatN?` · 잡담 알아봄 ${r.chatFirst}/${r.chatN}`:''}`:`혼자 떠올림 ${r.first}/${r.n}${r.unk?` (몰라요 ${r.unk})`:''} · 교재 보고 더함 ${r.added}줄`}${r.v===3?'':` · 단서 한 번에 ${r.cueFirst}/${r.cueN} · 요약 ${r.sumTry<=1?'한 번에':r.sumTry+'번째'}${r.copy==='paper'?' · 공책에 옮김':''}`} · ${mmss(r.sec)}`;if(r.v===3){const E=x=>String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));const L=(r.lines||[]).map(l=>`${l.ok?'✓':'🔑'} ${E(l.cue)} → ${E(l.read||'(못 읽음)')}${l.fix?` (${E(l.fix)})`:''}`);if(L.length||r.mom)more=`<div class="pvx">${L.join('<br>')}${r.mom?`<br>💬 ${E(r.mom)}`:''}</div>`}else if((r.missRows||[]).length)more=`<div class="pvx">${r.v===2?'빨간 줄':'더한 줄'}: ${r.missRows.join(' / ')}</div>`}
   else if(r.type==='cornell-rv'){a=`🙈 가리고 떠올리기 · ${r.w}주차 ${r.area} 「${r.title}」`;b=`한 번에 ${r.first}/${r.n} · 다음 ${String(r.next||'').slice(5).replace('-','/')}`;if((r.miss||[]).length)more=`<div class="pvx">막힌 단서: ${r.miss.join(' / ')}</div>`}
-  else if(r.type==='cornell-day'){return ''}
+  else if(r.type==='cornell-day'||r.type==='w9-day'){return ''}
+  else if(r.type==='w9'){a=`🎯 9주차 시험 대비 · ${r.area}`;b=r.part==='mock'?`내신형 ${r.nae}점 · 수능형 ${r.su}점`:`한 번에 ${r.first}/${r.n}`;if((r.miss||[]).length)more=`<div class="pvx">${r.miss.map(x=>`${x.no?x.no+'번 ':''}${x.q} — 고른 답: ${x.pick||'없음'} / 정답: ${x.ans}`).join('<br>')}</div>`}
   else if(r.type==='struct'){a='🧩 비문학 구조 훈련';b=`${(r.slots||[]).filter(x=>x.ok).length}/${(r.slots||[]).length} 빈칸`}
   else if(r.type==='lit'){a='📚 문학 개념';b=r.ok?'맞음':'틀림'}
   else if(r.type==='drill'){a='🎯 연습 문제';b=''}
@@ -10746,10 +10751,11 @@ function ktEnd(full){const R=KT;const S=ktStore();
 /* 오늘 할 것의 잎 칸 열기 */
 function ktOpenStep(s){const nx=ktNext(s.area);if(nx){ktStart(s.area,nx.id);return}viewMap(s.area);
   const top=$('#main .dwtop');if(top)top.insertAdjacentHTML('afterend','<div class="dwhint">이 가지 잎을 다 채웠어! 「빈 나무 처음부터 채우기」로 복습해요.</div>')}
-const VIEWS={kg:()=>viewKG(),map:()=>viewMap(),cls:()=>viewCls(),hw:()=>viewHW(),wk:()=>viewWrite(),fill:viewFill,prev:viewPrev,note:viewNote,daily:viewDaily,test:viewTest,weak:viewWeak,struct:viewStruct,gram:viewGram,lit:viewLit,read:viewRead,know:viewKnow,log:viewLog,cornell:()=>CN.viewToday(),book:()=>CN.viewBook()};
+const VIEWS={kg:()=>viewKG(),map:()=>viewMap(),cls:()=>viewCls(),hw:()=>viewHW(),wk:()=>viewWrite(),fill:viewFill,prev:viewPrev,note:viewNote,daily:viewDaily,test:viewTest,weak:viewWeak,struct:viewStruct,gram:viewGram,lit:viewLit,read:viewRead,know:viewKnow,log:viewLog,w9:()=>W9.view(),cornell:()=>CN.viewToday(),book:()=>CN.viewBook()};
 /* 📕 코넬노트 단권화(엄마 12/20) — ko-cornell.js */
 const CN=window.KoCornell({$:s=>document.querySelector(s),main:()=>$('#main'),db:()=>HUB.db,today:()=>HUB.today(),Pad:KPad,
   push:r=>{push(r)},flush:()=>flushPend(),done:()=>{const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='cornell')planAfter(PS);else HUB.back('ko')}});
+const W9=window.KoW9({$:s=>document.querySelector(s),main:()=>$('#main'),db:()=>HUB.db,today:()=>HUB.today(),push:r=>{push(r)},flush:()=>flushPend(),done:()=>{const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='w9')planAfter(PS);else HUB.back('ko')}});
 function go(v){if(!VIEWS[v])v='cornell';TAREA=null;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='weak'?'test':v)));clearInterval(window._tm);VIEWS[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{clearInterval(window._tm);resetAll();if(location.hash.slice(1)===b.dataset.v)go(b.dataset.v);else location.hash=b.dataset.v});
 
