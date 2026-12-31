@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="56";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="57";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("irv")===String(j.v))return;sessionStorage.setItem("irv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -185,7 +185,7 @@ function homeHTML(){const d=today(),day=ST.days[d];let h=tabs('home')+`<h1>🔤 
   return h}
 
 function navHTML(){return `<div class="nav"><button data-act="first">⏮ 처음</button><button data-act="prev">◀ 이전</button><button data-act="next">다음 ▶</button>${TRY&&R&&R.steps[R.i]&&R.steps[R.i].t!=='done'?'<button data-act="next" title="안 풀고 넘어가기">⏭ 건너뛰기</button>':''}</div>`}
-function topHTML(s){const n=R.steps.length,i=R.i;return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span></div>`}
+function topHTML(s){const n=R.steps.length,i=R.i;return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${RDS?'':i+1+"/"+n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span></div>`}
 function formsBox(b){const v=VB[b];return `<div class="forms"><div><small>원형</small><b>${esc(v.b)}</b></div><div><small>과거</small><b>${esc(v.p.join(' / '))}</b></div><div><small>과거분사</small><b>${esc(v.pp.join(' / '))}</b></div></div>`}
 
 // 쓰기 계단: 혼자 2번 → 3개 중 고르기 → 다시 쓰기(보기 없음)
@@ -294,7 +294,7 @@ const ACT={
   next(){const s=R.steps[R.i];
     if(['intro','learn'].includes(s.t)&&!R.res[R.i]){R.res[R.i]={t:s.t,ok:true}}
     else if(!R.res[R.i]&&s.t!=='done'){R.res[R.i]={t:s.t,b:s.b,skip:1,ok:false};if(!TRY&&(s.t==='write'||s.t==='pick')&&s.nw){/* 넘어가도 배운 걸로 치고 내일 다시 */newCard(s.b,R.date);ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(!TRY&&s.rev&&s.b)cardWrong(s.b,R.date)}
-    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(!TRY&&!RDS){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
+    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin);if(!TRY&&!RDS){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
   say(){sayForms(R.steps[R.i].b)},
   sayAll(){const g=D.G.find(x=>x.id===R.steps[R.i].g);say(g.v.map(v=>[v.b,v.p[0],v.pp[0]].join(', ')).join('. '))},
   check(){const s=R.steps[R.i],u=STEPUI[R.i];ladderCheck(u,u=>{u.errs.forEach(([k,a])=>{if(k!=='b')logErr(s.b,k,a)});

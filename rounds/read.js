@@ -71,7 +71,7 @@ function again(s){if(C.S.filter(y=>y.t===s.t&&y.k===s.k&&y.i===s.i&&y.j===s.j&&y
   /* 단어는 문장 읽기 전에 다시, 문장은 맨 끝에 */
   let p=C.S.length-1;if(s.k){p=C.i+1;while(C.S[p]&&C.S[p].k)p++;p=Math.min(p,C.i+4)}C.S.splice(p,0,z)}
 function next(){if(BUSY)return;const s=C.S[C.i];
-  C.i++;U={};if(C.S[C.i].t==='done')finish();else keep();render();scrollTo(0,0)}
+  C.i++;U={};if(C.S[C.i].t==='done'){finish();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin)}else keep();render();scrollTo(0,0)}
 function word(k,ok){const W=ES.ST.w,w=W[k];if(!w){W[k]={b:C.b,lv:0,due:ES.addDays(DAY,1),st:'R',at:DAY,wr:ok?0:1,rd:1}}
   else if(!ok){w.lv=0;w.wr=(w.wr||0)+1;w.st='R';w.due=ES.addDays(DAY,1)}
   else if(w.st==='R'&&w.due<=DAY){w.lv=(w.lv||0)+1;if(w.lv>=INT.length){w.st='G';w.g=DAY}else w.due=ES.addDays(DAY,INT[w.lv])}ES.save()}

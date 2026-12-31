@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#2f5fa3">
 <script>/* 새 버전이 올라오면 저절로 새로 받기(스피드 영어와 같은 version.json) */
-(function(){var V="56";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("nnv")===String(j.v))return;sessionStorage.setItem("nnv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
+(function(){var V="57";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){try{if(sessionStorage.getItem("nnv")===String(j.v))return;sessionStorage.setItem("nnv",String(j.v))}catch(e){}location.replace(location.pathname+"?v="+j.v+location.hash)}}).catch(function(){})}
 if(!/mock/.test(location.hash))chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!/mock/.test(location.hash))chk()});})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -219,7 +219,7 @@ const STN={card:'📘 개념 카드',sort:'🗂 나눠 넣기',done:'완료'};
 function stepName(s){return s.t==='blk'?(s.again?'🔁 한 번 더':s.mix?'🔀 섞기':'🧱 블록'):STN[s.t]}
 function topHTML(s){const n=R.steps.length,i=R.i;if(i>0)CARRY='';return carryHTML()+topHTML0(s)}
 function topHTML0(s){const n=R.steps.length,i=R.i;const g=s.g?GB[s.g]:s.id&&!s.mix&&!(s.again&&!R.nw.includes(s.id))?GB[IT[s.id].g]:null;
-  return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${i+1}/${n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span>${g?` <span class="sub">${g.n}. ${esc(g.name)}</span>`:''}</div>`}
+  return `<div class="top">${RDS?'':'<button class="x" data-act="home">✕ 나가기</button>'}<div class="bar"><b style="width:${Math.round(i/Math.max(1,n-1)*100)}%"></b></div><span class="sub">${RDS?'':i+1+"/"+n}</span></div><div style="margin-top:8px"><span class="kind">${stepName(s)}</span>${g?` <span class="sub">${g.n}. ${esc(g.name)}</span>`:''}</div>`}
 function blkUI(key,it){let u=UI[key];if(!u){const pool=shuffle(it.ans.concat(it.wr)).map((w,i)=>({w,i}));u=UI[key]={pool,built:[],ok:null}}return u}
 function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
   if(s.t==='card'){const g=GB[s.g],c=g.card,L=c.why.concat([c.test]),K=(D.CHK||{})[s.g]||[];let u=UI[key];if(!u)u=UI[key]={ci:R.res[R.i]?L.length:0,bad:{},ck:[]};
@@ -270,7 +270,7 @@ const ACT={
   next(){const s=R.steps[R.i];
     if(s.t==='card'){if(cardOpen(s)&&!TRY)return;const u=UI[R.i];if(!R.res[R.i])R.res[R.i]={t:'card',g:s.g,ck:u?u.ck:[]};if(!TRY&&!ST.gc[s.g])ST.gc[s.g]=R.date}
     if(s.t==='blk'&&!R.res[R.i]){/* 안 풀고 넘어가면 틀린 걸로: 오늘 끝·내일 다시 */blkDone(false,null,true)}
-    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done')finishDay();keep();render();scrollTo(0,0)}else{V={view:'home'};render()}},
+    if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin)}keep();render();scrollTo(0,0)}else{V={view:'home'};render()}},
   put(b){const u=UI[R.i],p=+b.dataset.p;if(u.ok!=null||u.built.includes(p))return;u.built.push(p);render()},
   unput(b){const u=UI[R.i],p=+b.dataset.p;if(u.ok!=null)return;u.built=u.built.filter(x=>x!==p);render()},
   bcheck(){const s=R.steps[R.i],it=IT[s.id],u=UI[R.i];if(!u.built.length||u.ok!=null)return;const built=u.built.map(p=>u.pool[p].w);

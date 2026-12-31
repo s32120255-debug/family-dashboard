@@ -286,7 +286,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #zp{display:flex;gap:2px}#zp[hidden]{display:none}
 </style>
 <!-- 계단영어 2 (엄마 12/3): 스피드영어 66단계 문장 생성기 + 내신 문법 · 직독직해 -->
-<script src="ko-cornell-data.js?v=6"></script><script src="ko-cornell.js?v=6"></script><script src="ko-w9-data.js?v=2"></script><script src="ko-w9-lesson.js?v=2"></script><script src="ko-w9-fri.js?v=1"></script><script src="ko-w9.js?v=5"></script><script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2-gumun.js?v=2"></script><script src="en2.js?v=5"></script>
+<script>/* 🔁 「무조건」(rounds/) 안에서 열렸나: p=a|b 는 몇 바퀴째. next() = 다음 과목으로 넘겨 달라고 알림(btn=1은 단추를 눌렀을 때) */
+if(window.parent!==window&&/[?&]rd=ko/.test(location.search))window.RDKO={q:location.search,p:new URLSearchParams(location.search).get('p')||'',next:btn=>{try{parent.postMessage({type:'rd-next',btn:btn?1:0},location.origin)}catch(e){}}};</script>
+<script src="ko-cornell-data.js?v=6"></script><script src="ko-cornell.js?v=6"></script><script src="ko-w9-data.js?v=2"></script><script src="ko-w9-lesson.js?v=2"></script><script src="ko-w9-fri.js?v=1"></script><script src="ko-w9.js?v=6"></script><script src="../sihun-speed/talk-core.js?v=10"></script><script src="../sihun-speed/talk-gen.js?v=18"></script><script src="en2-gen.js?v=3"></script><script src="en2-rules.js?v=2"></script><script src="en2-read.js?v=6"></script><script src="en2-gumun.js?v=2"></script><script src="en2.js?v=5"></script>
 <script>
 /* 🔍 화면 키우기·줄이기(엄마 11/24: 잘못 눌러 화면이 커졌는데 안 줄여짐).
    두 손가락 확대는 막고(필기 칸에서 손바닥·손가락에 잘못 커지지 않게), 이 버튼으로만 크기를 바꿔요. 기기에 기억. 「100%」 = 한 번에 원래대로. */
@@ -10754,13 +10756,13 @@ function ktOpenStep(s){const nx=ktNext(s.area);if(nx){ktStart(s.area,nx.id);retu
 const VIEWS={kg:()=>viewKG(),map:()=>viewMap(),cls:()=>viewCls(),hw:()=>viewHW(),wk:()=>viewWrite(),fill:viewFill,prev:viewPrev,note:viewNote,daily:viewDaily,test:viewTest,weak:viewWeak,struct:viewStruct,gram:viewGram,lit:viewLit,read:viewRead,know:viewKnow,log:viewLog,w9:()=>W9.view(),cornell:()=>CN.viewToday(),book:()=>CN.viewBook()};
 /* 📕 코넬노트 단권화(엄마 12/20) — ko-cornell.js */
 const CN=window.KoCornell({$:s=>document.querySelector(s),main:()=>$('#main'),db:()=>HUB.db,today:()=>HUB.today(),Pad:KPad,
-  push:r=>{push(r)},flush:()=>flushPend(),done:()=>{const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='cornell')planAfter(PS);else HUB.back('ko')}});
-const W9=window.KoW9({$:s=>document.querySelector(s),main:()=>$('#main'),db:()=>HUB.db,today:()=>HUB.today(),push:r=>{push(r)},flush:()=>flushPend(),done:()=>{const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='w9')planAfter(PS);else HUB.back('ko')}});
+  push:r=>{push(r)},flush:()=>flushPend(),done:()=>{if(window.RDKO){flushPend();RDKO.next(1);return}const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='cornell')planAfter(PS);else HUB.back('ko')}});
+const W9=window.KoW9({$:s=>document.querySelector(s),main:()=>$('#main'),db:()=>HUB.db,today:()=>HUB.today(),push:r=>{push(r)},flush:()=>flushPend(),done:()=>{if(window.RDKO){flushPend();RDKO.next(1);return}const s=KO_PLAN.steps[PS];if(PLAN&&s&&s.k==='w9')planAfter(PS);else HUB.back('ko')}});
 function go(v){if(!VIEWS[v])v='cornell';TAREA=null;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='weak'?'test':v)));clearInterval(window._tm);VIEWS[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{clearInterval(window._tm);resetAll();if(location.hash.slice(1)===b.dataset.v)go(b.dataset.v);else location.hash=b.dataset.v});
 
 document.getElementById('hubb').onclick=()=>{clearInterval(window._tm);HUB.back('ko')};
-return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode(true);resetAll();loadExtras().then(()=>openStep(firstOpen()),()=>openStep(firstOpen()));return}setPlanMode(false);if(v&&v!==KH){resetAll();KH=v}go(KH)},
+return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode(true);resetAll();/* 「무조건」 안에서는 코넬노트·시험 대비만(다른 할 것은 여기서 안 이어짐) */const fo=()=>{const i=window.RDKO?KO_PLAN.steps.findIndex(x=>x.k==='w9'||x.k==='cornell'):-1;return openStep(i<0?firstOpen():i)};loadExtras().then(fo,fo);return}setPlanMode(false);if(v&&v!==KH){resetAll();KH=v}go(KH)},
   plan(){if(!KO_PLAN.steps.length)return [HUB.today()===W9_TEST?{k:'rest',label:'📝 오늘은 국어 시험 보는 날',sub:'앱에서 할 것은 없어요',done:true}:{k:'rest',label:'🛌 오늘은 국어 쉬는 날',sub:'일요일 수업 듣는 날',done:true}];return KO_PLAN.steps.map((s,i)=>({k:s.k,label:s.label,sub:s.sub,done:stepDone(i)}))},
   leave(){clearInterval(window._tm)},
   essays(){return READS.filter(r=>r.essay&&r.essay.q).map(r=>({id:r.id,title:r.title,q:String(r.essay.q).replace(/<[^>]+>/g,'')+(r.essay.rule?' (규칙: '+String(r.essay.rule).replace(/<[^>]+>/g,'')+')':''),pg:r.essay.pg,no:r.essay.no,psg:(r.chunks||[]).map(c=>(c.paras||[]).map(pp=>pp.join(' ')).join('\n')).join('\n').replace(/<[^>]+>/g,'')}))},
@@ -11073,7 +11075,7 @@ return {open(v){clearInterval(window._tm);if(v==='plan'||(!v&&PLAN)){setPlanMode
   // 엄마 11/27 리포트 한 곳으로: 리포트 탭의 「더 자세히」 → ./?adm=앱:화면 (엄마 비밀번호 연 상태일 때만)
   try{const q=new URLSearchParams(location.search).get('adm');if(q&&sessionStorage.getItem('hub:mom')==='1'){const [ap,v]=q.split(':');history.replaceState(null,'',location.pathname+location.hash);RET='admin';setTimeout(()=>openApp(ap,v),0)}}catch(e){}
   // 🔁 두 바퀴(rounds/) 안에서 ./?rd=ko 로 열리면 바로 계단국어 오늘 할 것
-  if(window.parent!==window&&/[?&]rd=ko/.test(location.search))setTimeout(()=>{openApp('ko');/* 다른 메뉴는 숨김 */try{const y=document.createElement('style');y.textContent='header,#nav,#kplan,div:has(>#kprev){display:none!important}';document.getElementById('host-ko').shadowRoot.appendChild(y)}catch(e){}},0);
+  if(window.RDKO)setTimeout(()=>{if(!/[?&]try=/.test(RDKO.q))openApp('ko');/* 다른 메뉴는 숨김 */try{const y=document.createElement('style');y.textContent='header,#nav,#kplan,div:has(>#kprev){display:none!important}';document.getElementById('host-ko').shadowRoot.appendChild(y)}catch(e){}},0);
   // 👀 학습랩 「미리보기」(엄마 12/4 「리포트랑 미리보기로 다 넘겨서 해볼수있게」): ./?try=en|ko|m32|write → 엄마 비밀번호 → 관리자 「직접 해 보기」와 똑같이(기록 안 남음)
   try{const q=new URLSearchParams(location.search).get('try');if(q&&/^(en|ko|m32|write)$/.test(q)){history.replaceState(null,'',location.pathname+location.hash);window.__tryGate=true;HUB.gate($h('#hub'),()=>{window.__tryGate=false;window.HUBTRY=true;window.__vTryDone=null;window.TRYDAY=q==='en'?'today':'';RET='admin';tryBar();openApp(q)})}}catch(e){}
   setTimeout(()=>{if(VIEW==='home'&&!window.__tryGate&&!document.getElementById('hub').hidden)render()},2500);
