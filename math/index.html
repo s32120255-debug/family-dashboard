@@ -4369,12 +4369,12 @@ function growthLine(){
   S.cfg.order.forEach(id=>{const per=k=>{const ss=(DAYS[k].sets||[]).filter(x=>x.type===id);return ss.length?Math.min(...ss.map(x=>x.t/x.n)):null};
     const ks=past.filter(k=>per(k)!=null);if(ks.length<2)return;const a=per(ks[ks.length-2]),b=per(ks[ks.length-1]),n=tc(id).n,gain=(a-b)*n;
     if(gain>=1&&(!best||gain>best.gain))best={id,gain,a:a*n,b:b*n}});
-  if(best)return `${TYPES[best.id].name} ${fmt(best.a)} → ${fmt(best.b)}. ${Math.round(best.gain)}초 빨라졌다냥!`;
+  if(best&&!ACC())return `${TYPES[best.id].name} ${fmt(best.a)} → ${fmt(best.b)}. ${Math.round(best.gain)}초 빨라졌다냥!`;
   return `벌써 ${past.reduce((a,k)=>a+DAYS[k].sets.length,0)}판 했다냥.`;
 }
 const CHEER=["오늘도 한 판 가보자냥!","틀려도 괜찮다옹. 다시 보면 된다냥.","정확하게 먼저. 빠르기는 따라온다냥.","어제의 너보다 1초만 줄여 보자옹.","닌자는 조용히 빠르다냥. 가보자!"];
-function greetModal(){const g=growthLine();const c=CHEER[(new Date().getDate()+Object.keys(DAYS).length)%CHEER.length];
-  return `<div class="veil"><div class="sheet"><p style="font-size:20px">${CHAR[PID][0]} 시계는 내가 크는 걸 보는 거다냥!</p>
+function greetModal(){const g=growthLine();const CH=ACC()?CHEER.slice(0,3).map(x=>x.replace(" 빠르기는 따라온다냥.","")):CHEER,c=CH[(new Date().getDate()+Object.keys(DAYS).length)%CH.length];
+  return `<div class="veil"><div class="sheet"><p style="font-size:20px">${CHAR[PID][0]} ${ACC()?"천천히 해도 된다냥. 처음에 맞히는 게 중요하다옹!":"시계는 내가 크는 걸 보는 거다냥!"}</p>
    <p class="muted">${g||c}</p>
    <button class="bigbtn" data-act="greetok">시작!</button></div></div>`}
 let PRED={t:null,w:null};
@@ -4390,14 +4390,14 @@ function vIntro(){
     ${T.scaffold?`<button class="bigbtn ghost" data-act="pvset" data-arg="0">세트 보기 (칸 채우기 단계)</button><button class="bigbtn ghost" data-act="pvset" data-arg="1">세트 보기 (답 칸만 단계)</button>`:`<button class="bigbtn ghost" data-act="pvset" data-arg="1">세트 보기 (${tc(id).n}문제)</button>`}</div>`}
   const id=RUN.type,T=TYPES[id],c=tc(id),st=tst(id),n=c.n,lr=lastRun(id),bp=bestPQ(id);
   const needConcept=(!st.conceptDone||(T.conAt||[]).some(k=>baseOf(T,st.step||0)>=k&&(st.conK??-1)<k))&&!c.skipConcept;
-  const tgt=st.target?`목표 <b>${fmt(st.target*n)}</b>`
+  const acc=ACC(),tgt=acc?"":st.target?`목표 <b>${fmt(st.target*n)}</b>`
     :st.runs.length===0?`목표 <b>${fmt(finalPQ(id)*n)}</b>`
     :``;
   return `${bar(T.name)}<div class="page">
    <div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span>${T.name}</span> ${RD?"":`<span class="small muted">${T.seq?T.seq(st.step||0).list.length:n}문제</span>`}<button class="nb" data-act="concept" style="margin-left:auto;padding:6px 12px;font-size:14px;min-height:0;${needConcept?"background:var(--blue,#1f4e9c);color:#fff;border-color:transparent":""}">첫 체험</button></h2>
-     ${lr&&!T.noT?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
+     ${lr&&!T.noT&&!acc?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
      ${T.scaffold?`<p class="small"><span class="pill new">${lvl(id)===0?"칸 채우기":"답만"}</span></p>`:""}
-     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&passN(id)>1&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?st.okN||0:0}/${passN(id)}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
+     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&(acc||passN(id)>1)&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?Math.min(st.okN||0,acc?ACCD-1:99):0}/${acc?ACCD:passN(id)}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):acc?"":`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
    ${T.link?`<div class="notice" style="text-align:left;font-size:15px">🐾 ${T.link}</div>`:""}
    ${conceptCard(id)}
   </div>`;
@@ -4468,7 +4468,7 @@ function buildSet(id,lvOver){
 function updateFacts(id,probs,items){
   const T=TYPES[id],F=tst(id).facts,ms=items.map(x=>x.ms).slice().sort((a,b)=>a-b),med=ms[Math.floor(ms.length/2)]||0;
   probs.forEach((pr,k)=>{const key=T.key(pr.p),it=items[k],f=F[key]||(F[key]={p:pr.p,s:0,w:0,n:0});
-    f.n++;f.t=Math.round(it.ms);const fast=it.ok1&&it.ms<=med&&!it.skip;f.slow=it.ok1&&!fast;
+    f.n++;f.t=Math.round(it.ms);const fast=it.ok1&&!it.skip&&(ACC()||it.ms<=med);f.slow=it.ok1&&!fast;
     if(!it.ok1){f.w++;f.s=0;f.r=0}else if(fast){f.s++;if(f.s>=2){f.r=Date.now();f.w=Math.max(0,f.w-1)}}else f.s=0});
   const keys=Object.keys(F);if(keys.length>800){keys.sort((a,b)=>(F[a].n-F[b].n));keys.slice(0,keys.length-800).forEach(k=>delete F[k])}
 }
@@ -4491,7 +4491,7 @@ function vPlay(){
   const it=RUN.items[i],allow=tc(RUN.type).allow,wn=RUN.items.reduce((a,x)=>a+(x.wn!=null?x.wn:(x.tries.length&&!x.ok1?1:0)),0);
   const lives=Array.from({length:allow},(_,k)=>`<i class="${k<allow-wn?"f":""}"></i>`).join("");
   const stT=tst(RUN.type),lrT=lastRun(RUN.type),goal=stT.target?["목표",stT.target*n]:lrT?["지난번",lrT.t/lrT.n*n]:["기준",finalPQ(RUN.type)*n];
-  const noT=!!TYPES[RUN.type].noT,how=howTo(RUN.type,q),figH=q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"?RUN.user:undefined),duo=wideNow()&&/<svg/.test(figH),gw=q.kind==="multi"?270:how?(q.kind==="draw"?285:180):0;
+  const noT=!!TYPES[RUN.type].noT||ACC(),how=howTo(RUN.type,q),figH=q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"?RUN.user:undefined),duo=wideNow()&&/<svg/.test(figH),gw=q.kind==="multi"?270:how?(q.kind==="draw"?285:180):0;
   return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RD?RUN.label||"":(RUN.label?RUN.label+" · ":"")+Math.min(doneN+1,n)+" / "+n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
    ${allow>=99?"":`<div class="lives" aria-label="남은 실수 ${Math.max(0,allow-wn)}개">${lives}${wn>allow?`<span class="small muted">기록만 남기는 세트</span>`:""}</div>`}
    ${duo?`<div class="duo"><div class="stage${q.kind==="draw"?" dt":""}">${figH}</div><div class="duR">`:""}<div class="stage${!duo&&q.g&&wideNow()?" wd":""}"${gw&&!duo?` style="--gwr:${gw}px"`:""}>${how?`<div class="how">${how}</div>`:""}${duo?"":figH}
@@ -4603,6 +4603,8 @@ function nextQ(){
   if(RUN.pos>=RUN.order.length){finishSet();return}
   beginQ();render();
 }
+/* 1/1 엄마 「태블릿은 빠르게 못 할 거라 정답률 기준으로」: 아이 기록은 시간을 안 보고 처음에 맞힌 것으로만 올라감. 5문제 이하는 다 맞기, 더 많으면 1개까지. 서로 다른 날 3번이면 다음 단계. 시간은 화면에 안 보이고 기록만(기기 표시 tb) */
+const ACC=()=>PID==="sihun",ACCD=3,accOk=(n,w)=>w<=(n<=5?0:1);
 function finishSet(){
   stopTick();stopClock();
   if(RUN.duel){duFinish();return}
@@ -4615,7 +4617,7 @@ function finishSet(){
   if(ORDT.has(id)&&!RUN.rev&&w>=2&&st.ordM===false)st.ordM=true;
   const pq=t/n,fin=finalPQ(id),valid=w<=c.allow,clean=w===0&&!RUN.rev,prevRuns=st.runs.slice(),prevBest=bestPQ(id),prevLast=lastRun(id);
   const byO=[...new Set(RUN.order)].map(k=>RUN.items[k].ms),hh=Math.floor(n/2),h1=byO.slice(0,hh).reduce((a,b)=>a+b,0)/1000,h2=byO.slice(hh).reduce((a,b)=>a+b,0)/1000;
-  const rec={type:id,n,t:Math.round(t*10)/10,w,h1:Math.round(h1*10)/10,h2:Math.round(h2*10)/10,pred:RUN.pred,at:Date.now(),
+  const rec={type:id,n,tb:TABLET?1:undefined,t:Math.round(t*10)/10,w,h1:Math.round(h1*10)/10,h2:Math.round(h2*10)/10,pred:RUN.pred,at:Date.now(),
     items:RUN.items.map((x,k)=>({q:RUN.probs[k].q.text,a:(RUN.probs[k].q.a||RUN.probs[k].q.need).join("|"),g:(x.g1||[]).concat(x.tries),ok1:x.ok1,ok:x.ok,ms:Math.round(x.ms),skip:x.skip,mis:x.mis,pat:x.pat||"",o:RUN.order.indexOf(k)}))};
   const out={quick:false,pass:false,grad:false,tgtBefore:st.target,newStart:false};
   /* 1/1 sy: 잘해야 넘어가는 대신, 그 단계를 푼 날이 T.byDay일이 되면 다음 단계. 틀린 문제는 st.miss에 남겨 다음 날부터 다시 낸다 */
@@ -4623,7 +4625,12 @@ function finishSet(){
     st.miss=(st.miss||[]).filter(m=>!bad.has(T.key(m.p))).concat([...bad.values()].filter(Boolean).map(p=>({p,d:td}))).slice(-20);
     if(st.sdS!==step0){st.sdS=step0;st.sd=[]}if(!st.sd.includes(td))st.sd=st.sd.concat(td);
     if(st.sd.length>=T.byDay&&step0<stepMax(T)){st.step=step0+1;st.sdS=step0+1;st.sd=[];out.dayUp=stepLabel(T,step0+1)}}
-  if(prevRuns.length===0&&!smallS(id)&&valid&&clean&&pq<=fin&&!STEPT(T)&&!T.forever){out.quick=true;out.grad=true;st.grad=true;st.target=fin;st.start=pq}
+  const acc=ACC()&&!T.byDay,good=acc&&!RUN.rev&&accOk(n,w),addD=(k,s0)=>{if(st[k+"S"]!==s0){/* 전에 이 단계에서 통과한 적이 있으면 하루로 쳐 줌 */st[k]=k==="okD"&&st.okS===s0&&st.okN>0?["전"]:[];st[k+"S"]=s0}const d=today();if(!st[k].includes(d))st[k]=st[k].concat(d);return st[k].length};
+  if(acc){
+    if(good&&!T.forever&&!st.grad&&(!STEPT(T)||step0>=stepMax(T))){const k=addD("accG",step0);if(k>=ACCD){st.grad=true;out.grad=true}else out.accN=k}
+    if(good)out.pass=true;
+  }
+  else if(prevRuns.length===0&&!smallS(id)&&valid&&clean&&pq<=fin&&!STEPT(T)&&!T.forever){out.quick=true;out.grad=true;st.grad=true;st.target=fin;st.start=pq}
   else if(!T.byDay){
     if(valid&&clean&&pq<=fin){const d=today();if(!st.gradDays.includes(d))st.gradDays.push(d);if(st.gradDays.length>=(smallS(id)?3:2)&&!st.grad&&!T.forever&&(!STEPT(T)||(st.step||0)>=stepMax(T))){st.grad=true;out.grad=true}}
     if(st.target==null){if(prevRuns.length+1>=3){const first=prevRuns.slice(0,2).concat([{t,n}]);st.start=first.reduce((a,b)=>a+b.t/b.n,0)/first.length;st.target=Math.max(fin,st.start*.9);out.newStart=true}}
@@ -4631,13 +4638,17 @@ function finishSet(){
   }
   rec.pass=out.pass||out.quick;rec.tgt=out.tgtBefore;rec.lv=lvl(id);
   if(T.byDay)rec.step=step0;
+  else if(acc&&STEPT(T)){rec.step=RUN.rev?RUN.rev.s:step0;
+    if(good&&step0<stepMax(T)){const k=addD("okD",step0);if(k<ACCD){st.okS=step0;st.okN=k;out.accN=k}
+      else{st.okD=[];st.okDS=null;st.okN=0;st.okS=step0+1;st.step=step0+1;if(ORDT.has(id)){let nb=true;try{nb=baseOf(T,step0+1)!==baseOf(T,step0)}catch(e){}if(nb)delete st.ordM}out.stepUp=stepLabel(T,st.step);if(!T.seq)st.rev=(st.rev||[]).filter(r=>r.s!==step0).concat([{s:step0,d:today(),miss:0}]).slice(-6)}}}
   else if(STEPT(T)){rec.step=RUN.rev?RUN.rev.s:(st.step||0);out.near=!RUN.rev&&valid&&w>0&&pq<=fin&&(st.step||0)<stepMax(T)?w:0;if(!RUN.rev&&valid&&clean&&pq<=fin&&(st.step||0)<stepMax(T)){const os=st.step||0;
       /* 11/27 sy: "통과 너무 빨라, 의무적으로 체화할 게 있지 않나" → 한 단계에서 빠르고 정확한 세트를 passN()번(처음 값 2) 해야 다음 단계 */
       if(st.okS!==os){st.okS=os;st.okN=0}st.okN=(st.okN||0)+1;if(st.okN<passN(id)){out.okN=st.okN}else{st.okN=0;st.okS=os+1;st.step=os+1;if(ORDT.has(id)){let nb=true;try{nb=baseOf(T,os+1)!==baseOf(T,os)}catch(e){}if(nb)delete st.ordM}out.stepUp=stepLabel(T,st.step);if(!T.seq){st.rev=(st.rev||[]).filter(r=>r.s!==os).concat([{s:os,d:today(),miss:0}]).slice(-6)}}}}
   /* 다지기: 이틀 이상 지난 통과 단계 문제를 세트에 3개 섞어 확인 */
-  if(RUN.rev&&!PREVIEW){const r=(st.rev||[]).find(x=>x.s===RUN.rev.s);const ok=RUN.rev.idx.every(k=>RUN.items[k].ok1)&&pq<=fin;if(r){if(ok){st.rev=st.rev.filter(x=>x!==r);out.revOk=stepLabel(T,r.s)}else if((st.step||0)>r.s){st.step=r.s;st.rev=st.rev.filter(x=>x.s<r.s);out.revBack=stepLabel(T,r.s)}else st.rev=st.rev.filter(x=>x!==r)}}
-  if(T.scaffold&&lvl(id)===0&&valid&&(out.pass||out.quick||(st.target==null&&pq<=fin))){out.levelUp=true}
-  st.runs.push({d:today(),t:rec.t,w,n,pass:rec.pass});st.at=Date.now();if(st.runs.length>200)st.runs=st.runs.slice(-200);
+  if(RUN.rev&&!PREVIEW){const r=(st.rev||[]).find(x=>x.s===RUN.rev.s);const ok=acc?accOk(n,w):RUN.rev.idx.every(k=>RUN.items[k].ok1)&&pq<=fin;if(r){if(ok){st.rev=st.rev.filter(x=>x!==r);out.revOk=stepLabel(T,r.s)}else if((st.step||0)>r.s){st.step=r.s;st.rev=st.rev.filter(x=>x.s<r.s);out.revBack=stepLabel(T,r.s)}else st.rev=st.rev.filter(x=>x!==r)}}
+  if(acc){if(T.scaffold&&lvl(id)===0&&good&&addD("lvD",step0)>=ACCD)out.levelUp=true}
+  else if(T.scaffold&&lvl(id)===0&&valid&&(out.pass||out.quick||(st.target==null&&pq<=fin))){out.levelUp=true}
+  st.runs.push({d:today(),t:rec.t,w,n,pass:rec.pass,tb:rec.tb});st.at=Date.now();if(st.runs.length>200)st.runs=st.runs.slice(-200);
   updateFacts(id,RUN.probs,RUN.items);st.pool=[];
   if(out.levelUp){st.runs0=(st.runs0||[]).concat(st.runs);st.runs=[];st.level=1;st.start=null;st.target=null;st.gradDays=[];st.grad=false;out.grad=false;out.quick=false}
   rec.lab=STEPT(T)?stepLabel(T,rec.step||0):undefined;rec.up=!!(out.stepUp||out.dayUp)||undefined;rec.rv=out.revOk?"ok":out.revBack?"back":out.revMiss?"miss":undefined;
@@ -4650,19 +4661,22 @@ function finishSet(){
 /* 결과: 근거 있는 말만 */
 function vResult(){
   const {rec,out,prevBest,prevLast,id,wrongs}=LAST,T=TYPES[id],c=tc(id),st=tst(id),n=rec.n;
-  const facts=[];
-  if(T.noT){facts.push([rec.w?0:1,rec.w?`처음에 맞힌 문제 ${n-rec.w}개. 틀린 문제는 내일 다시 나온다냥.`:"처음부터 다 맞혔다냥!"]);if(out.dayUp)facts.push([1,`이 단계를 ${T.byDay}일 했다냥. 다음부터는 「${out.dayUp}」이다옹.`])}
+  const facts=[],acc=ACC();
+  if(acc&&!T.noT&&!out.ord){facts.push([rec.w?0:1,rec.w?`처음에 맞힌 문제 ${n-rec.w}개다냥.`:"처음부터 다 맞혔다냥!"]);
+    if(out.accN)facts.push([1,`이 단계 ${out.accN}일째 통과다냥. 다른 날 ${ACCD-out.accN}번 더 하면 다음 단계로 간다옹.`])}
+  else if(T.noT){facts.push([rec.w?0:1,rec.w?`처음에 맞힌 문제 ${n-rec.w}개. 틀린 문제는 내일 다시 나온다냥.`:"처음부터 다 맞혔다냥!"]);if(out.dayUp)facts.push([1,`이 단계를 ${T.byDay}일 했다냥. 다음부터는 「${out.dayUp}」이다옹.`])}
   else if(prevLast){const dl=prevLast.t/prevLast.n*n-rec.t;if(dl>=1)facts.push([1,`지난번보다 ${Math.round(dl)}초 빨라졌다냥!`]);else facts.push([0,`지난번은 ${fmt(prevLast.t/prevLast.n*n)}였다냥.`])}
-  if(!T.noT&&prevBest!=null&&rec.w<=c.allow&&rec.t/n<prevBest-0.01)facts.push([1,`내 최고 기록이다냥!`]);
+  if(!acc&&!T.noT&&prevBest!=null&&rec.w<=c.allow&&rec.t/n<prevBest-0.01)facts.push([1,`내 최고 기록이다냥!`]);
   if(out.stepUp)facts.push([1,`통과! 다음은 ${out.stepUp}이다냥.`]);
   if(out.ord===1)facts.push([1,"순서대로 하나도 안 틀렸다냥. 다음 세트는 답만 쓴다옹. 머릿속으로도 같은 순서로 간다냥."]);
   if(out.ord===2)facts.push([0,"순서 칸 세트는 시간을 안 본다냥. 하나도 안 틀리면 답만 쓰는 세트로 간다옹."]);
   if(out.okN)facts.push([1,`빠르고 정확했다냥. 이 단계 통과 ${out.okN}번째다옹. ${passN(id)-out.okN}번 더 하면 다음 단계로 간다냥.`]);
   if(out.near)facts.push([0,`빠르기는 벌써 통과다냥. 처음에 ${out.near}개만 안 틀리면 다음 단계로 간다옹.`]);
-  if(out.revOk)facts.push([1,`며칠 전 단계(${out.revOk})를 다시 봐도 빠르고 정확했다. 진짜 통과다냥!`]);
+  if(out.revOk)facts.push([1,`며칠 전 단계(${out.revOk})를 다시 봐도 ${acc?"잘 맞혔다":"빠르고 정확했다"}. 진짜 통과다냥!`]);
   if(out.revMiss)facts.push([0,`며칠 전 단계(${out.revMiss}) 문제가 조금 헷갈렸다냥. 이틀 뒤 다시 확인한다옹.`]);
   if(out.revBack&&!out.stepUp)facts.push([0,`${out.revBack} 단계로 돌아가서 한 번 더 다진다냥.`]);
   if(out.levelUp)facts.push([1,`칸 채우기 졸업! 다음부터는 답 칸만 나온다냥.`]);
+  else if(acc){if(out.grad)facts.push([1,"서로 다른 날 세 번 통과! 졸업이다냥."])}
   else if(out.quick)facts.push([1,`처음부터 기준 안! 바로 졸업이다냥.`]);
   else if(out.grad)facts.push([1,`이틀 기준 통과! 졸업이다냥.`]);
   else if(out.pass)facts.push([1,`목표 통과! 다음 목표는 ${fmt(st.target*n)}이다냥.`]);
@@ -4673,9 +4687,9 @@ function vResult(){
   const bars=`<svg viewBox="0 0 300 90" role="img" aria-label="문제별 걸린 시간">${rec.items.slice().sort((a,b)=>a.o-b.o).map((x,k)=>{const h=Math.max(3,x.ms/mx*70);return `<rect x="${k*bw+1.5}" y="${80-h}" width="${bw-3}" height="${h}" rx="2" fill="${x.ok1?"var(--blue)":"var(--amber)"}"/>`}).join("")}<line x1="0" y1="80.5" x2="300" y2="80.5" stroke="var(--line)"/><text x="0" y="90" font-size="9" fill="var(--ink-2)">1번</text><text x="300" y="90" font-size="9" text-anchor="end" fill="var(--ink-2)">${n}번</text></svg>`;
   rdTell();const left=RD?0:owed(id)-(D().done[id]||0);
   return `${bar(T.name)}<div class="page">
-   <div class="row" style="justify-content:space-between;align-items:flex-end"><div>${T.noT?"":`<p class="muted small">걸린 시간</p><p class="big">${fmt(rec.t)}</p>`}</div><div style="text-align:right"><p class="muted small">오답</p><p class="big">${rec.w}</p></div></div>
+   <div class="row" style="justify-content:space-between;align-items:flex-end"><div>${T.noT||acc?"":`<p class="muted small">걸린 시간</p><p class="big">${fmt(rec.t)}</p>`}</div><div style="text-align:right"><p class="muted small">오답</p><p class="big">${rec.w}</p></div></div>
    <div class="facts">${facts.map(([s,t])=>`<p class="${s?"star":""}">${t}</p>`).join("")}</div>
-   ${T.noT?"":`<div class="card"><p class="small muted">문제별 시간</p><div class="bars">${bars}</div></div>`}
+   ${T.noT||acc?"":`<div class="card"><p class="small muted">문제별 시간</p><div class="bars">${bars}</div></div>`}
    ${wrongs.length?`<button class="bigbtn ${rec.w>c.allow?"":"ghost"}" data-act="review">틀린 ${wrongs.length}문제 같이 보기</button>`:""}
    ${left>0?`<button class="bigbtn" data-act="again">한 판 더 (${left}판 남음)</button>`:nextItem()&&!PREVIEW?`<button class="bigbtn" data-act="open" data-arg="${nextItem()}">다음: ${TYPES[nextItem()].name} ▶</button>`:""}
    <button class="bigbtn ghost" data-act="home">처음으로</button></div>`;
@@ -4745,16 +4759,16 @@ function advanceStep(){
 function weakAn(days,core){const ks=Object.keys(days||{}).filter(k=>(days[k].sets||[]).length).sort(),use=ks.slice(-14),by={};
   use.forEach(k=>days[k].sets.forEach(x=>{if(TYPES[x.type]&&x.n)(by[x.type]=by[x.type]||[]).push(x)}));
   const rows=Object.keys(by).map(id=>{const T=TYPES[id],ss=by[id],n=ss.reduce((a,x)=>a+x.n,0),w=ss.reduce((a,x)=>a+(x.w||0),0),wr=n?w/n:0,st=((core||{}).ts||{})[id]||{},step=st.step||0;
-    const pq=ss.map(x=>x.t/x.n),h=Math.floor(pq.length/2),av=a=>a.reduce((x,y)=>x+y,0)/a.length,p1=pq.length>=4?av(pq.slice(0,h)):null,p2=pq.length>=4?av(pq.slice(h)):null,dp=p1?(p2-p1)/p1:0;
+    const pq=ss.filter(x=>x.tb).map(x=>x.t/x.n),h=Math.floor(pq.length/2),av=a=>a.reduce((x,y)=>x+y,0)/a.length,p1=pq.length>=4?av(pq.slice(0,h)):null,p2=pq.length>=4?av(pq.slice(h)):null,dp=p1?(p2-p1)/p1:0;
     let same=0;if(STEPT(T))for(let i=ss.length-1;i>=0&&ss[i].step===step&&!ss[i].up;i--)same++;
     const sg=sigOf(ss),pats=Object.entries(sg.pats).sort((a,b)=>b[1]-a[1]),clean=ss.filter(x=>!x.w).length;
-    const score=ss.length<3?0:(wr>=.15?wr*10:wr>=.08?wr*5:0)+(same>=6?1:0)+(dp>=.15?1:0);
+    const score=ss.length<3?0:(wr>=.15?wr*10:wr>=.08?wr*5:0)+(same>=6?1:0);
     const why=[];if(ks.length>=5&&ss.length>=3){
       if(wr>=.2&&pats.length&&pats[0][1]>=3)why.push(["이해 부족",`같은 모양(${pats[0][0]})으로 ${pats[0][1]}번 틀렸어요. 예시와 방법 찾기를 다시 보는 게 좋아요.`]);
       if(sg.stall>=3)why.push(["꺼내기 막힘",`오래 멈췄다가 맞힌 문제가 ${sg.stall}개예요. 알고는 있는데 바로 안 나와요. 짧게 자주가 맞아요.`]);
       if(wr<.2&&(sg.first3>=2||sg.fixed>=3))why.push(["주의",`처음 3문제에서 ${sg.first3}번 틀리고, 고쳐서 맞힌 게 ${sg.fixed}번이에요. 몰라서가 아니라 시작할 때 흐트러져요.`]);
       if(sg.lateAvg>=1)why.push(["후반 집중 저하",`세트 뒤쪽이 앞쪽보다 문제당 ${sg.lateAvg.toFixed(1)}초 느려요.`]);
-      if(wr<.08&&same>=6)why.push(["처리속도·컨디션",`거의 안 틀리는데 같은 단계에서 ${same}세트째예요. 정확하지만 시간이 모자라요. 기준 시간을 보거나 기다려 주세요.`])}
+      if(wr<.08&&same>=6)why.push(["다지는 중",`거의 안 틀리는데 같은 단계에서 ${same}세트째예요. 서로 다른 날 세 번 통과하면 저절로 올라가요.`])}
     const F=st.facts||{},bad=Object.values(F).filter(f=>f.p&&(f.w>=2||(f.slow&&f.n>=2&&!f.r))).sort((a,b)=>b.w-a.w).slice(0,6).map(f=>{try{return T.make(f.p).text}catch(e){return ""}}).filter(Boolean);
     return{id,T,ss,n,w,wr,clean,p1,p2,dp,same,step,sg,pats,score,why,bad}});
   return{nDays:ks.length,use,rows:rows.sort((a,b)=>b.score-a.score||b.ss.length-a.ss.length)}}
@@ -4767,16 +4781,16 @@ function vWeak(){const kid=PID==="sihun",days=kid?DAYS:(FDAYS.sihun||{}),core=ki
   const pct=x=>Math.round(x*100)+"%",weak=A.rows.filter(r=>r.score>0),rest=A.rows.filter(r=>r.score<=0);
   const row=r=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${r.T.name}</h3><span class="pill ${r.score>0?"warm":"ok"}">${r.score>0?"약함":"괜찮음"}</span></div>
     <dl class="kv"><dt>한 양</dt><dd>${r.ss.length}세트 · ${r.n}문제</dd><dt>처음에 맞힌 비율</dt><dd>${pct(1-r.wr)} · 하나도 안 틀린 세트 ${r.clean}/${r.ss.length}</dd>
-    ${r.p1!=null?`<dt>빠르기 (자기 기록)</dt><dd>문제당 ${r.p1.toFixed(1)}초 → ${r.p2.toFixed(1)}초 ${Math.abs(r.dp)<.05?"(비슷)":r.dp<0?`(${pct(-r.dp)} 빨라짐)`:`(${pct(r.dp)} 느려짐)`}</dd>`:""}
+    ${r.p1!=null?`<dt>빠르기 (태블릿 기록끼리)</dt><dd>문제당 ${r.p1.toFixed(1)}초 → ${r.p2.toFixed(1)}초 ${Math.abs(r.dp)<.05?"(비슷)":r.dp<0?`(${pct(-r.dp)} 빨라짐)`:`(${pct(r.dp)} 느려짐)`}</dd>`:""}
     ${STEPT(r.T)?`<dt>지금 단계</dt><dd>${r.step+1}/${stepMax(r.T)+1} ${esc(stepLabel(r.T,r.step))}${r.same>=3?` · 이 단계에서 ${r.same}세트째`:""}</dd>`:""}
     ${r.pats.length?`<dt>틀린 모양</dt><dd>${r.pats.slice(0,3).map(([k,v])=>`${esc(k)} ${v}번`).join(", ")}</dd>`:""}
     ${r.bad.length?`<dt>자주 걸리는 문제</dt><dd>${r.bad.map(esc).join(", ")}</dd>`:""}</dl>
     ${r.why.map(([k,t])=>`<p class="small"><b>${k}</b> · ${t}</p>`).join("")}</div>`;
   return `${bar("약점 리포트",`<button class="nb" data-act="go" data-arg="parent">관리자</button>`)}<div class="page">
-   <p class="small muted">시훈이 최근 기록 ${A.use.length}일치를 유형별로 봤어요. 시간은 시훈이 자기 기록끼리만 견줘요.${FCLOAD?" 불러오는 중…":""}</p>
+   <p class="small muted">시훈이 최근 기록 ${A.use.length}일치를 유형별로 봤어요. 빠르기는 1/1부터 태블릿에서 한 것끼리만 견주고, 단계와는 상관없어요.${FCLOAD?" 불러오는 중…":""}</p>
    ${A.nDays<5?`<div class="notice warm small">지금 ${A.nDays}일치 기록이에요. 막힌 이유와 약한 유형 판단은 5일치가 쌓인 뒤에 해요. 그 전에는 숫자만 보여 줘요.</div>`:""}
    ${A.rows.length?"":'<div class="notice">아직 시훈이 기록이 없어요.</div>'}
-   ${A.nDays>=5?`<div class="notice small" style="text-align:left"><b>채워 주는 방법 (${on?"켜짐":"꺼짐"})</b><br>1. 틀렸거나 느렸던 문제는 같은 유형의 다음 세트에 먼저 다시 나와요. 빠르고 정확하게 2번 맞히면 빠져요.<br>2. 약한 유형은 2개까지 하루 한 세트씩 더 나오고, 잘 되는 2세트짜리 유형에서 그만큼 줄어요. 하루 세트 수는 그대로예요.${weak.length?"":"<br>지금은 약함으로 잡힌 유형이 없어요."}</div>`:""}
+   ${A.nDays>=5?`<div class="notice small" style="text-align:left"><b>채워 주는 방법 (${on?"켜짐":"꺼짐"})</b><br>1. 틀린 문제는 같은 유형의 다음 세트에 먼저 다시 나와요. 처음에 바로 2번 맞히면 빠져요.<br>2. 약한 유형은 2개까지 하루 한 세트씩 더 나오고, 잘 되는 2세트짜리 유형에서 그만큼 줄어요. 하루 세트 수는 그대로예요.${weak.length?"":"<br>지금은 약함으로 잡힌 유형이 없어요."}</div>`:""}
    ${(A.nDays>=5?weak:[]).map(row).join("")}${(A.nDays>=5?rest:A.rows).map(row).join("")}
    <button class="nb" style="align-self:center" data-act="weak">새로 보기</button></div>`}
 function sigOf(sets){
@@ -4819,6 +4833,7 @@ function vMine(){
   const ids=S.cfg.order.filter(id=>tst(id).runs.length||(tst(id).runs0||[]).length);
   const cards=ids.map(id=>{const T=TYPES[id],st=tst(id),n=tc(id).n,runs=st.runs.slice(-24);
     if(!runs.length)return `<div class="card"><h3>${T.name}</h3><p class="small muted">칸 채우기 단계를 마쳤어. 답 칸만 단계 기록이 여기 쌓여.</p></div>`;
+    if(ACC()){const bw=300/Math.max(runs.length,8);return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${T.name}</h3>${st.grad?'<span class="pill ok">졸업</span>':""}</div><div class="bars"><svg viewBox="0 0 300 100" role="img" aria-label="${T.name} 세트별 처음에 맞힌 수">${runs.map((r,k)=>{const h=Math.max(4,(r.n-r.w)/r.n*84);return `<rect x="${k*bw+2}" y="${92-h}" width="${bw-4}" height="${h}" rx="3" fill="${r.w?"var(--blue)":"var(--green)"}"/>`}).join("")}<line x1="0" y1="92.5" x2="300" y2="92.5" stroke="var(--line)"/></svg></div><p class="small muted">높을수록 처음에 많이 맞힘 · 초록 = 다 맞힘 · 푼 세트 ${st.runs.length}</p></div>`}
     const ts=runs.map(r=>r.t/r.n*n),mx=Math.max(...ts),best=Math.min(...ts),bi=ts.indexOf(best),bw=300/Math.max(runs.length,8);
     const bars=ts.map((v,k)=>{const h=Math.max(4,v/mx*84);return `<rect x="${k*bw+2}" y="${92-h}" width="${bw-4}" height="${h}" rx="3" fill="${k===bi?"var(--green)":"var(--blue)"}" opacity="${k===bi?1:.75}"/>`}).join("");
     const tgt=st.target?`<line x1="0" x2="300" y1="${92-st.target*n/mx*84}" y2="${92-st.target*n/mx*84}" stroke="var(--amber)" stroke-dasharray="4 4"/>`:"";
@@ -4858,7 +4873,7 @@ function vBank(){
   return vBankPage(ids,typeHTML)}
 function bankBody(id){const T=TYPES[id],st=tst(id),nL=STEPT(T)?stepMax(T)+1:1;
     return `${STEPT(T)?`<div class="lvmap">${Array.from({length:nL},(_,L)=>`<span class="${(st.step||0)===L?"now":""}">${L+1}. ${esc(stepLabel(T,L))}</span>`).join("")}</div>`:""}
-      <p class="small">올라가는 법: ${T.byDay?`그 단계를 푼 날이 <b>${T.byDay}일</b>이 되면 다음 단계로 가요. 다 못 맞혀도 넘어가고, 틀린 문제는 다음 날부터 섞여서 다시 나와요. 시간은 안 재요.`:STEPT(T)?`한 세트를 <b>${fmt(finalPQ(id)*(T.seq?T.seq(0).list.length:tc(id).n))}</b> 안에, 처음에 하나도 안 틀리고 끝내면 다음 단계 → 이틀 뒤 그 단계 문제로 한 세트를 다시 확인(다지기)해서 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아가요 → 마지막 단계에서 서로 다른 날 2번 통과하면 졸업.`:`처음 3판 평균에서 출발해 통과할 때마다 목표를 10%씩 줄여요. 최종 기준 <b>${fmt(finalPQ(id)*tc(id).n)}</b> 안에 하나도 안 틀리고 서로 다른 날 2번이면 졸업.`} 빠르게 두 번 맞힌 문제는 7일 쉬고, 틀리거나 느린 문제는 더 자주 나와요.</p>
+      <p class="small">올라가는 법: ${T.byDay?`그 단계를 푼 날이 <b>${T.byDay}일</b>이 되면 다음 단계로 가요. 다 못 맞혀도 넘어가고, 틀린 문제는 다음 날부터 섞여서 다시 나와요. 시간은 안 재요.`:ACC()?`처음에 맞힌 것만 세요. 5문제 이하는 다 맞히고, 더 많으면 1개까지 틀려도 통과예요. <b>서로 다른 날 3번</b> 통과하면 ${STEPT(T)?"다음 단계로 가요. 이틀 뒤 그 단계 문제로 한 번 더 확인해요.":"졸업이에요."} 시간은 안 봐요.`:STEPT(T)?`한 세트를 <b>${fmt(finalPQ(id)*(T.seq?T.seq(0).list.length:tc(id).n))}</b> 안에, 처음에 하나도 안 틀리고 끝내면 다음 단계 → 이틀 뒤 그 단계 문제로 한 세트를 다시 확인(다지기)해서 빠르고 정확하면 진짜 통과, 아니면 그 단계로 돌아가요 → 마지막 단계에서 서로 다른 날 2번 통과하면 졸업.`:`처음 3판 평균에서 출발해 통과할 때마다 목표를 10%씩 줄여요. 최종 기준 <b>${fmt(finalPQ(id)*tc(id).n)}</b> 안에 하나도 안 틀리고 서로 다른 날 2번이면 졸업.`} ${ACC()?"처음에 두 번 이어 맞힌 문제는 7일 쉬고, 틀린 문제는 더 자주 나와요.":"빠르게 두 번 맞힌 문제는 7일 쉬고, 틀리거나 느린 문제는 더 자주 나와요."}</p>
       ${Array.from({length:nL},(_,L)=>`<div class="bk"><h4>${STEPT(T)?(L+1)+"단계 · "+esc(stepLabel(T,L)):"문제"}${STEPT(T)&&(st.step||0)===L?' <span class="pill new">지금</span>':""}</h4>
         <ol>${bankSet(id,L).map(q=>`<li><span>${esc(q.text)}</span><b>${ansTxt(q)}</b></li>`).join("")}</ol></div>`).join("")}
       <button class="nb" data-act="bankre">다른 세트 보기</button>`}
