@@ -157,13 +157,12 @@ function test() {
   if (!sel) pane = `<div class="box pane"><h2>칸을 다 채웠어요</h2><div>바꾸고 싶은 칸이 있으면 그 칸을 눌러요. 없으면 채점해요.</div><button class="btn" id="mark" style="margin-top:10px">채점하기</button></div>`;
   else {
     const c = CELL[sel], had = a[sel];
-    pane = `<div class="box pane"><div class="dh">${esc(c.c)}</div><div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>${!open ? `<div class="sub">보기를 보기 전에 머릿속으로 먼저 답해요.</div><button class="btn" id="yes">떠올랐어요</button><button class="btn ghost" id="dunno">모르겠어요</button>`
-      : order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${had === i ? '● ' : ''}${esc(c.o[i])}</button>`).join('')}</div>`;
+    pane = `<div class="box pane"><div class="dh">${esc(c.c)}</div><div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>${order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${had === i ? '● ' : ''}${esc(c.o[i])}</button>`).join('')}<button class="opt" id="dunno" style="color:var(--sub)">${had === -1 ? '● ' : ''}모르겠어요</button></div>`;
+    /* 엄마 1/1 「떠올랐어요 없애고 그냥 바로 고르고」: 칸을 누르면 바로 보기 + 모르겠어요 */
   }
   APP.innerHTML = top(`채운 칸 ${n} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML('test')}${pane}</div>` + nav([['⏮ 처음으로', 'n0'], ['◀ 이전', 'np', !sel || ks.indexOf(sel) === 0], ['다음 ▶', 'nn', !sel]].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
   APP.querySelectorAll('[data-c]').forEach((e) => e.onclick = () => { sel = e.dataset.c; open = (st().a || {})[sel] !== undefined; test(); up() });
   APP.querySelectorAll('[data-o]').forEach((e) => e.onclick = () => ans(+e.dataset.o));
-  if ($('#yes')) $('#yes').onclick = () => { open = true; test() };
   if ($('#dunno')) $('#dunno').onclick = () => ans(-1);
   if ($('#mark')) $('#mark').onclick = mark;
   const step = (d) => { let i = ks.indexOf(sel) + d; while (ks[i] && locked(ks[i])) i += d; if (!ks[i]) { if (d > 0) next() } else { sel = ks[i]; open = (st().a || {})[sel] !== undefined } test(); up() };
@@ -175,7 +174,7 @@ const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
 function ans(i) { put({ units: { [U.id]: { a: { [sel]: i } } } }); next(); test(); up() }
 function mark() {
   const cells = {};
-  allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1) } });
+  allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1), u: (o.u || 0) + ((st().a || {})[k] === -1 ? 1 : 0) } });
   put({ units: { [U.id]: { g: DAY } }, cells }); ri = 0; review(); window.scrollTo(0, 0);
 }
 /* 놓친 칸: 설명 한 번 → 다른 모양 확인 */
@@ -243,9 +242,12 @@ async function report() {
     return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
   }).join('');
   const weak = Object.entries(R.cells).filter(([k, c]) => CELL[k] && !c.ok);
+  /* 칸마다 맞음·틀림 횟수(엄마 1/1 「자주 틀리는 걸 보고 방식을 상의」): 많이 놓친 칸부터 */
+  const often = Object.entries(R.cells).filter(([k, c]) => CELL[k] && c.m).sort((x, y) => y[1].m - x[1].m || y[1].m / y[1].n - x[1].m / x[1].n);
+  const oftenBox = `<div class="box"><h2>자주 놓치는 칸</h2>${often.length ? `<table><tr><th>칸</th><th>맞음</th><th>놓침</th><th>그중 모르겠어요</th></tr>${often.map(([k, c]) => `<tr><td>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)}</td><td>${c.n - c.m}</td><td>${c.m}</td><td>${c.u || 0}</td></tr>`).join('')}</table>` : '<div class="sub">아직 없어요.</div>'}</div>`;
   APP.innerHTML = `<h1>📊 백지 테스트 리포트</h1><div class="sub">시훈 기록 · 토 문법, 일 문학</div>
     <div class="box"><h2>다음 주말에 다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침)</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
-    <div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>지도</th><th>한 번에</th><th>놓친 칸</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
+    ${oftenBox}<div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>지도</th><th>한 번에</th><th>놓친 칸</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
   $('#pv').onclick = preview;
 }
 function gate(err) {
