@@ -71,6 +71,9 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   cn:{s:'국어',wait:20000,url:KO+'c#s=ko',tr:KT+'c',doc:'kocornell/state',ok:(v,d)=>!!(v&&v.day&&v.day.date===d&&v.day.fin)},
   w9a:{s:'국어',url:KO+'a#s=ko',tr:KT+'a',doc:'kocornell/w9',ok:v=>!dawn(v&&v.at)&&dn(v,'fc','fr')},
   w9b:{s:'국어',wait:25000,url:KO+'b#s=ko',tr:KT+'b',doc:'kocornell/w9',ok:v=>!dawn(v&&v.at)&&dn(v,'fm')},
+  /* 1/1 엄마: 코넬노트 쉬고, 1/4부터 평일 국어 = 그날 복습 + 백지(ko-review, 계단국어 스레드가 만듦). cn은 지난 기록 읽기용으로 둠 */
+  rv1:{s:'국어',wait:20000,url:'../ko-review/?part=1',tr:'../ko-review/?part=1#try',doc:'koReview/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-review-done',part:1},
+  rv2:{s:'국어',wait:20000,url:'../ko-review/?part=2',tr:'../ko-review/?part=2#try',doc:'koReview/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-review-done',part:2},
   five:{s:'국어',url:'../ko-five/',tr:'../ko-five/#try',doc:'koFive/state',ok:fin,msg:'ko-five-done'},
   bl1:{s:'국어',wait:20000,url:'../ko-blank/?part=1',tr:'../ko-blank/?part=1#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-blank-done',part:1},
   bl2:{s:'국어',wait:20000,url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
@@ -81,11 +84,11 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   read:{s:'영어',url:'read.html',tr:'read.html#try',doc:'rounds/read',ok:fin}};
 /* 1/1 국어는 시험 대비 세트를 둘로 나눔. 아직 안 올라온 쪽(GONE)은 빼고 이어요 */
 const GONE=new Set();
-function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['cn','five'];let P;
-  if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[[k[0],1],[k[1],1],['m1',2],['m2',2],['irr',3],['noun',3],['read',3]],box:['국어','연산','영어']};
-  else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],[k[1],2],['m2',2],['read',2]],box:['1바퀴','2바퀴']};
+function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
+  if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],['read',3]],box:['국어','연산','영어']};
+  else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...k.slice(1).map(x=>[x,2]),['m2',2],['read',2]],box:['1바퀴','2바퀴']};
   P.L=P.L.filter(x=>!GONE.has(x[0]));return P}
-async function probe(){await Promise.all([['five','../ko-five/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
+async function probe(){await Promise.all([['five','../ko-five/'],['rv1','../ko-review/'],['rv2','../ko-review/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
 
 /* ---------- 저장 ---------- */
 let api=null;
@@ -134,7 +137,7 @@ function home(){leave();VIEW='home';const n=nextOpen(0),any=P.L.some((_,i)=>isDo
 const MOMBAR=TRY?'':'<p style="text-align:center"><a class="mb" href="#try">엄마: 내일 것 미리보기</a><a class="mb" href="#mom">리포트</a></p>';
 addEventListener('hashchange',()=>location.reload());
 const plusDay=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},dayName=n=>{const d=plusDay(n);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
-const KOOF=d=>{const w=wd(d);return d==='2027-01-01'?'시험 대비':w===6?'백지 (문법)':w===0?'백지 (문학)':['','비문학','문학','문법','스키마','떠올리기'][w]+' · 수능형'};
+const KOOF=d=>{const w=wd(d);return d==='2027-01-01'?'시험 대비':w===6?'백지 (문법)':w===0?'백지 (문학)':['','비문학 복습','문학 복습','문법 복습','스키마 복습','이번 주 백지'][w]+' · 수능형'};
 function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;P=planOf(DAY);GOT={};R={b:{}}}
 function pickDay(){const go=n=>{setDay(n);run(0)};bars();
   pg.innerHTML=`<div class="c card"><h1>👀 미리보기</h1><p class="sub">어느 날 것을 볼까요? 기록은 안 남아요.<br>위의 「다음 과목 ▶」을 누르면 안 풀고 넘어가요.</p>
