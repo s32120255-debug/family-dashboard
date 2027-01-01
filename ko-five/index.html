@@ -67,7 +67,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
    열기 ?back=같은 사이트 주소 → 마지막 단추가 그 주소로 가요.
    액자(iframe) 안이면 그날 문제를 끝내자마자 {type:'ko-five-done',date}를 보내고 끝 화면에 그대로 있어요(이동 단추 없음).
    #try 미리보기(기록 없음, ⏭ 건너뛰기) · #mom 리포트.
-   기록: sihun/data/koFive/state { days:{날짜:{q:[번호],a:{번호:{c:[고른 보기],e:근거 맞음 1/0,s:누른 문장,d:1}},fin}} } — 답 하나마다 그 칸만 합쳐 저장(통째로 덮지 않음). */
+   기록: sihun/data/koFive/state { days:{날짜:{q:[번호],a:{번호:{c:[고른 보기],e:근거 맞음 1/0(처음에 틀렸을 때만, 한 번에 맞으면 없음),s:누른 문장,d:1}},fin}} } — 답 하나마다 그 칸만 합쳐 저장(통째로 덮지 않음). */
 import { SETS, SHORTS } from './data.js?v=1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -142,18 +142,19 @@ let sel = null, sent = null;
 const cur = () => D.q.findIndex((id) => !(D.a[id] && D.a[id].d));
 function ask(i) {
   const id = D.q[i], x = Q[id], r = D.a[id] || { c: [] }, c = r.c, hit = c.includes(0), two = c.length >= 2;
-  const phase = r.d || r.z ? 'end' : !c.length ? 'pick' : hit && !two ? 'ev' : hit || two ? 'end' : 'again';
+  /* 엄마 1/1 「선택하는 거 오답일 때만」: 한 번에 맞으면 바로 끝. 틀리면 답을 알려 줄 문장 누르기(ev) → 색칠 보고 다시(again) */
+  const phase = r.d || hit || two ? 'end' : !c.length ? 'pick' : r.z ? 'again' : 'ev';
   const showHi = phase === 'again' || phase === 'end';
   const seg = (s, j) => (s[0] === '\n' ? '<br>' : j ? ' ' : '') + (phase === 'ev' ? `<span role="button" tabindex="0" class="s tap ${sent === j ? 'my' : ''}" data-s="${j}">${esc(s.replace('\n', ''))}</span>` : `<span class="s ${showHi && x.ev.includes(j) ? 'hi' : ''} ${phase === 'end' && r.s === j ? 'my' : ''}">${esc(s.replace('\n', ''))}</span>`);
   const od = order(id, x.o.length), G = isG(x.o[0]);
-  const opt = (o, j) => { const t = x.o[o], fin = phase === 'end' || phase === 'ev', cls = fin && o === 0 ? 'ok' : c.includes(o) ? 'off' : sel === o ? 'sel' : '';
+  const opt = (o, j) => { const t = x.o[o], fin = phase === 'end', cls = fin && o === 0 ? 'ok' : c.includes(o) ? 'off' : sel === o ? 'sel' : '';
     const body = isG(t) ? pic(t) : phase === 'end' ? esc(t).replace(/\{\{/g, '<mark>').replace(/\}\}/g, '</mark>') : esc(plain(t));
-    return `<button class="o ${cls}" data-o="${o}" ${fin || c.includes(o) ? 'disabled' : ''}><span>${'①②③④'[j]}</span><span style="flex:1">${body}</span></button>` };
+    return `<button class="o ${cls}" data-o="${o}" ${fin || phase === 'ev' || c.includes(o) ? 'disabled' : ''}><span>${'①②③④'[j]}</span><span style="flex:1">${body}</span></button>` };
   let foot = '';
   if (phase === 'pick') foot = `<button class="btn big" id="ok" ${sel == null ? 'disabled' : ''}>이걸로 할게요</button>`;
-  if (phase === 'again') foot = `<div class="fb">글에 색칠한 문장을 다시 읽어요.<br>${esc(HINT[x.t])}</div><button class="btn big" id="ok" ${sel == null ? 'disabled' : ''}>이걸로 할게요</button>`;
-  if (phase === 'ev') foot = `<div class="fb good"><b>맞았어요.</b> 답을 알려 준 문장을 위의 글에서 눌러요.</div><button class="btn big" id="evok" ${sent == null ? 'disabled' : ''}>이 문장이에요</button>`;
-  if (phase === 'end') foot = `<div class="fb ${hit ? 'good' : ''}"><b>${hit ? r.e === 1 ? '문장도 잘 찾았어요.' : r.e === 0 ? '색칠한 문장이 답을 알려 줘요.' : '맞았어요.' : `답은 ${'①②③④'[od.indexOf(0)]}이에요.`}</b><br>${esc(x.y)}${x.o.some((t) => t.includes('{{')) ? '<div class="sub"><mark>붉은 밑줄</mark>은 글과 다른 부분이에요.</div>' : ''}</div><button class="btn big" id="nx">${i < D.q.length - 1 ? '다음 문제' : '끝'}</button>`;
+  if (phase === 'again') foot = `<div class="fb">${r.e === 1 ? '맞아요, 그 문장이에요. ' : '색칠한 문장이 답을 알려 줘요. '}색칠한 문장을 다시 읽고 골라요.<br>${esc(HINT[x.t])}</div><button class="btn big" id="ok" ${sel == null ? 'disabled' : ''}>이걸로 할게요</button>`;
+  if (phase === 'ev') foot = `<div class="fb">다시 고르기 전에, 답을 알려 줄 문장을 위의 글에서 찾아 눌러요.</div><button class="btn big" id="evok" ${sent == null ? 'disabled' : ''}>이 문장이에요</button>`;
+  if (phase === 'end') foot = `<div class="fb ${hit ? 'good' : ''}"><b>${hit ? c[0] === 0 ? '맞았어요.' : '이번엔 맞았어요.' : `답은 ${'①②③④'[od.indexOf(0)]}이에요.`}</b><br>${esc(x.y)}${x.o.some((t) => t.includes('{{')) ? '<div class="sub"><mark>붉은 밑줄</mark>은 글과 다른 부분이에요.</div>' : ''}</div><button class="btn big" id="nx">${i < D.q.length - 1 ? '다음 문제' : '끝'}</button>`;
   $('#app').innerHTML = `${tryBar()}<div class="top">${D.q.map((q, j) => `<span class="dot ${j === i ? 'on' : D.a[q] && D.a[q].d ? 'dn' : ''}">${j + 1}</span>`).join('')}<span class="sub">${lab(id)} · ${esc(x.a)}</span></div>
   <div class="box">${x.ttl ? `<h2>${esc(x.ttl)}</h2>` : ''}<div class="p">${x.p.map(seg).join('')}</div></div>
   <div class="box"><div class="q">${esc(x.q).replace(/_(.+?)_/g, '<u>$1</u>')}</div>${x.b ? `<div class="bogi"><b>&lt;보기&gt;</b><br>${x.b}${x.bar ? bars(x.bar) : ''}</div>` : ''}
@@ -189,7 +190,7 @@ function open() {
   D = { date: t, q: ok ? d.q : plan(t), a: ok ? { ...(d.a || {}) } : {}, fin: ok && !!d.fin, pv: FR && window.PDAY ? 1 : 0 };
   if (D.fin) { $('#app').innerHTML = `<div class="box mid"><h1>오늘 ${D.q.length}문제 「완료」</h1>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); tell(); return wire() }
   if (FR || Object.keys(D.a).length || new URLSearchParams(location.search).has('back')) return step();
-  $('#app').innerHTML = `<div class="box mid"><h1>수능형 3문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.<br>글을 읽고 고른 다음, 답을 알려 준 문장을 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
+  $('#app').innerHTML = `<div class="box mid"><h1>수능형 3문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.<br>글을 읽고 골라요. 틀리면 답을 알려 줄 문장을 찾아 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
   $('#st').onclick = step; wire();
 }
 const links = () => FR ? '' : `<div style="text-align:center"><button class="btn ghost" id="lm">📊 리포트</button><button class="btn ghost" id="lt">👀 미리보기</button></div>`;
@@ -216,13 +217,13 @@ async function preview() {
 async function report() {
   if (!await momOk()) return open();
   const ds = Object.keys(ST.days).filter((d) => Object.values(ST.days[d].a || {}).some((r) => r.c && r.c.length)).sort().reverse(), ty = {}, un = new Set(SHORTS.map((x) => x.id)), us = new Set(SETS.map((s) => s.id));
-  ds.forEach((d) => ST.days[d].q.forEach((id) => { un.delete(id); us.delete(id.split('-')[0]); const r = (ST.days[d].a || {})[id]; if (!Q[id] || !r || !r.c || !r.c.length) return; const t = ty[Q[id].t] = ty[Q[id].t] || { n: 0, ok: 0, e: 0, en: 0 }; t.n++; if (right(r)) { t.ok++; if (r.e != null) { t.en++; t.e += r.e } } }));
-  const row = (d) => { const S = ST.days[d], A = S.a || {}, did = S.q.filter((id) => A[id] && A[id].c && A[id].c.length), ok = did.filter((id) => right(A[id])), ev = ok.filter((id) => A[id].e === 1);
+  ds.forEach((d) => ST.days[d].q.forEach((id) => { un.delete(id); us.delete(id.split('-')[0]); const r = (ST.days[d].a || {})[id]; if (!Q[id] || !r || !r.c || !r.c.length) return; const t = ty[Q[id].t] = ty[Q[id].t] || { n: 0, ok: 0, e: 0, en: 0 }; t.n++; if (right(r)) t.ok++; if (r.e != null) { t.en++; t.e += r.e } }));
+  const row = (d) => { const S = ST.days[d], A = S.a || {}, did = S.q.filter((id) => A[id] && A[id].c && A[id].c.length), ok = did.filter((id) => right(A[id])), ev = did.filter((id) => A[id].e === 1), en = did.filter((id) => A[id].e != null);
     const bad = did.filter((id) => Q[id] && !right(A[id]));
-    return `<tr><td>${md(d)}${S.fin ? '' : '<div class="sub">하다 멈춤</div>'}</td><td>${ok.length} / ${did.length}</td><td>${ev.length} / ${ok.length}</td><td>${bad.map((id) => { const x = Q[id], c = A[id].c[0], f = (o) => isG(x.o[o]) ? '<div style="max-width:200px">' + pic(x.o[o]) + '</div>' : esc(plain(x.o[o])); return `<details><summary>${esc(TY[x.t])} · ${esc(x.ttl || x.a)}</summary><div>${esc(x.q).replace(/_/g, '')}</div><div class="sub">고른 답: ${f(c)}</div><div class="sub">정답: ${f(0)}</div><div class="sub">${A[id].c.includes(0) ? '두 번째에 맞힘' : '두 번째에도 못 찾음'}</div></details>` }).join('') || '—'}</td></tr>` };
+    return `<tr><td>${md(d)}${S.fin ? '' : '<div class="sub">하다 멈춤</div>'}</td><td>${ok.length} / ${did.length}</td><td>${en.length ? ev.length + ' / ' + en.length : '—'}</td><td>${bad.map((id) => { const x = Q[id], c = A[id].c[0], f = (o) => isG(x.o[o]) ? '<div style="max-width:200px">' + pic(x.o[o]) + '</div>' : esc(plain(x.o[o])); return `<details><summary>${esc(TY[x.t])} · ${esc(x.ttl || x.a)}</summary><div>${esc(x.q).replace(/_/g, '')}</div><div class="sub">고른 답: ${f(c)}</div><div class="sub">정답: ${f(0)}</div><div class="sub">${A[id].c.includes(0) ? '두 번째에 맞힘' : '두 번째에도 못 찾음'}</div></details>` }).join('') || '—'}</td></tr>` };
   $('#app').innerHTML = `<h1>📊 수능형 3문제 리포트</h1>
-  <div class="box"><h2>유형별</h2>${Object.keys(ty).length ? `<table><tr><th>유형</th><th>한 번에 맞힘</th><th>답이 된 문장도 찾음</th></tr>${Object.keys(TY).filter((t) => ty[t]).sort((a, b) => ty[a].ok / ty[a].n - ty[b].ok / ty[b].n).map((t) => `<tr><td>${esc(TY[t])}</td><td>${ty[t].ok} / ${ty[t].n}</td><td>${ty[t].e} / ${ty[t].en}</td></tr>`).join('')}</table>` : '<div class="sub">아직 기록이 없어요. 1월 4일 월요일에 시작해요.</div>'}<div class="sub">한 번에 못 맞힌 유형은 다음에 새 문제로 다시 나와요.</div></div>
-  <div class="box"><h2>날마다</h2><table><tr><th>날</th><th>한 번에</th><th>문장 찾음</th><th>한 번에 못 맞힌 것</th></tr>${ds.slice(0, 21).map(row).join('') || '<tr><td colspan="4" class="sub">아직 없어요.</td></tr>'}</table></div>
+  <div class="box"><h2>유형별</h2>${Object.keys(ty).length ? `<table><tr><th>유형</th><th>한 번에 맞힘</th><th>틀린 뒤 문장 찾음</th></tr>${Object.keys(TY).filter((t) => ty[t]).sort((a, b) => ty[a].ok / ty[a].n - ty[b].ok / ty[b].n).map((t) => `<tr><td>${esc(TY[t])}</td><td>${ty[t].ok} / ${ty[t].n}</td><td>${ty[t].en ? ty[t].e + ' / ' + ty[t].en : '—'}</td></tr>`).join('')}</table>` : '<div class="sub">아직 기록이 없어요. 1월 4일 월요일에 시작해요.</div>'}<div class="sub">한 번에 못 맞힌 유형은 다음에 새 문제로 다시 나와요.</div></div>
+  <div class="box"><h2>날마다</h2><table><tr><th>날</th><th>한 번에</th><th>틀린 뒤 문장 찾음</th><th>한 번에 못 맞힌 것</th></tr>${ds.slice(0, 21).map(row).join('') || '<tr><td colspan="4" class="sub">아직 없어요.</td></tr>'}</table></div>
   <div class="sub">안 풀어 본 지문 ${us.size}개 · 짧은 글 ${un.size}개가 남아 있어요.</div>
   <button class="btn ghost" id="bk">처음으로</button><button class="btn ghost" id="lt">👀 미리보기</button>`;
   $('#bk').onclick = open; $('#lt').onclick = preview;
