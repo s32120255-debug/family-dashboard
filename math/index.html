@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798790000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798804466";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3364,7 +3364,7 @@ TYPES.TG={forever:true,byDay:4,noT:true,n:5,name:"글과 그래프",code:"그래
   lv:["축 읽기부터 차근차근","글과 그래프 오가기","두 선 · 줄어드는 선","섞어서"],
   rand:L=>mk(pick(MIX[Math.min(L,3)]),null,L),key:p=>JSON.stringify({...p,o:0,o2:0}),make:p=>M[p.k](p),pat:p=>KN[p.k],
   build:(st,n)=>{const L=Math.min(st.step||0,3),K=MIX[L].slice();if(L===3&&Math.random()<.5)K[0]="two";const old=T0(st,1),out=[];old.forEach(p=>{const i=K.indexOf(p.k);K.splice(i<0?0:i,1)});
-    K.forEach(k=>{const p=mk(k,st,L);if(k==="s2g"&&!PREVIEW)st.sg=((st.sg||[]).concat(p.i)).slice(-16);out.push(p)});const at={read:0,g2s:1,two:1,s2g:2,neg:3,draw:4,rule:5};out.push(...old);out.sort((a,b)=>at[a.k]-at[b.k]);while(out.length<n)out.push(mk(pick(K),st,L));return out.slice(0,n)},
+    K.forEach(k=>{const p=mk(k,st,L);if(k==="s2g"&&!PREVIEW)st.sg=((st.sg||[]).concat(p.i)).slice(-16);out.push(p)});const at={read:0,g2s:1,two:1,s2g:2,neg:3,draw:4,rule:5};out.push(...old);out.sort((a,b)=>at[a.k]-at[b.k]);while(out.length<n)out.push(mk(pick(K),st,L));/* 수를 줄인 날에도 그리기는 남김 */while(out.length>n){const L2=out.filter(p=>p.k!=="draw");out.splice(out.indexOf(L2.length?pick(L2):out[out.length-1]),1)}return out},
   steps:p=>{const q=M[p.k](p),fig=p.k==="draw"?tgDraw(q.draw,q.draw.want):q.g?`<div class="tgone">${q.g[q.a[0]]}</div>`:q.fig;return{head:`<span style="font-size:.7em">${KN[p.k]}</span>`,fig,list:[{h:`<span class="sub w">${p.k==="s2g"?STO[p.i][0]+"<br>":p.k==="draw"?LC(p)[0](p.b,p.a)+"<br>":""}${p.k==="s2g"?"이 그래프":p.k==="draw"?"점의 높이는 "+q.a[0]:`${p.neg?"맞지 않는 문장은 ":""}「${q.a[0]}」`}. 맞아?</span>`,a:["O"],kind:"ox",hints:[q.why]}]}},
   cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`;return card("① 그래프","두 가지가 함께 어떻게 바뀌는지 선으로 보여 준 그림이다냥. 아래 줄이 <b>가로축</b>, 왼쪽 줄이 <b>세로축</b>이다옹.")+card("② 기준","왼쪽에서 오른쪽으로 갈 때 선이 <b>올라가면</b> 늘어난 것, <b>평평하면</b> 그대로, <b>내려가면</b> 줄어든 것.")
     +`<span class="ccw"><b class="ccn">③ 예시</b><span class="fig" style="display:block;margin:4px 0">${tgSVG({y:"물의 높이(cm)",x:"시간(분)",xm:10,ym:10,yt:[0,5,10],xt:[0,5,10].map(v=>[v,v]),lines:[{p:SH.upFlatUp}]})}</span><span class="ccd">물을 받다가(올라감) → 잠그고(평평) → 다시 틀었다(올라감).</span></span>`+card("④ 판별법","1. 가로축과 세로축이 무엇인지 읽었나?<br>2. 처음 점은 어디서 시작하나?<br>3. 한 칸 갈 때 얼마나 바뀌나?")}};
@@ -4034,7 +4034,8 @@ loadLocal();
 
 /* 단계마다 걸리는 시간이 크게 다른 유형은 T.secAt(바탕 단계)로 문제당 초를 따로 준다. 부모가 관리자에서 직접 고친 값이 있으면 그 값이 먼저 */
 const secNow=(id,T)=>{if(!T.secAt)return T.sec;const k=typeof RUN!=="undefined"&&RUN&&RUN.type===id&&RUN.rev?RUN.rev.s:((S.ts[id]||{}).step||0);return T.secAt(baseOf(T,k))};
-const tc=id=>{const T=TYPES[id],c=S.cfg.tc[id]||{};return{sec:c.sec??secNow(id,T),allow:c.allow??99,n:c.n??(T.n||10),skipConcept:!!c.skipConcept,home:!!c.home}};
+/* 「무조건」 미리보기(#rd=1t)에서만: 지도·그래프가 들어가는 날 글과 그래프 수(rounds/의 __TGN). 진짜 공부는 그대로 */const TGN=()=>{try{return RDT&&+parent.__TGN||0}catch(e){return 0}};
+const tc=id=>{const T=TYPES[id],c=S.cfg.tc[id]||{};return{sec:c.sec??secNow(id,T),allow:c.allow??99,n:(id==="TG"&&TGN())||(c.n??(T.n||10)),skipConcept:!!c.skipConcept,home:!!c.home}};
 const tst=id=>{const t=S.ts[id]||(S.ts[id]={runs:[],start:null,target:null,grad:false,gradDays:[],conceptDone:false,pool:[]});if(!t.facts)t.facts={};return t};
 const lvl=id=>TYPES[id].scaffold?(tst(id).level||0):1;
 /* 어른 계정은 어른 속도 기준: 아이 기준 시간 × adultK (처음 값 0.6) */
