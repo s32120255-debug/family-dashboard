@@ -6,7 +6,7 @@
 // GET ?days=1~31(기본 1)&app=rounds,math,irr,noun,read,cornell,w9,five,blank(비우면 전부), 머리글 x-read-key
 // ===================================================================================
 const crypto = require("crypto");
-const KEY_HASH = "";
+const KEY_HASH = "7f9d3c66061b9509ab515e7b6038009e6982d7dbc508d81b265096c50d24dfd2";
 
 const unpack = (v) => (v && typeof v._j === "string" ? JSON.parse(v._j) : v || {});
 const obj = (v) => (v && typeof v === "object" ? v : {});
