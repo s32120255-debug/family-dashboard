@@ -81,12 +81,14 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   m2:{s:'연산',wait:10000,url:'../math/?r=2d#rd=2',tr:'../math/?r=2td#rd=2t',msg:'rd-done'},
   irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:(v,d)=>fin(v,d)&&!passed(v,d)},
   noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin},
+  wd:{s:'영어',wait:3000,url:'read.html?w=1',tr:'read.html?w=1#try',doc:'rounds/read',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&v.days[d].rw)},
   read:{s:'영어',url:'read.html',tr:'read.html#try',doc:'rounds/read',ok:fin}};
 /* 1/1 국어는 시험 대비 세트를 둘로 나눔. 아직 안 올라온 쪽(GONE)은 빼고 이어요 */
 const GONE=new Set();
+/* 1/2부터 1바퀴 끝에 지난 단어 5개 꺼내기(엄마 1/1) */const WD=(d,g)=>d>='2027-01-02'?[['wd',g]]:[];
 function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
-  if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],['read',3]],box:['국어','연산','영어']};
-  else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...k.slice(1).map(x=>[x,2]),['m2',2],['read',2]],box:['1바퀴','2바퀴']};
+  if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],...WD(d,3),['read',3]],box:['국어','연산','영어']};
+  else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...WD(d,1),...k.slice(1).map(x=>[x,2]),['m2',2],['read',2]],box:['1바퀴','2바퀴']};
   P.L=P.L.filter(x=>!GONE.has(x[0]));return P}
 async function probe(){await Promise.all([['five','../ko-five/'],['rv1','../ko-review/'],['rv2','../ko-review/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
 
@@ -193,14 +195,14 @@ async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
     let mo=0,mn=0;((MD[j]||{}).sets||[]).forEach(s=>{mn+=s.n||0;mo+=(s.n||0)-(s.w||0)});
     let eo=0,en=0;((((irr||{}).days||{})[d]||{}).items||[]).forEach(x=>{if(['write','sent','back','pick','pair','reg'].includes(x.t)){en++;if(x.ok)eo++}});
     const nd=((noun||{}).days||{})[d];if(nd)[nd.nf,nd.mx,nd.rv].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
-    const rk=((rd||{}).days||{})[d];if(rk)[rk.w,rk.s,rk.tq,rk.q].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
+    const rk=((rd||{}).days||{})[d];if(rk)[(rk.rw||{}).w,rk.w,rk.s,rk.g,rk.tq,rk.q].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
     return {d,r,t,skip,done,n:planOf(d).L.length,r1:!!(r.brk&&!r.end),mo,mn,eo,en}});
   const sum=m=>{const L=D.filter(x=>x.r.mode===m&&x.r.end&&x.d!=='2027-01-01');if(!L.length)return `<td>아직 없음</td>`;const s=f=>L.reduce((a,x)=>a+f(x),0),f=L.filter(x=>x.r.feel!=null);
     return `<td>${L.length}일 · 하루 ${min(s(x=>x.t.국어+x.t.연산+x.t.영어)/L.length)}<br>연산 한 번에 ${pc(s(x=>x.mo),s(x=>x.mn))} · 영어 ${pc(s(x=>x.eo),s(x=>x.en))}<br>「힘들었어요」 ${f.filter(x=>x.r.feel>0).length} / ${f.length}일</td>`};
   pg.innerHTML=`<div class="w"><h1>📊 무조건 리포트</h1><div class="card"><h2>두 바퀴와 과목별 견주기</h2><div class="sc"><table><tr><th>두 바퀴</th><th>과목별 (1/11~1/15)</th></tr><tr>${sum('two')}${sum('subj')}</tr></table></div><p class="sub">끝까지 한 날만 세요. 1/1은 시험 전날이라 뺐어요. 두 쪽 모두 5일쯤 모이면 견줄 수 있어요.</p></div>
   <div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div>${window.IRR_CHECK?IRR_CHECK(ir2):''}${RDR(rd)}</div>`}
 function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20),K={new:'새 단어와 문장',fin:'다시 읽기와 문제',back:'다시 보기'},x=a=>a&&a[1]?a[0]+' / '+a[1]:'-',nm=b=>String(b).replace(/^esci0*/,'과학 ').replace(/^ehis0*/,'역사 ');
-  return `<div class="card"><h2>영어 읽기</h2>${L.length?`<div class="sc"><table><tr><th>날짜</th><th>책</th><th>한 것</th><th>단어</th><th>직독직해 덩어리</th><th>문장 뜻 · 문제</th></tr>${L.map(([d,v])=>`<tr><td>${d.slice(5).replace('-','/')}</td><td>${esc(nm(v.b))}</td><td>${K[v.kind]||''}${v.kind==='new'?`<br><small>${v.from+1}~${v.to}번 문장</small>`:''}${(v.nw||[]).length?`<br><small>${v.nw.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${x(v.w)}</td><td>${x(v.s)}</td><td>${x(v.tq)} · ${x(v.q)}</td></tr>`).join('')}</table></div><p class="sub">모두 한 번에 맞힌 수예요.</p>`:'<p>아직 기록이 없어요.</p>'}</div>`}
+  return `<div class="card"><h2>영어 읽기</h2>${L.length?`<div class="sc"><table><tr><th>날짜</th><th>책</th><th>한 것</th><th>지난 단어(1바퀴)</th><th>새 단어</th><th>직독직해 덩어리</th><th>긴 문장</th><th>문장 뜻 · 문제</th><th>골라서 틀림 / 모르겠어요</th></tr>${L.map(([d,v])=>`<tr><td>${d.slice(5).replace('-','/')}</td><td>${esc(nm(v.b))}</td><td>${K[v.kind]||''}${v.kind==='new'?`<br><small>${v.from+1}~${v.to}번 문장</small>`:''}${(v.nw||[]).length?`<br><small>${v.nw.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${x((v.rw||{}).w)}${((v.rw||{}).x||[]).length?`<br><small>틀림: ${v.rw.x.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}${((v.rw||{}).dk||[]).length?`<br><small>모르겠어요: ${v.rw.dk.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${x(v.w)}</td><td>${x(v.s)}</td><td>${x(v.g)}</td><td>${x(v.tq)} · ${x(v.q)}</td><td>${v.dk==null?'-':`${[v.w,v.s,v.g,v.tq,v.q].reduce((a,b)=>a+(b?b[1]-b[0]:0),0)-v.dk} / ${v.dk}`}</td></tr>`).join('')}</table></div><p class="sub">모두 한 번에 맞힌 수예요. 문제는 근거 문장까지 맞아야 맞힌 것으로 세요. 「골라서 틀림」이 많고 「모르겠어요」가 적으면 찍고 있는 거예요.</p>`:'<p>아직 기록이 없어요.</p>'}</div>`}
 
 /* ---------- 시작 ---------- */
 (async()=>{try{api=await connect()}catch(e){pg.innerHTML='<div class="c card">인터넷에 못 이어졌어요.<button class="big" id="re">다시 열기</button></div>';$('re').onclick=()=>location.reload();return}
