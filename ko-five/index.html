@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>/* 「무조건」 미리보기에서 고른 날(rounds/ #try의 __PD = 며칠 뒤). 평소엔 아무 일도 안 함 */try{const p=parent!==self&&parent.__PD;if(p){self.PDAY=p;self.Date=new Proxy(Date,{construct:(t,a)=>a.length?new t(...a):new t(t.now()+p*864e5)})}}catch(e){}</script>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>수능형 5문제</title>
@@ -177,7 +177,7 @@ function open() {
   const wd = new Date().getDay();
   if (t < START || wd === 0 || wd === 6) { D = { date: t }; $('#app').innerHTML = `<div class="box mid"><h1>수능형 5문제</h1><p>오늘은 없어요.${t < START ? ' 1월 4일 월요일에 시작해요.' : ' 월요일에 만나요.'}</p>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); return wire() }
   const d = ST.days[t] || {}; const ok = d.q && d.q.every((id) => Q[id]);
-  D = { date: t, q: ok ? d.q : plan(t), a: ok ? { ...(d.a || {}) } : {}, fin: ok && !!d.fin };
+  D = { date: t, q: ok ? d.q : plan(t), a: ok ? { ...(d.a || {}) } : {}, fin: ok && !!d.fin, pv: FR && window.PDAY ? 1 : 0 };
   if (D.fin) { $('#app').innerHTML = `<div class="box mid"><h1>오늘 5문제 「완료」</h1>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); tell(); return wire() }
   if (FR || Object.keys(D.a).length || new URLSearchParams(location.search).has('back')) return step();
   $('#app').innerHTML = `<div class="box mid"><h1>수능형 5문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q[4]].a)}<br>${wasFri() ? '금요일' : '어제'} 영역 2문제, 오늘 영역 3문제예요.<br>글을 읽고 고른 다음, 답을 알려 준 문장을 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
@@ -226,7 +226,7 @@ let started = false;
 onAuthStateChanged(auth, async (u) => {
   if (!u) return gate(); if (started) return;
   try { const s = await F.getDoc(REF); ST = s.exists() ? s.data() : { days: {} }; if (!ST.days) ST.days = {} } catch (e) { return gate(e.code === 'permission-denied' ? '가족 계정이 아니에요' : '가족 서버에 못 이었어요. 인터넷을 확인하고 다시 열어요.') }
-  started = true; const h = location.hash; if (h === '#mom') return report(); if (h === '#try') return preview(); open();
+  started = true; const h = location.hash; if (h === '#mom') return report(); if (h === '#try' && !(FR && window.PDAY)) return preview(); open();
 });
 </script>
 </body>

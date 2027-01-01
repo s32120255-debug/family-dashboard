@@ -56,7 +56,7 @@ function css(){return `<style>
 .cn-lock{color:#999;border:2px dashed #ccd;border-radius:12px;padding:8px 12px;margin-top:6px}
 </style>`}
 /* ---------- 상태 저장 ---------- */
-async function load(){if(LOADED&&LT===isTry())return;LOADED=true;LT=isTry();ST={v:3,pages:{},day:null,blank:1,streak:0};if(isTry())return;
+async function load(){if(LOADED&&LT===isTry())return;LOADED=true;LT=isTry();ST={v:3,pages:{},day:null,blank:1,streak:0};if(isTry()&&!window.PDAY)return;
   try{const db=await api.db();if(db){const s=await db.doc('kocornell/state').get();if(s.exists&&s.data())ST=Object.assign({pages:{},day:null,blank:1,streak:0},s.data())}}catch(e){}
   if(ST.v!==3)ST={v:3,pages:{},day:null,blank:1,streak:0}}   // 12/20 앞 판(빈칸·필기 고르기)은 시훈이가 쓰기 전에 바뀜 → 버림
 function save(now){if(isTry())return;clearTimeout(SAVET);const go=async()=>{try{const db=await api.db();if(db)await db.doc('kocornell/state').set(Object.assign({},ST,{v:3,at:new Date().toISOString()}))}catch(e){}};if(now)return go();SAVET=setTimeout(go,250)}

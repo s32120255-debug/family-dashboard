@@ -126,8 +126,9 @@ function tryMenu(id){C={b:id,S:[{t:'done'}],i:0,r:{},kind:'new',to:0};const go=(
   ES.box('<div>책을 펴는 중…</div>');
   try{const s=await F.getDoc(ref());if(s.exists())RS=Object.assign({books:{},days:{}},s.data());
     await ES.sync();const cur=(()=>{try{return JSON.parse(RS.cur||'null')}catch(e){return null}})();
-    const id=TRY?(window.EB_EASY||[])[0]:cur&&cur.date===DAY?cur.b:await pick();await open(id);
-    if(TRY)return tryMenu(id);
+    const PD=TRY&&window.PDAY;if(PD){const r=await ES.readAll(ES.me());Object.assign(ES.ST,r)}
+    const id=TRY&&!PD?(window.EB_EASY||[])[0]:cur&&cur.date===DAY?cur.b:await pick();await open(id);
+    if(TRY&&!PD)return tryMenu(id);
     C=cur&&cur.date===DAY?cur:build(id);if(C.S.length===1){finish()}else if(!C.i)keep();render()}
   catch(e){console.warn(e);ES.box('<div>책을 못 열었어요. 인터넷을 확인하고 다시 열어 주세요.</div><div class="nav" style="justify-content:center"><button class="b p" id="re">다시 열기</button></div>');$('#re').onclick=()=>location.reload()}})();
 window.__RD={get C(){return C},get RS(){return RS},build,next,get SENT(){return SENT},get DK(){return DK}};
