@@ -140,8 +140,8 @@ function errType(it,built){const A=it.ans.map(x=>x.toLowerCase()),B=built.map(x=
 let DB=null,ST=null,saveT=null,LOADERR=false;
 function blank(){return {v:1,daily:10,cards:{},intro:{},gc:{},days:{},errs:[],cur:null}}
 async function load(){if(!DB)return blank();try{const s=await DB.get(DOC);return Object.assign(blank(),s||{})}catch(e){LOADERR=true;return blank()}}
-function save(now){if(TRY||!DB)return;ST.updated=new Date().toISOString();clearTimeout(saveT);const go=()=>DB.set(DOC,ST).catch(()=>{});if(now)go();else saveT=setTimeout(go,300)}
-addEventListener('pagehide',()=>{if(!TRY&&DB&&ST){clearTimeout(saveT);DB.set(DOC,ST).catch(()=>{})}});
+function save(now){if(TRY||!DB||LOADERR)return;ST.updated=new Date().toISOString();clearTimeout(saveT);const go=()=>DB.set(DOC,ST).catch(()=>{});if(now)go();else saveT=setTimeout(go,300)}
+addEventListener('pagehide',()=>{if(!TRY&&DB&&ST&&!LOADERR){clearTimeout(saveT);DB.set(DOC,ST).catch(()=>{})}});
 // ---------- 하루 만들기 ----------
 function dueCards(d){return Object.keys(ST.cards).filter(id=>{const c=ST.cards[id];return IT[id]&&c&&!c.done&&c.due<=d}).sort((a,b)=>ST.cards[a].due<ST.cards[b].due?-1:ST.cards[a].due>ST.cards[b].due?1:0)}
 // 지금 묶음: 기록에 없으면(12/21 전 기록) 손 문제를 아직 다 안 본 첫 묶음
@@ -169,6 +169,7 @@ function seen(id,d,ok){ST.intro[id]=ST.intro[id]||d;if(!ok){newCard(id,d);const 
 function logErr(id,built){if(TRY)return;ST.errs.push({d:today(),id,a:built.join(' '),e:errType(IT[id],built)});if(ST.errs.length>400)ST.errs=ST.errs.slice(-400)}
 function againCount(id){return R.steps.filter(s=>s.t==='blk'&&s.id===id&&s.again).length}
 function pushAgain(id){if(againCount(id)>=AGAIN_MAX)return;const di=R.steps.findIndex(s=>s.t==='done');R.steps.splice(di,0,{t:'blk',id,again:1})}
+function later(i){const s=R.steps.splice(i,1)[0];R.steps.splice(R.steps.length-1,0,s);const mv=o=>{const n={};Object.keys(o).forEach(k=>{k=+k;if(k!==i)n[k>i&&k<R.steps.length-1?k-1:k]=o[k]});return n};R.res=mv(R.res);UI=mv(UI)}
 // 블록 한 문제를 끝냈을 때(처음 시도만 기록)
 function blkDone(ok,built,skip,ms){const s=R.steps[R.i];if(R.res[R.i])return;R.res[R.i]={t:'blk',id:s.id,ok:!!ok,a:built?built.join(' '):'',skip:skip?1:0};if(ms)R.res[R.i].ms=ms;
   if(!ok&&!(TRY&&skip))pushAgain(s.id);
@@ -269,6 +270,8 @@ const ACT={
   prev(){if(R.i>0)R.i--;keep();render()},
   next(){const s=R.steps[R.i];
     if(s.t==='card'){if(cardOpen(s)&&!TRY)return;const u=UI[R.i];if(!R.res[R.i])R.res[R.i]={t:'card',g:s.g,ck:u?u.ck:[]};if(!TRY&&!ST.gc[s.g])ST.gc[s.g]=R.date}
+    /* 1/1 엄마 「넘기면 안 될 거 같아」: 안 풀고 「다음」이면 맨 뒤로 가고, 다 풀어야 끝남(미리보기만 그냥 넘어감) */
+    if(!TRY&&['blk','sort'].includes(s.t)&&!R.res[R.i]){later(R.i);keep();render();const m=document.createElement('div');m.className='msg bad';m.textContent=R.steps[R.i]===s?'이 문제를 풀면 끝나요.':'넘긴 문제는 끝에 다시 나와요.';$('#app').prepend(m);scrollTo(0,0);return}
     if(s.t==='blk'&&!R.res[R.i]){/* 안 풀고 넘어가면 틀린 걸로: 오늘 끝·내일 다시 */blkDone(false,null,true)}
     if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin)}keep();render();scrollTo(0,0)}else{V={view:'home'};render()}},
   put(b){const u=UI[R.i],p=+b.dataset.p;if(u.ok!=null||u.built.includes(p))return;u.built.push(p);render()},

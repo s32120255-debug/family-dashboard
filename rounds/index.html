@@ -60,6 +60,8 @@ const wd=d=>new Date(d+'T12:00:00').getDay();
 
 /* ---------- 덩어리 ---------- doc = 끝났는지 보는 기록 문서, ok = 끝났나 */
 const fin=(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].end||v.days[d].fin)),dn=(v,...k)=>!!v&&k.every(x=>v[x]&&v[x].done);
+/* 문제를 안 풀고 넘기며 끝낸 동사 세트(1/1 옛 방식)는 안 한 것으로 */
+const passed=(v,d)=>{const y=v&&v.days&&v.days[d];return !!y&&!y.v2&&(y.items||[]).filter(x=>x.skip).length>=3};
 /* wait = 끝난 화면을 가만히 두면 넘어가는 때(ms, 기본 5초). 볼 것이 있는 화면은 길게 */
 /* 1/1 새벽 6시 전에 엄마가 눌러 본 것은 아침에 안 셈 */
 const CUT='2026-12-31T21:00:00.000Z',dawn=t=>!!t&&t<CUT&&new Date().toISOString()>=CUT;
@@ -72,7 +74,7 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   bl2:{s:'국어',wait:20000,url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
   m1:{s:'연산',wait:10000,url:'../math/?r=1b#rd=1',tr:'../math/?r=1tb#rd=1t',msg:'rd-done'},
   m2:{s:'연산',wait:10000,url:'../math/?r=2b#rd=2',tr:'../math/?r=2tb#rd=2t',msg:'rd-done'},
-  irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:fin},
+  irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:(v,d)=>fin(v,d)&&!passed(v,d)},
   noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin},
   read:{s:'영어',url:'read.html',tr:'read.html#try',doc:'rounds/read',ok:fin}};
 /* 1/1 국어는 시험 대비 세트를 둘로 나눔. 아직 안 올라온 쪽(GONE)은 빼고 이어요 */
@@ -91,9 +93,10 @@ async function connect(){if(MOCK)return MOCK;
   const app=A.initializeApp(C.firebaseConfig),auth=U.getAuth(app),fs=F.getFirestore(app);
   const un=v=>{if(v&&typeof v._j==='string')try{return JSON.parse(v._j)}catch(e){return null}return v};
   const ref=p=>F.doc(fs,'sihun','data',...p.split('/'));
+  /* 한 번 로그인하면 계속: 저장 공간이 모자라도 로그인이 안 지워지게 */try{navigator.storage.persist().catch(()=>{})}catch(e){}
   await new Promise(res=>U.onAuthStateChanged(auth,async u=>{
     if(!u){login(U,auth);return}
-    try{await F.getDoc(ref('meta/ping'))}catch(e){if(e&&e.code==='permission-denied'){pg.innerHTML=`<div class="c card"><h2>이 계정은 아직 허용 안 됐어요</h2><button class="lt" id="so">다른 계정으로</button></div>`;$('so').onclick=async()=>{await U.signOut(auth);location.reload()};return}}
+    try{await F.getDoc(ref('meta/ping'))}catch(e){if(e&&e.code==='permission-denied'){pg.innerHTML=`<div class="c card"><h2>이 계정은 아직 허용 안 됐어요</h2><button class="lt" id="so">다른 계정으로</button></div>`;$('so').onclick=async()=>{await U.signOut(auth);login(U,auth,'other')};return}}
     res()}));
   return {get:async p=>{const s=await F.getDoc(ref(p));return s.exists()?un(s.data()):null},
     watch:(p,cb)=>F.onSnapshot(ref(p),s=>cb(s.exists()?un(s.data()):null),()=>{}),
@@ -102,8 +105,8 @@ async function connect(){if(MOCK)return MOCK;
     /* 이 폰의 주인: 스피드연산에서 고른 사람 */
     who:async()=>{const s=await F.getDoc(F.doc(fs,'mathApp','family','who',auth.currentUser.uid));try{return JSON.parse(s.data().j).pid}catch(e){return ''}},
     mathDay:async d=>{const s=await F.getDoc(F.doc(fs,'mathApp','family','days',d));if(!s.exists())return null;const v=s.data();if((v.parts||1)>1)return null;return JSON.parse(v.j)}}}
-function login(U,auth,err){pg.innerHTML=`<div class="c card"><h1>무조건</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="big" id="lg">구글로 로그인</button>${err?`<p class="sub">로그인이 안 됐어요. 다시 눌러 주세요. (${esc(err)})</p>`:''}</div>`;
-  $('lg').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p);location.reload()}catch(e){login(U,auth,e.code||e.message)}}}
+function login(U,auth,err){pg.innerHTML=`<div class="c card"><h1>무조건</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="big" id="lg">구글로 로그인</button>${err&&err!=='other'?`<p class="sub">로그인이 안 됐어요. 다시 눌러 주세요. (${esc(err)})</p>`:''}</div>`;
+  $('lg').onclick=async()=>{const p=new U.GoogleAuthProvider();if(err==='other')p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p);location.reload()}catch(e){login(U,auth,e.code||e.message)}}}
 const put=v=>{if(!TRY&&api)api.put('rounds/'+DAY,Object.assign({mode:P.mode},v)).catch(()=>{})};
 
 /* ---------- 흐름 ---------- */
@@ -160,20 +163,21 @@ async function gate(){let ok=false;try{ok=sessionStorage.getItem('hub:mom')==='1
     const go=async()=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pw').value));if([...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')!==PW){$('pm').textContent='비밀번호가 달라요.';return}try{sessionStorage.setItem('hub:mom','1')}catch(e){}res()};
     $('pk').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()}});}
 async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
-  let rows,irr,noun,rd,MD;try{[rows,irr,noun,rd]=await Promise.all([api.list('rounds'),api.get('speed/irr'),api.get('speed/noun'),api.get('rounds/read')]);
+  let rows,irr,noun,rd,ir2,MD;try{[rows,irr,noun,rd,ir2]=await Promise.all([api.list('rounds'),api.get('speed/irr'),api.get('speed/noun'),api.get('rounds/read'),api.get('speed/irr2')]);
+    for(const f of ['irr-data.js?v=3','irr-report.js?v=2'])await new Promise(r=>{const e=document.createElement('script');e.src='../sihun-speed/'+f;e.onload=e.onerror=r;document.head.append(e)});
     rows=rows.filter(x=>/^\d{4}-/.test(x[0])).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20);MD=await Promise.all(rows.map(([d])=>api.mathDay(d).catch(()=>null)))}
   catch(e){pg.innerHTML='<div class="c card">기록을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>';return}
   const min=ms=>ms?Math.max(1,Math.round(ms/60000))+'분':'-',pc=(o,n)=>n?Math.round(o/n*100)+'%':'-';
   const D=rows.map(([d,r],j)=>{const t={국어:0,연산:0,영어:0};let skip=0,done=0;Object.entries(r.b||{}).forEach(([k,x])=>{if(!B[k])return;t[B[k].s]+=x.ms||0;skip+=x.skip||0;if(x.done)done++});
     let mo=0,mn=0;((MD[j]||{}).sets||[]).forEach(s=>{mn+=s.n||0;mo+=(s.n||0)-(s.w||0)});
-    let eo=0,en=0;((((irr||{}).days||{})[d]||{}).items||[]).forEach(x=>{if(['write','sent','back','pick','pair'].includes(x.t)){en++;if(x.ok)eo++}});
+    let eo=0,en=0;((((irr||{}).days||{})[d]||{}).items||[]).forEach(x=>{if(['write','sent','back','pick','pair','reg'].includes(x.t)){en++;if(x.ok)eo++}});
     const nd=((noun||{}).days||{})[d];if(nd)[nd.nf,nd.mx,nd.rv].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
     const rk=((rd||{}).days||{})[d];if(rk)[rk.w,rk.s,rk.tq,rk.q].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
     return {d,r,t,skip,done,n:planOf(d).L.length,r1:!!(r.brk&&!r.end),mo,mn,eo,en}});
   const sum=m=>{const L=D.filter(x=>x.r.mode===m&&x.r.end&&x.d!=='2027-01-01');if(!L.length)return `<td>아직 없음</td>`;const s=f=>L.reduce((a,x)=>a+f(x),0),f=L.filter(x=>x.r.feel!=null);
     return `<td>${L.length}일 · 하루 ${min(s(x=>x.t.국어+x.t.연산+x.t.영어)/L.length)}<br>연산 한 번에 ${pc(s(x=>x.mo),s(x=>x.mn))} · 영어 ${pc(s(x=>x.eo),s(x=>x.en))}<br>「힘들었어요」 ${f.filter(x=>x.r.feel>0).length} / ${f.length}일</td>`};
   pg.innerHTML=`<div class="w"><h1>📊 무조건 리포트</h1><div class="card"><h2>두 바퀴와 과목별 견주기</h2><div class="sc"><table><tr><th>두 바퀴</th><th>과목별 (1/11~1/15)</th></tr><tr>${sum('two')}${sum('subj')}</tr></table></div><p class="sub">끝까지 한 날만 세요. 1/1은 시험 전날이라 뺐어요. 두 쪽 모두 5일쯤 모이면 견줄 수 있어요.</p></div>
-  <div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div>${RDR(rd)}</div>`}
+  <div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div>${window.IRR_CHECK?IRR_CHECK(ir2):''}${RDR(rd)}</div>`}
 function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20),K={new:'새 단어와 문장',fin:'다시 읽기와 문제',back:'다시 보기'},x=a=>a&&a[1]?a[0]+' / '+a[1]:'-',nm=b=>String(b).replace(/^esci0*/,'과학 ').replace(/^ehis0*/,'역사 ');
   return `<div class="card"><h2>영어 읽기</h2>${L.length?`<div class="sc"><table><tr><th>날짜</th><th>책</th><th>한 것</th><th>단어</th><th>직독직해 덩어리</th><th>문장 뜻 · 문제</th></tr>${L.map(([d,v])=>`<tr><td>${d.slice(5).replace('-','/')}</td><td>${esc(nm(v.b))}</td><td>${K[v.kind]||''}${v.kind==='new'?`<br><small>${v.from+1}~${v.to}번 문장</small>`:''}${(v.nw||[]).length?`<br><small>${v.nw.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${x(v.w)}</td><td>${x(v.s)}</td><td>${x(v.tq)} · ${x(v.q)}</td></tr>`).join('')}</table></div><p class="sub">모두 한 번에 맞힌 수예요.</p>`:'<p>아직 기록이 없어요.</p>'}</div>`}
 
@@ -188,7 +192,8 @@ function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]
   P=planOf(DAY);
   try{R=Object.assign({b:{}},await api.get('rounds/'+DAY)||{});R.b=R.b||{};if(DAY==='2027-01-01'){Object.values(R.b).forEach(x=>{if(dawn(x.done))delete x.done;if(dawn(x.at))x.dawn=1});['brk','end'].forEach(k=>{if(dawn(R[k])){delete R[k];if(k==='end')delete R.feel}})}}catch(e){}
   const ds=[...new Set(P.L.map(x=>B[x[0]].doc).filter(Boolean))];
-  await Promise.all(ds.map(p=>api.get(p).then(v=>{DOCS[p]=v}).catch(()=>{})));home();
+  await Promise.all(ds.map(p=>api.get(p).then(v=>{DOCS[p]=v}).catch(()=>{})));
+  const q=DOCS['speed/irr'];if(R.b.irr&&R.b.irr.done&&q&&(passed(q,DAY)||(DAY==='2027-01-01'&&!fin(q,DAY)))){delete R.b.irr.done;delete R.end}home();
   ds.forEach(p=>api.watch(p,v=>{DOCS[p]=v;P.L.forEach(([k])=>{const b=B[k];if(b.doc===p&&b.ok(v,DAY))mark(k)})}))})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

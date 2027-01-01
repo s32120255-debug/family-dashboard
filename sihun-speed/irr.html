@@ -92,8 +92,8 @@ else{
 </head>
 <body>
 <div id="app"><p class="sub" style="text-align:center;margin-top:40px">여는 중…</p></div>
-<script src="irr-data.js?v=2"></script>
-<script src="irr-report.js?v=1"></script>
+<script src="irr-data.js?v=3"></script>
+<script src="irr-report.js?v=2"></script>
 <script>
 /* 🔤 불규칙 동사 코너(엄마 12/11 「스피드영어에 코너로」「망각곡선」, 설계안 OK)
    · 범위: 1단계 핵심 100(사진 그대로) → 2단계 고등·수능 → 3단계 드문 것(알아보기만, 쓰기 없음)
@@ -101,8 +101,14 @@ else{
    · 하루: ① 복습(망각곡선 1·3·7·14·30일, 틀리면 1일부터, 30일 맞히면 졸업) ② 새 묶음: 듣기 → 안 보고 쓰기(혼자 2번 → 3개 중 고르기 → 다시 쓰기, 보고 베끼기 없음) → 함정 1개
      ③ 문장 빈칸(오냥이 독해 책 문장 먼저) ④ 거꾸로(원형·뜻) ⑤ 헷갈리는 짝(두 동사를 다 배운 다음 날부터) ⑥ 오늘의 시험(90점, 틀린 것만 다시) → 완료
    · 기록은 가족 Firebase sihun/data/speed/irr 하나(어느 기기·계정이든 시훈이 기록, 엄마 확인은 👀 미리보기 #try). 답마다 저장, 끄면 이어서. 시간은 재지 않아요. */
+/* ── 1/1 엄마 「못 외운 게 많다」「외운 거 확실히 확인, 망각곡선」「첨부터 가고」 → 새 방식(아래 v2)
+   · 1묶음부터 차례대로 하루 10개(다시 볼 날이 된 것 먼저, 남는 자리에 다음 동사). 한 번도 안 배운 동사는 하루 4개까지만.
+   · 과거·과거분사를 둘 다, 보기 없이, 첫 번에 맞게 써야 다음 날짜(1·3·7·14·30)로 넘어감. 틀리면 그날 끝에 다시 배우고 내일 또 나옴.
+   · 끝에 「규칙일까 불규칙일까」 고르기 5개(엄마 「어떤 건지를 모르니까」). 규칙 동사는 고르기만. 틀린 것만 1·3·7·14·30일로 다시.
+   · 안 풀고 「다음」을 누르면 맨 뒤로 가고, 다 풀어야 끝남(엄마 「넘기면 안 될 거 같아」).
+   · 문장 빈칸·거꾸로·짝·시험은 쉼. 옛 기록(speed/irr의 cards)은 안 건드리고, 확인 기록은 speed/irr2에 따로(예전 화면이 덮지 못하게). */
 const D=window.IRR,TRY=/try/.test(location.hash),MOCK=/mock/.test(location.hash);
-const IV=[0,1,3,7,14,30],DOC='speed/irr';
+const IV=[0,1,3,7,14,30],DOC='speed/irr',DOC2='speed/irr2',PER=10,NEWMAX=4;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -124,37 +130,55 @@ function choicesFor(b,k){const v=VB[b],c=v[k][0];const pool=[regular(v.b),(k==='
   return shuffle([c].concat([...new Set(pool)].slice(0,2)))}
 
 // ---------- 저장 ----------
-let DB=null,ST=null,saveT=null,LOADERR=false;
+let DB=null,ST=null,V2={v:1,c:{},g:{}},saveT=null,LOADERR=false;
 function blank(){return {v:1,daily:8,cards:{},pairs:{},intro:{},days:{},errs:[],cur:null}}
-async function load(){if(!DB)return blank();try{const s=await DB.get(DOC);return Object.assign(blank(),s||{})}catch(e){LOADERR=true;return blank()}}
-function save(now){if(TRY||!DB)return;ST.updated=new Date().toISOString();clearTimeout(saveT);const go=()=>DB.set(DOC,ST).catch(()=>{});if(now)go();else saveT=setTimeout(go,300)}
-addEventListener('pagehide',()=>{if(!TRY&&DB&&ST){clearTimeout(saveT);DB.set(DOC,ST).catch(()=>{})}});
+async function load(){if(!DB)return blank();try{V2=Object.assign({v:1,c:{},g:{}},await DB.get(DOC2)||{});const s=await DB.get(DOC);return Object.assign(blank(),s||{})}catch(e){LOADERR=true;return blank()}}
+function save(now){if(TRY||!DB||LOADERR)return;ST.updated=new Date().toISOString();clearTimeout(saveT);const go=()=>DB.set(DOC,ST).catch(()=>{});if(now)go();else saveT=setTimeout(go,300)}
+let S2=Promise.resolve();
+/* 동사마다 더 나중 기록을 남기며 합쳐 저장 */
+function save2(){if(TRY||!DB||LOADERR)return;S2=S2.then(async()=>{const o=await DB.get(DOC2);['c','g'].forEach(k=>Object.entries((o&&o[k])||{}).forEach(([b,c])=>{if(!V2[k][b]||String(c.l)>String(V2[k][b].l))V2[k][b]=c}));await DB.set(DOC2,V2)}).catch(()=>{})}
+addEventListener('pagehide',()=>{if(!TRY&&DB&&ST&&!LOADERR){clearTimeout(saveT);DB.set(DOC,ST).catch(()=>{})}});
 
 // ---------- 하루 만들기 ----------
 function introduced(b){return !!ST.intro[b]}
-function nextGroups(){const n=ST.daily||8,out=[];let c=0;for(const g of ORDER){if(g.v.every(v=>introduced(v.b)))continue;const left=g.v.filter(v=>!introduced(v.b));if(out.length&&c+left.length>n)break;out.push(g);c+=left.length;if(c>=n)break}return out}
-function dueCards(d){return Object.keys(ST.cards).filter(b=>{const c=ST.cards[b];return c&&!c.done&&c.due<=d})}
-function duePairs(d){return Object.keys(ST.pairs).filter(p=>{const c=ST.pairs[p];return c&&!c.done&&c.due<=d})}
-function pairsReady(d){return D.PAIRS.filter(p=>!ST.pairs[p.id]&&p.need.every(b=>ST.intro[b]&&ST.intro[b]<d))}
-function buildDay(d,forceGroups){const S=[];
-  if(!forceGroups){shuffle(dueCards(d)).forEach(b=>{const c=ST.cards[b],lv=GOF[b].lv;
-      if(lv===3)S.push({t:'pick',b,rev:1});else if(c.box%2===0&&D.S[b])S.push({t:'sent',b,k:c.box%4===0?'pp':'p',rev:1});else S.push({t:'write',b,rev:1})});
-    duePairs(d).forEach(pid=>{const P=D.PAIRS.find(x=>x.id===pid);if(!P)return;const qi=(ST.pairs[pid].box||0)%P.q.length;S.push({t:'pair',pid,qi,rev:1})})}
-  const gs=forceGroups||nextGroups(),nv=[];
-  gs.forEach(g=>{const vs=g.v.filter(v=>forceGroups||!introduced(v.b));if(!vs.length)return;S.push({t:'intro',g:g.id});
-    vs.forEach(v=>{S.push({t:'learn',b:v.b});S.push(g.lv===3?{t:'pick',b:v.b,nw:1}:{t:'write',b:v.b,nw:1});nv.push(v.b)});if(g.trap)S.push({t:'trap',g:g.id})});
-  const nw=nv.filter(b=>GOF[b].lv<3);
-  shuffle(nw).forEach((b,i)=>{if(D.S[b])S.push({t:'sent',b,k:i%2?'pp':'p',nw:1})});
-  shuffle(nw).forEach(b=>{const v=VB[b];if(!(v.p[0]===v.b&&v.pp[0]===v.b))S.push({t:'back',b})});
-  if(!forceGroups)pairsReady(d).forEach(P=>P.q.forEach((q,qi)=>S.push({t:'pair',pid:P.id,qi,nw:1})));
-  if(nv.length)S.push({t:'test',bs:nv});
-  S.push({t:'done'});return {date:d,steps:S,i:0,res:{},nv}}
+function build2(d,forceGroups){const S=[],due=forceGroups?[]:Object.keys(V2.c).filter(b=>VB[b]&&!V2.c[b].done&&V2.c[b].due<=d);
+  const at={};let n=0;ORDER.forEach(g=>g.v.forEach(v=>{at[v.b]=n++}));
+  due.sort((a,b)=>V2.c[a].due<V2.c[b].due?-1:V2.c[a].due>V2.c[b].due?1:at[a]-at[b]);
+  const chk=due.slice(0,PER),nw=[];
+  if(forceGroups)forceGroups.forEach(g=>g.v.forEach(v=>nw.push(v.b)));
+  else for(const b of Object.keys(at)){if(chk.length+nw.length>=PER)break;if(V2.c[b])continue;if(introduced(b))chk.push(b);else if(nw.length<NEWMAX)nw.push(b);else break}
+  const one=b=>GOF[b].lv===3?'pick':'write';
+  shuffle(chk).forEach(b=>S.push({t:one(b),b,rev:1}));
+  let lg=null;nw.forEach((b,i)=>{const g=GOF[b];if(g!==lg){S.push({t:'intro',g:g.id});lg=g}S.push({t:'learn',b},{t:one(b),b,nw:1});if(g.trap&&g.v[g.v.length-1].b===b)S.push({t:'trap',g:g.id})});
+  if(!forceGroups)S.push(...regs(d,chk.concat(nw)));
+  S.push({t:'done'});return {v2:1,date:d,steps:S,i:0,res:{},nv:nw}}
+/* 규칙·불규칙 고르기 5개: 다시 볼 날이 된 것 먼저, 나머지는 규칙과 이미 만난 불규칙을 섞어(처음 보는 것 먼저) */
+const RG={};D.REG.forEach(x=>RG[x[0]]=x);
+function regs(d,skip){const G=V2.g,out=Object.keys(G).filter(b=>(RG[b]||VB[b])&&G[b].due&&G[b].due<=d).slice(0,5),can=L=>shuffle(L).filter(b=>!out.includes(b)).sort((a,b)=>(G[a]?1:0)-(G[b]?1:0));
+  const met=ORDER.filter(g=>g.lv<3).flatMap(g=>g.v).filter(v=>(introduced(v.b)||V2.c[v.b])&&!v.p.concat(v.pp).some(x=>/ed$/.test(x)&&x===regular(v.b))).map(v=>v.b);
+  const A=can(Object.keys(RG)),B=can(met.filter(b=>!skip.includes(b)).length>5?met.filter(b=>!skip.includes(b)):met);let i=Math.random()<.5?0:1;
+  while(out.length<5&&(A.length||B.length)){const L=i++%2?A:B,x=(L.length?L:A.length?A:B).shift();out.push(x)}
+  return shuffle(out).map(b=>({t:'reg',b}))}
+function markG(b,ok,d){const o=V2.g[b]||{n:0,o:0},c=V2.g[b]=Object.assign({},o);c.n++;if(ok)c.o++;
+  if(!ok){c.box=1;c.due=addDays(d,1)}else if(c.due){if(c.box>=5)delete c.due;else{c.box++;c.due=addDays(d,IV[c.box])}}
+  c.last=ok?1:0;c.l=new Date().toISOString();save2()}
+/* 안 푼 것은 맨 뒤로(결과·화면 상태의 번호도 같이 옮김) */
+function later(i){const s=R.steps.splice(i,1)[0];R.steps.splice(R.steps.length-1,0,s);const mv=o=>{const n={};Object.keys(o).forEach(k=>{k=+k;if(k!==i)n[k>i&&k<R.steps.length-1?k-1:k]=o[k]});return n};R.res=mv(R.res);STEPUI=mv(STEPUI)}
+/* 확인 결과 한 번 반영. 처음 확인은 맞아도 1일부터, 그 뒤엔 맞을 때마다 한 칸 */
+function mark2(s,ok,d){const o=V2.c[s.b],c=V2.c[s.b]=Object.assign({box:0,r:0,w:0},o);
+  if(s.nw){ST.intro[s.b]=ST.intro[s.b]||d;c.box=1;c.due=addDays(d,1)}
+  else if(ok){c.r++;c.ok=1;c.okd=d;if(c.box>=5){c.done=d;c.box=6}else{c.box++;c.due=addDays(d,IV[c.box])}}
+  else{c.w++;c.ok=0;c.box=1;c.due=addDays(d,1)}
+  c.l=new Date().toISOString();save2()}
+/* 틀린 동사는 오늘 맨 끝에 다시 배우고 한 번 더 */
+function again(b){const at=R.steps.length-1;if(!R.steps.some(x=>x.re&&x.b===b))R.steps.splice(at,0,{t:'learn',b,re:1},{t:GOF[b].lv===3?'pick':'write',b,re:1})}
 
 // ---------- 기록 반영 ----------
 function cardRight(b,d){const c=ST.cards[b];if(!c)return;if(c.box>=5){c.done=d;c.box=6}else{c.box++;c.due=addDays(d,IV[c.box])}c.r=(c.r||0)+1}
 function cardWrong(b,d){const c=ST.cards[b];if(!c)return;c.box=1;c.due=addDays(d,1);c.w=(c.w||0)+1}
 function newCard(b,d){ST.intro[b]=ST.intro[b]||d;if(!ST.cards[b])ST.cards[b]={box:1,due:addDays(d,1),r:0,w:0}}
 function logErr(b,k,ans){if(TRY)return;ST.errs.push({d:today(),b,k,a:ans,e:errType(b,k,ans)});if(ST.errs.length>400)ST.errs=ST.errs.slice(-400)}
+const buildDay=build2;
 function pairDone(pid,ok,d){let c=ST.pairs[pid];if(!c)c=ST.pairs[pid]={box:0,due:d,r:0,w:0};if(ok){c.box=Math.min(6,(c.box||0)+1);if(c.box>5)c.done=d;else c.due=addDays(d,IV[Math.max(1,c.box)])}else{c.box=1;c.due=addDays(d,1);c.w++}}
 
 // ---------- 화면 ----------
@@ -165,22 +189,23 @@ const RDS=/rd/.test(location.hash)&&window.parent!==window;
 if(RDS)document.head.insertAdjacentHTML("beforeend",'<style>[data-act=log]{display:none!important}</style>');
 const toSpeak=()=>TRY||RDS?'':`<a class="big" href="noun.html${MOCK?'#mock':''}" style="text-decoration:none;text-align:center;font-family:'Do Hyeon',sans-serif">② 이어서 명사 블록 ▶</a>`;
 function stats(){const L=[1,2,3].map(lv=>{const all=D.G.filter(g=>g.lv===lv).flatMap(g=>g.v.map(v=>v.b));return {lv,n:all.length,in:all.filter(introduced).length,done:all.filter(b=>ST.cards[b]&&ST.cards[b].done).length}});return L}
-const STEPN={rev:'🔁 복습',intro:'🎵 새 묶음',learn:'🎵 새 묶음',write:'✍️ 쓰기',pick:'👀 알아보기',trap:'🪤 함정',sent:'📖 문장',back:'🔄 거꾸로',pair:'⚠ 짝',test:'📝 시험',done:'완료'};
-function stepName(s){return s.rev?'🔁 복습':STEPN[s.t]}
+const STEPN={rev:'🔁 복습',intro:'🎵 새 묶음',learn:'🎵 새 묶음',write:'✍️ 쓰기',pick:'👀 알아보기',trap:'🪤 함정',sent:'📖 문장',back:'🔄 거꾸로',pair:'⚠ 짝',test:'📝 시험',reg:'⚖️ 규칙·불규칙',done:'완료'};
+function stepName(s){return s.re?'🔧 다시 외우기':s.rev&&R&&R.v2?'🔁 안 보고 쓰기':s.rev?'🔁 복습':STEPN[s.t]}
 function homeHTML(){const d=today(),day=ST.days[d];let h=tabs('home')+`<h1>🔤 불규칙 동사</h1>`;
   if(TRY)h+=`<div class="rule">👀 미리보기예요. 기록이 남지 않아요. 아래에서 묶음을 골라 해 보세요.</div>`;
   if(LOADERR)h+=`<div class="rule" style="background:var(--warm-soft)">기록을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>`;
   const L=stats();
   h+=`<div class="card"><div>${L.map(x=>`<span class="stat"><b>${x.in}/${x.n}</b><small>${x.lv}단계${x.lv===3?' (알아보기)':''}</small></span>`).join('')}<span class="stat"><b>${L.reduce((a,x)=>a+x.done,0)}</b><small>졸업</small></span></div></div>`;
-  if(TRY){h+=`<div class="card"><h2>묶음 골라 해 보기</h2><select id="tg" style="width:100%">${ORDER.map(g=>`<option value="${g.id}">${g.lv}단계 · ${esc(g.name)} (${g.v.map(v=>v.b).join(', ')})</option>`).join('')}</select>
+  if(TRY){h+=`<div class="card"><h2>매일 하는 방식</h2><p class="sub">안 보고 과거와 과거분사를 써요. 틀리면 끝에 다시 외워요.</p><button class="big" data-act="tryDay">해 보기</button></div><div class="card"><h2>새 묶음 배우기</h2><select id="tg" style="width:100%">${ORDER.map(g=>`<option value="${g.id}">${g.lv}단계 · ${esc(g.name)} (${g.v.map(v=>v.b).join(', ')})</option>`).join('')}</select>
     <button class="big" data-act="tryGo">이 묶음으로 해 보기</button><button class="light" data-act="tryPairs">⚠ 헷갈리는 짝 해 보기</button></div>`;return h}
-  if(day&&day.end){h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok)">✅ 오늘 완료</h2><p class="sub">새 동사 ${day.nv?day.nv.length:0}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 ${day.rv?day.rv[0]+'/'+day.rv[1]:'0'}</p></div>`+toSpeak()+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;return h}
+  if(day&&day.end){h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok)">✅ 오늘 완료</h2><p class="sub">새 동사 ${day.nv?day.nv.length:0}개 ${day.score!=null?' · 시험 '+day.score+'점':''} · 한 번에 맞힘 ${day.rv?day.rv[0]+'/'+day.rv[1]:'0'}</p></div>`+toSpeak()+`<p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;return h}
   let cur=ST.cur&&ST.cur.date===d?ST.cur:null;
+  if(LOADERR)return h+`<button class="big" onclick="location.reload()">다시 열기</button>`;
   const plan=cur||buildDay(d);
   if(!cur&&plan.steps.length===1&&!TRY){ST.days[d]={end:new Date().toISOString(),nv:[],score:null,rv:[0,0],items:[]};save(true);return homeHTML()}const cnt=t=>plan.steps.filter(s=>t(s)).length;
   const nv=plan.nv||[],gs=[...new Set(nv.map(b=>GOF[b].id))].map(id=>D.G.find(g=>g.id===id));
-  h+=`<div class="card"><h2>오늘 할 것</h2><p style="margin:4px 0">🔁 복습 <b>${cnt(s=>s.rev)}</b>개</p>${nv.length?`<p style="margin:4px 0">🎵 새 동사 <b>${nv.length}</b>개 · ${gs.map(g=>esc(g.name)).join(', ')}</p>`:'<p class="sub">새로 배울 동사를 다 배웠어요. 복습만 해요.</p>'}
-    <div class="steps">${['🔁 복습','🎵 새 묶음','📖 문장','🔄 거꾸로','⚠ 짝','📝 시험'].filter(n=>plan.steps.some(s=>stepName(s)===n||(n==='🎵 새 묶음'&&['write','pick','trap'].includes(s.t)&&!s.rev))).map(n=>`<span>${n}</span>`).join('')}</div>
+  h+=`<div class="card"><h2>오늘 할 것</h2><p style="margin:4px 0">🔁 안 보고 쓰기 <b>${cnt(s=>s.rev)}</b>개</p>${nv.length?`<p style="margin:4px 0">🎵 새 동사 <b>${nv.length}</b>개 · ${gs.map(g=>esc(g.name)).join(', ')}</p>`:''}
+    <div class="steps">${['🔁 복습','🎵 새 묶음','📖 문장','🔄 거꾸로','⚠ 짝','⚖️ 규칙·불규칙'].filter(n=>plan.steps.some(s=>stepName(s)===n||(n==='🎵 새 묶음'&&['write','pick','trap'].includes(s.t)&&!s.rev))).map(n=>`<span>${n}</span>`).join('')}</div>
     <button class="big" data-act="start">${cur&&cur.i>0?'이어 하기 ▶':'시작 ▶'}</button></div><p style="text-align:center"><button class="link" data-act="log">📊 기록</button></p>`;
   return h}
 
@@ -189,16 +214,18 @@ function topHTML(s){const n=R.steps.length,i=R.i;return `<div class="top">${RDS?
 function formsBox(b){const v=VB[b];return `<div class="forms"><div><small>원형</small><b>${esc(v.b)}</b></div><div><small>과거</small><b>${esc(v.p.join(' / '))}</b></div><div><small>과거분사</small><b>${esc(v.pp.join(' / '))}</b></div></div>`}
 
 // 쓰기 계단: 혼자 2번 → 3개 중 고르기 → 다시 쓰기(보기 없음)
-function ladder(key,fields){let u=STEPUI[key];if(!u)u=STEPUI[key]={tries:0,phase:'type',f:fields.map(x=>({k:x.k,ans:x.ans,choices:x.choices,ok:false,val:'',ch:null,picked:null})),first:null,msg:'',errs:[]};return u}
+function ladder(key,fields){let u=STEPUI[key];if(!u)u=STEPUI[key]={tries:R.v2&&R.steps[key].miss?1:0,phase:'type',f:fields.map(x=>({k:x.k,ans:x.ans,choices:x.choices,ok:false,val:'',ch:null,picked:null})),first:null,msg:'',errs:[]};return u}
 function fieldHTML(u,j,label){const f=u.f[j];const dis=f.ok?' disabled':'';
   let h=`<label class="f">${label}</label>`;
   if(u.phase==='choose'&&!f.ok&&!f.picked)h+=`<div class="opts">${f.ch.map(o=>`<button data-act="opt" data-j="${j}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   else h+=`<input class="t${f.ok?' ok':''}" id="in${j}" value="${esc(f.ok?f.val:'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${dis}>`;
   return h}
-function ladderCheck(u,onFinish){let all=true;u.f.forEach((f,j)=>{if(f.ok)return;if(u.phase==='choose'&&!f.picked){all=false;return}const el=$('#in'+j);const val=el?el.value:'';f.val=val;
+function ladderCheck(u,onFinish){let all=true;
+  /* 빈칸인 채 잘못 누른 것은 한 번 봐줌(쓴 글자는 그대로) */
+  if(R.v2&&u.phase==='type'&&!u.warn&&u.f.some((f,j)=>!f.ok&&!norm(($('#in'+j)||{}).value))){u.warn=1;const m=$('.msg');if(m){m.className='msg bad';m.textContent='빈칸이 있어요. 모르면 확인을 한 번 더 눌러요.'}return}u.f.forEach((f,j)=>{if(f.ok)return;if(u.phase==='choose'&&!f.picked){all=false;return}const el=$('#in'+j);const val=el?el.value:'';f.val=val;
     if(f.ans.map(norm).includes(norm(val))){f.ok=true}else{all=false;if(norm(val))u.errs.push([f.k,val])}});
   if(all){if(u.first==null)u.first=u.tries===0;u.msg=u.first?'✅ 한 번에 맞혔어요!':'✅ 맞았어요.';u.phase='ok';onFinish(u);return}
-  if(u.phase==='type'){u.tries++;if(u.tries>=2){u.first=false;u.phase='choose';u.f.forEach(f=>{if(!f.ok)f.ch=f.choices});u.msg='셋 중에서 골라 봐요.'}else u.msg='한 번 더 혼자 써 봐요.'}
+  if(u.phase==='type'){u.tries++;if(R.v2&&!R.steps[R.i].miss){R.steps[R.i].miss=1;keep()}if(u.tries>=2){u.first=false;u.phase='choose';u.f.forEach(f=>{if(!f.ok)f.ch=f.choices});u.msg='셋 중에서 골라 봐요.'}else u.msg='한 번 더 혼자 써 봐요.'}
   else if(u.phase==='retype'){u.msg='고른 답을 다시 써 봐요.'}
   render()}
 function ladderPick(u,j,o){const f=u.f[j];if(f.ans.includes(o)){f.picked=o;u.msg='맞아요. 이제 안 보고 써 봐요.';if(u.f.every(x=>x.ok||x.picked))u.phase='retype'}else{u.msg=`아니에요. 답은 「${f.ans[0]}」예요. 기억하고 써 봐요.`;f.picked=f.ans[0];if(u.f.every(x=>x.ok||x.picked))u.phase='retype'}render()}
@@ -228,6 +255,10 @@ function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
     <label class="f">원형</label><div class="opts">${u.o.map(o=>`<button data-act="pk" data-o="${esc(o)}" class="${u.pick?(o===v.b?'right':o===u.pick?'wrong':''):''}">${esc(o)}</button>`).join('')}</div>
     <label class="f">뜻</label><div class="opts">${u.mo.map(o=>`<button data-act="pkm" data-o="${esc(o)}" class="${u.mpick?(o===v.ko?'right':o===u.mpick?'wrong':''):''}">${esc(o)}</button>`).join('')}</div>
     ${u.pick&&u.mpick?formsBox(s.b)+`<button class="big" data-act="next">다음 ▶</button>`:''}</div>`}
+  else if(s.t==='reg'){const g=RG[s.b],v=VB[s.b],u=STEPUI[key]||(STEPUI[key]={pick:null}),a=g?'r':'i',ko=g?g[1]:v.ko,F=g?[g[0],g[2],g[2]]:[v.b,v.p.join(' / '),v.pp.join(' / ')];
+    h+=`<div class="card"><p class="sub" style="text-align:center">규칙일까, 불규칙일까?</p><div class="verb">${esc(s.b)}</div><div class="mean">${esc(ko)}</div>
+    <div class="opts" style="margin-top:14px">${[['r','-ed를 붙여요','규칙'],['i','따로 외워요','불규칙']].map(([k,t,n])=>`<button data-act="rg" data-o="${k}" class="${u.pick?(k===a?'right':k===u.pick?'wrong':''):''}">${n}<br><small>${t}</small></button>`).join('')}</div>
+    ${u.pick?`<div class="msg ${u.pick===a?'ok':'bad'}">${u.pick===a?'✅ 맞았어요!':g?'규칙 동사예요. -ed를 붙여요.':'불규칙 동사예요.'}</div><div class="forms"><div><small>원형</small><b>${esc(F[0])}</b></div><div><small>과거</small><b>${esc(F[1])}</b></div><div><small>과거분사</small><b>${esc(F[2])}</b></div></div><div class="rule">불규칙만 외우면 돼요. 외운 것 중에 없으면 -ed예요.</div><button class="big" data-act="next">다음 ▶</button>`:''}</div>`}
   else if(s.t==='trap'){const g=D.G.find(x=>x.id===s.g),[tb,tk,opts,ans,why]=g.trap;let u=STEPUI[key]||(STEPUI[key]={o:shuffle(opts),pick:null});
     h+=`<div class="card"><h2>🪤 함정 하나!</h2><p>방금 배운 「${esc(g.name)}」과 비슷해 보여요. 이것도 같을까?</p><div class="verb">${esc(tb)}</div><div class="mean">${KN[tk]}은?</div>
     <div class="opts">${u.o.map(o=>`<button data-act="tp" data-o="${esc(o)}" class="${u.pick?(o===ans?'right':o===u.pick?'wrong':''):''}">${esc(o)}</button>`).join('')}</div>
@@ -245,11 +276,11 @@ function stepHTML(){const s=R.steps[R.i],key=R.i;let h=topHTML(s);
       ${bs.map(b=>`<div class="row"><b>${esc(b)}</b>${['p','pp'].map(k=>{const f=u.f[b+'|'+k];return `<input class="t${f.ok?' ok':f.first===false?' bad':''}" data-tk="${b}|${k}" value="${esc(f.ok?f.val:'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${f.ok?' disabled':''}>`}).join('')}</div>`).join('')}</div>
       ${u.score!=null?`<div class="msg ${u.score>=90?'ok':'bad'}">첫 번 점수 ${u.score}점 ${u.score>=90?'· ✅ 통과!':'· 90점이 안 돼요. 틀린 칸만 다시!'}</div>`:''}<div class="msg bad">${esc(u.msg)}</div>
       ${done?`<button class="big" data-act="next">끝내기 ▶</button>`:`<button class="big" data-act="tcheck">채점</button>`}</div>`}}
-  else if(s.t==='done'){const day=ST.days[R.date]||R.sum||{};h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok);font-size:30px">✅ 오늘 완료</h2><p>새 동사 ${R.nv.length}개 · 시험 ${day.score!=null?day.score+'점':'-'} · 복습 맞힘 ${day.rv?day.rv[0]+'/'+day.rv[1]:'-'}</p>
-    <p class="sub">오늘 배운 동사는 내일 다시 나와요(1·3·7·14·30일).</p>${toSpeak()||(RDS?'':'<button class="big" data-act="home">처음 화면으로</button>')}</div>`}
+  else if(s.t==='done'){const day=ST.days[R.date]||R.sum||{};h+=`<div class="card" style="text-align:center"><h2 style="color:var(--ok);font-size:30px">✅ 오늘 완료</h2><p>${R.nv.length?`새 동사 ${R.nv.length}개 · `:''}${day.score!=null?`시험 ${day.score}점 · `:''}한 번에 맞힘 ${day.rv?day.rv[0]+'/'+day.rv[1]:'-'}</p>
+    <p class="sub">틀린 동사는 내일 다시 나와요.</p>${toSpeak()||(RDS?'':'<button class="big" data-act="home">처음 화면으로</button>')}</div>`}
   return h+navHTML()}
 
-function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='step')h=stepHTML();else if(V.view==='log')h=tabs('log')+IRR_REPORT(ST,{admin:ADMIN,ask:ADMIN_ASK,msg:ADMIN_MSG,self:true});else if(V.view==='lock')h=lockHTML();
+function render(){let h='';if(V.view==='home')h=homeHTML();else if(V.view==='step')h=stepHTML();else if(V.view==='log')h=tabs('log')+IRR_REPORT(ST,{v2:V2});else if(V.view==='lock')h=lockHTML();
   $('#app').innerHTML=h;bind();const el=document.querySelector('#app input.t:not([disabled])');if(el&&V.view==='step')try{el.focus({preventScroll:true})}catch(e){}}
 function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act](b));
   document.querySelectorAll('#app input.t').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const nx=[...document.querySelectorAll('#app input.t:not([disabled])')];const i=nx.indexOf(el);if(i>=0&&i<nx.length-1)nx[i+1].focus();else{const c=$('[data-act="check"],[data-act="tcheck"]');if(c)c.click()}}})}
@@ -262,16 +293,18 @@ function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=
   document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('input[type=password]')))e.preventDefault()},true);
   document.addEventListener('dragstart',e=>e.preventDefault(),true)})();
 // ---------- 결과 기록 ----------
-function keep(){if(TRY||!R||(ST.days[R.date]&&ST.days[R.date].end))return;ST.cur={date:R.date,steps:R.steps,i:R.i,res:R.res,nv:R.nv};save()}
-function done1(ok,extra){const s=R.steps[R.i];if(R.res[R.i])return;R.res[R.i]=Object.assign({t:s.t,b:s.b,ok:!!ok},extra||{});
+function keep(){if(TRY||!R||(ST.days[R.date]&&ST.days[R.date].end))return;ST.cur={v2:R.v2,date:R.date,steps:R.steps,i:R.i,res:R.res,nv:R.nv};save()}
+function done1(ok,extra){const s=R.steps[R.i];if(R.res[R.i])return;if(R.v2&&s.miss)ok=false;R.res[R.i]=Object.assign({t:s.t,b:s.b,ok:!!ok},extra||{});
+  if(R.v2&&s.rev&&!ok)again(s.b);
   if(TRY)return;const d=R.date;
+  if(R.v2){if(s.t==='reg')markG(s.b,!!ok,d);else if(s.b&&(s.rev||s.nw))mark2(s,!!ok,d);keep();return}
   if(s.t==='write'||s.t==='pick'){if(s.nw){newCard(s.b,d);if(!ok)ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(s.rev)(ok?cardRight:cardWrong)(s.b,d)}
   else if(s.t==='sent'&&s.rev)(ok?cardRight:cardWrong)(s.b,d);
   else if(s.t==='sent'||s.t==='back'){if(!ok&&ST.cards[s.b])ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}
   else if(s.t==='pair'){if(s.rev||s.qi===D.PAIRS.find(x=>x.id===s.pid).q.length-1){const same=R.steps.map((x,j)=>[x,j]).filter(([x])=>x.t==='pair'&&x.pid===s.pid);pairDone(s.pid,same.every(([,j])=>j===R.i?ok:R.res[j]&&R.res[j].ok),d)}}
   keep()}
 function finishDay(){const d=R.date;const rv=R.steps.map((s,j)=>[s,R.res[j]]).filter(([s])=>s.rev);const T=R.steps.map((s,j)=>[s,j]).find(([s])=>s.t==='test');
-  const day={end:new Date().toISOString(),nv:R.nv,score:T&&R.res[T[1]]?R.res[T[1]].score:null,rv:[rv.filter(([,r])=>r&&r.ok).length,rv.length],items:R.steps.map((s,j)=>R.res[j]?Object.assign({t:s.t,b:s.b||s.pid||''},R.res[j]):null).filter(Boolean)};
+  const day={v2:1,end:new Date().toISOString(),nv:R.nv,score:T&&R.res[T[1]]?R.res[T[1]].score:null,rv:[rv.filter(([,r])=>r&&r.ok).length,rv.length],items:R.steps.map((s,j)=>R.res[j]?Object.assign({t:s.t,b:s.b||s.pid||''},R.res[j]):null).filter(Boolean)};
   R.sum=day;if(TRY)return;ST.days[d]=day;ST.cur=null;save(true)}
 
 // 엄마 12/16 「1번이 끝나면 자동으로 2번」: 오늘 불규칙 동사가 끝나면 누르지 않아도 ② 명사 블록이 열리고 바로 시작돼요. 결과는 다음 화면 맨 위 한 줄.
@@ -287,13 +320,15 @@ const ACT={
   home(){V={view:'home'};R=null;render()},
   log(){V={view:'log'};render()},
   start(){const d=today();R=ST.cur&&ST.cur.date===d?Object.assign({},ST.cur):buildDay(d);STEPUI={};if(!R.res)R.res={};keep();V={view:'step'};render()},
+  tryDay(){const b=ORDER.flatMap(g=>g.v.map(v=>v.b)).slice(0,PER);R={v2:1,date:today(),steps:shuffle(b).map(b=>({t:'write',b,rev:1})).concat(regs(today(),b),[{t:'done'}]),i:0,res:{},nv:[]};STEPUI={};V={view:'step'};render()},
   tryGo(){const g=D.G.find(x=>x.id===$('#tg').value);R=buildDay(today(),[g]);STEPUI={};V={view:'step'};render()},
   tryPairs(){R={date:today(),steps:D.PAIRS.flatMap(P=>P.q.map((q,qi)=>({t:'pair',pid:P.id,qi,nw:1}))).concat([{t:'done'}]),i:0,res:{},nv:[]};STEPUI={};V={view:'step'};render()},
   first(){R.i=0;keep();render()},
   prev(){if(R.i>0)R.i--;keep();render()},
   next(){const s=R.steps[R.i];
+    if(R.v2&&!TRY&&!R.res[R.i]&&!['intro','learn','done'].includes(s.t)){later(R.i);keep();render();const m=document.createElement('div');m.className='msg bad';m.textContent=R.steps[R.i]===s?'이 문제를 풀면 끝나요.':'넘긴 문제는 끝에 다시 나와요.';$('#app').prepend(m);return}
     if(['intro','learn'].includes(s.t)&&!R.res[R.i]){R.res[R.i]={t:s.t,ok:true}}
-    else if(!R.res[R.i]&&s.t!=='done'){R.res[R.i]={t:s.t,b:s.b,skip:1,ok:false};if(!TRY&&(s.t==='write'||s.t==='pick')&&s.nw){/* 넘어가도 배운 걸로 치고 내일 다시 */newCard(s.b,R.date);ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(!TRY&&s.rev&&s.b)cardWrong(s.b,R.date)}
+    else if(!R.res[R.i]&&s.t!=='done'){R.res[R.i]={t:s.t,b:s.b,skip:1,ok:false};if(!R.v2&&!TRY&&(s.t==='write'||s.t==='pick')&&s.nw){/* 넘어가도 배운 걸로 치고 내일 다시 */newCard(s.b,R.date);ST.cards[s.b].w=(ST.cards[s.b].w||0)+1}else if(!TRY&&s.rev&&s.b)cardWrong(s.b,R.date)}
     if(R.i<R.steps.length-1){R.i++;if(R.steps[R.i].t==='done'){finishDay();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin);if(!TRY&&!RDS){autoNext();return}}keep();render()}else{V={view:'home'};render()}},
   say(){sayForms(R.steps[R.i].b)},
   sayAll(){const g=D.G.find(x=>x.id===R.steps[R.i].g);say(g.v.map(v=>[v.b,v.p[0],v.pp[0]].join(', ')).join('. '))},
@@ -305,6 +340,7 @@ const ACT={
   pk(b){const u=STEPUI[R.i];if(u.pick)return;u.pick=b.dataset.o;ACT._pk()},
   pkm(b){const u=STEPUI[R.i];if(u.mpick)return;u.mpick=b.dataset.o;ACT._pk()},
   _pk(){const s=R.steps[R.i],u=STEPUI[R.i],v=VB[s.b];if(u.pick&&u.mpick){done1(u.pick===v.b&&u.mpick===v.ko);sayForms(s.b)}render()},
+  rg(b){const s=R.steps[R.i],u=STEPUI[R.i];if(u.pick)return;u.pick=b.dataset.o;done1(u.pick===(RG[s.b]?'r':'i'),{a:u.pick});render()},
   tp(b){const u=STEPUI[R.i];if(u.pick)return;u.pick=b.dataset.o;const g=D.G.find(x=>x.id===R.steps[R.i].g);done1(u.pick===g.trap[3]);render()},
   pp(b){const u=STEPUI[R.i];if(u.pick)return;u.pick=b.dataset.o;const s=R.steps[R.i],q=D.PAIRS.find(x=>x.id===s.pid).q[s.qi];done1(u.pick===q[3]);render()},
   tcheck(){const s=R.steps[R.i],u=STEPUI[R.i];document.querySelectorAll('[data-tk]').forEach(el=>{const [b,k]=el.dataset.tk.split('|'),f=u.f[el.dataset.tk];if(f.ok)return;f.val=el.value;const ok=VB[b][k].map(norm).includes(norm(el.value));if(f.first==null)f.first=ok;if(ok)f.ok=true;else if(norm(el.value)){logErr(b,k,el.value)}});
@@ -315,11 +351,13 @@ const ACT={
   async unlock(){const v=($('#apw')||{}).value||'';if(await sha(v)===ADMIN_H){ADMIN=true;try{sessionStorage.setItem('speed:admin','1')}catch(e){}V={view:'home'};render()}else{ADMIN_MSG='비밀번호가 달라요.';render()}},
   adminAsk(){ADMIN_ASK=true;render()},
   async adminGo(){const v=($('#apw')||{}).value||'';if(await sha(v)===ADMIN_H){ADMIN=true;try{sessionStorage.setItem('speed:admin','1')}catch(e){}ADMIN_MSG=''}else ADMIN_MSG='비밀번호가 달라요.';render()},
-  daily(b){if(!ADMIN||TRY)return;ST.daily=+b.dataset.n;if(ST.cur&&ST.cur.date===today()&&!ST.cur.i)ST.cur=null;save(true);render()}
 };
 
 (async function boot(){if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));
   DB=await window.__SP.ready;ST=await load();
+  /* 1/1: 옛 방식 세트를 넘기며 끝냈거나 하다 만 것은 새 방식으로 다시(옛 결과는 old0101에 보관) */
+  if(!TRY&&!LOADERR){const d=today(),y=ST.days[d];if(ST.cur&&!ST.cur.v2){ST.old0101=Object.assign({},ST.old0101,{cur:ST.cur});ST.cur=null}
+    if(y&&!y.v2&&(y.items||[]).filter(x=>x.skip).length>=3){ST.old0101=Object.assign({},ST.old0101,{day:y});delete ST.days[d]}}
   if(TRY){ST=JSON.parse(JSON.stringify(ST));if(!ADMIN&&!MOCK){V={view:'lock'};render();return}}
   if(/log/.test(location.hash))V={view:'log'};
   else if(RDS&&!TRY&&!LOADERR&&!(ST.days[today()]&&ST.days[today()].end)){const cur=ST.cur&&ST.cur.date===today()?ST.cur:null;if(cur||buildDay(today()).steps.length>1){ACT.start();return}}
