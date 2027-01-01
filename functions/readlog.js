@@ -28,7 +28,7 @@ const pick = (days, D, f) => Object.fromEntries(D.filter((d) => obj(days)[d]).ma
 // 아직 안 끝낸 날: 지금까지 푼 것
 const cur = (v, D) => { const c = obj(v.cur); return D.includes(c.date) ? arr(c.steps).slice(0, 200).map((s, i) => { const r = obj(c.res)[i]; return r ? { kind: str(obj(s).t, 12), item: str(obj(s).id || obj(s).b || obj(s).pid || obj(s).g, 120), ok: r.ok == null ? undefined : yes(r.ok), answered: str(r.a, 120) || undefined, score: num(r.score) } : null; }).filter(Boolean) : undefined; };
 
-// 영어 읽기·단어 항목. kind: rv·mean 뜻 / back·df 단어 고르기 / letters 빠진 글자 / spell 전부 쓰기 / s·tq 문장 / g 긴 문장 / c 내용 / v 맞다·틀리다 / np 새 글 / q 중심 생각. sentence = 책 문장 번호, again = 어제 놓친 것
+// 영어 읽기·단어 항목. kind: bl 책 문장 빈칸 고르기 / rv·mean 뜻 / back·df 단어 고르기 / letters 빠진 글자 / spell 전부 쓰기 / s·tq 문장 / g 긴 문장 / c 내용 / v 맞다·틀리다 / np 새 글 / q 중심 생각. sentence = 책 문장 번호, again = 어제 놓친 것
 const rdItems = (v) => arr(v).slice(0, 80).map((x) => ({ kind: str(x.t, 8), word: str(x.w, 40) || undefined, sentence: num(x.n), answered: str(x.a, 80) || undefined, ok: yes(x.ok), dontKnow: x.dk ? true : undefined, again: x.y ? true : undefined }));
 const shape = {
   rounds: (v) => ({ mode: str(v.mode, 10), firstRoundDone: yes(v.brk), allDone: yes(v.end), parts: mapObj(v.b, (x) => ({ done: yes(obj(x).done), dawn: dawn(obj(x).done), skip: num(obj(x).skip) || 0 })) }),
@@ -40,7 +40,7 @@ const shape = {
     regularOrNot: mapObj(v.g, (c) => ({ last: kday(obj(c).l), ok: obj(c).last == null ? undefined : yes(c.last), asked: num(obj(c).n), right: num(obj(c).o), due: str(obj(c).due, 10), dawn: dawn(obj(c).l) })) }),
   noun: (v, D) => ({ group: str(v.g, 20), inProgress: cur(v, D), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), fresh: pair(d.nf), mixed: pair(d.mx), review: pair(d.rv), items: arr(d.items).slice(0, 200).map((x) => ({ id: str(x.id, 120), ok: yes(x.ok), answered: str(x.a, 120), kind: str(x.k, 2) })) })),
     wrong: arr(v.errs).filter((e) => D.includes(obj(e).d)).map((e) => ({ date: str(e.d, 10), id: str(e.id, 120), answered: str(e.a, 120), error: str(e.e, 12) })) }),
-  read: (v, D) => ({ book: str(v.book, 20), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), book: str(d.b, 20), kind: str(d.kind, 6), from: num(d.from), to: num(d.to), newWords: strs(d.nw), words: pair(d.w), chunks: pair(d.s), meaning: pair(d.tq), questions: pair(d.q), longSents: pair(d.g), dontKnow: num(d.dk), items: rdItems(d.it),
+  read: (v, D) => ({ book: str(v.book, 20), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), book: str(d.b, 20), kind: str(d.kind, 6), from: num(d.from), to: num(d.to), sentences: Array.isArray(d.si) ? d.si.slice(0, 30).map((i) => num(i) + 1) : undefined, weekLetters: pair(d.sp), newWords: strs(d.nw), words: pair(d.w), chunks: pair(d.s), meaning: pair(d.tq), questions: pair(d.q), longSents: pair(d.g), dontKnow: num(d.dk), items: rdItems(d.it),
     // 지난 단어: weekendTest = 토·일 시험(spelling = 단어 전부 쓰기), 아니면 평일(spelling = 빠진 글자 채우기). missed = 틀림, dontKnow = 「모르겠어요」. items = 첫 답만
     review: d.rw ? { done: yes(d.rw.end), first: pair(d.rw.w), words: strs(d.rw.k), missed: strs(d.rw.x), dontKnow: strs(d.rw.dk), weekendTest: yes(d.rw.test), meaning: pair(d.rw.mn), spelling: pair(d.rw.sp), items: rdItems(d.rw.it) } : undefined })) }),
   cornell: (v, D) => { const d = obj(v.day), np = obj(d.np);
