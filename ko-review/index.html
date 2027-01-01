@@ -56,13 +56,14 @@ h1{font-size:26px}
 .lsb .ex{background:var(--bs);border-radius:12px;padding:6px 14px;margin:6px 0;font-size:20px}
 .lsb mark{background:#ffe9a8;padding:0 3px;border-radius:4px}
 .lsb .key{border:2px solid var(--b);border-radius:12px;padding:6px 14px;margin:6px 0;background:#fff}
+.tapline{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.tapw{border:2px solid #333;background:#fff;border-radius:10px;padding:8px 12px;font-size:21px}.tapw.yes{border-color:var(--ok);background:var(--oks)}.tapw.no{border-color:var(--line);color:#7b879c;background:#f3f5f9}
 .opt.yes{border-color:var(--ok);background:var(--oks)}
 .prog{height:8px;background:var(--line);border-radius:6px;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--b);border-radius:6px}
 </style>
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
-<script src="data.js?v=1"></script>
+<script src="data.js?v=2"></script>
 <script type="module">
 /* 📘 국어 복습 (엄마 1/1 「코넬노트 보류, 복습&백지 테스트로 가자」) — 「무조건」(rounds/) 평일 국어
    월 비문학 · 화 문학 · 수 문법 · 목 스키마: 1바퀴(?part=1) = 하나씩 배우기(한 화면에 하나 + 바로 확인, 두 번 기회)
@@ -141,15 +142,19 @@ const lsS = (id) => S.ls[id] || (S.ls[id] = {});
 function lesson(id) { LID = id; const s = lsS(id); if (s.d && !PV) return lessonEnd(); lsDraw() }
 function lsDraw() {
   const m = LU[LID], s = lsS(LID), L = m.ls, i = Math.min(s.i || 0, L.length - 1), x = L[i], tr = (s.a || {})[i] || [];
-  const done = tr.includes(0) || tr.length >= 2, od = order(x.o, LID + i);
+  /* x.w = 글 조각 누르기(엄마 1/1 「문학도 문법처럼」: 근거 낱말 짚기). 기록은 맞은 조각 0, 다른 조각 j+1 */
+  const cj = (j) => x.w ? (j === x.a ? 0 : j + 1) : j, ans0 = x.w ? x.w[x.a] : x.o[0];
+  const done = tr.includes(0) || tr.length >= 2, od = x.w ? [] : order(x.o, LID + i);
   APP.innerHTML = `<h1>📘 ${esc(m.s)} · ${esc(m.t)}</h1><div class="sub">${m.w}주차 · 하나씩 배우기 ${i + 1} / ${L.length}${PV ? ' · 👀 미리보기(기록 안 남아요)' : ''}</div><div class="prog"><i style="width:${Math.round(i / L.length * 100)}%"></i></div>
    <div class="two" style="margin-top:10px"><div class="box lsb"><div class="dh" style="font-size:24px;margin-bottom:4px">${esc(x.t)}</div>${x.b}</div>
    <div class="box pane"><div style="font-size:21px;margin-bottom:6px">${x.q}</div>
+   ${x.w ? `<div class="tapline">${x.w.map((w, j) => `<button class="tapw ${done && j === x.a ? 'yes' : tr.includes(cj(j)) ? 'no' : ''}" data-w="${j}" ${done || tr.includes(cj(j)) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>` : ''}
    ${od.map((j) => `<button class="opt ${done && j === 0 ? 'yes' : tr.includes(j) ? 'no' : ''}" data-o="${j}" ${done || tr.includes(j) ? 'disabled' : ''}>${done && j === 0 ? '✓ ' : ''}${esc(x.o[j])}</button>`).join('')}
-   ${done ? `<div class="msg ${tr[0] === 0 ? 'ok' : ''}">${tr[0] === 0 ? '맞아요. ' : tr.includes(0) ? '이번엔 맞았어요. ' : '답은 「' + esc(x.o[0]) + '」예요. '}${x.y}</div><button class="btn" id="go" data-auto="${tr[0] === 0 ? 'ok' : 'x'}">${i + 1 < L.length ? '다음 ▶' : '다 배웠어요 ✓'}</button>`
+   ${done ? `<div class="msg ${tr[0] === 0 ? 'ok' : ''}">${tr[0] === 0 ? '맞아요. ' : tr.includes(0) ? '이번엔 맞았어요. ' : '답은 「' + esc(ans0) + '」예요. '}${x.y}</div><button class="btn" id="go" data-auto="${tr[0] === 0 ? 'ok' : 'x'}">${i + 1 < L.length ? '다음 ▶' : '다 배웠어요 ✓'}</button>`
       : tr.length ? '<div class="msg">다시 생각해 봐요. 왼쪽을 한 번 더 읽고 골라요.</div>' : ''}</div></div>`
    + nav([['◀ 이전', 'np', !i]].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
   APP.querySelectorAll('[data-o]').forEach((e) => e.onclick = () => { put({ ls: { [LID]: { a: { [i]: [...tr, +e.dataset.o] } } } }); lsDraw() });
+  APP.querySelectorAll('[data-w]').forEach((e) => e.onclick = () => { put({ ls: { [LID]: { a: { [i]: [...tr, cj(+e.dataset.w)] } } } }); lsDraw() });
   const nx = () => { if (i + 1 < L.length) { put({ ls: { [LID]: { i: i + 1 } } }); lsDraw(); window.scrollTo(0, 0) } else { if (!s.d) put({ ls: { [LID]: { d: DAY } } }); lessonEnd() } };
   if ($('#go')) $('#go').onclick = nx;
   $('#np').onclick = () => { put({ ls: { [LID]: { i: Math.max(0, i - 1) } } }); lsDraw() };
