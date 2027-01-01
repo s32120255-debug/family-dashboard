@@ -91,6 +91,7 @@ function put(patch) {
 const st = () => S.units[U.id] || (S.units[U.id] = {});
 const allKeys = () => [...(st().due || []), ...U.keys];
 const right = (k) => (st().a || {})[k] === 0;
+const left = (k) => { const a = (st().a || {})[k]; return a === undefined || (a !== 0 && (st().re || {})[k] === undefined) };
 const locked = (k) => { const a = st().a || {}; return !(st().due || []).includes(k) && CELL[k].a.some((x) => a[x] === undefined) };
 
 /* 오늘 할 반쪽 둘: 아직 안 끝낸 것부터 차례로. 한 번 정하면 그날은 그대로 */
@@ -124,91 +125,77 @@ function begin(id) {
     const old = PART === 1 && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, DUE_MAX).map(([k]) => k) : [];
     put({ units: { [id]: { due: old } } });
   }
-  sel = null; open = false; picked = {}; rmsg = ''; ri = 0;
-  if (!st().g) next(); else { const l = missed(), i = l.findIndex((k) => (st().re || {})[k] === undefined); ri = i < 0 ? l.length : i }
-  draw();
+  sel = null; picked = {}; rmsg = ''; flash = ''; next(); draw();
 }
 const missed = () => allKeys().filter((k) => !right(k));
 function next() {
   const ks = allKeys(), a = st().a || {}, i = ks.indexOf(sel);
-  sel = [...ks.slice(i + 1), ...ks.slice(0, i + 1)].find((k) => a[k] === undefined && !locked(k)) || null; open = false;
+  sel = [...ks.slice(i + 1), ...ks.slice(0, i + 1)].find((k) => left(k) && !locked(k)) || null;
 }
 
 /* ───── 화면 ───── */
 const top = (t) => `<h1>📝 ${esc(U.m.s)} 백지 채우기 · ${esc(U.t)}</h1><div class="sub">${U.m.w}주차 「${esc(U.m.t)}」${PV ? ' · 👀 미리보기(기록 안 남아요)' : ''}${t ? ' · ' + t : ''}</div>`;
 const nav = (l) => `<div class="nav">${l.map(([t, id, dis]) => `<button id="${id}" ${dis ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
-function cellHTML(k, mode) {
-  const c = CELL[k], a = (st().a || {})[k];
-  if (mode === 'test') {
-    if (locked(k)) return `<div class="cell"><b>🔒</b><span class="q">앞 칸을 먼저 채워요</span></div>`;
-    return `<button class="cell ${a !== undefined ? 'fill' : ''} ${k === sel ? 'now' : ''}" data-c="${k}"><b>${esc(c.c)}</b>${a === undefined ? '<span class="q">?</span>' : a === -1 ? '<span class="q">모르겠어요</span>' : esc(c.o[a])}</button>`;
-  }
-  const re = (st().re || {})[k], ok = right(k);
-  return `<div class="cell ${ok ? 'ok' : re !== undefined ? 'fix' : ''}"><b>${esc(c.c)} ${ok ? '✓' : ''}</b>${ok || re !== undefined ? esc(c.o[0]) : '<span class="q">다시 볼 칸</span>'}</div>`;
+/* 엄마 1/1 「바로 맞음·틀림」(평일 복습 ko-review와 같은 방식): 고르면 바로 채점. 맞으면 초록 + 다음 칸, 틀리면 그 자리에서 설명 → 다른 모양 확인(두 번 기회) */
+function cellHTML(k, live) {
+  const c = CELL[k], a = (st().a || {})[k], ok = right(k), re = (st().re || {})[k];
+  if (live && locked(k)) return `<div class="cell"><b>🔒</b><span class="q">앞 칸을 먼저 채워요</span></div>`;
+  const cls = `cell ${ok ? 'ok' : re !== undefined ? 'fix' : ''} ${live && k === sel ? 'now' : ''}`;
+  const t = `<b>${esc(c.c)} ${ok ? '✓' : ''}</b>${ok || re !== undefined ? esc(c.o[0]) : a !== undefined ? '<span class="q">다시 볼 칸</span>' : '<span class="q">?</span>'}`;
+  return live ? `<button class="${cls}" data-c="${k}">${t}</button>` : `<div class="${cls}">${t}</div>`;
 }
-function mapHTML(mode) {
+function mapHTML(live) {
   const due = st().due || [];
-  return `<div>${due.length ? `<div class="grp"><h2>🔁 지난 지도에서</h2><div class="cells">${due.map((k) => cellHTML(k, mode)).join('')}</div></div>` : ''}${U.g.map((g) => `<div class="grp"><h2>${esc(g.h)}</h2><div class="cells">${g.keys.map((k) => cellHTML(k, mode)).join('')}</div></div>`).join('')}</div>`;
+  return `<div>${due.length ? `<div class="grp"><h2>🔁 지난 지도에서</h2><div class="cells">${due.map((k) => cellHTML(k, live)).join('')}</div></div>` : ''}${U.g.map((g) => `<div class="grp"><h2>${esc(g.h)}</h2><div class="cells">${g.keys.map((k) => cellHTML(k, live)).join('')}</div></div>`).join('')}</div>`;
 }
-function draw() { if (!st().g) test(); else review() }
-function test() {
-  const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => a[k] !== undefined).length;
-  let pane;
-  if (!sel) pane = `<div class="box pane"><h2>칸을 다 채웠어요</h2><div>바꾸고 싶은 칸이 있으면 그 칸을 눌러요. 없으면 채점해요.</div><button class="btn" id="mark" style="margin-top:10px">채점하기</button></div>`;
-  else {
-    const c = CELL[sel], had = a[sel];
-    pane = `<div class="box pane"><div class="dh">${esc(c.c)}</div><div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>${order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${had === i ? '● ' : ''}${esc(c.o[i])}</button>`).join('')}<button class="opt" id="dunno" style="color:var(--sub)">${had === -1 ? '● ' : ''}모르겠어요</button></div>`;
-    /* 엄마 1/1 「떠올랐어요 없애고 그냥 바로 고르고」: 칸을 누르면 바로 보기 + 모르겠어요 */
-  }
-  APP.innerHTML = top(`채운 칸 ${n} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML('test')}${pane}</div>` + nav([['⏮ 처음으로', 'n0'], ['◀ 이전', 'np', !sel || ks.indexOf(sel) === 0], ['다음 ▶', 'nn', !sel]].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
-  APP.querySelectorAll('[data-c]').forEach((e) => e.onclick = () => { sel = e.dataset.c; open = (st().a || {})[sel] !== undefined; test(); up() });
+let flash = '';
+const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
+function draw() {
+  if (!sel) return done();
+  const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => !left(k)).length, c = CELL[sel], was = a[sel], re = (st().re || {})[sel], w = picked[sel] || [];
+  const ask = `<div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>`;
+  let body;
+  if (was === undefined) body = ask + order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${esc(c.o[i])}</button>`).join('') + '<button class="opt" id="dunno" style="color:var(--sub)">모르겠어요</button>';
+  else if (was === 0) body = ask + `<div class="msg ok">✓ <b>${esc(c.o[0])}</b><br>${c.e}</div><button class="btn" id="go">다음 ▶</button>`;
+  else body = `<div class="sub">${esc(c.q)}<br>${was === -1 ? '「모르겠어요」를 골랐어요.' : '고른 말: ' + esc(c.o[was])}</div>
+    <div class="msg">답은 <b>${esc(c.o[0])}</b><br>${c.e}</div><div style="font-size:20px;margin-top:8px">${esc(c.r[0])}</div>
+    ${re !== undefined ? `<div class="msg ${re ? 'ok' : ''}">${re ? '✓ 「' + esc(c.r[1]) + '」 맞아요.' : '답은 「' + esc(c.r[1]) + '」이에요. 위 설명과 이어서 한 번 더 읽어요.'}</div><button class="btn" id="go">다음 ▶</button>`
+      : order(c.r.slice(1), sel + 'r').map((i) => `<button class="opt ${w.includes(i) ? 'no' : ''}" data-r="${i}" ${w.includes(i) ? 'disabled' : ''}>${esc(c.r[i + 1])}</button>`).join('') + (rmsg ? `<div class="msg">${rmsg}</div>` : '')}`;
+  APP.innerHTML = top(`${n} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML(true)}<div class="box pane">${flash ? `<div class="msg ok" id="flash">${flash}</div>` : ''}<div class="dh">${esc(c.c)}</div>${body}</div></div>`
+    + nav([['⏮ 처음으로', 'n0'], ['◀ 이전', 'np', ks.indexOf(sel) <= 0], ['다음 ▶', 'nn']].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
+  const go = (k) => { sel = k; flash = ''; rmsg = ''; draw(); up() };
+  APP.querySelectorAll('[data-c]').forEach((e) => e.onclick = () => go(e.dataset.c));
   APP.querySelectorAll('[data-o]').forEach((e) => e.onclick = () => ans(+e.dataset.o));
   if ($('#dunno')) $('#dunno').onclick = () => ans(-1);
-  if ($('#mark')) $('#mark').onclick = mark;
-  const step = (d) => { let i = ks.indexOf(sel) + d; while (ks[i] && locked(ks[i])) i += d; if (!ks[i]) { if (d > 0) next() } else { sel = ks[i]; open = (st().a || {})[sel] !== undefined } test(); up() };
-  $('#n0').onclick = () => { sel = ks[0]; open = a[sel] !== undefined; test(); up() };
-  $('#np').onclick = () => step(-1); $('#nn').onclick = () => step(1);
-  if ($('#ns')) $('#ns').onclick = () => { const p = {}; ks.forEach((k, i) => { if (a[k] === undefined) p[k] = i % 3 ? 0 : 1 }); put({ units: { [U.id]: { a: p } } }); sel = null; test() };
+  APP.querySelectorAll('[data-r]').forEach((e) => e.onclick = () => {
+    const i = +e.dataset.r, p = picked[sel] = [...w, i];
+    if (i === 0 || p.length >= 2) { rmsg = ''; put({ units: { [U.id]: { re: { [sel]: i === 0 ? 1 : 0 } } } }) } else rmsg = '이 말은 설명과 달라요. 위 설명을 다시 읽고 골라요.';
+    draw();
+  });
+  const nb = (d) => { let i = ks.indexOf(sel) + d; while (ks[i] && locked(ks[i])) i += d; return ks[i] };
+  if ($('#go')) $('#go').onclick = () => { next(); go(sel) };
+  $('#n0').onclick = () => go(ks.find((k) => !locked(k))); $('#np').onclick = () => { const k = nb(-1); if (k) go(k) };
+  $('#nn').onclick = () => { const k = nb(1); if (k) go(k); else { next(); go(sel) } };
+  if ($('#ns')) $('#ns').onclick = () => { const p = {}, q = {}; ks.forEach((k, i) => { if (a[k] === undefined) p[k] = i % 3 ? 0 : 1; if ((p[k] !== undefined ? p[k] : a[k]) !== 0) q[k] = 1 }); put({ units: { [U.id]: { a: p, re: q } } }); go(null) };
 }
-const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
-function ans(i) { put({ units: { [U.id]: { a: { [sel]: i } } } }); next(); test(); up() }
+function ans(i) {
+  const c = CELL[sel]; put({ units: { [U.id]: { a: { [sel]: i } } } }); rmsg = '';
+  if (i === 0) { flash = `✓ ${esc(c.c)}: 「${esc(c.o[0])}」 맞았어요.`; next() } else flash = '';
+  draw(); up();
+}
 function mark() {
   const cells = {};
   allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1), u: (o.u || 0) + ((st().a || {})[k] === -1 ? 1 : 0) } });
-  put({ units: { [U.id]: { g: DAY } }, cells }); ri = 0; review(); window.scrollTo(0, 0);
-}
-/* 놓친 칸: 설명 한 번 → 다른 모양 확인 */
-function review() {
-  const l = missed(), ks = allKeys(), re = st().re || {};
-  if (ri >= l.length) return done();
-  const k = l[ri], c = CELL[k], was = st().a[k], over = re[k] !== undefined, w = picked[k] || [];
-  APP.innerHTML = top(`한 번에 채운 칸 ${ks.length - l.length} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML('review')}<div class="box pane">
-    <div class="sub">다시 볼 칸 ${ri + 1} / ${l.length}</div><div class="dh">${esc(c.c)}</div>
-    <div class="sub">${was === -1 ? '아까는 「모르겠어요」를 골랐어요.' : '아까 고른 말: ' + esc(c.o[was])}</div>
-    <div class="msg"><b>${esc(c.o[0])}</b><br>${c.e}</div>
-    <div style="font-size:20px;margin-top:8px">${esc(c.r[0])}</div>
-    ${order(c.r.slice(1), k + 'r').map((i) => `<button class="opt ${over ? (i ? 'no' : '') : w.includes(i) ? 'no' : ''}" data-r="${i}" ${over || w.includes(i) ? 'disabled' : ''}>${over && !i ? '✓ ' : ''}${esc(c.r[i + 1])}</button>`).join('')}
-    ${over ? `<div class="msg ${re[k] ? 'ok' : ''}">${re[k] ? '맞아요. 이 칸을 채웠어요.' : '답은 「' + esc(c.r[1]) + '」이에요. 위 설명과 이어서 한 번 더 읽어요.'}</div><button class="btn" id="go">${ri + 1 < l.length ? '다음 칸' : '다 채운 지도 보기'}</button>` : rmsg ? `<div class="msg">${rmsg}</div>` : ''}</div></div>`
-    + nav([['⏮ 처음으로', 'n0', !ri], ['◀ 이전', 'np', !ri], ['다음 ▶', 'nn']].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
-  APP.querySelectorAll('[data-r]').forEach((e) => e.onclick = () => {
-    const i = +e.dataset.r, p = picked[k] = [...w, i];
-    if (i === 0 || p.length >= 2) { rmsg = ''; put({ units: { [U.id]: { re: { [k]: i === 0 ? 1 : 0 } } } }) } else rmsg = '이 말은 설명과 달라요. 위 설명을 다시 읽고 골라요.';
-    review();
-  });
-  const mv = (d) => () => { ri = Math.max(0, d === 0 ? 0 : ri + d); rmsg = ''; review(); window.scrollTo(0, 0) };
-  if ($('#go')) $('#go').onclick = mv(1);
-  $('#n0').onclick = mv(0); $('#np').onclick = mv(-1); $('#nn').onclick = mv(1);
-  if ($('#ns')) $('#ns').onclick = () => { ri = l.length; review() };
+  put({ units: { [U.id]: { g: DAY } }, cells });
 }
 function done() {
+  if (!st().g) mark();
   const l = missed(), n = allKeys().length;
-  /* 안 본 칸도 여기서는 정답을 보여 줘요 */
-  const re = {}; l.forEach((k) => { if ((st().re || {})[k] === undefined) re[k] = 0 });
-  if (!st().d) put({ units: { [U.id]: { d: DAY, re } } });
+  if (!st().d) put({ units: { [U.id]: { d: DAY } } });
   APP.innerHTML = `<h1>📝 ${esc(U.t)} 지도 「완료」</h1><div class="sub">${esc(U.m.s)} ${U.m.w}주차 「${esc(U.m.t)}」${PV ? ' · 👀 미리보기' : ''}</div>
-    <div class="msg ${l.length ? '' : 'ok'}">한 번에 채운 칸 ${n - l.length} / ${n}${l.length ? `<br>노란 칸 ${l.length}개는 다음 주말에 다시 나와요.` : '<br>빈 지도를 한 번에 다 채웠어요.'}</div>${mapHTML('review')}
+    <div class="msg ${l.length ? '' : 'ok'}">한 번에 채운 칸 ${n - l.length} / ${n}${l.length ? `<br>노란 칸 ${l.length}개는 다음 주말에 다시 나와요.` : '<br>빈 지도를 한 번에 다 채웠어요.'}</div>${mapHTML(false)}
     ${PV ? '<button class="btn" id="out">미리보기 목록으로</button>' : FRAMED ? '' : '<button class="btn" id="out">끝내기</button>'}` + (l.length ? nav([['◀ 다시 본 칸 보기', 'np']]) : '');
-  if ($('#np')) $('#np').onclick = () => { ri = l.length - 1; review() };
+  if ($('#np')) $('#np').onclick = () => { sel = l[l.length - 1]; flash = ''; draw() };
   if ($('#out')) $('#out').onclick = () => PV ? preview() : leave();
   window.scrollTo(0, 0); finPart();
 }
