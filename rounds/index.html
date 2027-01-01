@@ -32,6 +32,8 @@ h1{font-size:34px;margin:0 0 8px;color:var(--en)}h2{font-size:22px;margin:0 0 8p
 .two{display:flex;gap:14px;justify-content:center;margin:22px 0}.two .r{font-size:26px;padding:26px 0;flex:1;border-radius:18px;text-align:center}
 .big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:24px;background:var(--en);color:#fff;margin-top:12px}
 .lt{border:2px solid var(--en);background:#fff;color:var(--en);border-radius:12px;padding:12px 16px;font-size:18px;margin:4px}.lt.on{background:#e3ebf7}
+.big small,.days small{display:block;font:15px 'Gowun Dodum',sans-serif;margin-top:3px}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px}.days .lt{margin:0;padding:9px 4px}@media(max-width:480px){.days{grid-template-columns:1fr 1fr}}
+.mb{color:var(--sub);font-size:14px;margin:0 10px}
 .sub{color:var(--sub);font-size:16px}
 #nx{flex:none;background:#e6f2ea;border-top:2px solid #2e7d4f;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:16px;font-size:18px}
 #nx button{border:0;border-radius:14px;padding:13px 26px;font-size:21px;background:#2e7d4f;color:#fff}
@@ -125,15 +127,31 @@ function bars(){const run=VIEW==='run';$('top').hidden=!run;if(!run){$('nx').hid
 function run(i){flush();I=i;VIEW='run';AUTO=isDone(i)?-1:i;DONEAT=WANT=0;pg.innerHTML='';const b=B[id(i)];frame(TRY?b.tr:b.url);put({b:{[id(i)]:{at:new Date().toISOString()}}});bars()}
 function leave(){flush();VIEW='';frame('')}
 function home(){leave();VIEW='home';const n=nextOpen(0),any=P.L.some((_,i)=>isDone(i)||(R.b[id(i)]&&!R.b[id(i)].dawn));if(n<0)return end();
-  pg.innerHTML=`<div class="c card"><h1>${TRY?'👀 미리보기':'오늘 공부'}</h1>${TRY?'<p class="sub">기록이 안 남아요. 위의 「다음 과목 ▶」으로 안 풀고 넘겨 볼 수 있어요.</p>':''}<div class="two">${boxes()}</div><button class="big" id="go">${any?'이어서 하기 ▶':'시작 ▶'}</button></div>`;
+  if(TRY)return pickDay();
+  pg.innerHTML=`<div class="c card"><h1>오늘 공부</h1><div class="two">${boxes()}</div><button class="big" id="go">${any?'이어서 하기 ▶':'시작 ▶'}</button></div>${MOMBAR}`;
   $('go').onclick=()=>run(n);bars()}
+/* 👀 미리보기: 날 고르기(엄마 1/1 「내일거 미리보기는 어디서 해」). 고른 날은 __PD(며칠 뒤)로 안쪽 앱에 전해져 그날 것이 그대로 나옴. 오늘 = 골라 보는 미리보기 */
+const MOMBAR=TRY?'':'<p style="text-align:center"><a class="mb" href="#try">엄마: 내일 것 미리보기</a><a class="mb" href="#mom">리포트</a></p>';
+addEventListener('hashchange',()=>location.reload());
+const plusDay=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},dayName=n=>{const d=plusDay(n);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
+const KOOF=d=>{const w=wd(d);return d==='2027-01-01'?'시험 대비':w===6?'백지 (문법)':w===0?'백지 (문학)':['','비문학','문학','문법','스키마','떠올리기'][w]+' · 수능형'};
+function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;P=planOf(DAY);GOT={};R={b:{}}}
+function pickDay(){const go=n=>{setDay(n);run(0)};bars();
+  pg.innerHTML=`<div class="c card"><h1>👀 미리보기</h1><p class="sub">어느 날 것을 볼까요? 기록은 안 남아요.<br>위의 「다음 과목 ▶」을 누르면 안 풀고 넘어가요.</p>
+  <button class="big" data-n="1">내일 ${dayName(1)} ▶<small>국어 ${KOOF(dkey(plusDay(1)))}</small></button>
+  <div class="days">${[2,3,4,5,6,7].map(n=>`<button class="lt" data-n="${n}">${dayName(n)}<small>${KOOF(dkey(plusDay(n)))}</small></button>`).join('')}</div>
+  <p class="sub">연산과 영어는 날마다 있어요. 지금까지 한 기록으로 짠 것이라, 모레부터는 그날 가면 조금 달라질 수 있어요.</p>
+  <button class="lt" data-n="0">오늘 ${dayName(0)} · 종류 골라 보기</button></div><p style="text-align:center"><a class="mb" href="./">미리보기 나가기</a></p>`;
+  pg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(+b.dataset.n))}
 const tryNext=()=>I<P.L.length-1?(I+1===HALF()?rest(I+1):run(I+1)):end();
 function step(){if(TRY)return tryNext();const h=HALF(),was=I,n=was+1<P.L.length?nextOpen(was+1):nextOpen(0);
   if(n<0)return end();if(was<h&&n>=h&&!R.brk)return rest(n);run(n)}
 function rest(n){leave();VIEW='rest';R.brk=1;put({brk:new Date().toISOString()});pg.innerHTML=`<div class="c card"><h1>${P.mode==='two'&&gDone(1)?'1바퀴 완주!':'잠깐 쉬어요'}</h1><div class="two">${boxes()}</div><p>물도 마시고, 몸도 쭉 펴요.</p><button class="big" id="go">${P.mode==='two'?'2바퀴 시작 ▶':'이어서 하기 ▶'}</button></div>`;$('go').onclick=()=>run(n);bars()}
 const FEEL=['할 만했어요','조금 힘들었어요','많이 힘들었어요'];
+/* 🏁 끝내기(엄마 1/1 「누르는 버튼이 없네」): 앱을 닫고, 기기가 못 닫게 하면 끝 화면 */
+function bye(){flush();if(TRY)return home();window.close();setTimeout(()=>{VIEW='bye';pg.innerHTML=`<div class="c card"><div style="font-size:54px;color:#2e7d4f">✓</div><h1>오늘 공부는 다 끝났어요</h1><p>이제 쉬어요. 내일 만나요.</p></div>${MOMBAR}`;bars()},250)}
 function end(){leave();VIEW='end';if(!R.end){R.end=1;put({end:new Date().toISOString()})}
-  pg.innerHTML=`<div class="c card"><h1>오늘 공부 끝!</h1><div class="two">${boxes()}</div>${R.feel==null?`<p>오늘은 어땠어요?</p>${FEEL.map((t,i)=>`<button class="lt" data-f="${i}">${t}</button>`).join('')}`:'<p>다 했어요. 이제 더 할 것이 없어요.</p>'}</div>`;
+  pg.innerHTML=`<div class="c card"><h1>오늘 공부 끝!</h1><div class="two">${boxes()}</div>${R.feel==null?`<p>오늘은 어땠어요?</p>${FEEL.map((t,i)=>`<button class="lt" data-f="${i}">${t}</button>`).join('')}`:'<p>다 했어요. 이제 더 할 것이 없어요.</p>'}<button class="big" id="fin">${TRY?'다른 날 보기':'끝내기'}</button></div>${MOMBAR}`;$('fin').onclick=bye;
   pg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{R.feel=+b.dataset.f;put({feel:R.feel});end()});bars()}
 /* 안 끝내고 넘기면 skip으로 적고, 맨 끝에 다시 나와요 */
 $('bN').onclick=()=>{const k=id(I);if(TRY)return tryNext();
@@ -159,7 +177,7 @@ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',
 
 /* ---------- 엄마 ---------- */
 async function gate(){let ok=false;try{ok=sessionStorage.getItem('hub:mom')==='1'}catch(e){}if(ok)return;
-  await new Promise(res=>{pg.innerHTML=`<div class="c card"><h2>${MOM?'📊 무조건 리포트':'👀 무조건 미리보기'}</h2><p class="sub">엄마 비밀번호를 넣어 주세요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><button class="big" id="pk">확인</button><p id="pm" class="sub"></p></div>`;
+  await new Promise(res=>{pg.innerHTML=`<div class="c card"><h2>${MOM?'📊 무조건 리포트':'👀 무조건 미리보기'}</h2><p class="sub">엄마 비밀번호를 넣어 주세요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><button class="big" id="pk">확인</button><p id="pm" class="sub"></p></div><p style="text-align:center"><a class="mb" href="./">돌아가기</a></p>`;
     const go=async()=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pw').value));if([...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')!==PW){$('pm').textContent='비밀번호가 달라요.';return}try{sessionStorage.setItem('hub:mom','1')}catch(e){}res()};
     $('pk').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()}});}
 async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
@@ -184,7 +202,7 @@ function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]
 /* ---------- 시작 ---------- */
 (async()=>{try{api=await connect()}catch(e){pg.innerHTML='<div class="c card">인터넷에 못 이어졌어요.<button class="big" id="re">다시 열기</button></div>';$('re').onclick=()=>location.reload();return}
   if(MOM||TRY)await gate();await probe();if(MOM)return report();
-  if(TRY){try{sessionStorage.setItem('speed:admin','1');sessionStorage.setItem('enstudy:try','1')}catch(e){}P=planOf(DAY);return home()}
+  if(TRY){try{['speed:admin','ko5:mom','korc:mom'].forEach(k=>sessionStorage.setItem(k,'1'));sessionStorage.setItem('enstudy:try','1')}catch(e){}P=planOf(DAY);return home()}
   /* 태블릿은 늘 아이. 다른 기기에서 엄마·아빠 계정이면 누가 하는지 먼저 물음(엄마가 눌러 본 답이 아이 기록에 섞이지 않게) */
   if(Math.min(screen.width||0,screen.height||0)<600){let w='',me='';try{me=sessionStorage.getItem('rounds:me')}catch(e){}if(!me)try{w=await api.who()}catch(e){}
     if(!me&&w!=='sihun')await new Promise(res=>{pg.innerHTML='<div class="c card"><h1>누가 하나요?</h1><button class="big" id="kid">공부할게요</button><button class="big" id="pv" style="background:#fff;color:var(--en);border:2px solid var(--en)">엄마가 해 볼게요</button><p class="sub">엄마가 해 보면 기록이 안 남아요.</p></div>';
