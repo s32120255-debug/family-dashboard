@@ -3,7 +3,7 @@
 // · 읽기(GET)만. 저장하는 코드가 이 파일에 없어요. 부르는 쪽이 문서 이름을 고를 수 없어요(SRC 목록만).
 // · 내보내는 것: 날짜, 푼 문제, 맞고 틀림, 고른 답, 했는지·건너뛰었는지. 이름·계정·걸린 시간·느낌·직접 쓴 글은 안 내보내요.
 // · 열쇠는 저장소에 없고 SHA-256만 KEY_HASH에 있어요. 비우고 다시 올리면 창구가 닫혀요.
-// GET ?days=1~31(기본 1)&app=rounds,math,irr,noun,read,cornell,w9,five,blank(비우면 전부), 머리글 x-read-key
+// GET ?days=1~31(기본 1)&app=rounds,math,irr,irr2,noun,read,cornell,w9,five,blank(비우면 전부), 머리글 x-read-key
 // ===================================================================================
 const crypto = require("crypto");
 const KEY_HASH = "7f9d3c66061b9509ab515e7b6038009e6982d7dbc508d81b265096c50d24dfd2";
@@ -20,6 +20,7 @@ const yes = (v) => !!v;
 const pair = (v) => (Array.isArray(v) ? [num(v[0]), num(v[1])] : undefined);
 // 새벽 6시 전 기록(엄마가 눌러 본 것일 수 있음) 표시. 시각 자체는 안 내보내요.
 const dawn = (t) => { const d = new Date(t); return t && t !== true && !isNaN(d) && new Date(+d + 9 * 3600e3).getUTCHours() < 6 ? true : undefined; };
+const kday = (t) => { const d = new Date(t); return t && !isNaN(d) ? new Date(+d + 9 * 3600e3).toISOString().slice(0, 10) : undefined; };
 const mapObj = (o, f) => Object.fromEntries(Object.entries(obj(o)).slice(0, 400).map(([k, v]) => [str(k, 80), f(v, k)]));
 // {날짜: …} 가운데 고른 날만
 const pick = (days, D, f) => Object.fromEntries(D.filter((d) => obj(days)[d]).map((d) => [d, f(obj(days)[d])]));
@@ -32,6 +33,9 @@ const shape = {
   math: (v) => ({ sets: arr(v.sets).slice(0, 80).map((s) => ({ type: str(s.type, 20), step: num(s.step), label: str(s.lab, 80), n: num(s.n), wrong: num(s.w), dawn: dawn(s.at), items: arr(s.items).slice(0, 60).map((x) => ({ q: str(x.q), a: str(x.a, 120), tries: strs(x.g), first: yes(x.ok1), ok: yes(x.ok), skip: x.skip ? true : undefined, pattern: str(x.pat, 120) || undefined })) })) }),
   irr: (v, D) => ({ inProgress: cur(v, D), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), newVerbs: strs(d.nv), score: num(d.score), review: pair(d.rv), items: arr(d.items).slice(0, 200).map((x) => ({ kind: str(x.t, 12), verb: str(x.b, 40), ok: x.ok == null ? undefined : yes(x.ok), score: num(x.score) })) })),
     wrong: arr(v.errs).filter((e) => D.includes(obj(e).d)).map((e) => ({ date: str(e.d, 10), verb: str(e.b, 40), form: str(e.k, 6), answered: str(e.a, 60), error: str(e.e, 12) })) }),
+  // 불규칙 동사 확인표(동사마다 지금 상태, days와 상관없이 전부): last = 마지막으로 푼 날, ok = 그때 맞았나(없으면 배우기만 함), due = 다시 볼 날
+  irr2: (v) => ({ verbs: mapObj(v.c, (c) => ({ last: kday(obj(c).l), ok: obj(c).ok == null ? undefined : yes(c.ok), right: num(obj(c).r), wrong: num(obj(c).w), box: num(obj(c).box), due: str(obj(c).due, 10), graduated: str(obj(c).done, 10), dawn: dawn(obj(c).l) })),
+    regularOrNot: mapObj(v.g, (c) => ({ last: kday(obj(c).l), ok: obj(c).last == null ? undefined : yes(c.last), asked: num(obj(c).n), right: num(obj(c).o), due: str(obj(c).due, 10), dawn: dawn(obj(c).l) })) }),
   noun: (v, D) => ({ group: str(v.g, 20), inProgress: cur(v, D), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), fresh: pair(d.nf), mixed: pair(d.mx), review: pair(d.rv), items: arr(d.items).slice(0, 200).map((x) => ({ id: str(x.id, 120), ok: yes(x.ok), answered: str(x.a, 120), kind: str(x.k, 2) })) })),
     wrong: arr(v.errs).filter((e) => D.includes(obj(e).d)).map((e) => ({ date: str(e.d, 10), id: str(e.id, 120), answered: str(e.a, 120), error: str(e.e, 12) })) }),
   read: (v, D) => ({ book: str(v.book, 20), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), book: str(d.b, 20), kind: str(d.kind, 6), from: num(d.from), to: num(d.to), newWords: strs(d.nw), words: pair(d.w), chunks: pair(d.s), meaning: pair(d.tq), questions: pair(d.q) })) }),
@@ -47,7 +51,7 @@ const shape = {
 // 읽는 문서 목록(이것뿐)
 const SRC = {
   rounds: { each: (d) => "sihun/data/rounds/" + d }, math: { each: (d) => "mathApp/family/days/" + d, parts: true },
-  irr: { doc: "sihun/data/speed/irr" }, noun: { doc: "sihun/data/speed/noun" }, read: { doc: "sihun/data/rounds/read" },
+  irr: { doc: "sihun/data/speed/irr" }, irr2: { doc: "sihun/data/speed/irr2" }, noun: { doc: "sihun/data/speed/noun" }, read: { doc: "sihun/data/rounds/read" },
   cornell: { doc: "sihun/data/kocornell/state" }, w9: { doc: "sihun/data/kocornell/w9" }, five: { doc: "sihun/data/koFive/state" }, blank: { doc: "sihun/data/koBlank/state" },
 };
 const readMath = async (db, p, v) => { let j = v.j || ""; for (let i = 1; i < Math.min(20, v.parts || 1); i++) { const s = await db.doc(p + "~" + i).get(); j += s.exists ? s.data().j || "" : ""; } return j ? JSON.parse(j) : {}; };
