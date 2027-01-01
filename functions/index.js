@@ -1562,6 +1562,9 @@ exports.teachLink = onRequest({ region: "asia-northeast3", maxInstances: 2, memo
   }
 });
 
+// 📖 공부 기록 읽기 전용 창구(엄마 1/1). 설명과 목록은 readlog.js
+exports.readLog = onRequest({ region: "asia-northeast3", maxInstances: 2, memory: "256MiB", timeoutSeconds: 30, invoker: "public" }, require("./readlog").handler(getFirestore));
+
 // ===================================================================================
 // 우리집 푸드 「🍽 AI 식단」(sy 12/1): 집에 있는 재료(냉장·냉동·창고)와 우리집 레시피로 영양 고려한 식단.
 // 앱이 mealPlan/{id} 에 {at, by, start, days, note, items:[{name,qty,place,cat,expiry}], recipes:[{name,ings}]} 를 쓰면 같은 문서에 res를 채워요.

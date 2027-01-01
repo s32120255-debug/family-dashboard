@@ -1,0 +1,77 @@
+// ===================================================================================
+// 📖 기록 읽기 전용 창구 (엄마 1/1): 열쇠가 맞을 때만, 아래에 적힌 공부 기록만 보여 줘요.
+// · 읽기(GET)만. 저장하는 코드가 이 파일에 없어요. 부르는 쪽이 문서 이름을 고를 수 없어요(SRC 목록만).
+// · 내보내는 것: 날짜, 푼 문제, 맞고 틀림, 고른 답, 했는지·건너뛰었는지. 이름·계정·걸린 시간·느낌·직접 쓴 글은 안 내보내요.
+// · 열쇠는 저장소에 없고 SHA-256만 KEY_HASH에 있어요. 비우고 다시 올리면 창구가 닫혀요.
+// GET ?days=1~31(기본 1)&app=rounds,math,irr,noun,read,cornell,w9,five,blank(비우면 전부), 머리글 x-read-key
+// ===================================================================================
+const crypto = require("crypto");
+const KEY_HASH = "";
+
+const unpack = (v) => (v && typeof v._j === "string" ? JSON.parse(v._j) : v || {});
+const obj = (v) => (v && typeof v === "object" ? v : {});
+const arr = (v) => (Array.isArray(v) ? v : []);
+// 글자는 짧게 자르고, 혹시 섞인 이름·메일은 가려요
+const str = (v, n = 300) => (v == null ? undefined : String(v).slice(0, n).replace(/[^\s@"]+@[^\s@"]+/g, "[메일]").replace(/(권\s*)?시훈|(Kwon\s*)?\bShane\b(\s*Kwon)?/gi, "[아이]"));
+const num = (v) => (typeof v === "number" && isFinite(v) ? v : undefined);
+const nums = (v) => (Array.isArray(v) ? v.slice(0, 200).map(num) : undefined);
+const strs = (v) => arr(v).slice(0, 50).map((x) => str(x, 120));
+const yes = (v) => !!v;
+const pair = (v) => (Array.isArray(v) ? [num(v[0]), num(v[1])] : undefined);
+// 새벽 6시 전 기록(엄마가 눌러 본 것일 수 있음) 표시. 시각 자체는 안 내보내요.
+const dawn = (t) => { const d = new Date(t); return t && t !== true && !isNaN(d) && new Date(+d + 9 * 3600e3).getUTCHours() < 6 ? true : undefined; };
+const mapObj = (o, f) => Object.fromEntries(Object.entries(obj(o)).slice(0, 400).map(([k, v]) => [str(k, 80), f(v, k)]));
+// {날짜: …} 가운데 고른 날만
+const pick = (days, D, f) => Object.fromEntries(D.filter((d) => obj(days)[d]).map((d) => [d, f(obj(days)[d])]));
+
+// 아직 안 끝낸 날: 지금까지 푼 것
+const cur = (v, D) => { const c = obj(v.cur); return D.includes(c.date) ? arr(c.steps).slice(0, 200).map((s, i) => { const r = obj(c.res)[i]; return r ? { kind: str(obj(s).t, 12), item: str(obj(s).id || obj(s).b || obj(s).pid || obj(s).g, 120), ok: r.ok == null ? undefined : yes(r.ok), answered: str(r.a, 120) || undefined, score: num(r.score) } : null; }).filter(Boolean) : undefined; };
+
+const shape = {
+  rounds: (v) => ({ mode: str(v.mode, 10), firstRoundDone: yes(v.brk), allDone: yes(v.end), parts: mapObj(v.b, (x) => ({ done: yes(obj(x).done), dawn: dawn(obj(x).done), skip: num(obj(x).skip) || 0 })) }),
+  math: (v) => ({ sets: arr(v.sets).slice(0, 80).map((s) => ({ type: str(s.type, 20), step: num(s.step), label: str(s.lab, 80), n: num(s.n), wrong: num(s.w), dawn: dawn(s.at), items: arr(s.items).slice(0, 60).map((x) => ({ q: str(x.q), a: str(x.a, 120), tries: strs(x.g), first: yes(x.ok1), ok: yes(x.ok), skip: x.skip ? true : undefined, pattern: str(x.pat, 120) || undefined })) })) }),
+  irr: (v, D) => ({ inProgress: cur(v, D), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), newVerbs: strs(d.nv), score: num(d.score), review: pair(d.rv), items: arr(d.items).slice(0, 200).map((x) => ({ kind: str(x.t, 12), verb: str(x.b, 40), ok: x.ok == null ? undefined : yes(x.ok), score: num(x.score) })) })),
+    wrong: arr(v.errs).filter((e) => D.includes(obj(e).d)).map((e) => ({ date: str(e.d, 10), verb: str(e.b, 40), form: str(e.k, 6), answered: str(e.a, 60), error: str(e.e, 12) })) }),
+  noun: (v, D) => ({ group: str(v.g, 20), inProgress: cur(v, D), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), fresh: pair(d.nf), mixed: pair(d.mx), review: pair(d.rv), items: arr(d.items).slice(0, 200).map((x) => ({ id: str(x.id, 120), ok: yes(x.ok), answered: str(x.a, 120), kind: str(x.k, 2) })) })),
+    wrong: arr(v.errs).filter((e) => D.includes(obj(e).d)).map((e) => ({ date: str(e.d, 10), id: str(e.id, 120), answered: str(e.a, 120), error: str(e.e, 12) })) }),
+  read: (v, D) => ({ book: str(v.book, 20), days: pick(v.days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), book: str(d.b, 20), kind: str(d.kind, 6), from: num(d.from), to: num(d.to), newWords: strs(d.nw), words: pair(d.w), chunks: pair(d.s), meaning: pair(d.tq), questions: pair(d.q) })) }),
+  cornell: (v, D) => { const d = obj(v.day), np = obj(d.np);
+    return { today: D.includes(d.date) ? { date: str(d.date, 10), done: yes(d.fin), dawn: dawn(d.fin), step: str(d.ph, 12), page: str(d.newId, 40), review: mapObj(d.rvAns, (x) => yes(obj(x).ok)), missedRows: Object.keys(obj(np.bk)).filter((k) => obj(np.bk[k]).miss) } : null,
+      pages: Object.fromEntries(Object.entries(obj(v.pages)).filter(([, p]) => D.includes(obj(p).done)).map(([k, p]) => [str(k, 40), { done: str(p.done, 10), missedRows: nums(p.red) }])) }; },
+  w9: (v) => { const part = (p) => { p = obj(p); return { done: str(p.done, 10), a: mapObj(p.a, (a) => (a && typeof a === "object" ? { ok: num(a.ok), evidence: num(a.e), spot: num(a.sp), wrongPicks: nums(a.m), wrongFixes: nums(a.x) } : num(a))) }; };
+    const fm = obj(v.fm); return { dawn: dawn(v.at), clinic: part(v.fc), fix: part(v.fr), mock: { ...part(v.fm), firstHalf: num(fm.A), secondHalf: num(fm.B), predicted: num(fm.p), why: mapObj(fm.w, num) } }; },
+  five: (v, D) => ({ days: pick(v.days, D, (d) => ({ done: yes(d.fin), q: strs(d.q), a: mapObj(d.a, (a) => ({ picks: nums(obj(a).c), evidence: num(obj(a).e), done: yes(obj(a).d) })) })) }),
+  blank: (v, D) => { const days = pick(v.days, D, (d) => ({ half1: yes(d.p1), half2: yes(d.p2), maps: strs(d.u) })), ids = [...new Set(Object.values(days).flatMap((d) => d.maps))];
+    return { days, maps: Object.fromEntries(ids.map((id) => [id, obj(obj(v.units)[id])]).map(([id, u]) => [id, { graded: str(u.g, 10), done: str(u.d, 10), a: mapObj(u.a, num), retry: mapObj(u.re, num) }])) }; },
+};
+// 읽는 문서 목록(이것뿐)
+const SRC = {
+  rounds: { each: (d) => "sihun/data/rounds/" + d }, math: { each: (d) => "mathApp/family/days/" + d, parts: true },
+  irr: { doc: "sihun/data/speed/irr" }, noun: { doc: "sihun/data/speed/noun" }, read: { doc: "sihun/data/rounds/read" },
+  cornell: { doc: "sihun/data/kocornell/state" }, w9: { doc: "sihun/data/kocornell/w9" }, five: { doc: "sihun/data/koFive/state" }, blank: { doc: "sihun/data/koBlank/state" },
+};
+const readMath = async (db, p, v) => { let j = v.j || ""; for (let i = 1; i < Math.min(20, v.parts || 1); i++) { const s = await db.doc(p + "~" + i).get(); j += s.exists ? s.data().j || "" : ""; } return j ? JSON.parse(j) : {}; };
+const kst = (ago) => new Date(Date.now() + 9 * 3600e3 - ago * 864e5).toISOString().slice(0, 10);
+const keyOk = (key, hash = KEY_HASH) => { if (!/^[0-9a-f]{64}$/.test(hash) || typeof key !== "string" || key.length < 32) return false; return crypto.timingSafeEqual(crypto.createHash("sha256").update(key).digest(), Buffer.from(hash, "hex")); };
+
+async function collect(db, apps, n) {
+  const D = Array.from({ length: n }, (_, i) => kst(i)), out = {};
+  await Promise.all(apps.map(async (a) => {
+    try {
+      const S = SRC[a];
+      if (S.each) { const L = await Promise.all(D.map(async (d) => { const p = S.each(d), s = await db.doc(p).get(); if (!s.exists) return null; return [d, shape[a](S.parts ? await readMath(db, p, s.data()) : unpack(s.data()), D)]; })); out[a] = Object.fromEntries(L.filter(Boolean)); }
+      else { const s = await db.doc(S.doc).get(); out[a] = s.exists ? shape[a](unpack(s.data()), D) : null; }
+    } catch (e) { console.error("readLog", a, e && e.name); out[a] = { err: "read" }; }   // 내용은 기록(로그)에 안 남겨요
+  }));
+  return { today: D[0], since: D[n - 1], ...out };
+}
+const handler = (getDb, hash) => async (req, res) => {
+  res.set("Cache-Control", "no-store"); res.set("X-Robots-Tag", "noindex, nofollow");
+  if (!keyOk(req.get("x-read-key"), hash)) return res.status(403).json({ err: "key" });
+  if (req.method !== "GET") return res.status(405).json({ err: "method" });
+  const all = Object.keys(SRC), q = req.query.app == null ? all : String(req.query.app).split(",");
+  if (!q.length || !q.every((a) => all.includes(a))) return res.status(400).json({ err: "app" });
+  const n = Math.min(31, Math.max(1, parseInt(req.query.days, 10) || 1));
+  return res.status(200).json(await collect(getDb(), [...new Set(q)], n));
+};
+module.exports = { handler };
