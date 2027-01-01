@@ -44,12 +44,18 @@ h1{font-size:28px}h2{font-size:22px}
 .nav button{border:2px solid var(--b);color:var(--b);border-radius:12px;padding:8px 16px;font-size:18px;background:#fff}
 .nav button:disabled{opacity:.35}
 table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.lsb{font-size:20px;line-height:1.5}
+.lsb .ex{background:var(--bs);border-radius:12px;padding:6px 14px;margin:6px 0;font-size:20px}
+.lsb .key{border:2px solid var(--b);border-radius:12px;padding:6px 14px;margin:6px 0;background:#fff}
+.opt.yes{border-color:var(--ok);background:var(--oks)}
+.prog{height:8px;background:var(--line);border-radius:6px;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--b);border-radius:6px}
 .center-box{text-align:center;margin-top:60px}
 </style>
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
 <script src="data.js?v=1"></script>
+<script src="gram.js?v=1"></script>
 <script type="module">
 /* 📝 주말 백지 테스트: 토 = 문법, 일 = 문학, 1주차부터 차례로 (엄마 1/1)
    두 바퀴 앱(rounds/)이 iframe으로 열어요: ?part=1 첫 바퀴 · ?part=2 둘째 바퀴. 끝나면 부모에게 {type:'ko-blank-done',date,part}.
@@ -75,7 +81,7 @@ const CELL = {}, UNIT = {}, ORDER = { '문법': [], '문학': [] };
 M.forEach((m) => m.p.forEach((p, i) => {
   const u = m.id + '-' + (i + 1), keys = [];
   const g = p.g.map((x) => ({ h: x.h, keys: x.c.map((c) => { const k = m.id + '.' + c.k; CELL[k] = { ...c, key: k, m, u, a: (c.a || []).map((y) => m.id + '.' + y) }; keys.push(k); return k }) }));
-  UNIT[u] = { id: u, m, t: p.t, g, keys }; ORDER[m.s].push(u);
+  UNIT[u] = { id: u, m, t: p.t, g, keys, ls: p.ls || null }; ORDER[m.s].push(u);
 }));
 /* 보기 순서: 칸마다 늘 같은 자리(정답이 첫 칸에 몰리지 않게) */
 const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0 };
@@ -122,10 +128,13 @@ function begin(id) {
   U = UNIT[id]; const s = st();
   if (!s.due) {
     /* 지난 지도에서: 놓쳤던 칸 먼저, 모자라면 본 지 오래된 칸 */
-    const old = PART === 1 && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, DUE_MAX).map(([k]) => k) : [];
+    /* 「문법 한 바퀴」(배우기 2화면 + 5칸) 반쪽은 토요일 전체가 옛 15를 넘지 않게 지난 칸 1개만 */
+    const old = PART === 1 && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, U.ls ? 1 : DUE_MAX).map(([k]) => k) : [];
     put({ units: { [id]: { due: old } } });
   }
-  sel = null; picked = {}; rmsg = ''; flash = ''; next(); draw();
+  sel = null; picked = {}; rmsg = ''; flash = ''; next();
+  if (U.ls && !(st().ls || {}).d) return lsDraw();
+  draw();
 }
 const missed = () => allKeys().filter((k) => !right(k));
 function next() {
@@ -178,6 +187,23 @@ function draw() {
   $('#nn').onclick = () => { const k = nb(1); if (k) go(k); else { next(); go(sel) } };
   if ($('#ns')) $('#ns').onclick = () => { const p = {}, q = {}; ks.forEach((k, i) => { if (a[k] === undefined) p[k] = i % 3 ? 0 : 1; if ((p[k] !== undefined ? p[k] : a[k]) !== 0) q[k] = 1 }); put({ units: { [U.id]: { a: p, re: q } } }); go(null) };
 }
+/* 📘 배우기 2화면(평일 복습 ko-review의 lsDraw와 같은 모양). 기록 units[반쪽].ls {i 지금 화면, a {화면: [고른 차례]}, d 끝낸 날} → 끝나면 빈칸으로 */
+function lsDraw() {
+  const L = U.ls, s = st().ls || {}, i = Math.min(s.i || 0, L.length - 1), x = L[i], tr = (s.a || {})[i] || [];
+  const done = tr.includes(0) || tr.length >= 2, od = order(x.o, U.id + 'ls' + i);
+  APP.innerHTML = `<h1>📘 ${esc(U.m.s)} · ${esc(U.t)}</h1><div class="sub">${U.m.w}주차 · 먼저 배우기 ${i + 1} / ${L.length} → 그다음 빈칸 채우기${PV ? ' · 👀 미리보기(기록 안 남아요)' : ''}</div><div class="prog"><i style="width:${Math.round(i / L.length * 100)}%"></i></div>
+   <div class="two" style="margin-top:10px"><div class="box lsb"><div class="dh" style="font-size:24px;margin-bottom:4px">${esc(x.t)}</div>${x.b}</div>
+   <div class="box pane"><div style="font-size:21px;margin-bottom:6px">${esc(x.q)}</div>
+   ${od.map((j) => `<button class="opt ${done && j === 0 ? 'yes' : tr.includes(j) ? 'no' : ''}" data-o="${j}" ${done || tr.includes(j) ? 'disabled' : ''}>${done && j === 0 ? '✓ ' : ''}${esc(x.o[j])}</button>`).join('')}
+   ${done ? `<div class="msg ${tr[0] === 0 ? 'ok' : ''}">${tr[0] === 0 ? '맞아요. ' : tr.includes(0) ? '이번엔 맞았어요. ' : '답은 「' + esc(x.o[0]) + '」예요. '}${x.y}</div><button class="btn" id="go">${i + 1 < L.length ? '다음 ▶' : '빈칸 채우러 가기 ▶'}</button>`
+      : tr.length ? '<div class="msg">다시 생각해 봐요. 왼쪽을 한 번 더 읽고 골라요.</div>' : ''}</div></div>`
+   + nav([['◀ 이전', 'np', !i]].concat(PV ? [['⏭ 건너뛰기', 'ns']] : []));
+  APP.querySelectorAll('[data-o]').forEach((e) => e.onclick = () => { put({ units: { [U.id]: { ls: { a: { [i]: [...tr, +e.dataset.o] } } } } }); lsDraw() });
+  const nx = () => { if (i + 1 < L.length) { put({ units: { [U.id]: { ls: { i: i + 1 } } } }); lsDraw() } else { put({ units: { [U.id]: { ls: { d: DAY } } } }); draw() } window.scrollTo(0, 0) };
+  if ($('#go')) $('#go').onclick = nx;
+  $('#np').onclick = () => { put({ units: { [U.id]: { ls: { i: Math.max(0, i - 1) } } } }); lsDraw() };
+  if ($('#ns')) $('#ns').onclick = nx;
+}
 function ans(i) {
   const c = CELL[sel]; put({ units: { [U.id]: { a: { [sel]: i } } } }); rmsg = '';
   if (i === 0) { flash = `✓ ${esc(c.c)}: 「${esc(c.o[0])}」 맞았어요.`; next() } else flash = '';
@@ -226,7 +252,8 @@ async function report() {
   const row = (d) => (R.days[d].u || []).map((id, i) => {
     const u = UNIT[id], s = R.units[id] || {}; if (!u) return '';
     const ks = [...(s.due || []), ...u.keys], a = s.a || {}, miss = ks.filter((k) => a[k] !== undefined && a[k] !== 0);
-    return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
+    const lq = u.ls ? (s.ls || {}) : null, lf = lq ? u.ls.filter((x, j) => ((lq.a || {})[j] || [])[0] === 0).length : 0;
+    return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}${lq ? `<br><span class="sub">배우기 한 번에 ${lq.d ? lf + ' / ' + u.ls.length : '하는 중'}</span>` : ''}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
   }).join('');
   const weak = Object.entries(R.cells).filter(([k, c]) => CELL[k] && !c.ok);
   /* 칸마다 맞음·틀림 횟수(엄마 1/1 「자주 틀리는 걸 보고 방식을 상의」): 많이 놓친 칸부터 */
