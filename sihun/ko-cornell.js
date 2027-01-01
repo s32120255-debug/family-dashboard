@@ -9,6 +9,8 @@
 window.KoCornell=function(api){
 const $=api.$, PAGES=()=>window.KO_CN_PAGES||[], TIPS=()=>window.KO_CN_TIPS||[];
 const INT=[1,3,7,14,30], UP=3;
+// 엄마 1/1 「당분간 손으로 쓰는 건 안 될 것 같아」 → HAND=false: 옮겨 쓰기·직접 쓰기·사진·첨삭을 끄고, 마지막 줄은 낱말 블록으로 만들고, 노트 가리고 떠올리기. 다시 손글씨로 돌아가려면 true.
+const HAND=false;
 let ST=null, LOADED=false, LT=null, SAVET=null, TRYPICK=null, BUSY=false;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&SAVET){clearTimeout(SAVET);SAVET=null;save(1)}});
 const isTry=()=>!!window.HUBTRY;
@@ -72,7 +74,7 @@ function friRv(){const d=due();const rest=PAGES().filter(p=>{const s=ST.pages[p.
 function ensureDay(){const t=today();if(ST.day&&ST.day.date===t)return ST.day;const fri=wday()===5,frv=fri?friRv():null;const nx=fri&&frv.length?null:nextNew();
   ST.day={date:t,rv:fri&&frv.length?frv:due(),rvi:0,ri:0,rvAns:{},rvT0:Date.now(),newId:nx?nx.id:null,np:nx?newNP(nx.id):null,ph:'intro'};save();return ST.day}   // 엄마 12/20 「그 순서를 먼저 알려 주고 시작하자 매일」
 // 진행률(엄마 12/20 「진행율 상단에 띄워 주기」): 오늘 할 순서를 위에 늘 보여 주고, 지금 몇 번째인지
-function dayStepsList(D){const L=[];if(D.rv.length)L.push(['rv','🙈 떠올리기']);if(D.newId)[['block','🧱 단서·노트 고르기'],['copy','✍️ 옮겨 쓰기'],['sheet','🔓 내 줄 정리'],['photo','📷 사진'],['fb','🖍 첨삭']].forEach(x=>L.push(x));return L}
+function dayStepsList(D){const L=[];if(D.rv.length)L.push(['rv','🙈 떠올리기']);if(D.newId)(HAND?[['block','🧱 단서·노트 고르기'],['copy','✍️ 옮겨 쓰기'],['sheet','🔓 내 줄 정리'],['photo','📷 사진'],['fb','🖍 첨삭']]:[['block','🧱 단서·노트 고르기'],['build','🧩 마지막 줄 만들기'],['cover','🙈 가리고 떠올리기']]).forEach(x=>L.push(x));return L}
 function stepsBar(D){const L=dayStepsList(D);if(!L.length)return '';const ph=D.ph==='intro'?'intro':D.ph==='rv'?'rv':D.ph==='new'?(D.np&&D.np.ph):'end';
   let k=L.findIndex(x=>x[0]===ph);if(ph==='end'||ph==='done')k=L.length;const pre=ph==='intro';const pct=pre?0:Math.round(k/L.length*100);
   return `<div style="margin-top:8px;display:flex;align-items:center;gap:10px"><div style="flex:1;height:10px;background:#e6ecf5;border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#2f5fa3"></div></div><b style="color:#2f5fa3;font-size:15px;white-space:nowrap">${pre?'시작 전 · '+L.length+'단계':Math.min(k+1,L.length)+' / '+L.length+(k>=L.length?' 끝':'')}</b></div>
@@ -88,15 +90,17 @@ function afterIntro(D){D.ph=D.rv.length?'rv':D.newId?'new':'end';save();render()
 function renderIntro(D){if(!D.rv.length&&!D.newId)return afterIntro(D);const P=D.newId&&page(D.newId);const B=P?blankOf(P,(D.np&&D.np.blank)||ST.blank):[];
   const L=[];if(D.rv.length)L.push(`🙈 <b>가리고 떠올리기</b> ${D.rv.length}쪽 — 공책 덮고 단서만 보고 노트 떠올리기`);
   if(P){L.push(`🧱 <b>단서 누르고 노트 고르기</b> — 위에서부터 단서를 눌러 열고, 그 줄 노트를 3개 중에서 (마지막 ${B.length}줄 빼고)`);
-    L.push(`✍️ <b>${P.a} 공책에 전체 옮겨 쓰기</b> — 다 쓰면 「다 옮겨 썼어요」`);
+    if(HAND){L.push(`✍️ <b>${P.a} 공책에 전체 옮겨 쓰기</b> — 다 쓰면 「다 옮겨 썼어요」`);
     L.push(`🔓 <b>마지막 ${B.length>1?B.length+'줄':'줄'} 내가 정리하기</b> — 단서가 열리면 ${esc(P.pg||'교재')} 보고 내 말로 짧게`);
     L.push(`📷 <b>공책 사진 → 첨삭</b> — 고칠 곳은 빨간 펜으로`)}
+    else{L.push(`🧩 <b>마지막 ${B.length>1?B.length+'줄':'줄'} 내가 만들기</b> — 단서가 열리면 ${esc(P.pg||'교재')} 보고 낱말 블록을 차례로 눌러 노트 줄을 만들기 (안 맞는 블록도 섞여 있어요)`);
+    L.push(`🙈 <b>노트 가리고 떠올리기</b> — 단서만 보고 그 줄 노트를 3개 중에서`)}}
   const I=Math.min(D.introI||0,L.length);   // 엄마 12/20 「순서도 차례차례 누르게, 안 볼 가능성이 높다」
   const main=api.main();main.innerHTML=css()+`<div class="cn-card"><h2 style="margin:0 0 6px">📕 오늘의 코넬노트</h2>${P?`<div class="muted">${P.w}주차 ${P.a} 「${esc(P.t)}」 · ${P.a} 공책</div>`:''}${stepsBar(D)}</div>
    <div class="cn-card"><div class="cn-lab">📋 오늘은 이런 순서로 가요 <span class="muted" style="font-weight:400">· 하나씩 읽고 눌러요</span></div>
    <div style="font-size:17px;line-height:1.6;margin:6px 0">${L.slice(0,I+1).map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;border:2px solid ${i===I?'#2f5fa3':'#c9d5ea'};border-radius:12px;padding:8px 12px;margin:6px 0;background:${i<I?'#f5f8fd':'#fff'}"><b style="color:#2f5fa3">${i+1}</b><span style="flex:1">${x}</span>${i<I?'<span style="color:#2e7d4f">✓</span>':''}</div>`).join('')}</div>
    ${I<L.length?`<div class="cn-go"><button class="cn-btn" id="cnSeen">${I+1}번 알겠어요 ✓</button></div>`
-     :`<div class="cn-tip" style="margin-top:10px">💡 <b>스스로 정리해 봤을 때 내 것이 돼요.</b> 블록과 옮겨 쓰기는 준비 운동, 진짜는 내가 직접 정리하는 마지막 줄이에요.</div>
+     :`<div class="cn-tip" style="margin-top:10px">💡 <b>스스로 정리해 봤을 때 내 것이 돼요.</b> ${HAND?'블록과 옮겨 쓰기는 준비 운동, 진짜는 내가 직접 정리하는 마지막 줄이에요.':'블록 고르기는 준비 운동, 진짜는 내가 만드는 마지막 줄과 가리고 떠올리기예요.'}</div>
    <div class="cn-go"><button class="cn-btn" id="cnStart">시작 ▶</button></div>`}</div>`;window.scrollTo(0,0);
   const sb=$('#cnSeen');if(sb)sb.onclick=()=>{D.introI=I+1;save();renderIntro(D)};
   const st=$('#cnStart');if(st)st.onclick=()=>afterIntro(D)}
@@ -109,7 +113,7 @@ function sheet(P,o){o=o||{};const B=o.blank||[];
    <div class="cn-note"><div class="cn-lab">📝 노트</div>${P.rows.map((r,j)=>{const isB=B.includes(j);const cls=`cn-ln ${o.cur===j?'cur':''} ${isB?'mine':''}`;
      if(o.hide&&o.hide(j))return `<div class="${cls}"><span class="muted">🙈</span></div>`;
      if(o.lock&&isB)return `<div class="${cls}"></div>`;
-     if(o.todo&&o.todo(j))return `<div class="${cls}">${o.cur===j?'<span class="muted">🧱 아래에서 이 줄 노트를 골라요</span>':''}</div>`;
+     if(o.todo&&o.todo(j))return `<div class="${cls}">${o.cur===j?`<span class="muted">${o.todoTxt||'🧱 아래에서 이 줄 노트를 골라요'}</span>`:''}</div>`;
      if(isB&&!(o.show&&o.show(j)))return `<div class="${cls}"><span class="muted">✏️ 내가 쓰는 줄</span> <span class="cn-src">${esc(r.src)}</span>${o.hint&&o.hint[j]?` <span class="cn-me">💡 「${esc(r.k[0])}」로 시작해 봐요</span>`:o.hintBtn?` <button class="cn-btn g s" data-hint="${j}">💡 힌트</button>`:''}</div>`;
      return `<div class="${cls}"><span class="${o.red&&o.red.includes(j)?'cn-red':''}">${esc(r.n)}</span>${isB&&o.mine&&o.mine[j]?`<div class="cn-me" style="width:100%">✏️ 내가 쓴 줄: ${esc(o.mine[j])}</div>`:''}</div>`}).join('')}</div>
    <div class="cn-sum"><div class="cn-lab">✏️ 요약</div>${o.sum===false?'':esc(P.sum)}</div></div>`}
@@ -132,11 +136,11 @@ function finishRvPage(D,P){const n=P.rows.length;const missJ=P.rows.map((r,j)=>j
 function nextRv(D){if(D.rvi<D.rv.length){save();return renderRv(D)}D.ph=D.newId?'new':'end';save();render()}
 /* ---------- 📕 오늘 쪽 ---------- */
 function renderNew(D){const N=D.np,P=page(N.id);if(!P){D.ph='end';save();return render()}
-  ({block:stBlock,copy:stCopy,sheet:stSheet,photo:stPhoto,fb:stFb,done:()=>{D.ph='end';render()}})[N.ph](D,N,P)}
+  ({block:stBlock,copy:stCopy,sheet:stSheet,photo:stPhoto,fb:stFb,build:stBuild,cover:stCover,done:()=>{D.ph='end';render()}})[N.ph](D,N,P)}
 // 🧱 엄마 12/20 「단서도 지가 누르게」「단서 누르고 객관식으로 노트 선택」「순서가 중요」「(순서는) 모를 거야」:
 //   단서는 교재 순서대로 위에서부터 보이고, 차례가 된 단서를 시훈이가 눌러 열면 → 그 줄 노트를 보기 3개 중에서(두 번 기회)
 function stBlock(D,N,P){const B=blankOf(P,N.blank);const R=P.rows.map((r,j)=>j).filter(j=>!B.includes(j));
-  N.cq=N.cq||{};const j=R.find(x=>!(N.bk[x]&&N.bk[x].ok!=null));if(j==null){N.ph='copy';save();return renderNew(D)}
+  N.cq=N.cq||{};const j=R.find(x=>!(N.bk[x]&&N.bk[x].ok!=null));if(j==null){N.ph=HAND?'copy':'build';save();return renderNew(D)}
   const cueDone=!!(N.cq[j]&&N.cq[j].open);const st=N.bk[j]||{miss:0,tried:[]};
   const red=R.filter(x=>N.bk[x]&&N.bk[x].miss);
   let opts=[];if(cueDone){const fk=seeded(P.f||[],P.id+'f'+j).slice(0,1);const oth=seeded(R.filter(x=>x!==j).map(x=>P.rows[x].n),P.id+'o'+j).slice(0,2-fk.length);opts=seeded([P.rows[j].n].concat(fk,oth),P.id+'b'+j)}
@@ -149,7 +153,7 @@ function stBlock(D,N,P){const B=blankOf(P,N.blank);const R=P.rows.map((r,j)=>j).
    <div class="muted" style="margin:4px 0 8px">${cueDone?'이 단서 질문의 답이 되는 노트를 골라요.':'밝은 줄의 <b>단서</b>를 눌러 열어요. 교재 순서대로 위에서부터 가요.'}</div>
    ${sheet(P,{pgTag:1,blank:B,lock:1,cur:j,red,cueBtn:x=>x===j&&!cueDone,cueHide:x=>!B.includes(x)&&!placed(x)&&x!==j,todo:x=>!B.includes(x)&&!(N.bk[x]&&N.bk[x].ok!=null),sum:false})}
    ${!cueDone?`<div class="cn-msg">👆 밝은 줄의 단서를 눌러요.</div>`
-    :st.ok!=null?`<div class="cn-msg">${st.ok?'맞아요 ✓':'이 줄의 노트는 위에 빨간 글씨예요. 공책엔 빨간 펜으로 써요.'}</div><div class="cn-go"><button class="cn-btn" id="cnNext" data-auto="${st.ok?'ok':'x'}">${R.indexOf(j)<R.length-1?'다음 단서 ▶':'다음: 공책에 옮겨 쓰기 ▶'}</button></div>`
+    :st.ok!=null?`<div class="cn-msg">${st.ok?'맞아요 ✓':'이 줄의 노트는 위에 빨간 글씨예요. 공책엔 빨간 펜으로 써요.'}</div><div class="cn-go"><button class="cn-btn" id="cnNext" data-auto="${st.ok?'ok':'x'}">${R.indexOf(j)<R.length-1?'다음 단서 ▶':(HAND?'다음: 공책에 옮겨 쓰기 ▶':'다음: 마지막 줄 만들기 ▶')}</button></div>`
     :`<div class="cn-opts">${opts.map(t=>`<button data-b="${esc(t)}" ${st.tried.includes(t)?'disabled style="opacity:.35;text-decoration:line-through"':''}>${esc(t)}</button>`).join('')}</div><div class="cn-msg">${st.miss?'이 단서의 답이 아니에요. 다시 골라요.':''}</div>`}</div>`);
   api.main().querySelectorAll('[data-cue]').forEach(b=>b.onclick=()=>{N.cq[j]={open:1};save();stBlock(D,N,P)});
   api.main().querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const v=b.dataset.b;const s=N.bk[j]=N.bk[j]||{miss:0,tried:[]};if(v===P.rows[j].n)s.ok=s.miss?0:1;else{s.miss++;s.tried.push(v);if(s.miss>=2)s.ok=0}save();stBlock(D,N,P)});
@@ -197,6 +201,55 @@ function stFb(D,N,P){const B=blankOf(P,N.blank);const F=N.fb||{};const L=F.lines
    <div class="muted" style="margin-top:8px">고칠 곳은 공책에 <b class="cn-red">빨간 펜</b>으로 고쳐요. 내 말로 쓴 게 핵심이 맞으면 그대로 둬도 돼요.</div>
    <div class="cn-go"><button class="cn-btn" id="cnFix">빨간 펜으로 다 고쳤어요 ▶</button></div></div>`);
   $('#cnFix').onclick=()=>finishPage(D,N,P)}
+/* ---------- 🧩 손글씨 없는 판 (엄마 1/1): 마지막 줄을 낱말 블록으로 ---------- */
+// 노트 줄을 덩어리로 나눔: 기호(= · → ↔ + / ✕ 예))는 앞 낱말에 붙여서 한 블록
+const SYM=/^(=|·|→|↔|\+|\/|✕|○|예\))$/;
+function chunks(n){const out=[];String(n).split(/\s+/).filter(Boolean).forEach(t=>{if(SYM.test(t)&&out.length)out[out.length-1]+=' '+t;else out.push(t)});return out}
+function buildOpts(P,j){const C=chunks(P.rows[j].n);const mine=new Set(C);
+  const pool=[].concat(...(P.f||[]).map(chunks),...P.rows.filter((r,x)=>x!==j).map(r=>chunks(r.n))).filter(t=>!mine.has(t)&&t.length>1);
+  const fk=[...new Set(pool)];const f2=seeded(fk,P.id+'x'+j).slice(0,Math.min(3,Math.max(2,Math.ceil(C.length/3))));
+  return seeded(C.concat(f2),P.id+'y'+j)}
+function stBuild(D,N,P){const B=blankOf(P,N.blank);N.bd=N.bd||{};const j=B.find(x=>!(N.bd[x]&&N.bd[x].ok!=null));if(j==null){N.ph='cover';N.ci=0;N.cv={};save();return renderNew(D)}
+  const S=N.bd[j]=N.bd[j]||{pick:[],miss:0};const ans=chunks(P.rows[j].n);const opts=buildOpts(P,j);
+  const red=P.rows.map((r,x)=>x).filter(x=>(N.bk[x]&&N.bk[x].miss)||(N.bd[x]&&N.bd[x].ok===0));
+  const src=P.rows[j].src,where=src==='수업'?'📝 <b>수업 때 쓴 필기</b>를 봐요':`📘 <b>${esc(src)}</b>를 펴요`;
+  const doneB=B.filter(x=>N.bd[x]&&N.bd[x].ok!=null);
+  frame(D,`<div class="cn-tip">📌 ${tipOf(P)}</div><div class="cn-card"><div class="cn-top"><b>🧩 마지막 ${B.length>1?B.length+'줄':'줄'}은 내가 만들어요</b><span class="cn-pill">${B.indexOf(j)+1} / ${B.length}줄</span></div>
+   <div class="cn-msg" style="text-align:left;margin:6px 0">${where}</div>
+   <div class="muted" style="margin:4px 0 8px"><b style="color:#b0561f">노란 줄</b>의 단서 질문에 답하는 노트를 만들어요. 아래 블록을 <b>차례대로</b> 눌러요. 안 맞는 블록도 섞여 있어요. 잘못 넣은 블록은 위에서 누르면 빠져요.</div>
+   ${sheet(P,{todoTxt:'🧩 아래 블록으로 이 줄 노트를 만들어요',blank:B,cur:j,red,todo:x=>x===j||(B.includes(x)&&!doneB.includes(x)),show:x=>doneB.includes(x),sum:false})}
+   <div class="cn-card" style="margin-top:8px;min-height:54px;border-style:dashed">${S.pick.length?S.pick.map((t,i)=>`<button class="cn-btn g s" data-un="${i}" style="margin:3px">${esc(opts[t]!=null&&S.ok==null?opts[t]:t)}</button>`).join(''):'<span class="muted">여기에 블록이 차례로 들어가요</span>'}</div>
+   ${S.ok!=null?`<div class="cn-msg">${S.ok?'맞아요 ✓':'이 줄의 노트는 위에 빨간 글씨예요.'}</div><div class="cn-go"><button class="cn-btn" id="cnNext" data-auto="${S.ok?'ok':'x'}">${B.indexOf(j)<B.length-1?'다음 줄 ▶':'다음: 가리고 떠올리기 ▶'}</button></div>`
+    :`<div class="cn-opts" style="display:flex;flex-wrap:wrap;gap:6px">${opts.map((t,i)=>`<button data-pk="${i}" ${S.pick.includes(i)?'disabled style="flex:0 0 auto;opacity:.3"':'style="flex:0 0 auto"'}>${esc(t)}</button>`).join('')}</div>
+     <div class="cn-msg">${S.miss?'아직 달라요. 단서와 교재를 다시 보고 고쳐요. (한 번 더 기회)':''}</div>
+     <div class="cn-go"><button class="cn-btn g" id="cnClr">다 빼기</button><button class="cn-btn" id="cnChk" ${S.pick.length?'':'disabled'}>✓ 확인</button></div>`}</div>`);
+  const m=api.main();
+  m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{S.pick.push(+b.dataset.pk);save();stBuild(D,N,P)});
+  m.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{if(S.ok!=null)return;S.pick.splice(+b.dataset.un,1);save();stBuild(D,N,P)});
+  const c=$('#cnClr');if(c)c.onclick=()=>{S.pick=[];save();stBuild(D,N,P)};
+  const k=$('#cnChk');if(k)k.onclick=()=>{const got=S.pick.map(x=>opts[x]).join(' ');const good=got===ans.join(' ');if(good){S.ok=S.miss?0:1;S.pick=ans.slice()}else{S.miss++;S.first=S.first||got;if(S.miss>=2){S.ok=0;S.pick=ans.slice()}}save();stBuild(D,N,P)};
+  const nb=$('#cnNext');if(nb)nb.onclick=()=>{save();renderNew(D)}}
+// 🙈 이 쪽 노트 가리고 단서마다 떠올리기 (3개 중, 두 번 기회)
+function stCover(D,N,P){const R=P.rows;N.cv=N.cv||{};const i=Math.min(N.ci||0,R.length-1);const k=P.id+':c'+i;const a=N.cv[i];const ans=R[i].n;
+  const others=seeded(R.map((r,x)=>x).filter(x=>x!==i),k).slice(0,1).map(x=>R[x].n);const fk=seeded(P.f||[],k+'f').slice(0,1);const opts=seeded([ans].concat(others,fk),k+'o');
+  const red=R.map((r,x)=>x).filter(x=>N.cv[x]&&N.cv[x].miss);const st=a||{miss:0,tried:[]};
+  frame(D,`<div class="cn-card"><div class="cn-top"><b>🙈 노트 가리고 떠올리기</b><span class="cn-pill">${i+1} / ${R.length}줄</span></div>
+   <div class="muted" style="margin:4px 0 8px">노트를 가렸어요. 교재도 덮고, 왼쪽 단서 질문만 보고 그 줄의 노트를 골라요.</div>
+   ${sheet(P,{cur:i,red,sum:false,hide:x=>x>i||(x===i&&st.ok==null)})}
+   ${st.ok!=null?`<div class="cn-msg">${st.ok?'맞았어요 ✓':'이 줄의 노트는 위에 빨간 글씨예요. 다음에 또 나와요.'}</div><div class="cn-go"><button class="cn-btn" id="cnNext" data-auto="${st.ok?'ok':'x'}">${i<R.length-1?'다음 ▶':'이 쪽 끝 ✓'}</button></div>`
+     :`<div class="cn-opts">${opts.map(o=>`<button data-o="${esc(o)}" ${st.tried.includes(o)?'disabled style="opacity:.35;text-decoration:line-through"':''}>${esc(o)}</button>`).join('')}</div><div class="cn-msg">${st.miss?'이 단서의 답이 아니에요. 다시 골라요.':''}</div>`}</div>`);
+  api.main().querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const v=b.dataset.o;const s2=N.cv[i]=N.cv[i]||{miss:0,tried:[]};if(v===ans)s2.ok=s2.miss?0:1;else{s2.miss++;s2.tried.push(v);if(s2.miss>=2)s2.ok=0}save();stCover(D,N,P)});
+  const nb=$('#cnNext');if(nb)nb.onclick=()=>{if(i<R.length-1){N.ci=i+1;save();stCover(D,N,P)}else finishTap(D,N,P)}}
+function finishTap(D,N,P){const B=blankOf(P,N.blank);const bd=N.bd||{},cv=N.cv||{};
+  const ok=B.map(j=>bd[j]&&bd[j].ok===1);const okAll=ok.length>0&&ok.every(Boolean);let up=false;
+  if(okAll){ST.streak=(ST.streak||0)+1;if(ST.streak>=UP&&(ST.blank||1)<8){ST.blank=(ST.blank||1)+1;ST.streak=0;up=true}}else ST.streak=0;
+  const cvMiss=P.rows.map((r,j)=>j).filter(j=>cv[j]&&cv[j].miss);const bkMiss=P.rows.map((r,j)=>j).filter(j=>N.bk[j]&&N.bk[j].miss);
+  // 가리고 떠올리기를 다 한 번에 맞히면 다음 떠올리기는 3일 뒤, 아니면 1일 뒤
+  const lv=cvMiss.length?0:1;
+  ST.pages[P.id]={done:today(),lv,next:addD(today(),INT[lv]),blank:B,mine:{},red:P.rows.map((r,j)=>j).filter(j=>(N.bk[j]&&N.bk[j].miss)||(bd[j]&&bd[j].ok===0))};
+  rec({type:'cornell',v:3,mode:'tap',page:P.id,w:P.w,area:P.a,title:P.t,n:P.rows.length,blank:B.length,blockN:P.rows.length-B.length,blockFirst:P.rows.length-B.length-bkMiss.length,blockMiss:bkMiss.map(j=>P.rows[j].cue),photo:false,ok:ok.filter(Boolean).length,okAll,up,level:ST.blank,
+    lines:B.map((j,x)=>({cue:P.rows[j].cue,read:(bd[j]&&bd[j].first)||'',ok:ok[x],fix:ok[x]?'':P.rows[j].n})),cover:P.rows.length-cvMiss.length,coverMiss:cvMiss.map(j=>P.rows[j].cue),next:ST.pages[P.id].next,sec:Math.round((Date.now()-(N.t0||Date.now()))/1000)});
+  N.up=up;N.ph='done';D.ph='end';save(1);render()}
 function finishPage(D,N,P){const B=blankOf(P,N.blank);const F=N.fb||{};const L=F.lines||[];const photo=F.state==='ok';
   const ok=B.map((j,x)=>!!(L[x]&&L[x].ok));const okAll=photo&&ok.every(Boolean)&&ok.length>0;let up=false;
   if(photo){if(okAll){ST.streak=(ST.streak||0)+1;if(ST.streak>=UP&&(ST.blank||1)<8){ST.blank=(ST.blank||1)+1;ST.streak=0;up=true}}else ST.streak=0}
@@ -210,8 +263,8 @@ function renderEnd(D){const P=D.newId&&page(D.newId);const N=D.np;const did=P&&N
   if(!D.fin){D.fin=1;rec({type:'cornell-day',rv:D.rv.length,page:D.newId||null,newDone:!!did});save(1);api.flush&&api.flush()}
   const s=did&&ST.pages[P.id];
   frame(D,`<div class="cn-card" style="text-align:center"><div style="font-size:42px">📕</div><h2 style="margin:4px 0">오늘 코넬노트 끝!</h2>
-   <div class="muted">${D.rv.length?`가리고 떠올린 쪽 ${D.rv.length}개`:''}${D.rv.length&&did?' · ':''}${did?`새 쪽: ${P.w}주차 ${P.a} 「${esc(P.t)}」 → ${P.a} 공책`:''}${!D.rv.length&&!did?'만들 새 쪽이 아직 없어요. 다음 주차 쪽을 준비하고 있어요.':''}</div>
-   ${did&&N.up?`<div class="cn-msg">🎉 내 줄이 ${UP}번 이어서 핵심을 잡았어요. 다음 쪽부터는 내가 쓰는 줄이 ${ST.blank}개예요.</div>`:''}</div>
+   <div class="muted">${D.rv.length?`가리고 떠올린 쪽 ${D.rv.length}개`:''}${D.rv.length&&did?' · ':''}${did?`새 쪽: ${P.w}주차 ${P.a} 「${esc(P.t)}」 → ${HAND?P.a+' 공책':'내 책 '+P.a}`:''}${!D.rv.length&&!did?'만들 새 쪽이 아직 없어요. 다음 주차 쪽을 준비하고 있어요.':''}</div>
+   ${did&&N.up?`<div class="cn-msg">🎉 내 줄을 ${UP}번 이어서 한 번에 맞혔어요. 다음 쪽부터는 내가 ${HAND?'쓰는':'만드는'} 줄이 ${ST.blank}개예요.</div>`:''}</div>
    ${did?`<div class="cn-card"><div class="cn-lab">📚 내 책(${P.a})에 붙었어요</div>${sheet(P,{blank:s.blank,show:()=>1,mine:s.mine})}</div>`:''}
    <div class="cn-go" style="justify-content:center"><button class="cn-btn g" id="cnBook">📚 내 책 보기</button><button class="cn-btn" id="cnEnd">오늘 국어 끝 ✓</button></div>`);
   $('#cnBook').onclick=()=>viewBook();$('#cnEnd').onclick=()=>api.done&&api.done()}
