@@ -181,6 +181,14 @@ details.card summary{cursor:pointer;padding:4px 0}
 .stage .fig svg{max-height:max(120px,calc(100cqh - var(--gwr,124px)))}
 @media(max-height:700px){.pad{gap:6px;padding-block:6px 8px}.key{font-size:27px}.stage{gap:4px}}
 
+/* 1/1 엄마 「스크롤을 내려야 하네, 한 화면에 들어오게」: 가로로 넓으면 그림은 왼쪽, 글·보기·단추는 오른쪽(duo). 세로면 전처럼 위아래 */
+#app:has(.duo),#app:has(.stage.wd){max-width:1060px}
+.duo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px}
+.duo>.stage{--gwr:0px;justify-content:center;padding-block:8px}.duo>.stage.dt{--gwr:84px}
+.duo>.stage .fig,.duo>.stage .fig:has(svg){width:100%!important}.duo>.stage .fig svg{max-height:max(120px,calc(100cqh - var(--gwr) - 16px))}
+.duR{min-height:0;display:flex;flex-direction:column}.duR .ox button{height:min(110px,18vh)}.duR .ox.ch.tgc button{height:auto}
+.duR .big{font-size:30px;line-height:1.25}.duR .stage{gap:5px}.duR .say:empty{min-height:0}.duR .big+.cnt{margin-top:-2px}.duR .tgq{font-size:min(23px,3.9vh)!important}.stage.wd~.tgg svg{max-height:min(34vh,calc(100vh - 340px))}.stage.wd .tgq{max-width:none}
+
 /* 키패드 */
 .pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-block:8px 12px}
 .key{height:clamp(42px,7.6vh,62px);border-radius:14px;background:var(--card);border:1px solid var(--line);font-family:var(--f-disp);font-size:32px;box-shadow:0 2px 0 var(--line)}
@@ -4483,16 +4491,19 @@ function vPlay(){
   const it=RUN.items[i],allow=tc(RUN.type).allow,wn=RUN.items.reduce((a,x)=>a+(x.wn!=null?x.wn:(x.tries.length&&!x.ok1?1:0)),0);
   const lives=Array.from({length:allow},(_,k)=>`<i class="${k<allow-wn?"f":""}"></i>`).join("");
   const stT=tst(RUN.type),lrT=lastRun(RUN.type),goal=stT.target?["목표",stT.target*n]:lrT?["지난번",lrT.t/lrT.n*n]:["기준",finalPQ(RUN.type)*n];
-  const noT=!!TYPES[RUN.type].noT,how=howTo(RUN.type,q);
+  const noT=!!TYPES[RUN.type].noT,how=howTo(RUN.type,q),figH=q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"?RUN.user:undefined),duo=wideNow()&&/<svg/.test(figH),gw=q.kind==="multi"?270:how?(q.kind==="draw"?285:180):0;
   return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RD?RUN.label||"":(RUN.label?RUN.label+" · ":"")+Math.min(doneN+1,n)+" / "+n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
    ${allow>=99?"":`<div class="lives" aria-label="남은 실수 ${Math.max(0,allow-wn)}개">${lives}${wn>allow?`<span class="small muted">기록만 남기는 세트</span>`:""}</div>`}
-   <div class="stage"${how?` style="--gwr:${q.kind==="draw"?285:180}px"`:""}>${how?`<div class="how">${how}</div>`:""}${q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"?RUN.user:undefined)}
+   ${duo?`<div class="duo"><div class="stage${q.kind==="draw"?" dt":""}">${figH}</div><div class="duR">`:""}<div class="stage${!duo&&q.g&&wideNow()?" wd":""}"${gw&&!duo?` style="--gwr:${gw}px"`:""}>${how?`<div class="how">${how}</div>`:""}${duo?"":figH}
      ${q.kind==="multi"?`<div class="big">${q.big}</div><div class="cnt">${q.cntL?`${q.cntL} ${q.need.length}개 · 찾은 것 ${(it.found||[]).length}개`:`[${(it.found||[]).length}/${q.need.length}]`}</div>${(it.found||[]).length?`<div class="found">`:"<div>"}${(it.found||[]).map(v=>`<span>${v}</span>`).join("")}</div><div class="qline">${boxesHTML("[[0]]",RUN.vals,0,RUN.boxState)}</div>`
        :`<div class="qline ${q.cls||""}">${boxesHTML(qHtml(q),RUN.vals,q.kind==="num"?RUN.act:-1,RUN.boxState)}</div>`}
      <div class="say blue" aria-live="polite">${RUN.say}</div></div>
    <div class="under">${PREVIEW?`<span class="ans-pv">정답 ${esc((q.a||q.need).join(" , "))}</span><button class="nb pri" data-act="pvnext">⏭ 건너뛰기</button>`:`<button class="nb" data-act="pause">잠깐 멈춤</button>${!it.skip&&RUN.pos<RUN.order.length-1?`<button class="nb" data-act="later">나중에 풀기</button>`:""}`}</div>
-   ${padHTML(padKind(q),!!RUN.user,q)}`;
+   ${padHTML(padKind(q),!!RUN.user,q)}${duo?"</div></div>":""}`;
 }
+/* 가로로 넓은 화면인가(태블릿 가로). 돌리면 다시 그림 */
+function wideNow(){return innerWidth>=760&&innerWidth>innerHeight*1.1}
+let WIDE0=wideNow();addEventListener("resize",()=>{const w=wideNow();if(w!==WIDE0){WIDE0=w;if((view==="play"&&RUN&&RUN.probs)||view==="concept")render()}});
 function typeKey(k){
   if(view==="graph"){gwKey(k);return}
   const ctx=view==="play"?RUN:view==="concept"?CON:null;if(!ctx||(view==="play"&&(RUN.lock||RUN.pend)))return;
@@ -4699,13 +4710,14 @@ function vConcept(){
   const curHTML=cur?`<div class="st cur"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[SI]}</span>${cur.kind==="num"?boxesHTML(cur.h,CON.vals,CON.act,CON.boxState):cur.h}</div>`:"";
   const hint=CON.miss>0&&cur?`<div class="hint">${cur.hints[Math.min(CON.miss-1,cur.hints.length-1)]}</div>`:"";
   const fig=s.fig==="PLOT"?`<div class="fig">${coordSVG(null,CON.user,true)}</div>`:s.fig?`<div class="fig">${s.fig}</div>`:"";
+  const duo=wideNow()&&/<svg/.test(fig);
   const stuck=PREVIEW&&cur?`<span class="ans-pv">정답 ${esc(cur.a.join(" , "))}</span><button class="nb pri" data-act="cskip">⏭ 건너뛰기</button>`:CON.miss>=3?`<button class="nb" data-act="cskip">이 칸은 부모님이랑 볼게</button>`:"";
   return `${bar(`${CON.mode==="review"?"같이 짚기":"방법 찾기"} · ${PI+1}/${CON.probs.length}`)}
-   <div class="page" style="padding-bottom:8px">
+   ${duo?`<div class="duo"><div class="stage">${fig}</div><div class="duR">`:""}<div class="page" style="padding-bottom:8px">
     ${CON.pi===0&&CON.si===0&&CON.mode!=="review"?`<p class="small muted">빈칸을 순서대로 채우자냥. 시계는 없다옹.</p>`:""}
-    <div class="qline mid" style="justify-content:flex-start">${s.head}</div>${fig}
+    <div class="qline mid" style="justify-content:flex-start">${s.head}</div>${duo?"":fig}
     <div class="steps">${doneList}${curHTML}</div>${hint}<div class="row">${stuck}</div></div>
-   ${cur?padHTML(padKind(cur),!!CON.user,cur):""}`;
+   ${cur?padHTML(padKind(cur),!!CON.user,cur):""}${duo?"</div></div>":""}`;
 }
 function conceptSubmit(){
   const cur=curStep();if(!cur)return;
