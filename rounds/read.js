@@ -5,12 +5,13 @@
    글·단어 카드는 잠긴 파일 그대로 열어 써요(본문을 여기 옮기지 않음). 미리보기 #try. */
 (function(){
 const $=s=>document.querySelector(s),esc=ES.esc,TRY=ES.TRY,WM=/[?&]w=1/.test(location.search)/* 1바퀴: 지난 단어 꺼내기 */,INT=[1,3,7,14,30],NEW=5,MAXS=8,PAGE=6;
-/* 엄마 1/1 오후: 종이책을 매일 따로 읽으니 앱은 오냥이 과학의 어려운 단어 외우기만(하루 5). 독해 문제·긴 문장 뜯어보기·금요일 새 글은 꺼 둠(true로 바꾸면 예전 방식, 문제는 rq.enc.js에 그대로) */
-const QON=false;
-/* 책에 나온 숙어도 다섯 중 하나로(words.js). 외운 상태와 카드는 단어앱과 안 섞이게 rounds/read 문서의 iw에 */
+/* 엄마 1/1 오후: 종이책을 매일 따로 읽으니 앱은 오냥이 과학의 어려운 단어 4 + 쉬운 숙어 1 외우기만. 독해 문제·긴 문장 뜯어보기·금요일 새 글은 꺼 둠(true로 바꾸면 예전 방식, 문제는 rq.enc.js에 그대로) */
+const QON=false,NID=1;/* 하루 숙어 수 */
+/* 숙어(words.js)의 외운 상태는 단어앱과 안 섞이게 rounds/read 문서의 iw에 */
 const isI=k=>/^i:/.test(k||''),wOf=k=>isI(k)?(RS.iw||{})[k]:ES.ST.w[k],NB=()=>EB.sents?EB.sents.length:SENT.length;
-function addI(id){const L=(SENT.length&&(window.RD_IDIOM||{})[id]||[]).map(([n,w,h,ko,g])=>({k:'i:'+w,ty:'I',w,h,p:'숙어',ko,g,s:plain(SENT[n-1].en),sk:SENT[n-1].ko,n}));
-  Object.entries(RS.iw||{}).forEach(([k,v])=>{if(v.c&&!L.some(x=>x.k===k))L.push(Object.assign({k,ty:'I',p:'숙어',n:0,ob:1},v.c))});DK.cards=DK.cards.filter(c=>c.ty!=='I').concat(L)}
+/* 숙어 문장은 책 문장 뒤에 이어 붙여 같은 덩어리 읽기 화면을 씀 */
+function addI(){const I=window.RD_IDIOM||[],n=EB.sents?EB.sents.length:0;if(EB.sents)SENT=EB.sents.concat(I.map(x=>({en:x.en,gl:x.gl,ko:x.sk})));
+  DK.cards=DK.cards.filter(c=>c.ty!=='I').concat(I.map((x,i)=>({k:'i:'+x.w,ty:'I',w:x.w,h:x.w,p:'숙어',ko:x.ko,g:x.g,s:plain(x.en),sk:x.sk,n:n+i+1})))}
 const DAY=ES.today(),WD=new Date(DAY+'T12:00:00').getDay();
 let F,RS={books:{},days:{}},C=null,EB=null,DK=null,SENT=[],U={},BUSY=false;
 const plain=m=>m.replace(/ \/ /g,' '),ch=i=>SENT[i].en.split(' / '),gl=i=>(SENT[i].gl||'').split(' / ');
@@ -30,7 +31,7 @@ async function doneBooks(){const S=new Set();try{const m=await F.getDoc(F.doc(F.
 /* ── 책 열기 ── */
 async function open(id){await ES.load('../en-book/p/'+id+'.enc.js?v='+(window.EB_V||1));if(!await ES.unlock(window.EB_ENC))throw 'lock';EB=window.EB;SENT=EB.sents;
   await ES.load('../en-word/e/'+id+'.enc.js?v='+(window.WE_V||1));if(!await ES.unlock(window.WD_ENC))throw 'lock';DK=window.WD;
-  const z=t=>t.toLowerCase().replace(/[^a-z]/g,'');DK.cards.forEach(c=>{if(!c.n)c.n=1+SENT.findIndex(x=>z(x.en)===z(c.s))});if(!QON)addI(id)}
+  const z=t=>t.toLowerCase().replace(/[^a-z]/g,'');DK.cards.forEach(c=>{if(!c.n)c.n=1+SENT.findIndex(x=>z(x.en)===z(c.s))});if(!QON)addI()}
 async function pick(){let id=RS.book;if(!QON&&(WD===5||WD===0||WD===6)){const b=wkBook();if(b)return b}if(id&&!(RS.books[id]&&RS.books[id].fin))return id;
   const ok=x=>(window.WE_LIST||[]).includes(x)&&!(RS.books[x]&&RS.books[x].fin),L=window.EB_EASY||[];
   /* 토·일: 새 책을 열지 않고 금요일에 끝낸 책을 한 번 더 */
@@ -48,7 +49,7 @@ function wkBook(){const c={};wkD().forEach(x=>c[x.b]=(c[x.b]||0)+siOf(x).length)
 const wkBs=id=>[...new Set(wkD().map(x=>x.b))].filter(b=>b&&b!==id);
 /* 지난 책 단어 카드도 같이(한 주에 두 책이 걸칠 때) */
 async function more(bs){const D0=DK,E0=window.EB;for(const b of bs||[]){await ES.load('../en-word/e/'+b+'.enc.js?v='+(window.WE_V||1));if(!await ES.unlock(window.WD_ENC))throw 'lock';window.WD.cards.forEach(c=>{if(!D0.cards.some(x=>x.k===c.k))D0.cards.push(Object.assign({},c,{ob:1}))})}DK=D0;window.EB=E0}
-/* 월~목 = 어려운 새 단어 5(책 차례대로, 쉬운 것은 건너뜀) → 든 문장을 소리 먼저 듣고 덩어리로 → 같은 5개 한 번 더(문장 빈칸).
+/* 월~목 = 어려운 새 단어 4(책 차례대로, 쉬운 것은 건너뜀) + 숙어 1 → 든 문장을 소리 먼저 듣고 덩어리로 → 같은 5개 한 번 더(문장 빈칸).
    금 = 그 주 것 확인(빠진 글자). 1/9 전 주말만 읽은 문장 다시(그 뒤 주말은 단어 시험뿐) */
 function build2(id,force){const wk=wkD(),S=[],end=(kind,o)=>{S.push({t:'done'});return Object.assign({date:DAY,b:id,kind,from:0,to:0,nw:[],ck:[],S,i:0,r:{}},o)};
   const dw=((RS.days[DAY]||{}).rw||{}).k||[],wks=[...new Set(wk.flatMap(x=>x.nw||[]))].filter(k=>card(k)&&!dw.includes(k));
@@ -56,12 +57,13 @@ function build2(id,force){const wk=wkD(),S=[],end=(kind,o)=>{S.push({t:'done'});
   if(kind==='chk'){ES.shuffle(wks).slice(0,20).forEach(k=>{const c=card(k),w=gap(c)?c.h:c.w;S.push({t:'sp',k,w,bk:holes(w,c.w),full:0})});return end('chk',{bs:wkBs(id)})}
   if(kind==='back'){const sis=[...new Set(wk.filter(x=>x.b===id).flatMap(siOf))].sort((a,b)=>a-b);if(!TEST)ES.shuffle(wks).slice(0,NEW).forEach(k=>S.push({t:'rv',k}));
     for(let i=0;i<sis.length;i+=PAGE){const L=sis.slice(i,i+PAGE);S.push({t:'tx',L});S.push({t:'tq',i:ES.shuffle(L)[0],L})}return end('back',{bs:wkBs(id)})}
-  const free=hardL(id),left=free.length,nw=free.slice(0,left?Math.ceil(left/Math.ceil(left/NEW)):0).map(c=>c.k);
+  const free=hardL(id),left=free.length,M=NEW-NID,nw=free.slice(0,left?Math.ceil(left/Math.ceil(left/M)):0).concat(newI()).map(c=>c.k);
   const si=[...new Set(nw.map(k=>card(k).n-1))].filter(i=>SENT[i]);
   nw.forEach(k=>S.push({t:'see',k}));ES.shuffle(nw).forEach(k=>S.push({t:'mean',k}));ES.shuffle(nw).forEach(k=>S.push({t:'back',k}));si.forEach(i=>S.push({t:'s',i}));ES.shuffle(nw).forEach(k=>S.push({t:gap(card(k))?'bl':'rv',k}));
-  return end('new',{nw,si})}
+  return end('new',{nw,si:si.filter(i=>i<NB())})}
+const newI=()=>DK.cards.filter(c=>c.ty==='I'&&!wOf(c.k)&&!Object.values(RS.books||{}).some(b=>(b.w||[]).includes(c.k))).slice(0,NID);
 /* 이 책에 남은 어려운 단어(책 차례대로). 다 외우면 다음 책 */
-const hardL=(id,plus)=>DK.cards.filter(c=>(c.ty==='B'||c.ty==='I')&&!c.ob&&c.n>0&&!wOf(c.k)&&!(((RS.books[id]||{}).w)||[]).concat(plus||[]).includes(c.k)&&!(window.RD_EASYW||[]).includes(c.w.toLowerCase())).sort((a,b)=>a.n-b.n);
+const hardL=(id,plus)=>DK.cards.filter(c=>c.ty==='B'&&!c.ob&&c.n>0&&!ES.ST.w[c.k]&&!(((RS.books[id]||{}).w)||[]).concat(plus||[]).includes(c.k)&&!(window.RD_EASYW||[]).includes(c.w.toLowerCase())).sort((a,b)=>a.n-b.n);
 function build(id,force){if(!QON)return build2(id,force);const bk=RS.books[id]||{},n=bk.n||0,W=ES.ST.w,all=SENT.length,known=(bk.w||[]).filter(card);
   const kind=force||(n&&(WD===0||WD===6)?'back':n<all?'new':'fin'),S=[];let from=n,to=n;
   const due=known.filter(k=>W[k]&&W[k].st==='R'&&W[k].due<=DAY);
@@ -102,8 +104,8 @@ const TEST=(WD===0||WD===6)&&DAY>='2027-01-09';
 async function openW(){const L=[],add=(k,b)=>{const w=wOf(k);if(w&&!L.some(x=>x.k===k))L.push({k,b,due:w.due,lv:w.lv||0,miss:w.wr&&!w.lv&&w.at<ES.addDays(DAY,-1)})};
   if(TEST){const mon=ES.addDays(DAY,WD===6?-5:-6),ds=WD===6?[0,1]:[2,3,4];ds.forEach(n=>{const d=RS.days[ES.addDays(mon,n)];if(d&&d.end)(d.nw||[]).forEach(k=>add(k,d.b))});if(L.length)return Object.assign(L.slice(0,12),{test:1})}
   Object.keys(RS.books||{}).forEach(b=>(RS.books[b].w||[]).forEach(k=>{const w=wOf(k);if(w&&w.st==='R'&&w.due<=DAY)add(k,b)}));
-  /* 어제 배운 것 먼저. 전에 놓친 단어가 있으면 다섯 자리 중 하나는 그것(더하지 않음) */
-  const m=L.filter(x=>x.miss).sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:0),o=L.filter(x=>!x.miss).sort((x,y)=>x.due<y.due?1:x.due>y.due?-1:x.lv-y.lv);
+  /* 어제 배운 것 먼저(어제 숙어는 꼭 남김). 전에 놓친 단어가 있으면 다섯 자리 중 하나는 그것(더하지 않음) */
+  const m=L.filter(x=>x.miss).sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:0),o=L.filter(x=>!x.miss).sort((x,y)=>x.due<y.due?1:x.due>y.due?-1:x.lv-y.lv||isI(y.k)-isI(x.k));
   const k=Math.max(Math.min(1,m.length),NEW-o.length);return o.slice(0,NEW-Math.min(k,m.length)).concat(m.slice(0,k)).slice(0,NEW)}
 /* 스펠링: 평일 = 책 문장 빈칸의 단어에서 빠진 글자 2~3개, 주말 = 뜻 보고 단어 전부 */
 const LT=/[a-z]/i;
@@ -130,16 +132,18 @@ const bg=t=>{const a=String(t).toLowerCase().replace(/[^a-z가-힣]/g,''),o=new 
 const mean1=t=>String(t).split(/[,;·/]/).map(x=>x.replace(/[\s~()]/g,'')).filter(Boolean),clash=(a,b)=>mean1(a).some(x=>mean1(b).includes(x));
 const near=(c,x)=>Math.max(dice(c.w,x.w),dice(c.ko,x.ko))+(c.w[0].toLowerCase()===x.w[0].toLowerCase()?.15:0)+(x.p===c.p?.3:0)+(x.ty==='B'?.35:0)+Math.random()*.12-Math.abs(c.w.length-x.w.length)*.01;
 const uniq=(L,not,f)=>{const s=new Set([not]);return L.filter(x=>{const v=f(x);if(!v||s.has(v))return false;s.add(v);return true})};
-function wOpts(c,f){const L=uniq(DK.cards.map(cut).filter(x=>x.k!==c.k&&x.w!==c.w&&!clash(x.ko,c.ko)&&(QON||x.ty!=='E')),c[f],x=>x[f]).map(x=>[near(c,x),x]).sort((a,b)=>b[0]-a[0]).slice(0,2);return ES.shuffle([c[f],...L.map(x=>x[1][f])])}
+/* 숙어는 숙어끼리, 뜻이 가까운 숙어는 같이 안 냄 */
+const far=(c,x)=>(c.ty==='I')!==(x.ty==='I')||(c.ty==='I'&&(window.RD_NEAR||[]).some(g=>g.includes(c.w)&&g.includes(x.w)));
+function wOpts(c,f){const L=uniq(DK.cards.map(cut).filter(x=>x.k!==c.k&&x.w!==c.w&&!clash(x.ko,c.ko)&&(QON||x.ty!=='E')&&!far(c,x)),c[f],x=>x[f]).map(x=>[near(c,x),x]).sort((a,b)=>b[0]-a[0]).slice(0,2);return ES.shuffle([c[f],...L.map(x=>x[1][f])])}
 /* 빈칸 보기: 같은 품사·비슷한 꼴(-s, -ed)의 다른 단어. 문장 우리말이 같이 보여서 답은 하나 */
-function bOpts(c){const fm=x=>/s$/.test(x)?'s':/ed$/.test(x)?'d':/ing$/.test(x)?'g':'',L=uniq(DK.cards.filter(x=>x.k!==c.k&&x.w!==c.w&&!clash(x.ko,c.ko)&&(x.ty==='B'||x.ty==='I')).map(x=>x.h.toLowerCase()===x.h||/^[A-Z][a-z]+$/.test(x.h)&&x.w===x.w.toLowerCase()?Object.assign({},x,{h:/^[A-Z]/.test(c.h)&&c.s.startsWith(c.h)?x.h[0].toUpperCase()+x.h.slice(1):x.h.toLowerCase()}):x),c.h,x=>x.h).filter(x=>!c.s.toLowerCase().includes(x.h.toLowerCase())),sc=x=>(x.p===c.p?0:2)+(fm(x.h)===fm(c.h)?0:1)-near(c,x);
+function bOpts(c){const fm=x=>/s$/.test(x)?'s':/ed$/.test(x)?'d':/ing$/.test(x)?'g':'',L=uniq(DK.cards.filter(x=>x.k!==c.k&&x.w!==c.w&&!clash(x.ko,c.ko)&&!far(c,x)&&(x.ty==='B'||x.ty==='I')).map(x=>x.h.toLowerCase()===x.h||/^[A-Z][a-z]+$/.test(x.h)&&x.w===x.w.toLowerCase()?Object.assign({},x,{h:/^[A-Z]/.test(c.h)&&c.s.startsWith(c.h)?x.h[0].toUpperCase()+x.h.slice(1):x.h.toLowerCase()}):x),c.h,x=>x.h).filter(x=>!c.s.toLowerCase().includes(x.h.toLowerCase())),sc=x=>(x.p===c.p?0:2)+(fm(x.h)===fm(c.h)?0:1)-near(c,x);
   const G=L.map(x=>[sc(x),x]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1]);return ES.shuffle([c.h,...G.map(x=>x.h)])}
 /* 덩어리 뜻 보기: 모양이 같은(~한다끼리, ~을/를끼리) 다른 문장 덩어리로. 이미 뜻이 보이는 앞 덩어리는 안 씀(빼기로 못 맞히게) */
 const shape=g=>/다[.!?"”]*$/.test(g)?'v':/(을|를)$/.test(g)?'o':/(은|는|이|가)$/.test(g)?'s':/(에|에서|로|으로|와|과|의|때)$/.test(g)?'m':'x',eng=t=>t.toLowerCase().replace(/[^a-z ]/g,'').trim();
 function gOpts(i,ci){const own=gl(i),ans=own[ci],en=eng(ch(i)[ci]),L=[];SENT.forEach((x,k)=>gl(k).forEach((g,c)=>{if(g&&eng(ch(k)[c])!==en&&!own.slice(0,ci).includes(g))L.push(g)}));
   const U1=ES.shuffle(uniq(L,ans,x=>x)),near=g=>Math.abs(g.length-ans.length),same=U1.filter(g=>shape(g)===shape(ans)).sort((a,b)=>near(a)-near(b)).slice(0,6),out=ES.shuffle(same).slice(0,2);
   if(out.length<2)out.push(...U1.filter(g=>!out.includes(g)).slice(0,2-out.length));return ES.shuffle([ans,...out])}
-function kOpts(s){return ES.shuffle([SENT[s.i].ko,...ES.shuffle(uniq(s.L?s.L.map(i=>SENT[i]).concat(SENT):SENT.slice(s.a,s.z).concat(SENT.slice(0,s.a)),SENT[s.i].ko,x=>x.ko).slice(0,5)).slice(0,2).map(x=>x.ko)])}
+function kOpts(s){return ES.shuffle([SENT[s.i].ko,...ES.shuffle(uniq(s.L?s.L.map(i=>SENT[i]).concat(SENT.slice(0,NB())):SENT.slice(s.a,s.z).concat(SENT.slice(0,s.a)),SENT[s.i].ko,x=>x.ko).slice(0,5)).slice(0,2).map(x=>x.ko)])}
 /* 첫 답만 기록. 틀린 것은 끝에 한 번씩 더(맞힐 때까지, 최대 3번) */
 function first(ok,x){if(C.r[C.i]==null)C.r[C.i]=Object.assign({ok:ok?1:0},!ok&&U.dk?{dk:1}:{},U.a1!=null?{a:U.a1}:{},x||{})}
 function again(s){if(C.S.filter(y=>y.t===s.t&&y.k===s.k&&y.i===s.i&&y.j===s.j&&y.n===s.n&&y.re).length>=3)return;const z=Object.assign({},s,{re:1});
@@ -147,17 +151,17 @@ function again(s){if(C.S.filter(y=>y.t===s.t&&y.k===s.k&&y.i===s.i&&y.j===s.j&&y
   let p=C.S.length-1;if(s.k){p=C.i+1;while(C.S[p]&&C.S[p].k)p++;p=Math.min(p,C.i+4)}C.S.splice(p,0,z)}
 function next(){if(BUSY)return;const s=C.S[C.i];
   C.i++;U={};if(C.S[C.i].t==='done'){finish();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin)}else keep();render();scrollTo(0,0)}
-function word(k,ok){const id=isI(k),W=id?(RS.iw=RS.iw||{}):ES.ST.w,w=W[k];if(!w){const c=card(k);W[k]={...(id&&c?{c:{w:c.w,h:c.h,ko:c.ko,g:c.g,s:c.s,sk:c.sk}}:{}),b:C.b,lv:0,due:ES.addDays(DAY,1),st:'R',at:DAY,wr:ok?0:1,rd:1}}
+function word(k,ok){const id=isI(k),W=id?(RS.iw=RS.iw||{}):ES.ST.w,w=W[k];if(!w){W[k]={b:C.b,lv:0,due:ES.addDays(DAY,1),st:'R',at:DAY,wr:ok?0:1,rd:1}}
   else if(!ok){w.lv=0;w.wr=(w.wr||0)+1;w.st='R';w.due=ES.addDays(DAY,1)}
   else if(w.st==='R'&&w.due<=DAY){w.lv=(w.lv||0)+1;if(w.lv>=INT.length){w.st='G';w.g=DAY}else w.due=ES.addDays(DAY,INT[w.lv])}if(id){if(!TRY)put({iw:{[k]:W[k]}})}else ES.save()}
 /* 푼 것 하나하나: 첫 답만(글자·고른 보기), 「모르겠어요」 따로. 시간은 안 적음 */
-function items(){const o=[];C.S.forEach((s,j)=>{const x=C.r[j];if(s.re||!x||s.t==='see'||s.t==='tx'||s.t==='done')return;const e={t:s.t==='sp'?(s.full?'spell':'letters'):s.t,ok:x.ok};if(s.k)e.w=s.k.slice(2);else if(s.n!=null||s.i!=null)e.n=s.n!=null?s.n:s.i+1;if(s.y)e.y=1;if(x.a!=null)e.a=x.a;if(x.dk)e.dk=1;o.push(e)});return o.slice(0,80)}
+function items(){const o=[];C.S.forEach((s,j)=>{const x=C.r[j];if(s.re||!x||s.t==='see'||s.t==='tx'||s.t==='done')return;const e={t:s.t==='sp'?(s.full?'spell':'letters'):s.t,ok:x.ok};if(s.k){e.w=s.k.slice(2);if(isI(s.k))e.id=1}else if(s.n!=null||s.i!=null)e.n=s.n!=null?s.n:s.i+1;if(s.y)e.y=1;if(x.a!=null)e.a=x.a;if(x.dk)e.dk=1;o.push(e)});return o.slice(0,80)}
 function finish(){if(WM)return finW();const cnt=f=>{let o=0,n=0;C.S.forEach((s,j)=>{if(!s.re&&!s.y&&f(s)&&C.r[j]){o+=C.r[j].o!=null?C.r[j].o:C.r[j].ok;n+=C.r[j].n||1}});return [o,n]};
   /* 놓친 문제는 다음 날 먼저, 놓친 문장은 금·주말에 먼저 다시 */
   const no=f=>C.S.filter((s,j)=>!s.re&&f(s)&&C.r[j]&&!(C.r[j].o!=null?C.r[j].o===C.r[j].n:C.r[j].ok)),mq=no(s=>['c','v','np'].includes(s.t)).slice(0,3),ms=[...new Set(no(s=>['s','g','tq'].includes(s.t)).map(s=>s.i))];
   let dk=0;C.S.forEach((s,j)=>{if(!s.re&&!s.y&&C.r[j]&&C.r[j].dk)dk+=C.r[j].dk});
   const it=items();
-  const day={...(C.si?{si:C.si}:{}),...(C.kind==='chk'?{sp:cnt(s=>s.t==='sp')}:{}),dk,it,mq:JSON.stringify(mq),ms,end:new Date().toISOString(),b:C.b,kind:C.kind,from:C.from,to:C.to,nw:C.nw,w:cnt(s=>!!s.k&&s.t!=='see'&&s.t!=='sp'),s:cnt(s=>s.t==='s'),tq:cnt(s=>s.t==='tq'),g:cnt(s=>s.t==='g'),q:cnt(s=>['q','c','v','np'].includes(s.t))};
+  const day={...(C.si?{si:C.si}:{}),...(C.kind==='chk'?{sp:cnt(s=>s.t==='sp')}:{}),id:{w:cnt(s=>isI(s.k)&&s.t!=='see'&&s.t!=='sp'),sp:cnt(s=>isI(s.k)&&s.t==='sp')},dk,it,mq:JSON.stringify(mq),ms,end:new Date().toISOString(),b:C.b,kind:C.kind,from:C.from,to:C.to,nw:C.nw,w:cnt(s=>!!s.k&&s.t!=='see'&&s.t!=='sp'),s:cnt(s=>s.t==='s'),tq:cnt(s=>s.t==='tq'),g:cnt(s=>s.t==='g'),q:cnt(s=>['q','c','v','np'].includes(s.t))};
   C.end=1;if(TRY)return;
   if(C.kind==='new')C.nw.forEach(k=>{const j=C.S.findIndex(s=>s.t==='mean'&&s.k===k&&!s.re);if(!wOf(k))word(k,j>=0&&C.r[j]&&C.r[j].ok)});
   const o=RS.books[C.b]||{},bk={n:C.kind==='new'?Math.max(o.n||0,C.to):o.n||0,w:[...new Set((o.w||[]).concat(C.nw,C.ck||[]))]};
@@ -166,7 +170,7 @@ function finish(){if(WM)return finW();const cnt=f=>{let o=0,n=0;C.S.forEach((s,j
   RS.books[C.b]=Object.assign(o,bk);RS.days[DAY]=Object.assign({},RS.days[DAY],day);put({book:C.b,books:{[C.b]:bk},days:{[DAY]:day},cur:JSON.stringify(C)})}
 
 function finW(){let o=0,n=0;const miss=[],dk=[];C.ks.forEach(k=>{const A=C.S.map((s,j)=>[s,C.r[j]]).filter(([s,x])=>s.k===k&&!s.re&&x);if(!A.length)return;n++;if(A.every(([,x])=>x.ok))o++;else if(A.some(([,x])=>!x.ok&&!x.dk))miss.push(k);else dk.push(k)});
-  const pr=f=>{let o=0,n=0;C.S.forEach((s,j)=>{if(!s.re&&f(s)&&C.r[j]){n++;o+=C.r[j].ok}});return [o,n]};C.end=1;if(TRY)return;const rw={end:new Date().toISOString(),w:[o,n],k:C.ks,x:miss,dk,mn:pr(s=>s.t!=='sp'),sp:pr(s=>s.t==='sp'),test:C.kind==='wt'?1:0,it:items()};ES.log({k:'rdw1',n,o});RS.days[DAY]=Object.assign({},RS.days[DAY],{rw});put({days:{[DAY]:{rw}},curw:JSON.stringify(C)})}
+  const pr=f=>{let o=0,n=0;C.S.forEach((s,j)=>{if(!s.re&&f(s)&&C.r[j]){n++;o+=C.r[j].ok}});return [o,n]};C.end=1;if(TRY)return;const rw={end:new Date().toISOString(),w:[o,n],k:C.ks,x:miss,dk,mn:pr(s=>s.t!=='sp'),sp:pr(s=>s.t==='sp'),id:{mn:pr(s=>isI(s.k)&&s.t!=='sp'),sp:pr(s=>isI(s.k)&&s.t==='sp')},test:C.kind==='wt'?1:0,it:items()};ES.log({k:'rdw1',n,o});RS.days[DAY]=Object.assign({},RS.days[DAY],{rw});put({days:{[DAY]:{rw}},curw:JSON.stringify(C)})}
 
 /* ── 화면 ── */
 const pic=i=>{const p=EB.pics&&EB.picOf&&EB.pics[EB.picOf[i]];return p?'<div class="pc">'+(p.s||'')+'</div>':''};
@@ -246,9 +250,9 @@ function render(){KEY=null;const s=C.S[C.i],n=C.S.length-1;let h='<div class="to
 
 /* ── 시작 ── */
 /* 견본: 한 주를 다 한 것처럼(기록 안 남음) */
-function smpW(id){const ws=hardL(id).slice(0,20),d=ES.addDays(DAY,-((WD+6)%7)||-7),nw=ws.map(c=>c.k);RS={book:id,books:{[id]:{n:0,w:ws.map(c=>c.k)}},days:{}};ES.ST.w={};RS.days[d]={end:'x',kind:'new',b:id,nw,si:[...new Set(ws.map(c=>c.n-1))],smp:1}}
+function smpW(id){const ws=hardL(id).slice(0,16).concat(DK.cards.filter(c=>c.ty==='I').slice(0,4)),d=ES.addDays(DAY,-((WD+6)%7)||-7),nw=ws.map(c=>c.k);RS={book:id,books:{[id]:{n:0,w:ws.map(c=>c.k)}},days:{}};ES.ST.w={};RS.days[d]={end:'x',kind:'new',b:id,nw,si:[...new Set(ws.filter(c=>c.ty==='B').map(c=>c.n-1))],smp:1}}
 function tryMenu(id){C={b:id,S:[{t:'done'}],i:0,r:{},kind:'new',to:0};const go=k=>{SMP=k==='chk';if(k==='new'){RS={book:id,books:{},days:{}};ES.ST.w={}}else smpW(id);C=build(id,k);U={};render()};
-  $('#app').innerHTML='<div class="gate"><h2>👀 영어 미리보기</h2><p>오냥이 과학 단어 외우기<br>기록은 안 남아요.</p><div class="nav" style="justify-content:center"><button class="b p" id="t1">월~목: 새 것 5개</button><button class="b p" id="t2">금: 이번 주 단어 확인</button></div></div>';
+  $('#app').innerHTML='<div class="gate"><h2>👀 영어 미리보기</h2><p>오냥이 과학 단어 4개 + 숙어 1개<br>기록은 안 남아요.</p><div class="nav" style="justify-content:center"><button class="b p" id="t1">월~목: 새 것 5개</button><button class="b p" id="t2">금: 이번 주 단어 확인</button></div></div>';
   $('#t1').onclick=()=>go('new');$('#t2').onclick=()=>go('chk')}
 (async()=>{await ES.login('오늘의 영어 읽기');F=ES.F();
   if(ES.TRYH&&!ES.TRY){ES.pinGate('영어 읽기 미리보기',()=>{sessionStorage.setItem('enstudy:try','1');location.reload()});return}
@@ -264,7 +268,7 @@ function tryMenu(id){C={b:id,S:[{t:'done'}],i:0,r:{},kind:'new',to:0};const go=k
     C=cur&&cur.date===DAY?cur:build(id);if(C.S.length===1){finish()}else if(!C.i)keep();render()}
   catch(e){console.warn(e);ES.box('<div>책을 못 열었어요. 인터넷을 확인하고 다시 열어 주세요.</div><div class="nav" style="justify-content:center"><button class="b p" id="re">다시 열기</button></div>');$('#re').onclick=()=>location.reload()}})();
 async function bootW(PD){try{await ES.load('../en-word/e/def.js?v=1')}catch(e){}let cur=null;try{cur=JSON.parse(RS.curw||'null')}catch(e){}
-  const smp=async te=>{const id=RS.book||(window.EB_EASY||[])[0];await decks([id]);const L=DK.cards.filter(c=>c.ty==='B'&&!(window.RD_EASYW||[]).includes(c.w.toLowerCase())).slice(0,te?10:NEW).map(c=>({k:c.k,b:id,lv:0}));if(te)L.test=1;return buildW(L)};
+  const smp=async te=>{const id=RS.book||(window.EB_EASY||[])[0];await decks([id]);const L=DK.cards.filter(c=>c.ty==='B'&&!(window.RD_EASYW||[]).includes(c.w.toLowerCase())).slice(0,te?8:4).concat(DK.cards.filter(c=>c.ty==='I').slice(0,te?2:1)).map(c=>({k:c.k,b:id,lv:0}));if(te)L.test=1;return buildW(L)};
   if(TRY&&!PD){$('#app').innerHTML='<div class="gate"><h2>👀 단어 미리보기</h2><p>기록은 안 남아요.</p><div class="nav" style="justify-content:center"><button class="b p" id="t1">평일: 뜻 + 빠진 글자</button><button class="b p" id="t2">주말: 뜻 + 스펠링 다 쓰기</button></div></div>';$('#t1').onclick=async()=>{C=await smp(0);U={};render()};$('#t2').onclick=async()=>{C=await smp(1);U={};render()};return}
   if(cur&&cur.date===DAY){C=cur;await decks(C.bs||[C.b])}else{const L=await openW();if(L.length)await decks([...new Set(L.map(x=>x.b))]);else{DK={cards:[],pics:{}};EB={title:'지난 단어'}}C=buildW(L);/* 미리보기에서 아직 배운 단어가 없는 날은 견본 */if(TRY&&C.S.length===1)C=await smp(TEST);if(C.S.length>1)keep()}
   if(C.S[C.i].t==='done'){finish();if(TRY&&window.parent!==window)parent.postMessage({type:'rd-end'},location.origin)}render()}
