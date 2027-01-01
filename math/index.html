@@ -15,7 +15,7 @@
 <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* 늘 새 버전: 열 때와 다시 볼 때 version.json을 확인하고, 더 새 것이 있으면 다시 불러옴 */
-(function(){var V="1798746000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
+(function(){var V="1798776000";function chk(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&String(j.v)!==V){var u=location.pathname+"?v="+j.v+location.hash;try{if(sessionStorage.getItem("mv")===String(j.v))return;sessionStorage.setItem("mv",String(j.v))}catch(e){}location.replace(u)}}).catch(function(){})}
 chk();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()});})();
 </script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
@@ -3403,6 +3403,85 @@ TYPES.MUL={forever:true,byDay:4,noT:true,n:5,ml:5,name:"곱셈 나눠 풀기",co
   cards:()=>{const card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`,L=Math.min(tst("MUL").step||0,3),E=[["34 × 6","30 × 6 = 180","4 × 6 = 24","180 + 24 = 204"],["243 × 6","200 × 6 = 1200","43 × 6 = 258","1200 + 258 = 1458"],["27 × 34","27 × 4 = 108","27 × 30 = 810","108 + 810 = 918"],["243 × 36","243 × 6 = 1458","243 × 30 = 7290","1458 + 7290 = 8748"]][L];
     return card("① 나눠 풀기","큰 곱셈을 <b>작은 곱셈 두 번</b>으로 나누고, 마지막에 <b>더한다</b>냥.")+card("② 기준",L<2?"곱해지는 수를 앞자리와 뒷자리로 나눈다옹.":"뒤의 수를 일의 자리와 몇십으로 나눈다옹.")+card("③ 예시",`${E[0]}<br>1. ${E[1]}<br>2. ${E[2]}<br>3. ${E[3]}`)+card("④ 판별법","1. 몇십·몇백을 곱했으면 0을 붙였나?<br>2. 올림한 수를 더했나?<br>3. 두 답을 다 더했나?")}};
 }
+/* 1/1 sy 「ㅇㅇ 그리 바꿔보자」: 넣는 수·나온 수(DRG, 틀림 많음)를 자판기(VD)로. 시훈이가 단추를 직접 눌러 나오는 걸 보고 → 나올 수 있는 것 / 진짜 나온 것 → 음료를 수로 → 이름은 맨 마지막. O/X 없음, 시계 없음.
+   점 그래프(DG): 점 하나 = 사람 한 명. 읽고 직접 찍기 → 한 문장으로(「가난하다고 반드시 불행한 것은 아니다」) → 글만 보고 그래프 고르기(9주차 모의고사에서 틀린 꼴). */
+function vmSVG(v,pr){const W=420,H=330,n=v.b.length,BY=i=>42+(238/(n*2))*(2*i+1),IY=i=>46+i*50,p=pr||v.b.map(()=>true),T=(x,y,s,z,a,c)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a||"middle"}" fill="${c||"var(--ink)"}">${s}</text>`;
+  const can=(x,y,k,s)=>v.num?`<circle cx="${x}" cy="${y}" r="${18*s}" fill="#eaf1fb" stroke="#2f5fa3" stroke-width="2"/>`+T(x,y+7*s,v.t[k],21*s,0,"#1d2a44"):`<rect x="${x-11*s}" y="${y-17*s}" width="${22*s}" height="${34*s}" rx="${5*s}" fill="${v.c[k]}" stroke="#4a4a4a" stroke-width="1.5"/><path d="M${x-11*s} ${y-9*s}h${22*s}" stroke="#4a4a4a" stroke-width="1.2"/>`;
+  let q=`<svg class="wide" data-vm="${v.f.join()}" viewBox="0 0 ${W} ${H}" role="img" aria-label="자판기"><rect width="${W}" height="${H}" rx="12" fill="var(--card)"/><rect x="12" y="10" width="${W-24}" height="272" rx="16" fill="none" stroke="#2f5fa3" stroke-width="3"/>`+T(70,34,v.num?"누르는 수":"단추",15)+T(318,24,"",1);
+  v.b.forEach((b,i)=>{const y=BY(i);if(p[i]){const y2=IY(v.f[i]),x1=102,x2=v.num?286:266,a=Math.atan2(y2-y,x2-x1),h=11;q+=`<line x1="${x1}" y1="${y}" x2="${x2-4}" y2="${y2-4*Math.tan(a)}" stroke="#2f5fa3" stroke-width="3"/><path d="M${x2} ${y2}L${x2-h*Math.cos(a-.45)} ${y2-h*Math.sin(a-.45)}L${x2-h*Math.cos(a+.45)} ${y2-h*Math.sin(a+.45)}Z" fill="#2f5fa3"/>`}
+    q+=`<g ${p[i]?"":`data-act="vmp" data-arg="${i}" style="cursor:pointer" role="button"`}><rect x="20" y="${y-38}" width="100" height="76" fill="transparent"/><circle cx="70" cy="${y}" r="29" fill="${p[i]?"#eaf1fb":"#2f5fa3"}" stroke="#2f5fa3" stroke-width="2.5"/>${T(70,y+10,b,28,0,p[i]?"#1d2a44":"#fff")}</g>`});
+  v.t.forEach((t,k)=>{q+=can(v.num?312:286,IY(k),k,1);if(!v.num)q+=T(310,IY(k)+6,t,18,"start")});
+  q+=T(20,312,"나온 것",15,"start");let m=0;v.b.forEach((_,i)=>{if(p[i]){const x=100+m*(v.num?46:92);q+=can(x,307,v.f[i],v.num?.9:.85)+(v.num?"":T(x+16,313,v.t[v.f[i]],15,"start"));m++}});return q+"</svg>"}
+/* 네 칸 점 그래프. 칸 번호 = 가로(0 왼쪽·1 오른쪽) + 2×세로(0 아래·1 위). nm = 점 이름, tap = 눌러 찍기, small = 보기 */
+const QCN=["왼쪽 아래","오른쪽 아래","왼쪽 위","오른쪽 위"];
+function quSVG(d,u,o){o=o||{};const sm=o.small,W=sm?170:360,H=sm?184:300,l=sm?26:58,b=sm?36:50,t=sm?22:32,r=sm?8:16,cw=(W-l-r)/2,ch=(H-b-t)/2,f=sm?12.5:16,T=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-size="${z||f}" text-anchor="${a||"middle"}" fill="var(--ink)">${s}</text>`,CX=c=>l+cw*(c%2+.5),CY=c=>t+ch*(1.5-(c>>1));
+  let q=`<svg class="wide" data-qu="${(u||[]).filter(x=>x!=null).join()}" viewBox="0 0 ${W} ${H}" role="img" aria-label="점 그래프"><rect width="${W}" height="${H}" rx="10" fill="var(--card)"/><path d="M${l+cw} ${t}V${H-b}M${l} ${t+ch}H${W-r}" stroke="#9fb3cf" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/><path d="M${l} ${t-4}V${H-b}H${W-r+4}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  q+=T(sm?3:6,sm?14:20,"↑ "+d.y,"start")+T(W-r,H-(sm?3:8),d.x+" →","end");
+  if(sm)q+=T(l+cw*.5,H-b+13,d.xe[0],0,11.5)+T(l+cw*1.5,H-b+13,d.xe[1],0,11.5);else q+=T(l+cw*.5,H-b+18,d.xe[0])+T(l+cw*1.5,H-b+18,d.xe[1]);
+  const V=(c,y)=>{const w=d.ye[c].split(" ");return sm?`<text font-size="11" text-anchor="middle" fill="var(--ink)" transform="translate(${l-8} ${y}) rotate(-90)">${d.ye[c]}</text>`:w.map((s,i)=>T(l-6,y+5+(i-(w.length-1)/2)*17,s,"end",14.5)).join("")};q+=V(1,t+ch*.5)+V(0,t+ch*1.5);
+  const at={};(u||[]).forEach((c,i)=>{if(c==null)return;const k=at[c]=(at[c]||0)+1,x=CX(c)+(k-1)*30,y=CY(c);if(o.many)q+=[[-16,-9],[0,5],[14,-11],[-8,14],[17,9]].map(z=>`<circle cx="${CX(c)+z[0]}" cy="${y+z[1]}" r="4" fill="#2f5fa3"/>`).join("");else q+=`<circle cx="${x}" cy="${y}" r="9" fill="#2f5fa3"/>`+(d.nm?T(x,y-16,d.nm[i],0,17):"")});
+  if(o.tap)for(let c=0;c<4;c++)q+=`<rect data-act="qdt" data-arg="${c}" x="${l+cw*(c%2)}" y="${t+ch*(1-(c>>1))}" width="${cw}" height="${ch}" fill="transparent" style="cursor:pointer" role="button" aria-label="${QCN[c]}"/>`;
+  return q+"</svg>"}
+{const NUM=["①","②","③"],perm=()=>{const a=[0,1,2];for(let i=2;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a},card=(t,b)=>`<span class="ccw"><b class="ccn">${t}</b><span class="ccd">${b}</span></span>`,shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const bat=w=>{const c=String(w).charCodeAt(String(w).length-1)-0xAC00;return c>=0&&c<11172&&c%28>0},J=(w,a,b)=>w+(bat(w)?a:b);
+const W=(p,q,opts,why,text,x)=>({html:`<span class="sub w tgq">${q}</span>`,a:[opts[0]],opts:p.o.map(i=>opts[i]),why,text,kind:"ch",chw:true,cls:"mid stack",tg:true,...x});
+/* ── 자판기 ── */
+const DR=[["콜라","#c0392b"],["사이다","#3f9b5b"],["주스","#ef9f3c"],["물","#8ec5ea"],["우유","#fbfbf6"],["녹차","#a9c46c"],["포도","#7d5ba6"],["코코아","#7a4f35"]];
+const VK=[["none","got","cnt"],["none","set","can"],["none","set","can","inn"],["nin","ncan","nout"]];
+const vrand=(k,L)=>{const num=L>=2,t=num?shuf([1,2,3,4,5,6,7,8,9]).slice(0,5).sort((a,b)=>a-b):shuf(DR.map((_,i)=>i)).slice(0,5),b=num?shuf([1,2,3,4,5,6,7,8,9]).slice(0,3).sort((a,b)=>a-b):[1,2,3];let f,g=0;const two=k==="cnt"||k==="can"||Math.random()<.65;do{f=[ri(0,4),ri(0,4),ri(0,4)]}while(new Set(f).size!==(two?2:3)&&g++<999);return{k,L,b,t,f,num:num?1:0,o:perm(),z:ri(0,9)}};
+const vmake=p=>{const nm=p.t.map(i=>p.num?String(i):DR[i][0]),R=[0,1,2,3,4].filter(i=>p.f.includes(i)),N=[0,1,2,3,4].filter(i=>!p.f.includes(i)),j=a=>a.map(i=>nm[i]).join(", "),it=p.num?"수":"음료",vm={b:p.b,f:p.f,t:nm,c:p.num?[]:p.t.map(i=>DR[i][1]),num:p.num},x={vm},all=[0,1,2,3,4],plus=R.concat(N[p.z%N.length]).sort(),less=all.filter(i=>i!==N[p.z%N.length]),S=p.b.join(", "),
+  log=p.b.map((b,i)=>`${b} → ${nm[p.f[i]]}`).join(", "),txt=`자판기(${log}; ${nm.join("·")})`,dup=R.length<3?` 단추 두 개가 같은 ${J(it,"을","를")} 줬으니 한 번만 센다냥.`:"";
+  if(p.k==="none")return W(p,`한 번도 <u>안 나온</u> ${it}는?`,[nm[N[p.z%N.length]],nm[R[0]],nm[R[1]]],`나온 것은 ${j(R)}다냥. ${j(N)}에는 화살이 하나도 안 갔다옹.`,`${txt} 안 나온 ${it}`,x);
+  if(p.k==="got")return W(p,`단추를 눌렀을 때 <u>진짜로 나온</u> ${it}는?`,[nm[R[p.z%R.length]],nm[N[0]],nm[N[1]]],`화살이 간 것만 진짜로 나온 것이다냥. 나온 것은 ${j(R)}다옹.`,`${txt} 나온 ${it}`,x);
+  if(p.k==="cnt")return W(p,`진짜로 나온 ${it}는 모두 몇 가지?`,[`${R.length}가지`,"3가지","5가지"],`단추는 세 개를 눌렀지만 나온 것은 ${j(R)}, ${R.length}가지다냥.${dup}`,`${txt} 나온 가짓수`,x);
+  if(p.k==="set"||p.k==="nout")return W(p,p.k==="set"?`<u>진짜로 나온</u> ${it}만 모은 것은?`:"「실제로 나온 수」를 모은 것은?",[R,all,plus].map(j),`화살을 받은 것만 모은다냥: ${j(R)}.${dup}`,`${txt} ${p.k==="set"?"진짜 나온 것":"「실제로 나온 수」"}`,x);
+  if(p.k==="can"||p.k==="ncan")return W(p,p.k==="can"?`이 자판기에 들어 있어서 <u>나올 수 있는</u> ${J(it,"을","를")} 모두 모은 것은?`:"「나올 수 있는 수」를 모은 것은?",[all,R,less].map(j),`자판기 안에 든 것은 안 나왔어도 나올 수는 있다냥. 오른쪽에 있는 것 전부: ${j(all)}.`,`${txt} ${p.k==="can"?"나올 수 있는 것":"「나올 수 있는 수」"}`,x);
+  const o=[S,j(R)===S?j(less):j(R),j(all)];return W(p,p.k==="inn"?"우리가 <u>누른 수</u>만 모은 것은?":"「넣는 수」를 모은 것은?",o,`왼쪽에 있는 수, 곧 우리가 누르는 수다냥: ${S}.`,`${txt} ${p.k==="inn"?"누른 수":"「넣는 수」"}`,x)};
+const VN={none:"안 나온 것",got:"진짜 나온 것",cnt:"몇 가지",set:"진짜 나온 것 모으기",can:"나올 수 있는 것 모으기",inn:"누른 수 모으기",nin:"이름: 넣는 수",ncan:"이름: 나올 수 있는 수",nout:"이름: 실제로 나온 수"};
+TYPES.VD={forever:true,byDay:4,noT:true,n:3,name:"자판기",code:"함수",ex:"단추를 누르고, 나온 음료와 안 나온 음료 찾기",sec:99,secAt:()=>99,
+  why:"단추를 눌러 무엇이 나오는지 직접 보고, 나올 수 있는 것과 진짜로 나온 것을 가른다냥. 함수의 첫걸음이다옹.",idea:"자판기 안에 있다고 다 나온 것은 아니다냥. 화살을 받은 것만 진짜로 나온 것이다옹.",
+  lv:["눌러서 나온 음료 보기","나올 수 있는 것과 진짜 나온 것","음료 대신 수","이름 붙이기"],
+  rand:L=>vrand(pick(VK[Math.min(L||0,3)]),Math.min(L||0,3)),key:p=>JSON.stringify({...p,o:0,z:0}),make:vmake,pat:p=>VN[p.k],
+  build:(st,n)=>{const L=Math.min(st.step||0,3),K=L===2?["none",...shuf(["set","can","inn"]).slice(0,2)]:VK[L].slice(),out=T0(st,1);out.forEach(p=>{const i=K.indexOf(p.k);K.splice(i<0?K.length-1:i,1)});K.forEach(k=>out.push(vrand(k,L)));while(out.length<n)out.push(vrand(pick(VK[L]),L));return out.slice(0,n)},
+  steps:p=>{const q=vmake(p);return{head:`<span style="font-size:.7em">${VN[p.k]}</span>`,fig:vmSVG(q.vm),list:[{h:`<span class="sub w">${q.html.replace(/<\/?span[^>]*>/g,"")}</span>`,a:q.a,kind:"ch",opts:q.opts,chw:true,tg:true,hints:[q.why]}]}},
+  cards:()=>{const L=tst("VD").step||0;return L<3?card("자판기","왼쪽 단추를 하나씩 모두 눌러 본다냥. 화살이 무엇이 나왔는지 보여 준다옹.")+card("기억할 것","자판기 <b>안에 있는 것</b>과 <b>진짜로 나온 것</b>은 다르다냥. 같은 것이 두 번 나오면 한 가지로 센다옹."):card("이제 이름을 붙인다냥","우리가 누른 수 = <b>넣는 수</b><br>자판기 안에 든 수 전부 = <b>나올 수 있는 수</b><br>화살을 받은 수 = <b>실제로 나온 수</b>")}};
+window.VDT={vrand,vmake,VK};
+/* ── 점 그래프 ── xn 누구, xs ~라고, xg/xj ~고/~지만, xm ~ㄹ수록, xc 견줄 때 · yv ~다, yn ~ㄴ 것은, ya ~한, yb ~해서, ym 더 ~다. [0]=적은 쪽, [1]=많은 쪽 */
+const DT=[
+ {u:"사람",c:"명",who:["민수","지호","수아","예린"],x:"돈",y:"행복",xe:["적다","많다"],ye:["불행","행복"],xn:["가난한","부유한"],xs:["가난하다고","부유하다고"],xg:["가난하고","부유하고"],xj:["가난하지만","부유하지만"],xm:"돈이 많을수록",xc:"돈이 많은",xd:"돈이 적은",yv:["불행하다","행복하다"],yn:["불행한","행복한"],yb:["불행해서","행복해서"],ym:["더 불행하다","더 행복하다"],yp:["불행하다","행복하다"]},
+ {u:"친구",c:"명",who:["도윤","하준","서연","유나"],x:"키",y:"농구 실력",xe:["작다","크다"],ye:["못한다","잘한다"],xn:["키가 작은","키가 큰"],xs:["키가 작다고","키가 크다고"],xg:["키가 작고","키가 크고"],xj:["키가 작지만","키가 크지만"],xm:"키가 클수록",xc:"키가 큰",xd:"키가 작은",yv:["농구를 못한다","농구를 잘한다"],yn:["농구를 못하는","농구를 잘하는"],yb:["농구를 못해서","농구를 잘해서"],ym:["농구를 더 못한다","농구를 더 잘한다"]},
+ {u:"친구",c:"명",who:["은우","지아","시우","채원"],x:"공부한 시간",y:"점수",xe:["짧다","길다"],ye:["낮다","높다"],xn:["조금 공부한","오래 공부한"],xs:["조금 공부했다고","오래 공부했다고"],xg:["조금 공부했고","오래 공부했고"],xj:["조금 공부했지만","오래 공부했지만"],xm:"오래 공부할수록",xc:"오래 공부한",xd:"조금 공부한",yv:["점수가 낮다","점수가 높다"],yn:["점수가 낮은","점수가 높은"],yb:["점수가 낮아서","점수가 높아서"],ym:["점수가 더 낮다","점수가 더 높다"]},
+ {u:"음식",c:"가지",who:["김밥","만두","국수","떡볶이"],x:"값",y:"맛",xe:["싸다","비싸다"],ye:["맛없다","맛있다"],xn:["값이 싼","값이 비싼"],xs:["값이 싸다고","값이 비싸다고"],xg:["값이 싸고","값이 비싸고"],xj:["값이 싸지만","값이 비싸지만"],xm:"값이 비쌀수록",xc:"값이 비싼",xd:"값이 싼",yv:["맛없다","맛있다"],yn:["맛없는","맛있는"],yb:["맛없어서","맛있어서"],ym:["더 맛없다","더 맛있다"]},
+ {u:"개",c:"마리",who:["초코","보리","콩이","두부"],x:"몸집",y:"힘",xe:["작다","크다"],ye:["약하다","세다"],xn:["몸집이 작은","몸집이 큰"],xs:["몸집이 작다고","몸집이 크다고"],xg:["몸집이 작고","몸집이 크고"],xj:["몸집이 작지만","몸집이 크지만"],xm:"몸집이 클수록",xc:"몸집이 큰",xd:"몸집이 작은",yv:["힘이 약하다","힘이 세다"],yn:["힘이 약한","힘이 센"],yb:["힘이 약해서","힘이 세서"],ym:["힘이 더 약하다","힘이 더 세다"]}];
+const GK=[["two","two"],["two","put"],["put","pick"],["pick","pick"]];
+const drand=(k,L,f)=>({k,c:ri(0,DT.length-1),x:ri(0,1),s:k==="two"?(f||Math.random()<.6?"not":"more"):k==="put"?(f||Math.random()<.7?"not":"more"):f?"not":pick(["not","not","more","all"]),w:shuf([0,1,2,3]).slice(0,2),r:ri(0,1),r2:ri(0,1),o:perm(),o2:perm()});
+const say=(p,D)=>p.s==="not"?`${D.xs[p.x]} 반드시 ${D.yn[p.x]} 것은 아니다.`:p.s==="more"?`${D.xm} ${D.ym[1]}.`:`${D.xn[p.x]} ${D.u}${D.u==="친구"?"는":D.u==="개"?"는":"은"} 모두 ${D.yv[p.x]}.`;
+const cells=p=>p.s==="not"?[p.x,p.x+2]:p.s==="more"?[0,3]:null;
+const dax=D=>({x:D.x,y:D.y,xe:D.xe,ye:D.ye});
+const U=(D,i)=>J(`${D.xn[i]} ${D.u}`,"은","는"),note=D=>`<span class="sub" style="font-size:.62em;opacity:.8">점 하나 = ${D.u==="개"?"개":D.u} 한 ${D.c}</span>`;
+const dmake=p=>{const D=DT[p.c],A=dax(D);
+  if(p.k==="two"){/* 두 사람을 차례로 찍고, 두 점을 한 문장으로 */const C=cells(p),[a,b]=p.r?[C[1],C[0]]:C,nm=p.w.map(i=>D.who[i]),S=(n,c)=>{const x=c%2,y=c>>1;return `${J(n,"은","는")} ${x===y?D.xg[x]:D.xj[x]} ${D.yv[y]}.`},li=[S(nm[0],a),S(nm[1],b)],opts=p.s==="not"?[say(p,D),`${U(D,p.x)} 모두 ${D.yv[0]}.`,`${U(D,p.x)} 모두 ${D.yv[1]}.`]:[`둘 중에서 ${D.xc} 쪽이 ${D.ym[1]}.`,`둘 중에서 ${D.xd} 쪽이 ${D.ym[1]}.`,`둘 다 똑같이 ${D.yv[p.r2]}.`];
+    const QD={...A,nm,want:[a,b]};return{html:`<span class="sub w tgq">① ${li[0]}<br>② ${li[1]}</span>${note(D)}`,a:[`${nm[0]} ${QCN[a]}, ${nm[1]} ${QCN[b]}`],kind:"quad",quad:QD,cls:"mid stack",tg:true,text:`점 찍기: ${li.join(" ")}`,whyH:li.map((s,i)=>`<p>${s} → <b>${QCN[[a,b][i]]}</b></p>`).join(""),
+      then:W({o:p.o2},"두 점을 보고 할 수 있는 말은?",opts,p.s==="not"?`${nm[0]}도 ${nm[1]}도 ${D.xn[p.x]} 쪽인데, 한 ${D.c}${D.c==="가지"||D.c==="마리"?"는":"은"} ${D.yv[1].replace(/다$/,"고")} 한 ${D.c}${D.c==="가지"||D.c==="마리"?"는":"은"} ${D.yv[0]}. 그러니 「모두」라고 하면 틀린다냥.`:`점이 왼쪽 아래와 오른쪽 위에 있다냥. ${D.xc} 쪽이 더 높이 있다옹.`,`점 찍기+한 문장: ${li.join(" ")}`,{qfig:[QD,[a,b]]})}}
+  if(p.k==="put"){const C=cells(p),QD={...A,want:C,set:1},s=say(p,D),k=1-p.x;return{html:`<span class="sub w tgq">「${s}」<br>이 말에 맞게 ${p.s==="not"?`${D.xn[p.x]} ${D.u} 두 ${D.c}${D.c==="명"?"을":"를"} <u>서로 다른 칸</u>에`:`점 두 개를`} 찍어 보자.</span>${note(D)}`,a:[C.map(c=>QCN[c]).join(", ")],kind:"quad",quad:QD,cls:"mid stack",tg:true,text:`문장→점: ${s}`,whyH:p.s==="not"?`<p>${D.xn[p.x]} ${D.u} 이야기라서 점은 모두 <b>${p.x?"오른쪽":"왼쪽"}</b>이다냥.</p><p>${D.yn[1]} ${D.u}도 있고 ${D.yn[0]} ${D.u}도 있어야 한다옹. 그래서 <b>위와 아래</b> 한 곳씩!</p>`:`<p>${D.xd} 쪽은 낮게, ${D.xc} 쪽은 높게 찍는다냥.</p><p><b>왼쪽 아래</b>와 <b>오른쪽 위</b>다옹.</p>`,
+      then:p.s==="not"?W({o:p.o2},`「${s}」<br>${p.x?"왼쪽":"오른쪽"}에는 왜 안 찍었을까?`,[`이 말은 ${D.xn[p.x]} ${D.u} 이야기라서`,`${J(`${D.xn[k]} ${D.u}`,"은","는")} 모두 ${D.yb[k]}`,`${J(`${D.xn[k]} ${D.u}`,"이","가")} 세상에 없어서`],`글은 ${D.xn[p.x]} ${D.u}만 말했다냥. ${D.xn[k]} ${D.u} 이야기는 글에 없다옹.`,`문장→점+이유: ${s}`,{qfig:[QD,C]}):undefined}}
+  const s=say(p,D),x=p.x,y=p.x,at=(a,b)=>a+2*b,G=p.s==="not"?[[x,x+2],[at(x,y),at(1-x,1-y)],[at(x,y),at(1-x,y)]]:p.s==="more"?[[0,3],[2,1],[x,x+2]]:[[at(x,y),at(1-x,p.r)],[at(x,y),at(x,1-y)],[at(x,1-y),at(1-x,p.r2)]],g={};p.o.forEach((j,i)=>{g[NUM[i]]=quSVG(A,G[j],{small:1,many:1})});const r=NUM[p.o.indexOf(0)];
+  const why=p.s==="not"?`${D.xn[x]} ${D.u}만 본다냥(${x?"오른쪽":"왼쪽"}). ${D.yn[1]} ${D.u}도 있고 ${D.yn[0]} ${D.u}도 있어야 하니 ${x?"오른쪽":"왼쪽"} 위와 아래에 다 점이 있는 ${r}이다옹.`:p.s==="more"?`오른쪽으로 갈수록 점이 높아지는 ${r}이다냥.`:`${U(D,x)} ${x?"오른쪽":"왼쪽"}이다냥. 그쪽 점이 모두 ${y?"위":"아래"}에만 있는 ${r}이다옹.`;
+  const q=W(p,`「${s}」`,["","",""],why,`글→점 그래프: ${s}`,{a:[r],opts:NUM.slice(),g});
+  if(p.s==="not")q.then=W({o:p.o2},`「${s}」<br>왜 ${r}일까?`,[`${D.xn[x]} ${D.u} 가운데 ${D.yn[1]} ${D.u}도, ${D.yn[0]} ${D.u}도 있어서`,`${J(`${D.xn[x]} ${D.u}`,"은","는")} 모두 ${D.yb[y]}`,`${J(`${D.xn[1-x]} ${D.u}`,"은","는")} 모두 ${D.yb[1-y]}`],`「반드시 ~한 것은 아니다」는 그런 것도 있고 아닌 것도 있다는 말이다냥.`,`글→점 그래프+이유: ${s}`,{qfig:[A,G[0],{many:1}]});return q};
+const GN={two:"읽고 점 찍기",put:"문장에 맞게 점 찍기",pick:"글 보고 그래프 고르기"};
+TYPES.DG={forever:true,byDay:4,noT:true,n:2,name:"점 그래프",code:"그래프",ex:"글을 읽고 점 찍기 · 「반드시 ~한 것은 아니다」",sec:99,secAt:()=>99,
+  why:"점 하나가 사람 한 명이다냥. 글을 점으로, 점을 다시 글로 바꾼다옹. 국어 비문학 그래프 문제의 바탕이다.",idea:"가로줄과 세로줄이 무엇인지 먼저 보고, 글이 말한 쪽만 본다냥.",
+  lv:["읽고 점 찍기","문장에 맞게 점 찍기","점 찍기와 그래프 고르기","글만 보고 그래프 고르기"],
+  rand:L=>drand(pick(GK[Math.min(L||0,3)]),L||0),key:p=>JSON.stringify({...p,o:0,o2:0}),make:dmake,pat:p=>GN[p.k]+(p.s==="not"?" (반드시는 아니다)":p.s==="more"?" (~할수록)":" (모두)"),
+  build:(st,n)=>{const L=Math.min(st.step||0,3),out=T0(st,1),K=GK[L].slice(out.length);K.forEach((k,i)=>{let p,g=0;do{p=drand(k,L,!out.some(x=>x.s==="not"))}while(out.some(x=>x.c===p.c)&&g++<50);out.push(p)});return out.slice(0,n)},
+  steps:p=>{const q=dmake(p),D=DT[p.c],ax=dax(D),last=q.then||q,A4=QCN.slice(),list=[];
+    if(q.kind==="quad")q.quad.want.forEach((c,i)=>{const w=A4[c];if(q.quad.nm)list.push({h:`<span class="sub w">${q.quad.nm[i]}의 점은 어느 칸?</span>`,a:[w],opts:[w,...shuf(A4.filter(z=>z!==w)).slice(0,2)].sort(),kind:"ch",chw:true,tg:true,hints:["먼저 왼쪽인지 오른쪽인지, 그다음 위인지 아래인지 본다냥."]})});
+    list.push({h:`<span class="sub w">${last.html.replace(/<\/?span[^>]*>/g,"")}</span>`,a:last.a,opts:last.opts,kind:last.kind==="quad"?"ch":last.kind,chw:true,tg:true,hints:[last.why||"글이 말한 쪽만 본다냥."],g:undefined});if(last.kind==="quad")list[list.length-1]={h:`<span class="sub w">「${say(p,D)}」 점은 어디에?</span>`,a:["왼쪽 아래와 오른쪽 위"],opts:["왼쪽 아래와 오른쪽 위","왼쪽 위와 오른쪽 아래","왼쪽 위와 왼쪽 아래"],kind:"ch",chw:true,tg:true,hints:["오른쪽으로 갈수록 높아진다냥."]};
+    if(last.g)list[list.length-1]={h:`<span class="sub w">「${say(p,D)}」<br>점은 어떻게 있어야 할까?</span>`,...(p.s==="more"?{a:["오른쪽으로 갈수록 높게"],opts:["오른쪽으로 갈수록 높게","오른쪽으로 갈수록 낮게","모두 같은 높이로"]}:(()=>{const s=p.x?"오른쪽":"왼쪽",y=p.x?"위":"아래",z=p.x?"아래":"위";return{a:[`${s} 점이 모두 ${y}에`],opts:[`${s} 점이 모두 ${y}에`,`${s} 점이 모두 ${z}에`,`${s} 점이 위와 아래에 다`]}})()),kind:"ch",chw:true,tg:true,hints:[last.why]};
+    return{head:`<span style="font-size:.7em">${GN[p.k]}</span>`,fig:quSVG({...ax,nm:q.quad&&q.quad.nm},q.quad?q.quad.want:p.s==="not"?[p.x,p.x+2]:p.s==="more"?[0,3]:[p.x+2*p.x,1-p.x+2*p.r],q.quad?{}:{many:1}),list}},
+  cards:()=>card("점 그래프",`점 하나가 사람 한 명이다냥. 오른쪽에 있을수록 <b>가로줄 이름</b>이 많고, 위에 있을수록 <b>세로줄 이름</b>이 많다옹.`)+card("찍는 법","1. 왼쪽일까, 오른쪽일까?<br>2. 위일까, 아래일까?<br>둘이 만나는 칸을 누른다냥.")};
+window.DGT={drand,dmake,DT,GK,cells,say};}
 /* 11/28 sy: "한자가 있는 개념들은 시작할 때 한자 뜻풀이를 해 주고 가자, 매일. 그걸 누르면 연산 시작" */
 const HJD={"소수(素數)":["素數","바탕 소 · 셈 수","1과 자기 자신만 약수인 수"],"최대공약수":["最大公約數","가장 최 · 큰 대 · 함께 공 · 묶을 약 · 셈 수","함께 가진 약수 가운데 가장 큰 수"],"최소공배수":["最小公倍數","가장 최 · 작을 소 · 함께 공 · 곱 배 · 셈 수","함께 가진 배수 가운데 가장 작은 수"],
 "공약수":["公約數","함께 공 · 묶을 약 · 셈 수","두 수가 함께 가진 약수"],"공배수":["公倍數","함께 공 · 곱 배 · 셈 수","두 수가 함께 가진 배수"],"약수":["約數","묶을 약 · 셈 수","어떤 수를 남김없이 똑같이 묶는(나누는) 수"],"배수":["倍數","곱 배 · 셈 수","어떤 수를 몇 곱절 한 수"],
@@ -3833,7 +3912,7 @@ const CUR={A1:["3-1","나눗셈"],B4:["3-1","덧셈과 뺄셈"],B5:["3-1","곱�
  KN:["4-1","큰 수"],B13:["4-1","곱셈과 나눗셈"],B14:["4-1","곱셈과 나눗셈"],CB:["5-1","분수의 덧셈과 뺄셈"],RO:["5-2","수의 범위와 어림하기"],DM:["5-2","소수의 곱셈"],DD:["6-1","소수의 나눗셈"],RT:["6-1","비와 비율"],DV:["6-2","소수의 나눗셈"],PP:["6-2","비례식과 비례배분"],
  AV:["5-2","평균과 가능성 (중앙값·최빈값은 중1-2)"],AG:["중1-2","평면도형의 성질"],CP:["중2-2","확률"],SR:["중2-2","도형의 닮음"],TR:["중3-2","삼각비"],SD:["중3-2","통계 (산포도)"],QD:["중1-1","좌표평면과 그래프"],LG:["중2-1","일차함수와 그래프"],QM:["중3-1","이차함수와 그래프"],
  NS:["3-1","덧셈과 뺄셈 (수 가르기 암산)"],MM:["보충","머리셈 곱셈 (4-1 곱셈과 나눗셈 · 중1 소인수분해 · 중3 곱셈 공식 준비)"],MF:["6-2","분수의 나눗셈 (분수 · 소수 혼합 계산, 중1 유리수 계산 준비)"],FMX:["6-2","분수의 나눗셈 (분수의 혼합 계산)"],DMX:["6-2","소수의 나눗셈 (소수의 혼합 계산)"],HGV:["공통수학1","방정식과 부등식 (그래프로 바로 보기 · 관점 바꾸기)"],FG:["중2-1","일차함수와 그래프 (함수의 네 뼈대)"],FH:["중3-1","이차함수와 그래프 (함수의 네 뼈대)"],DH:["4-2","소수의 덧셈과 뺄셈 (소수 두·세 자리)"],E5:["4-1","규칙 찾기"],LN:["4-2","꺾은선그래프"],GQ:["4-2","사각형"],CQ:["중2-2","확률"],
- CL:["보충","달력 (2-2 시각과 시간)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],TG:["보충","글과 그래프 (국어 비문학 · 함수 준비)"],MUL:["4-1","곱셈 나눠 풀기"],DVC:["3-2","나눗셈 검산식"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
+ CL:["보충","달력 (2-2 시각과 시간)"],VD:["보충","자판기 (나올 수 있는 것과 진짜 나온 것, 함수 준비)"],DG:["보충","점 그래프 (국어 비문학 그래프)"],DRG:["보충","넣는 수 · 나온 수 (함수 준비, 고등 정의역·공역·치역)"],GB:["3-1","평면도형 (선분·각, 4-1 각도 준비)"],CT:["3-1","길이와 시간 (시간 계산)"],BN:["4-1","큰 수"],NV:["3-2","수직선 (분수·소수·어림)"],FNG:["보충","함수 그래프 (함수 상자 다음)"],TG:["보충","글과 그래프 (국어 비문학 · 함수 준비)"],MUL:["4-1","곱셈 나눠 풀기"],DVC:["3-2","나눗셈 검산식"],LX:["중1-1","문자와 식"],EW:["중1-1","일차방정식"],BX:["보충","함수 상자 (5-1 규칙과 대응 · 중1 좌표 준비)"],UW:["3-2","들이와 무게 (3-1 길이 포함)"],PG:["3-2","그림그래프 (4-1 막대그래프 포함)"],CK:["3-1","길이와 시간"],GL:["3-1","평면도형"],GO:["3-2","원"],GA:["4-1","각도"],GP:["5-1","다각형의 둘레와 넓이"],GS:["5-1","다각형의 둘레와 넓이"],GV:["6-1","직육면체의 부피와 겉넓이 (5-2 직육면체 포함)"],GR:["6-2","원의 넓이"],
  DF:["5-2","분수와 소수의 관계"],FQ:["6-2","분수의 나눗셈 (5-2 대분수 곱셈 포함)"],ES:["4-1","곱셈과 나눗셈 (어림하기)"],MX:["5-1","자연수의 혼합 계산"],DP:["4-2","소수의 덧셈과 뺄셈 (소수의 자릿값)"],
  PL:["중1-1","소인수분해"],ZX:["중1-1","정수와 유리수"],FE:["중1-1","일차방정식 (중2-1 연립 포함)"],MD:["중2-1","식의 계산"],RZ:["중3-1","제곱근과 실수"],FY:["중3-1","다항식의 곱셈과 인수분해"],QG:["중3-1","이차방정식"],TV:["중3-2","삼각비"],SC:["중1-2","평면도형의 성질"],SV:["중1-2","입체도형의 성질"],RF:["중1-2","통계"],IA:["중3-2","원의 성질"],
  HP:["공통수학1","다항식"],HR:["공통수학1","다항식 (항등식과 나머지정리)"],HF:["공통수학1","다항식 (인수분해)"],HC:["공통수학1","방정식과 부등식 (복소수)"],HQ:["공통수학1","방정식과 부등식 (이차방정식)"],HM:["공통수학1","방정식과 부등식 (이차방정식과 이차함수)"],HE:["공통수학1","방정식과 부등식 (여러 가지 방정식)"],HI:["공통수학1","방정식과 부등식 (여러 가지 부등식)"],HK:["공통수학1","경우의 수"],HX:["공통수학1","행렬"],
@@ -3862,11 +3941,11 @@ const lockTxt=id=>id==="MM"?`🔒 ${lockBy(id).map(x=>x==="NS"?"수 가르기 �
 const FRP=["FA","FN","FU","FV1","FV2","FC","NL","C1","FS","CA","C2","C3","FT","C4","C5","FM","FD"];
 const V20=["BX","UW","PG","CK","GO","GL","GA","GP","GS","GV","GR","DP","ES","MX","DF","FQ","PL","ZX","FE","SC","SV","RF","MD","RZ","FY","QG","TV","IA"];
 const ORDER0=["T12","GU","A1","A3","B5","A6","FR",...V20,"OF","CO","E1","C2","D1","A2","A7","B6","C1",...FRP,...NEWT,"C3","C4","CA","C5","FX","KN","B13","B14","CB","RO","DM","DD","DV","RT","PP",...ELR,...MID].filter((x,i,a)=>a.indexOf(x)===i);
-ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG","TG","MUL");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
+ORDER0.splice(ORDER0.indexOf("BX")+1,0,"DRG");ORDER0.splice(ORDER0.indexOf("BX"),0,"VD");ORDER0.splice(ORDER0.indexOf("PG")+1,0,"NV");ORDER0.unshift("FNG","TG","DG","MUL");ORDER0.splice(ORDER0.indexOf("A1")+1,0,"DVC");ORDER0.splice(ORDER0.indexOf("T12")+1,0,"SQN");
 /* 하루 20판 (11/25 sy): 12~19단1 몫찾기3 배수1 두자리×한자리2 약수1 분수길1 + 함수 상자2 + 3학년 새 단원 5(들이·무게, 그림그래프, 시계, 원, 평면도형) = 16, 남는 4칸은 대기 줄(지금 학기 3 + 다음 학기 미리 1) */
 /* 1/1 하루표(아래 dpPlan) */
-const DP0=[["FNG"],["TG"],["MUL"],["A6"],["FR"],["NV"],["BX","DRG"],["GU"],["SQN"],["A1"],["DVC"],["A3","AP"],["NS","CK","BN","FV1"]],DPW=["FNG","TG","MUL","SQN","DVC","NV"],DPWE=["UW","GA","GL","GO"],DPN1={FNG:5,TG:5,MUL:5,A6:5,NV:3,BX:3,DRG:3,GU:3,SQN:3,A1:3,DVC:3,A3:5,AP:5,NS:3,CK:3,BN:3,FA:5,FN:5,FV1:3,FV2:3}/* 1/1 sy 「문제 양은 줄어도 되니 전체를 훑고 가게」: 매일 모든 종류, 약한 것 5·잘하는 것 3 = 51문제 */,DPN={FNG:8,TG:5,MUL:5,A6:10,NV:8,BX:10,DRG:10,GU:10,SQN:5,A1:10,DVC:8,A3:10,AP:10,NS:10,CK:10,BN:10,FA:10,FN:10,FV1:10,FV2:10,UW:10,GA:10,GL:10,GO:10};
-const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1,TG:1,MUL:1};
+/* 1/2부터: DRG 대신 VD(자판기)를 날마다, BX는 돌아가는 칸으로 옮겨 하루 양은 그대로. DG(점 그래프) 2문제만 늘어남 */const DP0=[["FNG"],["TG"],["DG"],["MUL"],["A6"],["FR"],["NV"],["VD"],["GU"],["SQN"],["A1"],["DVC"],["A3","AP"],["NS","CK","BN","FV1","BX"]],DPW=["FNG","TG","DG","VD","MUL","SQN","DVC","NV"],DPWE=["UW","GA","GL","GO"],DPN1={FNG:5,TG:5,DG:2,VD:3,MUL:5,A6:5,NV:3,BX:3,DRG:3,GU:3,SQN:3,A1:3,DVC:3,A3:5,AP:5,NS:3,CK:3,BN:3,FA:5,FN:5,FV1:3,FV2:3}/* 1/1 sy 「문제 양은 줄어도 되니 전체를 훑고 가게」: 매일 모든 종류, 약한 것 5·잘하는 것 3 = 51문제 */,DPN={FNG:8,TG:5,DG:2,VD:3,MUL:5,A6:10,NV:8,BX:10,DRG:10,GU:10,SQN:5,A1:10,DVC:8,A3:10,AP:10,NS:10,CK:10,BN:10,FA:10,FN:10,FV1:10,FV2:10,UW:10,GA:10,GL:10,GO:10};
+const PLAN0={A1:2,A3:1,B5:1,AP:1,A6:1,SQN:1,GU:1,FR:1,NS:1,BX:2,UW:1,PG:1,CK:1,BN:1,CL:1,GO:1,GL:1,GB:1,GA:1,DRG:1,NV:1,FNG:1,DVC:1,TG:1,MUL:1,DG:1,VD:1};
 /* 11/26 sy: 수 가르기는 꼭 필요 → 매일 1세트 */
 function migNS(){if(S.cfg.plan.NS==null)S.cfg.plan.NS=1;if(S.cfg.nsPlan)return;S.cfg.nsPlan=true;const o=S.cfg.order.filter(x=>x!=="NS"),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,"NS");S.cfg.order=o}
 function mig20(){if(S.cfg.twenty)return;S.cfg.twenty=true;Object.keys(PLAN0).forEach(k=>{if(!(S.cfg.plan[k]>0))S.cfg.plan[k]=PLAN0[k]});const o=S.cfg.order.filter(x=>!V20.includes(x)),i=o.indexOf("FR");o.splice(i<0?o.length:i+1,0,...V20);S.cfg.order=o}
@@ -3945,6 +4024,8 @@ function loadFix(){
   if(PID==="sihun"&&!S.cfg.d0101b){S.cfg.d0101b=true;const c=S.cfg;if(!c.tc)c.tc={};Object.keys(DPN1).forEach(id=>{if(TYPES[id])(c.tc[id]=c.tc[id]||{}).n=DPN1[id]});try{if(DAYS[today()])DAYS[today()].plan=planNow()}catch(e){}}
   /* 1/1 엄마 「구구단은 쫌만 더 넣자」: 3문제 → 6문제(3문제씩 두 판, 바퀴마다 한 판). 오늘 계획은 안 건드려 내일부터 */
   if(PID==="sihun"&&!S.cfg.gu6){S.cfg.gu6=true;S.cfg.plan.GU=Math.max(2,S.cfg.plan.GU||0)}
+  /* 1/1 sy: DRG → 자판기(VD), 점 그래프(DG). 오늘 표는 이미 정해져 있어 다음 날부터 */
+  if(PID==="sihun"&&!S.cfg.vdg){S.cfg.vdg=true;const c=S.cfg,o=c.order,put=(id,af)=>{const i=o.indexOf(id);if(i>=0)o.splice(i,1);o.splice(o.indexOf(af)+1,0,id);c.plan[id]=1;(c.tc[id]=c.tc[id]||{}).n=DPN1[id]};if(!c.tc)c.tc={};put("DG","TG");put("VD","MUL");c.plan.DRG=0}
   /* 옮기기가 다시 넣은 유형도 마지막에 한 번 더 뺀다 (12/24 그림그래프) */
   S.cfg.order=S.cfg.order.filter(id=>!RETIRED.includes(id));if(S.cfg.weSet)S.cfg.weSet=S.cfg.weSet.filter(id=>!RETIRED.includes(id))}
 loadLocal();
@@ -3981,7 +4062,7 @@ function fracNow(){if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S
 /* 하루 계획: 부모가 정한 유형(통과하면 저절로 빠짐) + 남는 칸은 대기 줄에서 채움. 칸이 3개 이상이면 하나는 다음 학기 미리 보기 */
 /* 11/26 sy: 15세트쯤에서 힘들어함 → 평일은 핵심 계산만(하루 세트 수 − 5), 주말(토·일)은 단위·그래프·도형(가벼운 유형)만으로 하루 세트 수를 다 채워 진도를 뺀다 */
 /* 12/21 sy: 수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 12/24 sy: 맨 위는 그림그래프(PG)가 아니라 함수 그래프(FNG), FNG도 매일 */
-const DAILY=new Set(["FNG","TG","MUL","NV","SQN","DVC"]),TOPF=["FNG"];
+const DAILY=new Set(["FNG","TG","DG","VD","MUL","NV","SQN","DVC"]),TOPF=["FNG"];
 /* 1/1 sy(엄마 OK): 하루표. 자리마다 한 판, 한 자리에 여럿이면 평일마다 번갈아. 빈 칸 자동 채우기·약한 유형 더 주기 없이 표 그대로.
    관리자에서 +/−로 세트 수를 바꾸면 그대로 따라가고, 표에 없는 유형도 +로 넣으면 평일에 나온다. 주말은 앞 여섯 자리 + 주말 항목(weSet) 한 판씩. S.cfg.dp=false면 예전 방식 */
 const dpOn=()=>!!S.cfg.dp;
@@ -4316,7 +4397,7 @@ function tiredHTML(){const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
 /* 🔁 두 바퀴(rounds/) 안에서 열리면 주소 끝 #rd=1|2: 오늘 표를 둘로 나눠 1바퀴엔 RD1에 있는 자리만, 2바퀴엔 나머지(1바퀴에서 남긴 것이 있으면 그다음) */
 if(RD)document.head.insertAdjacentHTML("beforeend","<style>.tabs{display:none!important}</style>");
 /* 엄마 1/1 「글과 그래프는 없고?」 → TG를 1바퀴 앞쪽에, 같은 크기 A6은 2바퀴로 */
-const RD1=new Set(["FNG","TG","MUL","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
+const RD1=new Set(["FNG","TG","DG","VD","MUL","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
 function rdNext(){const L=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id)),half=id=>id==="GU"&&(D().done[id]||0)<Math.floor(owed(id)/2)/* 여러 판이면 절반은 1바퀴에 */,A=L.filter(id=>(RD1.has(id)||half(id))&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
 let RDK0=0;
 if(RDT){/* 맨 위 한 줄을 따로 써서 아래 단추(다시 찍기·확인)를 안 가림 */document.body.insertAdjacentHTML("afterbegin",'<style>#app{height:calc(100% - 46px)!important}</style><div style="height:46px;display:flex;align-items:center;justify-content:center;background:#ffe36e"><button id="rdsk" style="border:0;border-radius:10px;padding:8px 18px;font:600 16px sans-serif;background:#3a2e00;color:#fff">⏭ 이 문제들 건너뛰기 (기록 안 남음)</button></div>');
@@ -4421,10 +4502,12 @@ function fview(v){v=String(v);if(!/[&\\]/.test(v))return esc(v).replace(/-/g,"�
   return `${f.sg?"<span>−</span>":""}${f.w?`<span>${esc(f.w)}</span>`:""}<span class="fr"><span>${f.n?esc(f.n):sp}</span><span>${f.d?esc(f.d):sp}</span></span>`}
 /* 문제만 보고는 무엇을 할지 알기 어려운 유형에 한 줄(엄마 1/1 「이거 어찌함」: 그래프 그리기에 안내가 없었음) */
 const HOW={A1:"2단부터 9단 가운데, 이 수가 나오는 단을 모두 쓴다냥.",FV1:"대분수로 바꾼다냥.",FV2:"가분수로 바꾼다냥.",C3:"더 줄일 수 없는 분수로 약분한다냥."};
-const howTo=(id,q)=>q.kind==="draw"?"0부터 세로줄마다 눌러 점을 하나씩 찍는다냥.<br>표는 저절로 채워진다옹.":q.g?"글과 맞는 그래프를 하나 고른다냥.":HOW[id]||"";
-const padKind=q=>q.kind==="ox"||q.kind==="draw"||q.kind==="ch"||q.kind==="plot"||q.kind==="multi"?q.kind:q.fr?(q.sg?"sfrac":"frac"):q.sg?"signed":q.kind;
+const howTo=(id,q)=>q.kind==="quad"?"알맞은 칸을 눌러 점을 찍는다냥.":q.g&&id==="DG"?"이 말과 맞는 그래프를 고른다냥.":q.kind==="draw"?"0부터 세로줄마다 눌러 점을 하나씩 찍는다냥.<br>표는 저절로 채워진다옹.":q.g?"글과 맞는 그래프를 하나 고른다냥.":HOW[id]||"";
+const padKind=q=>q.kind==="ox"||q.kind==="draw"||q.kind==="quad"||q.kind==="vmw"||q.kind==="ch"||q.kind==="plot"||q.kind==="multi"?q.kind:q.fr?(q.sg?"sfrac":"frac"):q.sg?"signed":q.kind;
 function padHTML(kind,canSubmit,q){
   if(kind==="ch"&&q&&q.g)return `<div class="ox ch tgg">${q.opts.map(o=>`<button data-act="ox" data-arg="${o}">${q.g[o]}<span>${o}</span></button>`).join("")}</div>`;
+  if(kind==="vmw")return "";
+  if(kind==="quad"){const u=RUN&&RUN.user,ok=Array.isArray(u)&&u.filter(y=>y!=null).length===q.quad.want.length;return `<div class="pad" style="grid-template-columns:1fr 1fr"><button class="key fn" data-act="plotclear">다시 찍기</button><button class="key go" data-act="submit" ${ok?"":"disabled"} style="${ok?"":"opacity:.4"}">확인</button></div>`}
   if(kind==="draw"){const u=RUN&&RUN.user,ok=Array.isArray(u)&&u.every(y=>y!=null);return `<div class="pad" style="grid-template-columns:1fr 1fr"><button class="key fn" data-act="plotclear">다시 찍기</button><button class="key go" data-act="submit" ${ok?"":"disabled"} style="${ok?"":"opacity:.4"}">확인</button></div>`}
   /* 12/15 보기 고르기(ch): q.opts 중 하나를 누른다. 두 번 틀리면 힌트(정답+이유) */
   if(kind==="ch")return `<div class="ox ch${q&&q.chw?" wide":""}${q&&q.tg?" tgc":""}">${((q&&q.opts)||[]).map(o=>`<button data-act="ox" data-arg="${esc(o)}">${fview(o)}</button>`).join("")}</div>`;
@@ -4436,7 +4519,8 @@ function padHTML(kind,canSubmit,q){
   if(kind==="frac"||kind==="sfrac")return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key nk" data-key="amp" aria-label="자연수 다음">&amp;</button>${K(4)}${K(5)}${K(6)}<button class="key nk" data-key="bs" aria-label="분수 막대">\\</button>${K(7)}${K(8)}${K(9)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${kind==="sfrac"?MK+K(0)+CL:(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL)}${okk&&kind==="sfrac"?"":okk?'<button class="key go" data-key="ok">확인</button>':""}<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>${okk&&kind==="sfrac"?'<button class="key go" data-key="ok" style="grid-column:span 4">확인</button>':""}</div>`;
   return `<div class="pad">${K(1)}${K(2)}${K(3)}<button class="key fn" data-key="del" aria-label="한 글자 지우기">⌫</button>${K(4)}${K(5)}${K(6)}${okk?'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px">다음</button>':CL}${K(7)}${K(8)}${K(9)}${okk?'<button class="key go" data-key="ok" style="grid-row:span 2;height:auto">확인</button>':'<button class="key nk" data-key="n" aria-label="다음" style="font-size:22px;grid-row:span 2;height:auto">다음</button>'}${kind==="signed"?MK+(okk?K(0)+CL:'<button class="key" data-key="0" style="grid-column:span 2">0</button>'):(okk?'<button class="key" data-key="0" style="grid-column:span 2">0</button>'+CL:'<button class="key" data-key="0" style="grid-column:span 3">0</button>')}</div>`;
 }
-function figHTML(q,user){if(q.kind==="draw")return `<div class="fig">${tgDraw(q.draw,user)}</div>`;if(!q.fig)return "";const f=q.fig==="PLOT"?coordSVG(null,user,true):q.fig;return `<div class="fig">${f}</div>`}
+const vmAll=pr=>pr.q.vm.b.every((_,i)=>(pr.vp||[])[i]);
+function figHTML(q,user,pr){if(q.vm)return `<div class="fig">${vmSVG(q.vm,q.vm.b.map((_,i)=>!!((pr&&pr.vp)||[])[i]))}</div>`;if(q.kind==="quad")return `<div class="fig">${quSVG(q.quad,user,{tap:1})}</div>`;if(q.qfig)return `<div class="fig">${quSVG(...q.qfig)}</div>`;if(q.kind==="draw")return `<div class="fig">${tgDraw(q.draw,user)}</div>`;if(!q.fig)return "";const f=q.fig==="PLOT"?coordSVG(null,user,true):q.fig;return `<div class="fig">${f}</div>`}
 
 /* ── 세트 ── */
 /* 알짜만: 문제(사실)마다 기록. 처음에 맞히고 자기 평균보다 빠르게 두 번 연속이면 쉬어 가고(7일 뒤 다시 확인),
@@ -4489,11 +4573,11 @@ function elapsed(){if(!RUN)return 0;let s=RUN.items.reduce((a,b)=>a+b.ms,0);if(R
 function startTick(){stopTick();tick=setInterval(()=>{const c=$("#clock");if(c)c.textContent=fmt(elapsed())},250)}
 function stopTick(){if(tick){clearInterval(tick);tick=null}}
 function vPlay(){
-  const i=curIdx(),pr=RUN.probs[i],q=pr.q,n=RUN.probs.length,doneN=RUN.items.filter((x,k)=>x.ok||(RUN.probs[k].q.kind==="ox"&&x.tries.length>=1)).length;
+  const i=curIdx(),pr=RUN.probs[i],vw=pr.q.vm&&!vmAll(pr),q=vw?{...pr.q,kind:"vmw",html:`<span class="sub w tgq">단추를 하나씩 모두 눌러 보자.<br>무엇이 나올까?</span>`}:pr.q,n=RUN.probs.length,doneN=RUN.items.filter((x,k)=>x.ok||(RUN.probs[k].q.kind==="ox"&&x.tries.length>=1)).length;
   const it=RUN.items[i],allow=tc(RUN.type).allow,wn=RUN.items.reduce((a,x)=>a+(x.wn!=null?x.wn:(x.tries.length&&!x.ok1?1:0)),0);
   const lives=Array.from({length:allow},(_,k)=>`<i class="${k<allow-wn?"f":""}"></i>`).join("");
   const stT=tst(RUN.type),lrT=lastRun(RUN.type),goal=stT.target?["목표",stT.target*n]:lrT?["지난번",lrT.t/lrT.n*n]:["기준",finalPQ(RUN.type)*n];
-  const noT=!!TYPES[RUN.type].noT||ACC(),how=howTo(RUN.type,q),figH=q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"?RUN.user:undefined),duo=wideNow()&&/<svg/.test(figH),gw=q.kind==="multi"?270:how?(q.kind==="draw"?285:180):0;
+  const noT=!!TYPES[RUN.type].noT||ACC(),how=howTo(RUN.type,q),figH=q.kind==="plot"?`<div class="fig">${coordSVG(null,RUN.user,true)}</div>`:figHTML(q,q.kind==="draw"||q.kind==="quad"?RUN.user:undefined,pr),duo=wideNow()&&/<svg/.test(figH),gw=q.kind==="multi"?270:how?(q.kind==="draw"?285:180):0;
   return `<style>#labHome{display:none!important}</style>${bar(`<span class="prog">${RD?RUN.label||"":(RUN.label?RUN.label+" · ":"")+Math.min(doneN+1,n)+" / "+n}</span>`,noT?"":`<span class="clockwrap"><span class="clock" id="clock">${fmt(elapsed())}</span><span class="goal">${goal[0]} ${fmt(goal[1])}</span></span>`)}
    ${allow>=99?"":`<div class="lives" aria-label="남은 실수 ${Math.max(0,allow-wn)}개">${lives}${wn>allow?`<span class="small muted">기록만 남기는 세트</span>`:""}</div>`}
    ${duo?`<div class="duo"><div class="stage${q.kind==="draw"?" dt":""}">${figH}</div><div class="duR">`:""}<div class="stage${!duo&&q.g&&wideNow()?" wd":""}"${gw&&!duo?` style="--gwr:${gw}px"`:""}>${how?`<div class="how">${how}</div>`:""}${duo?"":figH}
@@ -4552,6 +4636,7 @@ function submit(){if(view==="play"&&RUN.lock)return;
     judgeMulti(g);return}
   if(q.kind==="plot"){if(!RUN.user)return;given=[RUN.user.join(",")]}
   else if(q.kind==="draw"){if(!Array.isArray(RUN.user)||RUN.user.some(y=>y==null))return;given=[RUN.user.join(", ")]}
+  else if(q.kind==="quad"){const u=(RUN.user||[]).filter(x=>x!=null),d=q.quad;if(u.length!==d.want.length)return;given=[d.nm?u.map((c,k)=>d.nm[k]+" "+QCN[c]).join(", "):u.slice().sort((a,b)=>a-b).map(c=>QCN[c]).join(", ")]}
   else if(q.kind==="ox"||q.kind==="ch")given=RUN.vals.slice(0,1);
   else{given=q.a.map((_,k)=>q.fr?canonF(RUN.vals[k]||""):RUN.vals[k]||"");const empty=given.findIndex(v=>!v);if(empty>=0){RUN.act=empty;softRender();return}
     // 잘못 누른 게 분명할 때: 자리 수가 다르면 한 번 묻고, 시간은 멈춤
@@ -4588,14 +4673,15 @@ function judge(given){
   if(!ok&&!it.misUsed&&!q.pb&&q.kind==="num"&&oneOff(given.join("|"),q.a.join("|"))){slip(it);return}
   it.tries.push(given.join("|"));
   /* 이어지는 물음(그래프 고르기 → 이유 고르기): 둘 다 처음에 맞아야 맞은 문제로 친다 */
-  if(ok&&q.then&&!it.again){it.p1=it.tries.length===1;it.g1=it.tries;it.tries=[];it.rt=0;pr.q=q.then;RUN.vals=[];RUN.say="맞았다냥! 이유도 골라 보자옹.";if(it.fz){it.fz=false}resumeClock();render();return}
-  if(ok&&q.then&&it.again){pr.q=q.then;it.rt=0;RUN.vals=[];RUN.say="맞았다냥! 이유도 골라 보자옹.";render();return}
+  if(ok&&q.then&&!it.again){it.p1=it.tries.length===1;it.g1=it.tries;it.tries=[];it.rt=0;pr.q=q.then;RUN.vals=[];RUN.say=q.kind==="quad"?"맞았다냥! 이제 하나 골라 보자옹.":"맞았다냥! 이유도 골라 보자옹.";if(it.fz){it.fz=false}resumeClock();render();return}
+  if(ok&&q.then&&it.again){pr.q=q.then;it.rt=0;RUN.vals=[];RUN.say=q.kind==="quad"?"맞았다냥! 이제 하나 골라 보자옹.":"맞았다냥! 이유도 골라 보자옹.";render();return}
   if(ok){it.ok=true;if(it.tries.length===1&&!it.again&&it.p1!==false)it.ok1=true;RUN.boxState=q.a.map(()=>"ok");stopClock();softRender();RUN.lock=true;setTimeout(nextQ,220);return}
   if(q.pb&&!it.again){const k=Math.max(0,given.findIndex((v,j)=>v!==q.a[j])),x=q.pb(k,given[k]);it.bx=[...new Set([...(it.bx||[]),x])];it.pat=it.bx.join(" + ")}
   else if(it.tries.length===1){try{it.pat=(q.ord?"":TYPES[RUN.type].pat(pr.p,given))||""}catch(e){it.pat=""}}
   if(wrongOnce(it,pr,q.kind==="ox"))return;
   if(q.kind==="ox"){RUN.say=`정답은 ${q.a[0]} 다냥. 눌러 보자옹.`;RUN.vals=[];render();return}
   if(q.kind==="ch"){RUN.say=it.again&&it.rt>=2?`정답은 ${fview(q.a[0])} 다냥. 눌러 보자옹.`:"다시 한 번 본다냥. 시간은 안 센다옹.";RUN.vals=[];RUN.user=null;render();return}
+  if(q.kind==="quad"){const u=RUN.user,d=q.quad;RUN.user=d.nm?u.map((c,k)=>c===d.want[k]?c:null):u.filter(c=>d.want.includes(c));RUN.say=it.again&&it.rt>=2?`정답은 ${q.a[0]} 다냥. 그대로 찍어 보자옹.`:RUN.user.some(x=>x!=null)?"맞은 점은 남겨 뒀다냥. 나머지를 다시 찍어 보자옹.":"왼쪽인지 오른쪽인지, 위인지 아래인지 다시 본다냥.";render();return}
   if(q.kind==="draw"){const u=RUN.user;RUN.user=u.map((y,x)=>y===q.draw.want[x]?y:null);RUN.say=it.again&&it.rt>=2?`점의 높이는 차례로 ${q.a[0]} 다냥. 그대로 찍어 보자옹.`:"맞은 점은 남겨 뒀다냥. 빈 곳을 다시 찍어 보자옹.";render();return}
   if(q.ord){const k0=Math.max(0,given.findIndex((v,k)=>v!==q.a[k]));RUN.say=it.again&&it.rt>=2?`이 칸은 ${fview(q.a[k0])} 다냥. 그대로 써 보자`:"이 칸을 다시 본다냥. 시간은 안 센다옹.";RUN.vals=given.slice(0,k0);RUN.act=k0;RUN.boxState=q.a.map((_,k)=>k===k0?"again":"");render();return}
   RUN.say=it.again&&it.rt>=2?`정답은 ${q.a.map(fview).join(" , ")} 다냥. 그대로 써 보자`:"다시 한 번 본다냥. 시간은 안 센다옹.";RUN.vals=[];RUN.user=null;RUN.act=0;RUN.boxState=q.a.map(()=>"again");render();
@@ -4714,7 +4800,7 @@ function startConcept(id,probs,mode){
 const curStep=()=>{if(!CON)return null;const pr=CON.probs[CON.pi];const s=pr&&pr.s.list[CON.si];return s?{...s,html:s.h,kind:s.kind||"num",sg:s.sg??!!TYPES[CON.type].sg,ml:s.ml||TYPES[CON.type].ml}:null};
 function vConcept(){
   if(CON.demo){const dm=CON.demo,s=dm.s,all=dm.shown>=s.list.length;
-    const lines=s.list.slice(0,dm.shown).map((st,k)=>`<div class="st ${k===dm.shown-1?"cur":"done"}"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[k]}</span>${st.h.replace(/\[\[(\d+)\]\]/g,(m,i)=>`<b class="box ok">${fview(st.a[+i])}</b>`)}${st.kind==="ox"?` <b class="box ok">${st.a[0]}</b>`:""}${st.kind==="plot"?` → (${esc(st.a[0])})`:""}</div>`).join("");
+    const lines=s.list.slice(0,dm.shown).map((st,k)=>`<div class="st ${k===dm.shown-1?"cur":"done"}"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[k]}</span>${st.h.replace(/\[\[(\d+)\]\]/g,(m,i)=>`<b class="box ok">${fview(st.a[+i])}</b>`)}${st.kind==="ox"||st.kind==="ch"?` <b class="box ok" style="width:auto;padding:0 10px;font-size:.8em">${st.a[0]}</b>`:""}${st.kind==="plot"?` → (${esc(st.a[0])})`:""}</div>`).join("");
     const fig=s.fig==="PLOT"?"":s.fig?`<div class="fig">${s.fig}</div>`:"";
     return `${bar("먼저 한 번 보기")}<div class="page">
       <p class="small muted">처음이니까 같이 보자냥.</p>
@@ -4722,7 +4808,7 @@ function vConcept(){
       <div class="steps">${lines}</div>
       ${all?`<div class="notice">${TYPES[CON.type].idea}</div><button class="bigbtn" data-act="demoend">이제 내가 해볼게!</button>`:`<button class="bigbtn" data-act="demonext">다음 줄 보기</button>`}</div>`}
   const T=TYPES[CON.type],fin=CON.pi>=CON.probs.length,PI=Math.min(CON.pi,CON.probs.length-1),pr=CON.probs[PI],s=pr.s,cur=fin?null:curStep(),SI=fin?s.list.length:CON.si;
-  const doneList=s.list.slice(0,SI).map((st,k)=>`<div class="st done"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[k]}</span>${st.h.replace(/\[\[(\d+)\]\]/g,(m,i)=>`<b>${fview(st.a[+i])}</b>`).replace(/^/,"")}${st.kind==="ox"?` <b>${st.a[0]}</b>`:""}</div>`).join("");
+  const doneList=s.list.slice(0,SI).map((st,k)=>`<div class="st done"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[k]}</span>${st.h.replace(/\[\[(\d+)\]\]/g,(m,i)=>`<b>${fview(st.a[+i])}</b>`).replace(/^/,"")}${st.kind==="ox"||st.kind==="ch"?` <b>${st.a[0]}</b>`:""}</div>`).join("");
   const curHTML=cur?`<div class="st cur"><span class="n">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[SI]}</span>${cur.kind==="num"?boxesHTML(cur.h,CON.vals,CON.act,CON.boxState):cur.h}</div>`:"";
   const hint=CON.miss>0&&cur?`<div class="hint">${cur.hints[Math.min(CON.miss-1,cur.hints.length-1)]}</div>`:"";
   const fig=s.fig==="PLOT"?`<div class="fig">${coordSVG(null,CON.user,true)}</div>`:s.fig?`<div class="fig">${s.fig}</div>`:"";
@@ -5115,6 +5201,9 @@ const ACT={
   box:i=>{const ctx=view==="play"?RUN:CON;if(!ctx)return;if(view==="play"&&(RUN.probs[curIdx()].q||{}).ord)return;ctx.act=+i;view==="play"?softRender():render()},
   ox:v=>{if(view==="play"){RUN.vals=[v];submit()}else{CON.vals=[v];conceptSubmit()}},
   submit:()=>submit(),
+  vmp:a=>{if(view!=="play"||!RUN||RUN.lock||modal)return;const pr=RUN.probs[curIdx()];if(!pr.q.vm)return;pr.vp=pr.vp||[];pr.vp[+a]=1;render()},
+  qdt:a=>{if(view!=="play"||!RUN||RUN.lock||modal)return;const q=RUN.probs[curIdx()].q,c=+a;if(q.kind!=="quad")return;const d=q.quad;let u=(RUN.user||[]).slice();
+    if(d.nm){while(u.length<d.want.length)u.push(null);const k=u.indexOf(null);if(k<0)return;u[k]=c}else if(u.includes(c))u=u.filter(x=>x!==c);else if(u.length<d.want.length)u.push(c);else return;RUN.user=u;RUN.say="";render()},
   plotclear:()=>{const ctx=view==="play"?RUN:CON;ctx.user=null;render()},
   pause:()=>{stopClock();modal=()=>`<div class="veil"><div class="sheet"><h3>잠깐 쉬는 중이다냥</h3><button class="bigbtn" data-act="mclose">이어서 하기</button></div></div>`;render()},
   later:()=>{const i=curIdx();RUN.items[i].skip=true;stopClock();RUN.order.splice(RUN.pos,1);RUN.order.push(i);beginQ();render()},
