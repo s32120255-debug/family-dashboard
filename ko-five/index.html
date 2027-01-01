@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script>/* 「무조건」 미리보기에서 고른 날(rounds/ #try의 __PD = 며칠 뒤). 평소엔 아무 일도 안 함 */try{const p=parent!==self&&parent.__PD;if(p){self.PDAY=p;self.Date=new Proxy(Date,{construct:(t,a)=>a.length?new t(...a):new t(t.now()+p*864e5)})}}catch(e){}</script>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>수능형 3문제</title>
+<title>수능형 문제</title>
 <link rel="icon" href="../lit/icon-192.png">
 <meta name="theme-color" content="#2f5fa3">
 <meta name="color-scheme" content="light only">
@@ -69,6 +69,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
    #try 미리보기(기록 없음, ⏭ 건너뛰기) · #mom 리포트.
    기록: sihun/data/koFive/state { days:{날짜:{q:[번호],a:{번호:{c:[고른 보기],e:근거 맞음 1/0(처음에 틀렸을 때만, 한 번에 맞으면 없음),s:누른 문장,d:1}},fin}} } — 답 하나마다 그 칸만 합쳐 저장(통째로 덮지 않음). */
 import { SETS, SHORTS } from './data.js?v=1';
+import { DAILY } from './daily.js?v=1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import * as F from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -86,12 +87,13 @@ const md = (s) => +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + YO[new Date(s +
 const plain = (s) => s.replace(/\{\{|\}\}/g, '');
 
 /* 문제 번호 → 문제. 지문 문제는 '지문번호-0'처럼 */
-const Q = {}; SETS.forEach((s) => s.qs.forEach((x, i) => { Q[s.id + '-' + i] = { ...x, p: s.p, a: s.a, ttl: s.ttl } })); SHORTS.forEach((x) => { Q[x.id] = x });
+const Q = {}; SETS.forEach((s) => s.qs.forEach((x, i) => { Q[s.id + '-' + i] = { ...x, p: s.p, a: s.a, ttl: s.ttl } })); SHORTS.forEach((x) => { Q[x.id] = x }); DAILY.forEach((s) => s.qs.forEach((x, i) => { Q[s.id + '-' + i] = { ...x, p: s.p, a: s.k + ' 글', ttl: s.ttl } }));
 /* 보기 순서: 문제마다 정해진 섞기(껐다 켜도 그대로) */
 const order = (id, n) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 
 /* ── 오늘 3문제 고르기 ── */
 const N_PSG = 2;
+const DKIND = { 1: '과학', 4: '사회', 5: '과학' }; /* 화·수는 엄마 답 기다리는 중(지금은 짧은 글 1 + 지문 2) */
 const yArea = (w) => AREA[w === 1 ? 5 : w - 1], sArea = (w) => AREA[w] === '비문학' || yArea(w) === '비문학' ? yArea(w) : '비문학';
 let ST = { days: {} };
 const right = (r) => r && r.c && r.c[0] === 0;
@@ -102,6 +104,9 @@ function plan(date) {
     if (id.includes('-') && r.c && r.c.length) qu[id] = { n, ok: right(r) };
     const t = Q[id].t; if (!right(r)) need[t] = { k: Math.min(2, ((need[t] || {}).k || 0) + 1), at: n }; else if (need[t] && !id.includes('-')) need[t].k--; }) });
   const w = new Date(date + 'T00:00').getDay(), byUse = (a, b) => (used[a.id] || 0) - (used[b.id] || 0);
+  /* 엄마 1/1 맞춤 계획: 월 과학·목 사회·금 과학 = 글 1편 2문제(daily.js, 날짜로 정해짐 → 없으면 같은 갈래에서 안 본 것·오래전 본 것) */
+  const KD = DKIND[w];
+  if (KD) { const it = DAILY.find((x) => x.dt === date) || DAILY.filter((x) => x.k === KD).sort(byUse)[0]; return it.qs.map((_, i) => it.id + '-' + i) }
   const set = SETS.filter((s) => s.d === w).sort(byUse)[0], AR = sArea(w);
   /* 짧은 글 1문제: 안 본 문제 먼저, 그 안에서 최근에 못 고른 유형 먼저 */
   const miss = Object.keys(need).filter((t) => need[t].k > 0).sort((a, b) => need[b].at - need[a].at);
@@ -185,12 +190,12 @@ function finish() {
 function open() {
   const t = ymd();
   const wd = new Date().getDay();
-  if (t < START || wd === 0 || wd === 6) { D = { date: t }; $('#app').innerHTML = `<div class="box mid"><h1>수능형 3문제</h1><p>오늘은 없어요.${t < START ? ' 1월 4일 월요일에 시작해요.' : ' 월요일에 만나요.'}</p>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); return wire() }
+  if (t < START || wd === 0 || wd === 6) { D = { date: t }; $('#app').innerHTML = `<div class="box mid"><h1>수능형 문제</h1><p>오늘은 없어요.${t < START ? ' 1월 4일 월요일에 시작해요.' : ' 월요일에 만나요.'}</p>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); return wire() }
   const d = ST.days[t] || {}; const ok = d.q && d.q.every((id) => Q[id]);
   D = { date: t, q: ok ? d.q : plan(t), a: ok ? { ...(d.a || {}) } : {}, fin: ok && !!d.fin, pv: FR && window.PDAY ? 1 : 0 };
   if (D.fin) { $('#app').innerHTML = `<div class="box mid"><h1>오늘 ${D.q.length}문제 「완료」</h1>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); tell(); return wire() }
   if (FR || Object.keys(D.a).length || new URLSearchParams(location.search).has('back')) return step();
-  $('#app').innerHTML = `<div class="box mid"><h1>수능형 3문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.<br>글을 읽고 골라요. 틀리면 답을 알려 줄 문장을 찾아 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
+  $('#app').innerHTML = `<div class="box mid"><h1>수능형 문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>${D.q[0].includes('-') ? `「${esc(Q[D.q[0]].ttl)}」 글 하나에 ${D.q.length}문제예요.` : `짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.`}<br>글을 읽고 골라요. 틀리면 답을 알려 줄 문장을 찾아 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
   $('#st').onclick = step; wire();
 }
 const links = () => FR ? '' : `<div style="text-align:center"><button class="btn ghost" id="lm">📊 리포트</button><button class="btn ghost" id="lt">👀 미리보기</button></div>`;
@@ -207,11 +212,12 @@ async function momOk() {
 const wasFri = () => D.q.some((id) => id.includes('-') && Q[id].a === AREA[1]);
 /* 짧은 글 이름: 어제 영역이면 「어제」(월요일엔 「금요일」), 아니면 「매일」(매일 비문학) */
 const lab = (id) => { if (id.includes('-')) return '오늘'; const p = D.q.find((q) => q.includes('-')), w = p ? SETS.find((s) => s.id === p.split('-')[0]).d : 0; return Q[id].a === yArea(w) ? (w === 1 ? '금요일' : '어제') : '매일' };
-const pvShorts = (s) => { const L = SHORTS.filter((x) => x.a === sArea(s.d)), k = SETS.filter((y) => y.d === s.d).indexOf(s); return [L[k % L.length].id] };
+const pvShorts = (s) => { const L = sArea(s.d) === '비문학' ? SOSCI : SHORTS.filter((x) => x.a === sArea(s.d)), k = SETS.filter((y) => y.d === s.d).indexOf(s); return [L[k % L.length].id] };
 async function preview() {
   if (!await momOk()) return open();
-  $('#app').innerHTML = `<h1>👀 수능형 3문제 미리보기</h1><div class="sub">누르면 그날 3문제를 해 봐요(지문은 앞 2문제). 기록은 안 남아요.</div><div class="box">${[1, 2, 3, 4, 5].map((w) => `<h2>${YO[w]} · ${AREA[w]}</h2><div class="chips">${SETS.map((s, i) => s.d === w ? `<button data-p="${i}">${esc(s.ttl)}</button>` : '').join('')}</div>`).join('')}</div><button class="btn ghost" id="bk">처음으로</button>`;
+  $('#app').innerHTML = `<h1>👀 수능형 문제 미리보기</h1><div class="sub">누르면 그 문제를 해 봐요. 기록은 안 남아요.</div><div class="box"><h2>월·목·금 사회·과학 글 (날짜별 2문제)</h2><div class="chips">${DAILY.map((x, i) => `<button data-dl="${i}">${md(x.dt)} ${esc(x.k)} · ${esc(x.ttl)}</button>`).join('')}</div></div><div class="box"><div class="sub">화·수는 아직 예전 방식(짧은 글 1 + 지문 2)이에요.</div>${[1, 2, 3, 4, 5].map((w) => `<h2>${YO[w]} · ${AREA[w]}</h2><div class="chips">${SETS.map((s, i) => s.d === w ? `<button data-p="${i}">${esc(s.ttl)}</button>` : '').join('')}</div>`).join('')}</div><button class="btn ghost" id="bk">처음으로</button>`;
   $$('[data-p]').forEach((b) => b.onclick = () => { const i = +b.dataset.p, s = SETS[i]; D = { pv: 1, date: ymd(), a: {}, q: pvShorts(s).concat([...Array(N_PSG).keys()].map((n) => s.id + '-' + n)) }; sel = sent = null; step() });
+  $$('[data-dl]').forEach((b) => b.onclick = () => { const x = DAILY[+b.dataset.dl]; D = { pv: 1, date: ymd(), a: {}, q: x.qs.map((_, n) => x.id + '-' + n) }; sel = sent = null; step() });
   $('#bk').onclick = open;
 }
 async function report() {
@@ -221,7 +227,7 @@ async function report() {
   const row = (d) => { const S = ST.days[d], A = S.a || {}, did = S.q.filter((id) => A[id] && A[id].c && A[id].c.length), ok = did.filter((id) => right(A[id])), ev = did.filter((id) => A[id].e === 1), en = did.filter((id) => A[id].e != null);
     const bad = did.filter((id) => Q[id] && !right(A[id]));
     return `<tr><td>${md(d)}${S.fin ? '' : '<div class="sub">하다 멈춤</div>'}</td><td>${ok.length} / ${did.length}</td><td>${en.length ? ev.length + ' / ' + en.length : '—'}</td><td>${bad.map((id) => { const x = Q[id], c = A[id].c[0], f = (o) => isG(x.o[o]) ? '<div style="max-width:200px">' + pic(x.o[o]) + '</div>' : esc(plain(x.o[o])); return `<details><summary>${esc(TY[x.t])} · ${esc(x.ttl || x.a)}</summary><div>${esc(x.q).replace(/_/g, '')}</div><div class="sub">고른 답: ${f(c)}</div><div class="sub">정답: ${f(0)}</div><div class="sub">${A[id].c.includes(0) ? '두 번째에 맞힘' : '두 번째에도 못 찾음'}</div></details>` }).join('') || '—'}</td></tr>` };
-  $('#app').innerHTML = `<h1>📊 수능형 3문제 리포트</h1>
+  $('#app').innerHTML = `<h1>📊 수능형 문제 리포트</h1>
   <div class="box"><h2>유형별</h2>${Object.keys(ty).length ? `<table><tr><th>유형</th><th>한 번에 맞힘</th><th>틀린 뒤 문장 찾음</th></tr>${Object.keys(TY).filter((t) => ty[t]).sort((a, b) => ty[a].ok / ty[a].n - ty[b].ok / ty[b].n).map((t) => `<tr><td>${esc(TY[t])}</td><td>${ty[t].ok} / ${ty[t].n}</td><td>${ty[t].en ? ty[t].e + ' / ' + ty[t].en : '—'}</td></tr>`).join('')}</table>` : '<div class="sub">아직 기록이 없어요. 1월 4일 월요일에 시작해요.</div>'}<div class="sub">한 번에 못 맞힌 유형은 다음에 새 문제로 다시 나와요.</div></div>
   <div class="box"><h2>날마다</h2><table><tr><th>날</th><th>한 번에</th><th>틀린 뒤 문장 찾음</th><th>한 번에 못 맞힌 것</th></tr>${ds.slice(0, 21).map(row).join('') || '<tr><td colspan="4" class="sub">아직 없어요.</td></tr>'}</table></div>
   <div class="sub">안 풀어 본 지문 ${us.size}개 · 짧은 글 ${un.size}개가 남아 있어요.</div>
@@ -231,7 +237,7 @@ async function report() {
 
 /* ── 들어오기 ── */
 function gate(err) {
-  $('#app').innerHTML = `<div class="box mid"><h1>수능형 3문제</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="btn" id="gl">구글로 로그인</button>${err ? `<p class="sub">${esc(err)}</p>` : ''}</div>`;
+  $('#app').innerHTML = `<div class="box mid"><h1>수능형 문제</h1><p class="sub">가족 구글 계정으로 들어와요</p><button class="btn" id="gl">구글로 로그인</button>${err ? `<p class="sub">${esc(err)}</p>` : ''}</div>`;
   $('#gl').onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); try { await signInWithPopup(auth, p) } catch (e) { gate('로그인이 안 됐어요 (' + (e.code || e.message) + ')') } };
 }
 let started = false;
