@@ -351,6 +351,8 @@ function coordSVG(pt,user,clickable,showPt=true){
   if(user)s+=`<circle cx="${o+user[0]*u}" cy="${y0-user[1]*u}" r="10" fill="var(--hl)" stroke="var(--ink)" stroke-width="2"/>`;
   return s+"</svg>";
 }
+/* 눈금 밖(축 숫자 쪽)을 한 칸 안에서 누른 것은 가장자리 눈금으로 봄: 0에 찍을 때 손끝이 축 바깥에 닿기 쉬워서 (엄마 1/1 「0에 안 찍어진다」) */
+function tapGrid(gx,gy,mx,my){if(gx<-1||gy<-1||gx>mx+1||gy>my+1)return null;return [Math.min(mx,Math.max(0,Math.round(gx))),Math.min(my,Math.max(0,Math.round(gy)))]}
 function svgToCoord(svg,ev){
   /* 그림이 남은 높이에 맞춰 줄면(max-height) 가운데 정렬로 여백이 생김 → 화면 좌표를 그림 좌표로 바꿀 때 getScreenCTM으로 여백까지 반영 (12/6) */
   const vb=svg.viewBox.baseVal;let x,y;
@@ -358,8 +360,7 @@ function svgToCoord(svg,ev){
   if(m){const pt=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m.inverse());x=pt.x;y=pt.y}
   else{const r=svg.getBoundingClientRect();x=(ev.clientX-r.left)*vb.width/r.width;y=(ev.clientY-r.top)*vb.height/r.height}
   const {o,u,max}=CO,y0=vb.height-o;
-  const gx=Math.round((x-o)/u),gy=Math.round((y0-y)/u);
-  if(gx<0||gy<0||gx>max||gy>max)return null;return [gx,gy];
+  return tapGrid((x-o)/u,(y0-y)/u,max,max);
 }
 
 /* ───────── v20 그림: 모눈 그래프 · 시계 · 그림그래프 · 막대그래프 · 도형 ───────── */
@@ -3372,7 +3373,8 @@ function tgDraw(d,u){const {W,H,l,b,t,r}=TGD,n=d.n,X=x=>l+(W-l-r)*x/(n-1),Y=y=>H
   for(let x=1;x<n;x++)if(u[x]!=null&&u[x-1]!=null)q+=`<line x1="${X(x-1)}" y1="${Y(u[x-1])}" x2="${X(x)}" y2="${Y(u[x])}" stroke="var(--blue)" stroke-width="3"/>`;
   for(let x=0;x<n;x++)if(u[x]!=null)q+=`<circle cx="${X(x)}" cy="${Y(u[x])}" r="7" fill="var(--blue)" stroke="var(--card)" stroke-width="2"/>`;
   return q+`</svg><table class="tgt"><tr><th>${d.xu}</th>${Array.from({length:n},(_,x)=>`<td>${x}</td>`).join("")}</tr><tr><th>${d.yu}</th>${Array.from({length:n},(_,x)=>`<td>${u[x]??""}</td>`).join("")}</tr></table>`}
-function tgTap(svg,e){const g=svg.getBoundingClientRect(),n=+svg.dataset.tgd,{W,H,l,b,t,r}=TGD,x=Math.round(((e.clientX-g.left)*W/g.width-l)/((W-l-r)/(n-1))),y=Math.round((H-b-(e.clientY-g.top)*H/g.height)/((H-b-t)/10));if(x<0||x>=n||y<0||y>10)return;
+function tgTap(svg,e){/* 그림이 높이에 맞춰 줄면 양옆에 여백이 생김 → getScreenCTM으로 여백까지 셈(전에는 안 세서 태블릿에서 0 자리에 안 찍혔음) */
+  const n=+svg.dataset.tgd,{W,H,l,b,t,r}=TGD,m=svg.getScreenCTM();if(!m)return;const P=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),c=tapGrid((P.x-l)/((W-l-r)/(n-1)),(H-b-P.y)/((H-b-t)/10),n-1,10);if(!c)return;const [x,y]=c;
   const u=Array.isArray(RUN.user)?RUN.user.slice():Array(n).fill(null);u[x]=y;RUN.user=u;RUN.say="";render()}
 /* 1/1 sy: 세 자리 × 두 자리를 무척 어려워하고 종이에 안 씀 → MUL 곱셈 나눠 풀기. 한 곱셈을 세 칸(곱하기 두 번 + 더하기)으로. 앞 칸을 맞혀야 다음 칸이 열린다.
    잘해야 넘어가는 게 아니라 푼 날 4일마다 다음 단계(T.byDay). 틀린 문제는 다음 날부터 섞여 다시 나온다. 어느 칸에서 틀렸는지 pat에 남긴다 */
