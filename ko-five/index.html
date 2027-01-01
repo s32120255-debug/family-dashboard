@@ -93,7 +93,7 @@ const order = (id, n) => { let h = 7; for (const c of id) h = (h * 31 + c.charCo
 
 /* ── 오늘 3문제 고르기 ── */
 const N_PSG = 2;
-const DKIND = { 1: '과학', 4: '사회', 5: '과학' }; /* 화·수는 엄마 답 기다리는 중(지금은 짧은 글 1 + 지문 2) */
+const DKIND = { 1: '과학', 3: '사회', 4: '사회', 5: '과학' }; /* 화 = 긴 문학 지문 2문제, 수 = 사회 글(sl:'wed') 1 + 문법 지문 1 */
 const yArea = (w) => AREA[w === 1 ? 5 : w - 1], sArea = (w) => AREA[w] === '비문학' || yArea(w) === '비문학' ? yArea(w) : '비문학';
 let ST = { days: {} };
 const right = (r) => r && r.c && r.c[0] === 0;
@@ -106,16 +106,23 @@ function plan(date) {
   const w = new Date(date + 'T00:00').getDay(), byUse = (a, b) => (used[a.id] || 0) - (used[b.id] || 0);
   /* 엄마 1/1 맞춤 계획: 월 과학·목 사회·금 과학 = 글 1편 2문제(daily.js, 날짜로 정해짐 → 없으면 같은 갈래에서 안 본 것·오래전 본 것) */
   const KD = DKIND[w];
-  if (KD) { const it = DAILY.find((x) => x.dt === date) || DAILY.filter((x) => x.k === KD).sort(byUse)[0]; return it.qs.map((_, i) => it.id + '-' + i) }
-  const set = SETS.filter((s) => s.d === w).sort(byUse)[0], AR = sArea(w);
+  /* 지문에서 n문제: 안 푼 것 → 전에 틀린 것 → 오래전에 맞힌 것, 글 순서대로 */
+  const qv = (id) => !qu[id] ? 0 : !qu[id].ok ? 1 + qu[id].n / 1e6 : 2 + qu[id].n / 1e6;
+  const fromSet = (set, k) => { const qs = set.qs.map((_, i) => set.id + '-' + i); return [...qs].sort((a, b) => qv(a) - qv(b) || qs.indexOf(a) - qs.indexOf(b)).slice(0, k).sort((a, b) => qs.indexOf(a) - qs.indexOf(b)) };
+  const setOf = (d) => SETS.filter((s) => s.d === d).sort(byUse)[0];
+  /* 화(코디네이터 안, 엄마 반대 없음): 긴 문학 지문 하나에 2문제(주간 시험처럼) */
+  if (w === 2) return fromSet(setOf(2), 2);
+  if (KD) { const slot = w === 3 ? 'wed' : 'day', it = DAILY.find((x) => x.dt === date) || DAILY.filter((x) => x.k === KD && (x.sl || 'day') === slot).sort(byUse)[0];
+    const ids = it.qs.map((_, i) => it.id + '-' + i);
+    /* 수: 사회 글 1문제 + 문법 수능형 1문제 */
+    return w === 3 ? [ids[0], ...fromSet(setOf(3), 1)] : ids }
+  const set = setOf(w), AR = sArea(w);
   /* 짧은 글 1문제: 안 본 문제 먼저, 그 안에서 최근에 못 고른 유형 먼저 */
   const miss = Object.keys(need).filter((t) => need[t].k > 0).sort((a, b) => need[b].at - need[a].at);
   const sc = (x) => (used[x.id] ? 1000 + used[x.id] : 0) + (miss.includes(x.t) ? miss.indexOf(x.t) : 50);
   const sh = SHORTS.filter((x) => x.a === AR).sort((a, b) => sc(a) - sc(b))[0];
   /* 지문에서 N_PSG문제: 안 푼 것 → 전에 틀린 것 → 오래전에 맞힌 것, 글 순서대로 */
-  const qs = set.qs.map((_, i) => set.id + '-' + i), qv = (id) => !qu[id] ? 0 : !qu[id].ok ? 1 + qu[id].n / 1e6 : 2 + qu[id].n / 1e6;
-  const two = [...qs].sort((a, b) => qv(a) - qv(b) || qs.indexOf(a) - qs.indexOf(b)).slice(0, N_PSG).sort((a, b) => qs.indexOf(a) - qs.indexOf(b));
-  return [sh.id, ...two];
+  return [sh.id, ...fromSet(set, N_PSG)];
 }
 
 /* ── 그림 보기 ── */
@@ -195,7 +202,7 @@ function open() {
   D = { date: t, q: ok ? d.q : plan(t), a: ok ? { ...(d.a || {}) } : {}, fin: ok && !!d.fin, pv: FR && window.PDAY ? 1 : 0 };
   if (D.fin) { $('#app').innerHTML = `<div class="box mid"><h1>오늘 ${D.q.length}문제 「완료」</h1>${goBtn('돌아가기')}</div>${links()}`; goOn(leave); tell(); return wire() }
   if (FR || Object.keys(D.a).length || new URLSearchParams(location.search).has('back')) return step();
-  $('#app').innerHTML = `<div class="box mid"><h1>수능형 문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>${D.q[0].includes('-') ? `「${esc(Q[D.q[0]].ttl)}」 글 하나에 ${D.q.length}문제예요.` : `짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.`}<br>글을 읽고 골라요. 틀리면 답을 알려 줄 문장을 찾아 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
+  $('#app').innerHTML = `<div class="box mid"><h1>수능형 문제</h1><p>${YO[new Date().getDay()]}요일 · ${esc(Q[D.q.find((id) => id.includes('-'))].a)}<br>${D.q[0].includes('-') ? (new Set(D.q.map((id) => id.split('-')[0])).size > 1 ? `글 두 개에 한 문제씩이에요(${D.q.map((id) => esc(Q[id].a)).join(', ')}).` : `「${esc(Q[D.q[0]].ttl)}」 글 하나에 ${D.q.length}문제예요.`) : `짧은 글 1문제(${lab(D.q[0]) === '매일' ? '' : lab(D.q[0]) + ' '}${esc(Q[D.q[0]].a)}), 오늘 지문 2문제예요.`}<br>글을 읽고 골라요. 틀리면 답을 알려 줄 문장을 찾아 눌러요.</p><button class="btn big" id="st">시작</button></div>${links()}`;
   $('#st').onclick = step; wire();
 }
 const links = () => FR ? '' : `<div style="text-align:center"><button class="btn ghost" id="lm">📊 리포트</button><button class="btn ghost" id="lt">👀 미리보기</button></div>`;
@@ -215,8 +222,8 @@ const lab = (id) => { if (id.includes('-')) return '오늘'; const p = D.q.find(
 const pvShorts = (s) => { const L = sArea(s.d) === '비문학' ? SOSCI : SHORTS.filter((x) => x.a === sArea(s.d)), k = SETS.filter((y) => y.d === s.d).indexOf(s); return [L[k % L.length].id] };
 async function preview() {
   if (!await momOk()) return open();
-  $('#app').innerHTML = `<h1>👀 수능형 문제 미리보기</h1><div class="sub">누르면 그 문제를 해 봐요. 기록은 안 남아요.</div><div class="box"><h2>월·목·금 사회·과학 글 (날짜별 2문제)</h2><div class="chips">${DAILY.map((x, i) => `<button data-dl="${i}">${md(x.dt)} ${esc(x.k)} · ${esc(x.ttl)}</button>`).join('')}</div></div><div class="box"><div class="sub">화·수는 아직 예전 방식(짧은 글 1 + 지문 2)이에요.</div>${[1, 2, 3, 4, 5].map((w) => `<h2>${YO[w]} · ${AREA[w]}</h2><div class="chips">${SETS.map((s, i) => s.d === w ? `<button data-p="${i}">${esc(s.ttl)}</button>` : '').join('')}</div>`).join('')}</div><button class="btn ghost" id="bk">처음으로</button>`;
-  $$('[data-p]').forEach((b) => b.onclick = () => { const i = +b.dataset.p, s = SETS[i]; D = { pv: 1, date: ymd(), a: {}, q: pvShorts(s).concat([...Array(N_PSG).keys()].map((n) => s.id + '-' + n)) }; sel = sent = null; step() });
+  $('#app').innerHTML = `<h1>👀 수능형 문제 미리보기</h1><div class="sub">누르면 그 문제를 해 봐요. 기록은 안 남아요.</div><div class="box"><h2>사회·과학 글 (날짜별 · 월·목·금 2문제, 수 1문제)</h2><div class="chips">${DAILY.map((x, i) => `<button data-dl="${i}">${md(x.dt)} ${esc(x.k)} · ${esc(x.ttl)}</button>`).join('')}</div></div><div class="box"><div class="sub">지문: 화 문학 2문제 · 수 문법 1문제(사회 글 1문제 뒤)</div>${[1, 2, 3, 4, 5].map((w) => `<h2>${YO[w]} · ${AREA[w]}</h2><div class="chips">${SETS.map((s, i) => s.d === w ? `<button data-p="${i}">${esc(s.ttl)}</button>` : '').join('')}</div>`).join('')}</div><button class="btn ghost" id="bk">처음으로</button>`;
+  $$('[data-p]').forEach((b) => b.onclick = () => { const i = +b.dataset.p, s = SETS[i]; D = { pv: 1, date: ymd(), a: {}, q: [...Array(s.d === 3 ? 1 : 2).keys()].map((n) => s.id + '-' + n) }; sel = sent = null; step() });
   $$('[data-dl]').forEach((b) => b.onclick = () => { const x = DAILY[+b.dataset.dl]; D = { pv: 1, date: ymd(), a: {}, q: x.qs.map((_, n) => x.id + '-' + n) }; sel = sent = null; step() });
   $('#bk').onclick = open;
 }
