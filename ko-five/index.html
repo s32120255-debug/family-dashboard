@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <body>
 <div id="app"><div class="box mid"><div class="sub">여는 중…</div></div></div>
 <script src="../ko-review/data.js?v=1"></script>
-<script src="../ko-pick/pick.js?v=1"></script>
+<script src="../ko-pick/pick.js?v=2"></script>
 <script type="module">
 /* 매일 수능형 3문제 (엄마 1/1 「문제만 줄이자」, 1/4부터 월~금만; 처음엔 어제 2 + 오늘 3 = 5문제였음):
    짧은 글 1문제 + 오늘 영역 지문 하나에서 2문제. 하루 한 문제는 늘 비문학.
@@ -72,7 +72,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
    기록: sihun/data/koFive/state { days:{날짜:{q:[번호],a:{번호:{c:[고른 보기],e:근거 맞음 1/0(처음에 틀렸을 때만, 한 번에 맞으면 없음),s:누른 문장,d:1}},fin}} } — 답 하나마다 그 칸만 합쳐 저장(통째로 덮지 않음). */
 import { SETS, SHORTS } from './data.js?v=1';
 import { DAILY } from './daily.js?v=1';
-import { NUTE } from './nute.js?v=1';
+import { NUTE } from './nute.js?v=2';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import * as F from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -170,8 +170,10 @@ function nute(date) {
 /* 누테 한 문제: 고르면 바로 맞음·틀림. 틀리면 그 보기가 왜 틀렸는지 보여 주고 한 번 더(두 번 기회).
    선지를 하나씩 지우는 단계는 「국어 시험 분석해 시훈 맞춤 계획 짜기」 방의 공용 부품(ko-pick)이 오면 그걸로 바꿈 */
 function askN(i) {
-  const PK = window.KO_PICK, md = PK ? PK.mode(D.date) : 'alone', id0 = D.q[i], x0 = Q[id0], r0 = D.a[id0] || { c: [] };
-  /* show(1/4)·together(1/5~1/8): 그날 첫 누테가 sk 문제면 단계대로. show는 점수에 안 넣음(c 비움) */
+  const PK = window.KO_PICK, id0 = D.q[i], x0 = Q[id0], r0 = D.a[id0] || { c: [] };
+  /* 단계는 시훈이 기록으로(ko-pick). 하던 문제는 시작한 단계 그대로 */
+  const md = !PK ? 'alone' : x0.sk && ['show', 'together', 'alone'].includes(r0.md) ? r0.md : PK.mode(D.date, D.pv ? null : { five: { days: { ...ST.days, [D.date]: D } }, review: RVS });
+  /* show·together: 그날 첫 누테가 sk 문제면 단계대로. show는 점수에 안 넣음(c 비움) */
   if (PK && x0.sk && md !== 'alone' && D.q.find((q) => Q[q].nt) === id0 && !r0.d) {
     const od0 = order(id0, 4);
     $('#app').innerHTML = `${tryBar()}<div class="top">${D.q.map((q, j) => `<span class="dot ${j === i ? 'on' : D.a[q] && D.a[q].d ? 'dn' : ''}">${j + 1}</span>`).join('')}<span class="sub">${lab(id0)} · ${esc(x0.a)}</span></div><div class="box" id="kp">${PK.html(x0, r0.g || {}, { mode: md, ord: od0 })}</div>`;
@@ -187,7 +189,7 @@ function askN(i) {
     : c.length ? `<div class="fb">${PK && x.sk && md === 'alone' ? PK.slipHTML(x, last) : ''}틀린 까닭은 고른 보기 아래에 있어요. 남은 것 중에서 다시 골라요.</div>` : '';
   $('#app').innerHTML = `${tryBar()}<div class="top">${D.q.map((q, j) => `<span class="dot ${j === i ? 'on' : D.a[q] && D.a[q].d ? 'dn' : ''}">${j + 1}</span>`).join('')}<span class="sub">${lab(id)} · ${esc(x.a)}</span></div>
   <div class="box"><div class="q">${esc(x.q)}</div>${x.p ? `<div class="bogi">${x.p}</div>` : ''}${od.map(opt).join('')}${foot}</div>`;
-  $$('[data-o]').forEach((b) => b.onclick = () => { const v = +b.dataset.o, nr = { ...r, md: md === 'alone' ? 'alone' : 'plain', c: [...c, v] }; if (v && !c.length && PK && x.sk) { const sp = PK.slip(x, v); nr.sl = sp ? sp.n : 0 } setA(id, nr); askN(i) });
+  $$('[data-o]').forEach((b) => b.onclick = () => { const v = +b.dataset.o, nr = { ...r, md: md === 'alone' && x.sk ? 'alone' : 'plain', c: [...c, v] }; if (v && !c.length && PK && x.sk) { const sp = PK.slip(x, v); nr.sl = sp ? sp.n : 0 } setA(id, nr); askN(i) });
   const on = (s, f) => { const e = $(s); if (e) e.onclick = f };
   on('#nx', () => { setA(id, { ...r, d: 1 }); step() });
   on('#skip', () => { D.a[id] = { ...r, d: 1 }; step() });

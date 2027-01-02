@@ -65,7 +65,7 @@ h1{font-size:26px}
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
-<script src="../ko-pick/pick.js?v=1"></script>
+<script src="../ko-pick/pick.js?v=2"></script>
 <script src="data.js?v=6"></script>
 <script type="module">
 /* 📘 국어 복습 (엄마 1/1 「코넬노트 보류, 복습&백지 테스트로 가자」) — 「무조건」(rounds/) 평일 국어
@@ -228,12 +228,13 @@ function mapHTML(live) {
 let flash = '';
 const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
 const ask = (c) => `${c.tip ? `<div class="msg">${c.tip}</div>` : ''}${c.p ? `<div class="ptext">${c.p}</div>` : ''}${c.g || ''}<div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>`;
-/* 선지 보는 법(data.js의 sk, 순서와 날짜는 ../ko-pick/pick.js): 금요일에 처음 만난 문제만, 1/8까지 같이 하고 1/15부터는 혼자(틀리면 샌 순서를 보여 줌).
-   지우다 남길 것을 누르면 놓친 칸: a = -2(첫째 지우기에서 샘) · -3(둘째), 그 뒤 설명과 다른 물음. 기록 units.sk[칸] = 진행 */
-const PK = window.KO_PICK;
-const guided = (k) => !!CELL[k].sk && dow() === 5 && PK.mode(DAY) !== 'alone' && !S.cells[k] && (st().a || {})[k] === undefined;
+/* 선지 보는 법(data.js의 sk, 순서와 날짜는 ../ko-pick/pick.js): 금요일에 처음 만난 문제만. 같이 할지 혼자 할지는 시훈이 기록(이 앱 + ko-five)으로 pick.js가 정함. 혼자면 틀렸을 때만 샌 순서를 보여 줌.
+   지우다 남길 것을 누르면 놓친 칸: a = -2(첫째 지우기에서 샘) · -3(둘째), 그 뒤 설명과 다른 물음. 기록 units.sk[칸] = 진행 + 끝나면 md(together·alone), s(샌 순서) */
+const PK = window.KO_PICK; let FIVE = null;
+const pickMode = () => PK.mode(DAY, PV ? null : { five: FIVE, review: S });
+const guided = (k) => !!CELL[k].sk && dow() === 5 && pickMode() !== 'alone' && !S.cells[k] && (st().a || {})[k] === undefined;
 const guide = (c) => PK.html(c, (st().sk || {})[sel], { ord: order(c.o, sel, c.fix) });
-const guideOn = (c) => PK.on(APP, c, (st().sk || {})[sel], { save: (g) => { put({ units: { [U.id]: { sk: { [sel]: g } } } }); draw() }, finish: (x) => ans(x.ok ? 0 : -1 - x.slip) });
+const guideOn = (c) => PK.on(APP, c, (st().sk || {})[sel], { save: (g) => { put({ units: { [U.id]: { sk: { [sel]: g } } } }); draw() }, finish: (x) => { put({ units: { [U.id]: { sk: { [sel]: { md: 'together', s: x.slip } } } } }); ans(x.ok ? 0 : -1 - x.slip) } });
 function draw() {
   if (!sel) return done();
   const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => !left(k)).length, c = CELL[sel], was = a[sel], re = (st().re || {})[sel], w = picked[sel] || [];
@@ -264,7 +265,9 @@ function draw() {
 }
 /* 맞으면 초록으로 바뀌고 바로 다음 칸, 틀리면 그 자리에서 설명 */
 function ans(i) {
-  const c = CELL[sel]; put({ units: { [U.id]: { a: { [sel]: i } } } }); rmsg = '';
+  const c = CELL[sel];
+  if (c.sk && dow() === 5 && i >= -1 && pickMode() === 'alone' && !((st().sk || {})[sel] || {}).md) { const z = PK.slip(c, i); put({ units: { [U.id]: { sk: { [sel]: { md: 'alone', s: i === -1 ? -1 : z ? z.n : 0 } } } } }) }
+  put({ units: { [U.id]: { a: { [sel]: i } } } }); rmsg = '';
   if (i === 0) { flash = `✓ ${esc(c.c)}: 「${esc(c.o[0])}」 맞았어요.`; next() } else flash = '';
   draw(); up();
 }
@@ -325,7 +328,7 @@ async function report() {
   const oftenBox = `<div class="box"><h2>자주 놓치는 칸</h2>${often.length ? `<table><tr><th>칸</th><th>맞음</th><th>놓침</th><th>그중 모르겠어요</th></tr>${often.map(([k, c]) => `<tr><td>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)}</td><td>${c.n - c.m}</td><td>${c.m}</td><td>${c.u || 0}</td></tr>`).join('')}</table>` : '<div class="sub">아직 없어요.</div>'}</div>`;
   APP.innerHTML = `<h1>📊 국어 복습 리포트</h1><div class="sub">시훈 기록 · 월 비문학 · 화 문학 · 수 문법 · 목 스키마 · 금 시험 모양 연습</div>
     <div class="box"><h2>다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침)</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
-    ${oftenBox}<div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>단원</th><th>1바퀴 배우기 한 번에</th><th>2바퀴 백지 한 번에</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
+    <div class="box"><h2>선지 보는 법</h2>${PK.words(ymd(), { five: FIVE, review: R })}</div>${oftenBox}<div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>단원</th><th>1바퀴 배우기 한 번에</th><th>2바퀴 백지 한 번에</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
   $('#pv').onclick = preview;
 }
 function gate(err) {
@@ -335,7 +338,7 @@ function gate(err) {
 let up1 = false;
 onAuthStateChanged(auth, async (u) => {
   if (!u) return gate(); if (up1) return; up1 = true;
-  try { const s = await getDoc(REF); S = Object.assign(blankS(), s.exists() ? s.data() : {}) }
+  try { const [s, f] = await Promise.all([getDoc(REF), getDoc(doc(fs, 'sihun', 'data', 'koFive', 'state')).catch(() => null)]); S = Object.assign(blankS(), s.exists() ? s.data() : {}); FIVE = f && f.exists() ? f.data() : null }
   catch (e) { up1 = false; APP.innerHTML = '<div class="box center-box"><h1>기록을 못 불러왔어요</h1><div class="sub">인터넷을 확인하고 다시 눌러요.</div><button class="btn" id="re">다시</button></div>'; $('#re').onclick = () => location.reload(); return }
   if (location.hash === '#mom') return report();
   if (location.hash === '#try') { if (FRAMED && window.PDAY) { PV = true; S = blankS(); return start() } return preview() }
