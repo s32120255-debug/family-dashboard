@@ -4480,7 +4480,9 @@ function tiredHTML(){const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
 if(RD)document.head.insertAdjacentHTML("beforeend","<style>.tabs{display:none!important}</style>");
 /* 엄마 1/1 「글과 그래프는 없고?」 → TG를 1바퀴 앞쪽에, 같은 크기 A6은 2바퀴로 */
 const RD1=new Set(["FNG","TG","DG","VD","MUL","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
-function rdNext(){const L=dayOrder().filter(id=>!(FPN()&&parent.__FPO&&id!=="FP")&&owed(id)>0&&(D().done[id]||0)<owed(id)),half=id=>id==="GU"&&(D().done[id]||0)<Math.floor(owed(id)/2)/* 여러 판이면 절반은 1바퀴에 */,A=L.filter(id=>(RD1.has(id)||half(id))&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
+/* 일요일 말하기(talk/) 날은 2바퀴 연산이 없어서 분수 계산을 1바퀴로(rounds/의 __TALK, 엄마 1/2 「낼부터 그리하자」) */
+const TALKD=()=>{try{return !!(RD&&parent.__TALK)}catch(e){return false}};
+function rdNext(){const L=dayOrder().filter(id=>!(FPN()&&parent.__FPO&&id!=="FP")&&owed(id)>0&&(D().done[id]||0)<owed(id)),half=id=>id==="GU"&&(D().done[id]||0)<Math.floor(owed(id)/2)/* 여러 판이면 절반은 1바퀴에 */,A=L.filter(id=>(RD1.has(id)||half(id))&&id!==fracNow()||id==="FP"&&TALKD()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
 let RDK0=0;
 if(RDT){/* 맨 위 한 줄을 따로 써서 아래 단추(다시 찍기·확인)를 안 가림 */document.body.insertAdjacentHTML("afterbegin",'<style>#app{height:calc(100% - 46px)!important}</style><div style="height:46px;display:flex;align-items:center;justify-content:center;background:#ffe36e"><button id="rdsk" style="border:0;border-radius:10px;padding:8px 18px;font:600 16px sans-serif;background:#3a2e00;color:#fff">⏭ 이 문제들 건너뛰기 (기록 안 남음)</button></div>');
   document.getElementById("rdsk").onclick=()=>{const id=(view!=="home"&&RUN&&RUN.type)||nextItem();if(id)D().done[id]=Math.max(owed(id),1);RDK0=1;RUN=null;CON=null;modal=null;stopTick();const n=nextItem();if(n)ACT.open(n);else go("home")}}
