@@ -388,7 +388,7 @@ async function callJson(system, content, schema, opts) {
   const Anthropic = require("@anthropic-ai/sdk").default;
   const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
   const base = {
-    model: TUTOR_MODEL, max_tokens: opts.max || 8000,
+    model: opts.model || TUTOR_MODEL, max_tokens: opts.max || 8000,
     output_config: { effort: opts.effort || "medium", format: { type: "json_schema", schema } },
     system, messages: opts.messages || [{ role: "user", content }],
   };
@@ -819,7 +819,7 @@ exports.m32Teach = onDocumentCreated(
 // AI 요청 문서에 답(res)이 처음 채워질 때 토큰 수를 sihun/data/aiuse/{YYYY-MM} 에 더해요. 앱 코드는 안 건드려요.
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
-for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "konote", "talkai"]) {
+for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "konote", "talkai", "talkask"]) {
   exports["aiUse_" + col] = onDocumentUpdated(
     { document: "sihun/data/" + col + "/{id}", region: "asia-northeast3", maxInstances: 2 },
     async (event) => {
@@ -1925,6 +1925,10 @@ const talk = require("./talk");
 exports.talkAi = onDocumentCreated(
   { document: "sihun/data/talkai/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 90, memory: "256MiB", maxInstances: 2 },
   talk.ai({ callJson, usedToday, packDoc, unpackDoc })
+);
+exports.talkAsk = onDocumentCreated(
+  { document: "sihun/data/talkask/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 150, memory: "256MiB", maxInstances: 2 },
+  talk.ask({ callJson, usedToday, packDoc, unpackDoc })
 );
 exports.talkTts = onDocumentCreated(
   { document: "sihun/data/talktts/{id}", region: "asia-northeast3", secrets: [AZURE_SPEECH_KEY], timeoutSeconds: 30, memory: "256MiB", maxInstances: 2 },
