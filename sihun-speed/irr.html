@@ -168,10 +168,12 @@ function why(b,k){const L=D.S[b][k][0].split('{')[0],f=esc(VB[b][k][0]);if(k==='
   return be?{h,t:`앞에 be동사 <b>${esc(h.w)}</b>가 있어요. be동사와 짝이 되는 꼴은 <b>과거분사</b>(${f})예요.`}:{h,t:`앞에 <b>${esc(h.w)}</b>가 있어요. have·has·had와 짝이 되는 꼴은 <b>과거분사</b>(${f})예요.`}}
 /* 규칙·불규칙 고르기 5개: 다시 볼 날이 된 것 먼저, 나머지는 규칙과 이미 만난 불규칙을 섞어(처음 보는 것 먼저) */
 const RG={};D.REG.forEach(x=>RG[x[0]]=x);
-function regs(d,skip){const G=V2.g,out=Object.keys(G).filter(b=>(RG[b]||VB[b])&&G[b].due&&G[b].due<=d).slice(0,5),can=L=>shuffle(L).filter(b=>!out.includes(b)).sort((a,b)=>(G[a]?1:0)-(G[b]?1:0));
+/* 한자가 들어가는 날(rounds/의 __HJ, 1/4~)은 2개만(엄마 1/2 OK) */
+const REGN=(()=>{try{return parent!==window&&parent.__HJ?2:5}catch(e){return 5}})();
+function regs(d,skip){const G=V2.g,out=Object.keys(G).filter(b=>(RG[b]||VB[b])&&G[b].due&&G[b].due<=d).slice(0,REGN),can=L=>shuffle(L).filter(b=>!out.includes(b)).sort((a,b)=>(G[a]?1:0)-(G[b]?1:0));
   const met=ORDER.filter(g=>g.lv<3).flatMap(g=>g.v).filter(v=>(introduced(v.b)||V2.c[v.b])&&!v.p.concat(v.pp).some(x=>/ed$/.test(x)&&x===regular(v.b))).map(v=>v.b);
   const A=can(Object.keys(RG)),B=can(met.filter(b=>!skip.includes(b)).length>5?met.filter(b=>!skip.includes(b)):met);let i=Math.random()<.5?0:1;
-  while(out.length<5&&(A.length||B.length)){const L=i++%2?A:B,x=(L.length?L:A.length?A:B).shift();out.push(x)}
+  while(out.length<REGN&&(A.length||B.length)){const L=i++%2?A:B,x=(L.length?L:A.length?A:B).shift();out.push(x)}
   return shuffle(out).map(b=>({t:'reg',b}))}
 function markG(b,ok,d){const o=V2.g[b]||{n:0,o:0},c=V2.g[b]=Object.assign({},o);c.n++;if(ok)c.o++;
   if(!ok){c.box=1;c.due=addDays(d,1)}else if(c.due){if(c.box>=5)delete c.due;else{c.box++;c.due=addDays(d,IV[c.box])}}
