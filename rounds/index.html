@@ -82,6 +82,8 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   map:{s:'연산',wait:20000,url:'../maps/',tr:'../maps/#try',doc:'maps/state',ok:fin,msg:'maps-done'},
   m1:{s:'연산',wait:10000,url:'../math/?r=1d#rd=1',tr:'../math/?r=1th#rd=1t',msg:'rd-done'},
   m2:{s:'연산',wait:10000,url:'../math/?r=2d#rd=2',tr:'../math/?r=2th#rd=2t',msg:'rd-done'},
+  /* 한자 획순대로 쓰기(hanja/write.html, 엄마 1/2). HJON = 진짜 순서에 넣는 첫날. 엄마가 미리보기를 보고 좋다고 하기 전에는 비워 둠 */
+  hj:{s:'한자',wait:6000,url:'../hanja/write.html',tr:'../hanja/write.html#try',msg:'hanja-done'},
   irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:(v,d)=>fin(v,d)&&!passed(v,d)},
   noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin},
   wd:{s:'영어',wait:3000,url:'read.html?w=1',tr:'read.html?w=1#try',doc:'rounds/read',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&v.days[d].rw)},
@@ -91,11 +93,12 @@ const GONE=new Set();
 /* 1/2부터 1바퀴 끝에 지난 단어 5개 꺼내기(엄마 1/1) *//* 1/9부터 주말은 단어 시험(토 월·화 10개, 일 수·목 10개)이라 2바퀴에: 읽기 대신(엄마 1/1 오후: 읽기는 종이책으로) */const WT=d=>d>='2027-01-09'&&[0,6].includes(wd(d)),WD=(d,g)=>d>='2027-01-02'&&!WT(d)?[['wd',g]]:[];
 const MAPD=Object.fromEntries(Object.entries((window.MAPS||{}).days||{}).map(([d,x])=>[d,window.MAPS.name[x.g]])),TRYMAP=/try-map/.test(location.hash);
 /* 분수 길(math/ FP, 엄마 1/2): #try-frac = 단계별로 보기. 날 고르기 미리보기는 지금 단계 그대로 */
-const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash);
+const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash),HJON='',TRYHJ=/try-hanja/.test(location.hash);
 function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
   if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],...WD(d,3),['read',3]],box:['국어','연산','영어']};
   else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...WD(d,1),...k.slice(1).map(x=>[x,2]),['m2',2],...(WT(d)?[['wd',2]]:[]),...(WT(d)?[]:[['read',2]])],box:['1바퀴','2바퀴']};
   if(MAPD[d]){const i=P.L.findIndex(x=>x[0]==='m1');P.L.splice(i,0,['map',P.L[i][1]])}
+  if(HJON&&d>=HJON){const i=P.L.findIndex(x=>x[0]==='m2');P.L.splice(i+1,0,['hj',P.L[i][1]])}
   window.__TGN=MAPD[d]?(window.MAPS||{}).TG:undefined;
   P.L=P.L.filter(x=>!GONE.has(x[0]));return P}
 async function probe(){await Promise.all([['five','../ko-five/'],['rv1','../ko-review/'],['rv2','../ko-review/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
@@ -156,11 +159,14 @@ function pickDay(){const go=n=>{setDay(n);run(0)};bars();
   /* #try-frac: 분수만 단계별로 */
   if(TRYFR){pg.innerHTML=`<div class="c card"><h1>👀 분수 미리보기</h1><p class="sub">단계를 누르면 분수 5문제만 나와요. 기록은 안 남아요.</p>${FRL.map((t,i)=>`<button class="lt" data-f="${i+1}">${i+1}. ${t}</button>`).join('')}</div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
     pg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{setDay(1);window.__FP=+b.dataset.f;window.__FPO=1;P={mode:'two',L:[['m2',1]],box:['분수','']};run(0)});return}
+  /* #try-hanja: 한자만 */
+  if(TRYHJ){const wk=[1,2,3].find(n=>![0,6].includes(wd(dkey(plusDay(n))))),we=[0,1,2,3,4,5,6].find(n=>[0,6].includes(wd(dkey(plusDay(n)))));pg.innerHTML=`<div class="c card"><h1>👀 한자 미리보기</h1><p class="sub">획순대로 써 보는 한자예요. 기록은 안 남아요.<br>미리보기에서는 손가락으로도 써져요.</p><button class="big" data-h="${wk}">평일<small>아는 글자 6자 확인 + 새 글자 2자</small></button><button class="lt" data-h="${we}">주말<small>새 글자 없이 8자 확인</small></button></div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
+    pg.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{setDay(+b.dataset.h);P={mode:'two',L:[['hj',1]],box:['한자']};run(0)});return}
   pg.innerHTML=`<div class="c card"><h1>👀 미리보기</h1><p class="sub">어느 날 것을 볼까요? 기록은 안 남아요.<br>위의 「다음 과목 ▶」을 누르면 안 풀고 넘어가요.</p>
   <button class="big" data-n="1">내일 ${dayName(1)} ▶<small>국어 ${KOOF(dkey(plusDay(1)))}</small></button>
   <div class="days">${[2,3,4,5,6,7].map(n=>`<button class="lt" data-n="${n}">${dayName(n)}<small>${KOOF(dkey(plusDay(n)))}${MAPD[dkey(plusDay(n))]?'<br>'+MAPD[dkey(plusDay(n))]:''}</small></button>`).join('')}</div>
   <p class="sub">연산과 영어는 날마다 있어요. 지금까지 한 기록으로 짠 것이라, 모레부터는 그날 가면 조금 달라질 수 있어요.</p>
-  <button class="lt" data-n="0">오늘 ${dayName(0)} · 종류 골라 보기</button></div><p style="text-align:center"><a class="mb" href="./">미리보기 나가기</a></p>`;
+  <button class="lt" data-n="0">오늘 ${dayName(0)} · 종류 골라 보기</button></div><p style="text-align:center"><a class="mb" href="#try-hanja">한자 쓰기 미리보기</a><a class="mb" href="./">미리보기 나가기</a></p>`;
   pg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(+b.dataset.n))}
 const tryNext=()=>I<P.L.length-1?(I+1===HALF()?rest(I+1):run(I+1)):end();
 function step(){if(TRY)return tryNext();const h=HALF(),was=I,n=was+1<P.L.length?nextOpen(was+1):nextOpen(0);
@@ -205,7 +211,7 @@ async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
     rows=rows.filter(x=>/^\d{4}-/.test(x[0])).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20);MD=await Promise.all(rows.map(([d])=>api.mathDay(d).catch(()=>null)))}
   catch(e){pg.innerHTML='<div class="c card">기록을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>';return}
   const min=ms=>ms?Math.max(1,Math.round(ms/60000))+'분':'-',pc=(o,n)=>n?Math.round(o/n*100)+'%':'-';
-  const D=rows.map(([d,r],j)=>{const t={국어:0,연산:0,영어:0};let skip=0,done=0;Object.entries(r.b||{}).forEach(([k,x])=>{if(!B[k])return;t[B[k].s]+=x.ms||0;skip+=x.skip||0;if(x.done)done++});
+  const D=rows.map(([d,r],j)=>{const t={국어:0,연산:0,영어:0};let skip=0,done=0;Object.entries(r.b||{}).forEach(([k,x])=>{if(!B[k])return;t[B[k].s==='한자'?'국어':B[k].s]+=x.ms||0;skip+=x.skip||0;if(x.done)done++});
     let mo=0,mn=0;((MD[j]||{}).sets||[]).forEach(s=>{mn+=s.n||0;mo+=(s.n||0)-(s.w||0)});
     let eo=0,en=0;((((irr||{}).days||{})[d]||{}).items||[]).forEach(x=>{if(['write','sent','back','pick','pair','reg'].includes(x.t)){en++;if(x.ok)eo++}});
     const nd=((noun||{}).days||{})[d];if(nd)[nd.nf,nd.mx,nd.rv].forEach(a=>{if(a){eo+=a[0];en+=a[1]}});
