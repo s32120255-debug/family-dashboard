@@ -94,8 +94,8 @@ const GONE=new Set();
 const MAPD=Object.fromEntries(Object.entries((window.MAPS||{}).days||{}).map(([d,x])=>[d,window.MAPS.name[x.g]])),TRYMAP=/try-map/.test(location.hash);
 /* 분수 길(math/ FP, 엄마 1/2): #try-frac = 단계별로 보기. 날 고르기 미리보기는 지금 단계 그대로 */
 const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash),HJON='2027-01-04',TRYHJ=/try-hanja/.test(location.hash),TRYWK=/try-math/.test(location.hash);
-/* 연산 요일표(math/ WKD와 같은 차례, 아직 미리보기만) */
-const WKT=['날마다 하는 것만 (가장 짧은 날)','약수','함수 그래프 · 자판기','계산 순서','배수','글과 그래프 · 자판기','제곱수 (짧은 날)'],EQL=['양쪽 맞추기','양쪽에 똑같이 하기','계산 안 하고 알아내기','□ 구하기 (더하기·빼기)','□ 구하기 (곱하기·나누기)'];
+/* 날마다 똑같은 연산 35문제(math/ WKGO, 아직 미리보기만) */
+const EQL=['양쪽 맞추기','양쪽에 똑같이 하기','계산 안 하고 알아내기','□ 구하기 (더하기·빼기)','□ 구하기 (곱하기·나누기)'];
 function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
   if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],...WD(d,3),['read',3]],box:['국어','연산','영어']};
   else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...WD(d,1),...k.slice(1).map(x=>[x,2]),['m2',2],...(WT(d)?[['wd',2]]:[]),...(WT(d)?[]:[['read',2]])],box:['1바퀴','2바퀴']};
@@ -163,10 +163,10 @@ function pickDay(){const go=n=>{setDay(n);run(0)};bars();
   /* #try-frac: 분수만 단계별로 */
   if(TRYFR){pg.innerHTML=`<div class="c card"><h1>👀 분수 미리보기</h1><p class="sub">기록은 안 남아요. 처음 나오는 날 모습이에요.<br>「시작」은 3문제부터, 「개념」은 하나라도 놓쳤을 때 나오는 것이에요.</p>${FRL.map((t,i)=>`<div style="display:flex;gap:8px"><button class="lt" style="flex:1" data-f="${i+1}">${i+1}. ${t} · 시작</button><button class="lt" style="flex:0 0 96px" data-f="${i+1}" data-l="1">개념</button></div>`).join('')}</div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
     pg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{setDay(1);window.__FP=+b.dataset.f;window.__LES=+(b.dataset.l||0);window.__FPO=1;P={mode:'two',L:[['m2',1]],box:['분수','']};run(0)});return}
-  /* #try-math: 연산 요일표와 등식의 성질 */
-  if(TRYWK){const ns=[1,2,3,4,5,6,7].sort((a,b)=>(wd(dkey(plusDay(a)))+6)%7-(wd(dkey(plusDay(b)))+6)%7);pg.innerHTML=`<div class="c card"><h1>👀 연산 요일표 미리보기</h1><p class="sub">아직 진짜로 바꾸지 않았어요. 기록은 안 남아요.<br>날마다: 구구단 · 분수 계산 · 등식의 성질 · 약수와 배수 떠올리기 · 곱셈이나 나눗셈</p><div class="days">${ns.map(n=>{const w=wd(dkey(plusDay(n)));return `<button class="lt" data-n="${n}">${'일월화수목금토'[w]}요일<small>${WKT[w]}</small></button>`}).join('')}</div><h2>등식의 성질만 보기</h2><div class="days">${EQL.map((t,i)=>`<button class="lt" data-q="${i+1}">${i+1}단계<small>${t}</small></button>`).join('')}</div></div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
-    pg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setDay(+b.dataset.n);window.__WK=1;window.__TGN=undefined;P={mode:'two',L:[['m1',1],['m2',2]],box:['1바퀴','2바퀴']};run(0)});
-    pg.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{setDay(1);window.__WK=1;window.__EQ=+b.dataset.q;P={mode:'two',L:[['m1',1]],box:['등식','']};run(0)});return}
+  /* #try-math: 날마다 똑같은 연산 35문제와 등식의 성질 */
+  if(TRYWK){pg.innerHTML=`<div class="c card"><h1>👀 새 연산 미리보기</h1><p class="sub">아직 진짜로 바꾸지 않았어요. 기록은 안 남아요.</p><button class="big" data-w="1">하루치 보기 ▶<small>35문제 · 구구단 5, 곱셈 나눗셈 7, 약수 배수 5, 분수 7, 등식 6, 함수 5</small></button><button class="lt" data-w="2">처음 날과 4주 뒤에 나오는 확인 10문제<small>늘었는지 견줘 보려고요. 점수는 시훈이한테 안 보여요</small></button><h2>등식의 성질만 보기</h2><p class="sub">「시작」은 처음 나오는 날 모습, 「개념」은 하나라도 놓쳤을 때 나오는 것이에요.</p>${EQL.map((t,i)=>`<div style="display:flex;gap:8px"><button class="lt" style="flex:1" data-q="${i+1}">${i+1}. ${t} · 시작</button><button class="lt" style="flex:0 0 96px" data-q="${i+1}" data-l="1">개념</button></div>`).join('')}</div><p style="text-align:center"><a class="mb" href="#try-frac">분수 미리보기</a><a class="mb" href="./">나가기</a></p>`;
+    const go=(w,q,l)=>{setDay(1);window.__WK=w;window.__EQ=q;window.__LES=l;P={mode:'two',L:[['m2',1]],box:['연산','']};run(0)};
+    pg.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>go(+b.dataset.w,0,0));pg.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>go(1,+b.dataset.q,+(b.dataset.l||0)));return}
   /* #try-hanja: 한자만 */
   if(TRYHJ){const wk=[1,2,3].find(n=>![0,6].includes(wd(dkey(plusDay(n)))));pg.innerHTML=`<div class="c card"><h1>👀 한자 미리보기</h1><p class="sub">획순대로 써 보는 한자예요. 기록은 안 남아요.<br>미리보기에서는 손가락으로도 써져요.</p><button class="big" data-h="0">첫날<small>오냥이 그림을 보고 새 글자 2자 쓰기</small></button><button class="lt" data-h="1">며칠 뒤<small>배운 글자 3자 안 보고 쓰기 + 새 글자 2자</small></button></div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
     pg.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{setDay(wk);window.__HJD=+b.dataset.h;P={mode:'two',L:[['hj',1]],box:['한자']};run(0)});return}
