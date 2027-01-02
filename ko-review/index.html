@@ -65,7 +65,7 @@ h1{font-size:26px}
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
-<script src="data.js?v=4"></script>
+<script src="data.js?v=5"></script>
 <script type="module">
 /* 📘 국어 복습 (엄마 1/1 「코넬노트 보류, 복습&백지 테스트로 가자」) — 「무조건」(rounds/) 평일 국어
    월 비문학 · 화 문학 · 수 문법 · 목 스키마: 1바퀴(?part=1) = 하나씩 배우기(한 화면에 하나 + 바로 확인, 두 번 기회)
@@ -91,8 +91,10 @@ const ymd = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + 
 const addD = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d) };
 const md = (s) => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '—';
 const Q = new URLSearchParams(location.search), FRAMED = window.parent !== window;
-const LU = {}, CELL = {};
+const LU = {}, CELL = {}, ADD = window.KO_RV_ADD || [];
 RV.forEach((m) => { m.ls = (m.ls || []).slice(0, SET.ls); m.c = (m.c || []).slice(0, SET.cells); LU[m.id] = m; m.x = m.x || []; [...m.c, ...m.x].forEach((c) => { const k = m.id + '.' + c.k; CELL[k] = { ...c, key: k, m, a: (c.a || []).map((y) => m.id + '.' + y) } }) });
+/* 시험에서 틀린 것(KO_RV_ADD): 단원으로는 안 나오고 「전에 배운 것」 자리에만 나옴 */
+ADD.forEach((m) => [...m.c, ...m.x].forEach((c) => { const k = m.id + '.' + c.k; CELL[k] = { ...c, key: k, m, a: [] } }));
 const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0 };
 const order = (list, seed, fix) => fix ? list.map((t, i) => i).sort((a, b) => list[a] < list[b] ? -1 : 1) : list.map((t, i) => [i, t]).sort((a, b) => hash(seed + a[0] + a[1]) - hash(seed + b[0] + b[1])).map((x) => x[0]);
 
@@ -185,12 +187,15 @@ const allKeys = () => [...(st().due || []), ...U.keys];
 const right = (k) => (st().a || {})[k] === 0;
 const left = (k) => { const a = (st().a || {})[k]; return a === undefined || (a !== 0 && (st().re || {})[k] === undefined) };
 const mkU = (id, t, ms, f) => ({ id, t, m: ms[0], g: ms.map((m) => ({ h: `${m.s} · ${m.t}`, keys: (f || ((m) => m.c))(m).map((c) => m.id + '.' + c.k) })), keys: ms.flatMap((m) => (f || ((m) => m.c))(m).map((c) => m.id + '.' + c.k)) });
-/* 다시 볼 칸: 놓친 칸 → 다시 볼 때가 된 칸 → 아직 안 물어본 「또 막힌 것」(f-) 칸 */
+/* 다시 볼 칸: 시험에서 틀린 것(그날 첫 칸) → 놓친 칸 → 시험에서 틀린 것 나머지. 그다음은 예전처럼: 놓친 칸 → 다시 볼 때가 된 칸 → 아직 안 물어본 「또 막힌 것」(f-) 칸 */
 function dueCells(now, max) {
   const old = Object.entries(S.cells).filter(([k, c]) => CELL[k] && !now.includes(k) && c.d < DAY && (c.ok ? (c.next || '9') <= DAY : true)).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : 1)).map(([k]) => k);
   const fresh = now.some((k) => k.startsWith('f-')) ? [] : RV.filter((m) => m.id.startsWith('f-')).flatMap((m) => m.c.map((c) => m.id + '.' + c.k)).filter((k) => !S.cells[k] && !now.includes(k));
   const mix = []; for (let i = 0; i < 4; i++) for (let j = i; j < fresh.length; j += 4) mix.push(fresh[j]);
-  return [...old, ...mix].slice(0, max);
+  const wk = ADD.filter((m) => monOf(m.day) === monOf(DAY)), nw = (l) => l.filter((k) => !S.cells[k] && !now.includes(k)), key = (m, l) => l.map((c) => m.id + '.' + c.k);
+  const first = dow() === 5 ? nw(wk.flatMap((m) => key(m, m.x))) : nw(wk.filter((m) => m.day === DAY).flatMap((m) => key(m, m.c.slice(0, 1))));
+  const rest = dow() === 5 ? [] : nw(wk.filter((m) => m.day <= DAY).sort((a, b) => a.day < b.day ? 1 : -1).flatMap((m) => key(m, m.c)));
+  return [...new Set([...first, ...old, ...rest, ...mix])].slice(0, max);
 }
 function blankDay(id) { const m = LU[id]; if (!m) return none('오늘은 없어요', ''); begin(mkU(DAY + ':2', m.s === '비문학' ? '새 예시에 써 보기' : '백지 채우기', [m]), SET.due) }
 /* 금 1바퀴 = 그 주 네 영역 시험 모양 2문제씩, 2바퀴 = 놓친 칸만(최대 SET.fri칸) */
@@ -288,9 +293,11 @@ async function preview() {
   if (!await momOk()) return none('엄마만 볼 수 있어요', '');
   if (!REAL) REAL = S; PV = true; S = blankS(); DAY = ymd();
   APP.innerHTML = `<h1>👀 국어 복습 미리보기</h1><div class="sub">누르면 해 봐요. 기록은 안 남아요.</div>${AREAS.map((a) => `<div class="box"><h2>${a}</h2>${RV.filter((m) => m.s === a).map((m) => `<div>${m.w}주차 · ${esc(m.t)} <button class="btn ghost" data-l="${m.id}">📘 1바퀴 배우기</button><button class="btn ghost" data-b="${m.id}">📝 2바퀴 ${m.s === '비문학' ? '써 보기' : '백지'}</button></div>`).join('') || '<div class="sub">아직 없어요.</div>'}</div>`).join('')}
+   ${ADD.length ? `<div class="box"><h2>시험에서 틀린 것</h2>${ADD.map((m, i) => `<div>${m.w}주차 · ${esc(m.s)} · ${esc(m.t)} <button class="btn ghost" data-n="${i}">📝 해 보기</button></div>`).join('')}</div>` : ''}
    <div class="box"><h2>금요일</h2><button class="btn ghost" data-f="1">1바퀴 시험 모양 연습</button><button class="btn ghost" data-f="2">2바퀴 놓친 칸 다시</button></div><button class="btn" id="rep">📊 리포트</button>`;
   APP.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { S = blankS(); lesson(b.dataset.l) });
   APP.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { S = blankS(); blankDay(b.dataset.b) });
+  APP.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { S = blankS(); const m = ADD[+b.dataset.n]; begin(mkU(DAY + ':2', '시험에서 틀린 것', [m], (m) => [...m.c, ...m.x]), 0) });
   APP.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { S = blankS(); PART = +b.dataset.f; blankFri(RV.slice(0, 4).map((m) => m.id)) });
   $('#rep').onclick = report;
 }
