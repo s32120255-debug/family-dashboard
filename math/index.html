@@ -3527,7 +3527,7 @@ function concOf(id){const T=TYPES[id];if(!T)return [];const st=tst(id),stp=st.st
   if(id==="GB"&&!stepW.length&&/각/.test(lab))stepW.push("각");const sw=[...new Set(stepW)].filter(w=>CONC[w]||HJD[w]).slice(0,4);const bset=new Set(base);return CCACHE[key]=sw.length>=2||sw.some(w=>bset.has(w))?sw:[...new Set([...sw,...base])].filter(w=>CONC[w]||HJD[w]).slice(0,2)}
 let CTHINK={};
 function stepThink(id){const T=TYPES[id],stp=tst(id).step||0,key=id+":"+stp;if(CTHINK[key])return CTHINK[key];const G=[],seen={};let txt="",qt="";try{if(!T.seq&&!T.byDay&&T.rand&&T.steps){for(let n=0;n<24;n++){const p=T.rand(stp),q=T.make(p),s=T.steps(p),hs=[];(s.list||[]).forEach(x=>(x.hints||[]).forEach(h=>{h=String(h);if(h&&!hs.includes(h)&&hs.length<2)hs.push(h)}));if(!hs.length)continue;txt+=" "+(q.text||"")+" "+hs.join(" ");qt+=" "+(q.text||"");const k=hs[0].replace(/<[^>]+>/g,"").replace(/[\d.,]+/g,"#");if(seen[k]||G.length>=4)continue;seen[k]=1;G.push({ex:q.text||"",hs})}}}catch(e){}if(G.length>1)G.forEach(g=>g.hs=g.hs.slice(0,1));return CTHINK[key]={G,txt,qt}}
-function conceptCard(id){const T=TYPES[id],st=tst(id),th=stepThink(id),W=concOf(id);let lab="";try{if(STEPT(T))lab=stepLabel(T,st.step||0)}catch(e){}
+function conceptCard(id){const T=TYPES[id],st=tst(id),th=T.q1?{G:[]}:stepThink(id),W=concOf(id);let lab="";try{if(STEPT(T))lab=stepLabel(T,st.step||0)}catch(e){}
   const wh=W.map((w,i)=>{const b=w.replace(/\(.*\)$/,""),H=HJD[w]||HJD[b],C=CONC[w];return `<span class="ccw"><b class="ccn">${b}</b>${H?` <span class="cch">${H[0]}</span> <span class="small muted">${H[1]}</span>`:""}<span class="ccd">${C?esc(C[0]):H?H[2]:""}</span>${C&&C[1]?`<span class="small muted" style="display:block">예) ${esc(C[1])}</span>`:""}${i===0&&C&&C[2]&&C[3]?`<span class="small" style="display:block">⚠ 틀리기 쉬운 생각: “${esc(C[3])}” → ${esc(C[2])}</span>`:""}</span>`}).join("");
   const sh=lab||th.G.length?`<span class="ccw ccs">${lab?`<span class="pill new">이번 단계</span> <b>${lab}</b>`:""}${th.G.map(g=>`${g.ex&&g.ex!==lab?`<span class="small muted" style="display:block;margin-top:4px">예) ${esc(g.ex)}</span>`:""}${g.hs.map(h=>`<span class="small" style="display:block">· ${h}</span>`).join("")}`).join("")}</span>`:"";
   return `<button class="card hjc" data-act="start"><b>🐾 개념 읽고 시작하기</b>${sh}${T.cards?T.cards():wh||`<span class="ccw"><span class="ccd">${T.idea||""}</span></span>`}<span class="ccgo">다 읽었으면 여기를 누른다냥 ▶</span></button>`}
@@ -3971,6 +3971,84 @@ try{new MutationObserver(ms=>{if(PID!=="mom"&&PID!=="dad")return;ms.forEach(m=>{
    #rd=1t = 미리보기: 시훈이 표로 해 보지만 기기에도 서버에도 아무것도 안 남김 */
 const RD=(()=>{try{const m=/^#rd=([12])/.exec(location.hash);return m&&window.parent!==window?+m[1]:0}catch(e){return 0}})();
 const RDT=RD>0&&/^#rd=[12]t/.test(location.hash);
+/* 1/2 엄마 「분수계산을 걍 지금 무조건에서 시켜버릴까」「워크북은 못해」「지금 분수 잘하는 거 보이면 올라가는 걸로」: 분수 길(FP) 하루 5문제. 「분수와 나누기」(FA) 자리에 들어감.
+   지금은 「무조건」 미리보기(#rd=1t·2t)에서만 만들어짐(rounds/의 __FP = 보여 줄 단계 1~5). 진짜 공부는 그대로.
+   「나눈 것 중 몇」은 기록이 좋아 통과로 치고 바로 계산(엄마 「분수 연산할 수 있게」). 날마다 1문제만 수직선인 까닭: 「나눈 것 중 몇」은 다 맞고, 수직선 자리는 눈금을 세어서 틀림(2/4 → 2/5, 3/6 → 4/6).
+   올라가기(T.q1): 단계를 처음 만난 날 다 한 번에 맞히면 바로 다음 단계, 아니면 서로 다른 날 3번. */
+const FPN=()=>{try{return RDT&&+parent.__FP||0}catch(e){return 0}};
+if(RDT){
+const CA_="#2f5fa3",CB_="#d9822b",X0=22,X1=378;
+/* 수직선: 작은 칸 d개씩 W까지. jp = [몇째 칸부터, 몇째 칸까지, 색, 번호 쓰기], at = 화살표 자리, lt = {자리: 글자} */
+const line=(d,W,o)=>{o=o||{};const u=(X1-X0)/(W*d),x=i=>X0+i*u;let r=`<line x1="${X0-8}" y1="86" x2="${X1+8}" y2="86" stroke="#333" stroke-width="2.5"/>`;
+  for(let i=0;i<=W*d;i++){const b=i%d===0;r+=`<line x1="${x(i)}" y1="${b?72:78}" x2="${x(i)}" y2="${b?100:94}" stroke="#333" stroke-width="${b?3:1.6}"/>`;if(b)r+=`<text x="${x(i)}" y="124" font-size="22" font-weight="700" text-anchor="middle" fill="#333">${i/d}</text>`}
+  (o.jp||[]).forEach(([a,b,c,n])=>{const s=b>a?1:-1;for(let i=a,k=1;i!==b;i+=s,k++){const p=x(i),q=x(i+s),m=(p+q)/2;r+=`<path d="M${p} 70Q${m} ${s>0?34:44} ${q} 70" fill="none" stroke="${c}" stroke-width="3.5"/>`+(n?`<text x="${m}" y="42" font-size="17" font-weight="700" text-anchor="middle" fill="${c}">${k}</text>`:"")}});
+  if(o.at!=null)r+=`<path d="M${x(o.at)-9} 46H${x(o.at)+9}L${x(o.at)} 66Z" fill="#c0392b"/>`;
+  Object.entries(o.lt||{}).forEach(([i,t])=>{r+=`<circle cx="${x(+i)}" cy="86" r="6" fill="${CA_}"/><text x="${x(+i)}" y="62" font-size="21" font-weight="700" text-anchor="middle" fill="${CA_}">${t}</text>`});
+  return `<svg class="wide" data-fp="line" viewBox="0 0 400 134" role="img" aria-label="수직선">${r}</svg>`};
+/* 막대: 칸마다 색(0 빈칸·1 파랑·2 주황·3 빗금으로 뺀 칸). ws = 칸 너비(크기가 다른 칸) */
+const barG=(cs,y,h,ws,w0,x0)=>{const tot=(ws||cs).reduce((a,v)=>a+(ws?v:1),0),W=w0||356;let x=x0||22,r="";cs.forEach((c,i)=>{const w=W*(ws?ws[i]:1)/tot;r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${["#fff",CA_,CB_,"#eef2f8"][c]}" stroke="#333" stroke-width="2"/>`+(c===3?`<path d="M${x+5} ${y+5}L${x+w-5} ${y+h-5}M${x+w-5} ${y+5}L${x+5} ${y+h-5}" stroke="#8a97ab" stroke-width="2"/>`:"");x+=w});return r};
+const bars=(rows,lab)=>{const h=lab?34:46,g=14,H=rows.length*(h+g)+g;return `<svg class="wide" data-fp="bar" viewBox="0 0 400 ${H}" role="img" aria-label="막대 그림">${rows.map((R,k)=>{const y=g+k*(h+g);return (lab?`<text x="18" y="${y+h*.7}" font-size="21" font-weight="700" text-anchor="middle" fill="#333">${lab[k]}</text>`:"")+barG(R.c,y,h,R.w,lab?344:356,lab?40:22)}).join("")}</svg>`};
+const F=(n,d)=>`${n}\\${d}`,M=(w,n,d)=>`${w}&${n}\\${d}`,mx=(w,n,d)=>`${w?w+" ":""}${fr(n,d)}`,S_=s=>`<span class="sub w tgq">${s}</span>`,T_=(w,n,d)=>`${w?w+" ":""}${n}/${d}`;
+const perm3=()=>[0,1,2].sort(()=>Math.random()-.5);
+const ch=(p,lead,q,opts,why,text,fig)=>{const o=[...new Set(opts)];return{html:S_(`${lead?lead+"<br>":""}<b>${q}</b>`),a:[opts[0]],opts:p.o.filter(i=>i<o.length).map(i=>o[i]),why,text,fig,kind:"ch",tg:true,chw:o.some(x=>/[가-힣]/.test(x)),cls:"mid stack"}};
+const ty=(lead,h,a,text,st,fig)=>({html:`${lead?S_(lead):""}<span class="sub">${h}</span>`,a:a.map(String),kind:"num",ns:1,cls:"mid stack",text,fig,st});
+/* 문제: R = 수 만들기, Q = 화면 */
+const two=(d,ov)=>{let a,b,g=0;do{a=ri(1,d-1);b=ri(1,d-1)}while(!(ov?a+b>d:a+b<d)&&g++<99);return[a,b]};
+const R={
+ cnt:()=>{const d=ri(4,8);return{d,k:ri(2,d-2)}},all:()=>({d:ri(3,8)}),pos:()=>{const d=ri(4,8);return{d,k:ri(2,d-2)}},find:()=>{const d=ri(4,8);return{d,k:ri(2,d-2)}},
+ over:()=>{const d=ri(3,6);return{d,k:ri(1,d-2)}},imp:()=>{const d=ri(3,8);return{d,k:ri(1,d-1)}},left:()=>{const d=ri(4,9);return{d,k:ri(1,d-1)}},
+ add0:()=>{const d=ri(5,9);let a,b;do{[a,b]=two(d)}while(a+b>d-1);return{d,a,b}},why:()=>{const d=ri(5,9),[a,b]=two(d);return{d,a,b}},add:()=>{const d=ri(5,9),[a,b]=two(d);return{d,a,b}},subc:()=>{const d=ri(5,9),a=ri(3,d-1);return{d,a,b:ri(1,a-2)}},sub:()=>{const d=ri(5,9),a=ri(3,d-1);return{d,a,b:ri(1,a-1)}},
+ ov0:()=>{const d=ri(3,6),[a,b]=two(d,1);return{d,a,b}},mk1:()=>{const d=ri(3,9);return{d,a:ri(1,d-1)}},ov:()=>{const d=ri(4,9),[a,b]=two(d,1);return{d,a,b}},
+ mad0:()=>{const d=ri(5,9),[a,b]=two(d);return{d,a,b,w:ri(1,3),v:ri(1,3)}},mad:()=>{const d=ri(5,9),[a,b]=two(d);return{d,a,b,w:ri(1,4),v:ri(1,4)}},msu:()=>{const d=ri(4,9),a=ri(2,d-1),v=ri(1,3);return{d,a,b:ri(1,a-1),v,w:v+ri(1,4)}},mcc:()=>{const d=ri(4,9),[a,b]=two(d,1);return{d,a,b,w:ri(1,3),v:ri(1,3)}},mca:()=>{const d=ri(4,9),[a,b]=two(d,1);return{d,a,b,w:ri(1,4),v:ri(1,3)}},
+ m10:()=>{const d=ri(4,8);let b;do{b=ri(1,d-1)}while(b*2===d);return{d,b}},m1:()=>{const d=ri(4,9);return{d,b:ri(1,d-1)}},wh0:()=>{const d=ri(4,8);let b;do{b=ri(1,d-1)}while(b*2===d);return{d,b,w:ri(2,5)}},wh:()=>{const d=ri(4,9);return{d,b:ri(1,d-1),w:ri(2,7)}},
+ br0:()=>{const d=ri(4,9);return{d,a:ri(1,d-2),w:ri(2,5)}},brc:()=>{const d=ri(4,9),a=ri(1,d-2),b=ri(a+1,d-1),v=ri(1,3);return{d,a,b,v,w:v+ri(2,4)}},br:()=>{const d=ri(4,9),a=ri(1,d-2),b=ri(a+1,d-1),v=ri(1,3);return{d,a,b,v,w:v+ri(2,4)}},wm:()=>{const d=ri(4,9),v=ri(1,3);return{d,b:ri(1,d-1),v,w:v+ri(2,4)}}};
+const KA="ㄱㄴㄷ",arr=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const Q={
+ /* 수직선 */
+ cnt:p=>{const{d,k}=p;return ch(p,"<u>눈금</u> 말고 <u>칸</u>을 세요. 0에서 한 칸씩 가요.","화살표까지 몇 칸 왔나요?",[`${k}칸`,`${k+1}칸`,`${d}칸`],`0은 출발한 곳이라 안 센다냥. 건너간 칸만 세면 ${k}칸이다옹.`,`수직선 ${d}칸 중 ${k}칸, 온 칸 세기`,line(d,1,{at:k,jp:[[0,k,CA_]]}))},
+ all:p=>{const{d}=p;return ch(p,"아래 수는 1을 똑같이 나눈 <u>칸의 수</u>예요.","0부터 1까지 모두 몇 칸인가요?",[`${d}칸`,`${d+1}칸`,`${d-1}칸`],`눈금은 ${d+1}개지만 칸은 ${d}개다냥. 눈금과 눈금 사이를 센다옹.`,`0부터 1까지 칸 수(${d})`,line(d,1))},
+ pos:p=>{const{d,k}=p;return ch(p,"","화살표 자리는 얼마인가요?",[F(k,d),F(k,d+1),F(k+1,d)],`1까지 ${d}칸이라 아래 수는 ${d}, 0에서 ${k}칸 왔으니 위 수는 ${k}이다냥.`,`수직선 자리 ${k}/${d}`,line(d,1,{at:k}))},
+ find:p=>{const{d,k}=p,i=p.o.indexOf(0);return{...ch(p,"",`${fr(k,d)} 자리는 어디인가요?`,[KA[i],KA[(i+1)%3],KA[(i+2)%3]],`0에서 ${k}칸 간 곳이다냥. ${KA[i]} 자리다옹.`,`${k}/${d} 자리 찾기`,line(d,1,{lt:{[k-i]:"ㄱ",[k-i+1]:"ㄴ",[k-i+2]:"ㄷ"}})),opts:["ㄱ","ㄴ","ㄷ"]}},
+ over:p=>{const{d,k}=p;return ch(p,`1을 지나서 ${k}칸 더 갔어요.`,"화살표 자리는 얼마인가요?",[M(1,k,d),F(k,d),M(1,k+1,d)],`1을 지났으니 1, 그다음 ${k}칸이니 ${k}/${d}. 합치면 1과 ${k}/${d}이다냥.`,`수직선 자리 1과 ${k}/${d}`,line(d,2,{at:d+k}))},
+ imp:p=>{const{d,k}=p;return ty(`${fr(d,d)}${iga(d)} 1이에요.`,`${fr(d+k,d)} = 1 ${fr("[[0]]",d)}`,[k],`${d+k}/${d} = 1과 □/${d}`,[[`1은 ${fr("[[0]]",d)}`,[d],"위와 아래가 같으면 1이다냥."],[`${d+k}에서 ${d}${eul(d)} 빼면 [[0]]`,[k],"1을 만들고 남은 칸이다냥."]],line(d,2,{at:d+k}))},
+ left:p=>{const{d,k}=p;return ty(`지금 ${fr(k,d)}에 있어요. 1까지 얼마나 남았나요?`,fr("[[0]]",d),[d-k],`${k}/${d}에서 1까지 남은 것`,[[`1은 ${fr("[[0]]",d)}`,[d],"위와 아래가 같으면 1이다냥."],[`${d} − ${k} = [[0]]`,[d-k],"남은 칸을 센다냥."]],line(d,1,{at:k}))},
+ /* 1 더하기·빼기 (1보다 작게) */
+ add0:p=>{const{d,a,b}=p;return ch(p,`한 칸은 모두 ${fr(1,d)}이에요. 파란 칸 ${a}개, 주황 칸 ${b}개.`,`${fr(a,d)} + ${fr(b,d)} = ?`,[F(a+b,d),F(a+b,d*2),F(a+b+1,d)],`칸 수만 더한다냥. ${a}칸과 ${b}칸은 ${a+b}칸, 한 칸 크기는 그대로 1/${d}이다옹.`,`${a}/${d}+${b}/${d} 그림`,bars([{c:arr(d,i=>i<a?1:i<a+b?2:0)}]))},
+ why:p=>{const{d,a,b}=p;return ch(p,`${fr(a,d)} + ${fr(b,d)} = ${fr(a+b,d)}`,`아래 수 ${d}${eul(d)} 왜 더하지 않나요?`,["한 칸의 크기는 그대로니까","위의 수가 더 크니까","아래 수는 없는 수니까"],"아래 수는 한 칸의 크기를 알려 준다냥. 칸이 많아져도 한 칸 크기는 안 바뀐다옹.","아래 수를 더하지 않는 까닭",null)},
+ add:p=>{const{d,a,b}=p;return ty("",`${fr(a,d)} + ${fr(b,d)} = ${fr("[[0]]",d)}`,[a+b],`${a}/${d}+${b}/${d}`,[[`${fr(1,d)}이 ${a}개와 ${b}개, 모두 [[0]]개`,[a+b],"칸 수만 더한다냥."]])},
+ subc:p=>{const{d,a,b}=p;return ch(p,"",`${fr(a,d)} − ${fr(b,d)} = ?`,[F(a-b,d),F(a-b+1,d),F([a+b<d?a+b:b,b,a].find(x=>x!==a-b&&x!==a-b+1),d)],`${a}칸에서 ${b}칸을 빼면 ${a-b}칸이다냥. 한 칸 크기는 그대로다옹.`,`${a}/${d}−${b}/${d} 고르기`,null)},
+ sub:p=>{const{d,a,b}=p;return ty("",`${fr(a,d)} − ${fr(b,d)} = ${fr("[[0]]",d)}`,[a-b],`${a}/${d}−${b}/${d}`,[[`${fr(1,d)}이 ${a}개에서 ${b}개를 빼면 [[0]]개`,[a-b],"칸 수만 뺀다냥."]])},
+ /* 2 더해서 1이 되거나 넘음 */
+ ov0:p=>{const{d,a,b}=p,r=a+b-d;return ch(p,`파란 ${a}칸을 가고, 주황 ${b}칸을 더 갔어요.`,`${fr(a,d)} + ${fr(b,d)} = ?`,[M(1,r,d),F(r,d),F(a+b,d*2)],`모두 ${a+b}칸이다냥. ${d}칸이면 1이니까 1과 ${r}칸, 곧 1과 ${r}/${d}이다옹.`,`${a}/${d}+${b}/${d} 수직선`,line(d,2,{jp:[[0,a,CA_],[a,a+b,CB_]]}))},
+ mk1:p=>{const{d,a}=p;return ch(p,"",`${fr(a,d)} + ${fr(d-a,d)} = ?`,["1",F(d,d*2),F(d-1,d)],`모두 ${d}칸이라 ${d}/${d}, 곧 1이다냥.`,`${a}/${d}+${d-a}/${d}`,null)},
+ ov:p=>{const{d,a,b}=p,r=a+b-d;return ty("",`${fr(a,d)} + ${fr(b,d)} = 1 ${fr("[[0]]",d)}`,[r],`${a}/${d}+${b}/${d} = 1과 □/${d}`,[[`칸을 모두 더하면 ${a} + ${b} = [[0]]`,[a+b],"칸 수만 더한다냥."],[`1은 ${d}칸. ${a+b} − ${d} = [[0]]`,[r],"1을 만들고 남은 칸이다냥."]])},
+ /* 3 대분수 더하기 */
+ mad0:p=>{const{d,a,b,w,v}=p;return ch(p,"자연수는 자연수끼리, 분수는 분수끼리 더해요.",`${mx(w,a,d)} + ${mx(v,b,d)} = ?`,[M(w+v,a+b,d),M(w+v,a+b,d*2),M(w+v-1,a+b,d)],`${w} + ${v} = ${w+v}, ${a}칸 + ${b}칸 = ${a+b}칸이다냥.`,`${T_(w,a,d)} + ${T_(v,b,d)} 고르기`,null)},
+ mad:p=>{const{d,a,b,w,v}=p;return ty("",`${mx(w,a,d)} + ${mx(v,b,d)} = [[0]] ${fr("[[1]]",d)}`,[w+v,a+b],`${T_(w,a,d)} + ${T_(v,b,d)}`,[[`자연수끼리 ${w} + ${v} = [[0]]`,[w+v],"앞의 수끼리."],[`분수끼리 ${a} + ${b} = [[0]]칸`,[a+b],"칸 수만 더한다냥."]])},
+ msu:p=>{const{d,a,b,w,v}=p;return ty("",`${mx(w,a,d)} − ${mx(v,b,d)} = [[0]] ${fr("[[1]]",d)}`,[w-v,a-b],`${T_(w,a,d)} − ${T_(v,b,d)}`,[[`자연수끼리 ${w} − ${v} = [[0]]`,[w-v],"앞의 수끼리."],[`분수끼리 ${a} − ${b} = [[0]]칸`,[a-b],"칸 수만 뺀다냥."]])},
+ mcc:p=>{const{d,a,b,w,v}=p,r=a+b-d;return ch(p,`분수끼리 더하면 ${a+b}칸이라 1이 하나 더 생겨요.`,`${mx(w,a,d)} + ${mx(v,b,d)} = ?`,[M(w+v+1,r,d),M(w+v,r,d),M(w+v+1,a+b,d)],`${a+b}칸 = 1과 ${r}칸이다냥. ${w} + ${v}에 1을 더해서 ${w+v+1}, 남은 것은 ${r}/${d}이다옹.`,`${T_(w,a,d)} + ${T_(v,b,d)} 고르기`,null)},
+ mca:p=>{const{d,a,b,w,v}=p,r=a+b-d;return ty("",`${mx(w,a,d)} + ${mx(v,b,d)} = [[0]] ${fr("[[1]]",d)}`,[w+v+1,r],`${T_(w,a,d)} + ${T_(v,b,d)}`,[[`분수끼리 ${a} + ${b} = ${a+b}칸. ${d}칸이 1이니까 남는 칸 [[0]]`,[r],`${a+b} − ${d}`],[`자연수는 ${w} + ${v} + 1 = [[0]]`,[w+v+1],"새로 생긴 1도 더한다냥."]])},
+ /* 4 1·자연수에서 빼기 */
+ m10:p=>{const{d,b}=p;return ch(p,`1은 ${fr(d,d)}${/[13678]$/.test(d)?"이에요":"예요"}. ${d}칸에서 ${b}칸을 뺐어요.`,`1 − ${fr(b,d)} = ?`,[F(d-b,d),F(b,d),F(1,d)===F(d-b,d)||F(1,d)===F(b,d)?F(d,d):F(1,d)],`${d}칸에서 ${b}칸을 빼면 ${d-b}칸 남는다냥.`,`1−${b}/${d} 그림`,bars([{c:arr(d,i=>i<d-b?1:3)}]))},
+ m1:p=>{const{d,b}=p;return ty("",`1 − ${fr(b,d)} = ${fr("[[0]]",d)}`,[d-b],`1−${b}/${d}`,[[`1은 ${fr("[[0]]",d)}`,[d],"위와 아래가 같으면 1이다냥."],[`${d} − ${b} = [[0]]`,[d-b],"칸 수만 뺀다냥."]])},
+ wh0:p=>{const{d,b,w}=p;return ch(p,`${w}에서 1만 꺼내 ${fr(d,d)}${ro(d)} 바꿔요. 그러면 ${mx(w-1,d,d)}.`,`${w} − ${fr(b,d)} = ?`,[M(w-1,d-b,d),M(w,d-b,d),M(w-1,b,d)],`1을 꺼냈으니 ${w-1} 남고, ${d}칸에서 ${b}칸을 빼면 ${d-b}칸이다냥.`,`${w}−${b}/${d} 고르기`,null)},
+ wh:p=>{const{d,b,w}=p;return ty("",`${w} − ${fr(b,d)} = [[0]] ${fr("[[1]]",d)}`,[w-1,d-b],`${w}−${b}/${d}`,[[`${w}에서 1을 꺼내면 자연수는 [[0]]`,[w-1],"하나 줄어든다냥."],[`꺼낸 1은 ${d}칸. ${d} − ${b} = [[0]]`,[d-b],"칸 수만 뺀다냥."]])},
+ /* 5 대분수 빼기 (1을 빌려 오기) */
+ br0:p=>{const{d,a,w}=p;return ch(p,`${w}에서 1을 꺼내 ${d}칸으로 바꿔 옆에 줘요.`,`${mx(w,a,d)}${iga(a)} 같은 수는?`.replace(/<\/span><\/span>[이가] 같은/,"</span></span>과 같은"),[M(w-1,a+d,d),M(w,a+d,d),M(w-1,a+1,d)],`1은 1칸이 아니라 ${d}칸이다냥. ${d} + ${a} = ${a+d}칸이고, 자연수는 ${w-1}이 된다옹.`,`${T_(w,a,d)} = ${w-1}과 ${a+d}/${d}`,null)},
+ brc:p=>{const{d,a,b,w,v}=p;return ch(p,`${a}칸에서 ${b}칸을 못 빼니까 1을 ${d}칸으로 바꿔요.`,`${mx(w,a,d)} − ${mx(v,b,d)} = ?`,[M(w-v-1,a+d-b,d),M(w-v,b-a,d)===M(w-v-1,a+d-b,d)?M(w-v,a,d):M(w-v,b-a,d),M(w-v,a+d-b,d)===M(w-v,b-a,d)?M(w-v+1,a+d-b,d):M(w-v,a+d-b,d)],`${d} + ${a} = ${a+d}칸, 거기서 ${b}칸을 빼면 ${a+d-b}칸이다냥. 자연수는 1을 줬으니 ${w-1} − ${v} = ${w-v-1}이다옹.`,`${T_(w,a,d)} − ${T_(v,b,d)} 고르기`,null)},
+ br:p=>{const{d,a,b,w,v}=p;return ty("",`${mx(w,a,d)} − ${mx(v,b,d)} = [[0]] ${fr("[[1]]",d)}`,[w-v-1,a+d-b],`${T_(w,a,d)} − ${T_(v,b,d)}`,[[`1을 ${d}칸으로 바꿔 더하면 ${d} + ${a} = [[0]]칸`,[a+d],"1은 1칸이 아니다냥."],[`${a+d} − ${b} = [[0]]칸`,[a+d-b],"칸 수만 뺀다냥."],[`자연수는 ${w-1} − ${v} = [[0]]`,[w-v-1],"1을 줬으니 하나 줄었다냥."]])},
+ wm:p=>{const{d,b,w,v}=p;return ty("",`${w} − ${mx(v,b,d)} = [[0]] ${fr("[[1]]",d)}`,[w-v-1,d-b],`${w} − ${T_(v,b,d)}`,[[`${w}에서 꺼낸 1은 ${d}칸. ${d} − ${b} = [[0]]칸`,[d-b],"칸 수만 뺀다냥."],[`자연수는 ${w-1} − ${v} = [[0]]`,[w-v-1],"1을 줬으니 하나 줄었다냥."]])}};
+/* 단계마다 5문제. 첫 자리는 수직선(시훈이가 아직 틀리는 것), 나머지는 계산. 한 단계를 여러 날 하면 | 뒤의 것과 번갈아 나옴 */
+const SET=["cnt|pos|all,add0,add,subc|why,sub","pos|over|find,mk1|left,ov0,ov,sub|ov","over|imp,mad0|mad,msu,mcc,mca","find|left|pos,m10|m1,m1,wh0,wh","br0,brc,br,wm,br"].map(x=>x.split(",").map(y=>y.split("|")));
+const CD=["<b>칸 수만</b> 더하고 뺀다냥. 아래 수는 한 칸의 크기라서 그대로다옹.","칸이 모여서 아래 수만큼 되면 <b>1이 하나</b> 생긴다냥.","자연수끼리, 분수끼리. 분수가 1을 넘으면 <b>자연수에 1</b>을 준다냥.","1을 하나 꺼내서 <b>칸으로</b> 바꾼 다음 뺀다냥.","칸이 모자라면 자연수에서 <b>1을 꺼내</b> 칸으로 바꾼다냥."];
+TYPES.FP={optional:true,isNew:true,q1:true,name:"분수 더하기·빼기",code:"4-2",ex:"3/5 + 4/5 = 1과 2/5",sec:15,n:5,why:"분모가 같은 분수의 덧셈·뺄셈을 쉬운 것부터 익혀요.",idea:"칸 수만 더하고 뺀다냥.",
+  lv:["더하기·빼기 (1보다 작게)","더하면 1이 되거나 넘는 것","대분수 더하기","1이나 자연수에서 빼기","대분수 빼기 (1을 꺼내기)"],
+  rand:L=>{const t=pick(SET[L])[0];return{t,o:perm3(),...R[t]()}},key:p=>JSON.stringify({...p,o:0,z:0}),make:p=>Q[p.t](p),
+  build:(st,n)=>{const out=[],seen=new Set();SET[Math.min(st.step||0,SET.length-1)].slice(0,n).forEach(sl=>{const t=sl[(st.runs||[]).length%sl.length];let p,g=0;const id=()=>JSON.stringify([p.d,p.a,p.b,p.k]);do{p={t,o:perm3(),...R[t]()}}while(seen.has(id())&&g++<30);seen.add(id());out.push(p)});return out},
+  steps:p=>{const q=Q[p.t](p);return q.st?{head:`<span style="font-size:.8em">${q.html.replace(/\[\[\d\]\]/g,"□")}</span>`,list:q.st.map(s=>({h:`<span class="sub">${s[0]}</span>`,a:s[1].map(String),hints:[s[2]]}))}:{head:"",fig:q.fig,list:[{h:q.html,a:q.a,kind:"ch",opts:q.opts,chw:q.chw,tg:true,hints:[q.why]}]}},
+  pat:(p,g)=>{const v=String((g||[])[0]||""),{d,k}=p;if(p.t==="cnt"||p.t==="all")return"눈금을 셈";if(p.t==="pos"||p.t==="find")return v===F(k,d+1)?"눈금을 셈":"분수 자리";if(["add0","ov0","mk1","mad0"].includes(p.t)&&new RegExp(`\\\\${d*2}$`).test(v))return"아래 수도 더함";return"분수 더하기·빼기"},
+  cards:()=>`<span class="ccw"><span class="ccd">${CD[Math.min((S.ts.FP||{}).step||0,4)]}</span></span>`,_R:R,_Q:Q,_SET:SET};
+}
 let PID=null;try{PID=localStorage.getItem("sihun-app-pid")}catch(e){}
 if(RD||!PROFILES.some(p=>p.id===PID))PID="sihun";
 /* 📱 태블릿은 어떤 구글 계정으로 들어가도 시훈 기록(엄마 11/29, 개념 카드·스피드영어와 같은 방식) */
@@ -4061,7 +4139,7 @@ function ensureToday(){
 const semIx=id=>SEMS.indexOf((CUR[id]||["보충"])[0]);
 function queueList(){const now=SEMS.indexOf(NOW_SEM),rk=id=>{const i=semIx(id);return i===now?0:i<now?1+(now-i):100+i};
   return S.cfg.order.filter(id=>TYPES[id]&&CUR[id]&&!TYPES[id].byDay&&!HIDE_BANK.includes(id)&&!isLocked(id)&&!passedT(id)&&!(S.cfg.tc[id]||{}).home).map((id,i)=>[id,rk(id),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])}
-function fracNow(){if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S.ts[id]||{}).grad&&!(S.cfg.tc[id]||{}).home)||null}
+function fracNow(){if(FPN()){const t=S.ts.FP||(S.ts.FP={runs:[],start:null,target:null,grad:false,gradDays:[],conceptDone:true,pool:[],facts:{}});t.step=FPN()-1;return "FP"}if(S.cfg.fracPath===false)return null;return FRP.find(id=>!(S.ts[id]||{}).grad&&!(S.cfg.tc[id]||{}).home)||null}
 /* 하루 계획: 부모가 정한 유형(통과하면 저절로 빠짐) + 남는 칸은 대기 줄에서 채움. 칸이 3개 이상이면 하나는 다음 학기 미리 보기 */
 /* 11/26 sy: 15세트쯤에서 힘들어함 → 평일은 핵심 계산만(하루 세트 수 − 5), 주말(토·일)은 단위·그래프·도형(가벼운 유형)만으로 하루 세트 수를 다 채워 진도를 뺀다 */
 /* 12/21 sy: 수직선(NV)은 평일·주말 상관없이 매일 정한 세트 수만큼. 12/24 sy: 맨 위는 그림그래프(PG)가 아니라 함수 그래프(FNG), FNG도 매일 */
@@ -4387,7 +4465,7 @@ const afterOf=id=>{const k=Object.keys(PRE).find(k=>PRE[k].includes(id)&&TYPES[k
 const pathTxt=id=>{const c=curTxt(id),n=afterOf(id);return (c||n)?`<span class="path">${c}${c&&n?" · ":""}${n?`통과하면 → ${n}`:""}</span>`:""};
 /* 하루 순서: 힘 있을 때 핵심 계산 먼저, 시계·도형·그래프·단위는 뒤로 (부모 화면에서 끌 수 있음) */
 const LIGHT=new Set(["CL","GB","U2","GL","PG","UW","U1","GO","GA","LN","GQ","GP","GS","GV","GR"]);
-const dayOrder=()=>{if(dpOn()){const h=DP0.flat().flatMap(id=>id==="FR"?FRP:[id]).filter((x,i,a)=>TYPES[x]&&a.indexOf(x)===i);return[...h,...S.cfg.order.filter(id=>!h.includes(id))]}const o=S.cfg.order.filter(id=>!TOPF.includes(id)),t=TOPF.filter(id=>S.cfg.order.includes(id));return S.cfg.coreFirst===false?[...t,...o]:[...t,...o.filter(id=>!LIGHT.has(id)),...o.filter(id=>LIGHT.has(id))]};
+const dayOrder=()=>{if(dpOn()){const h=DP0.flat().flatMap(id=>id==="FR"?(FPN()?["FP"]:FRP):[id]).filter((x,i,a)=>TYPES[x]&&a.indexOf(x)===i);return[...h,...S.cfg.order.filter(id=>!h.includes(id))]}const o=S.cfg.order.filter(id=>!TOPF.includes(id)),t=TOPF.filter(id=>S.cfg.order.includes(id));return S.cfg.coreFirst===false?[...t,...o]:[...t,...o.filter(id=>!LIGHT.has(id)),...o.filter(id=>LIGHT.has(id))]};
 /* 뒤로 갈수록 느려지는지: 세트마다 (문제당 시간 ÷ 그 유형의 전날까지 평소 시간), 앞 절반과 뒤 절반 평균 */
 function tiredOf(k){const d=DAYS[k];if(!d||!(d.sets||[]).length)return null;const prev=Object.keys(DAYS).filter(x=>x<k&&(DAYS[x].sets||[]).length),R=[];
   d.sets.forEach((x,i)=>{const b=[];prev.forEach(q=>DAYS[q].sets.forEach(y=>{if(y.type===x.type&&y.n)b.push(y.t/y.n)}));if(!b.length||!x.n)return;b.sort((a,c)=>a-c);const m=b[b.length>>1];if(m>0)R.push([i,(x.t/x.n)/m])});
@@ -4401,7 +4479,7 @@ function tiredHTML(){const ks=Object.keys(DAYS).filter(k=>(DAYS[k].sets||[]).len
 if(RD)document.head.insertAdjacentHTML("beforeend","<style>.tabs{display:none!important}</style>");
 /* 엄마 1/1 「글과 그래프는 없고?」 → TG를 1바퀴 앞쪽에, 같은 크기 A6은 2바퀴로 */
 const RD1=new Set(["FNG","TG","DG","VD","MUL","BX","DRG","SQN","A1","NS","CK","BN","FV1","FV2"]);
-function rdNext(){const L=dayOrder().filter(id=>owed(id)>0&&(D().done[id]||0)<owed(id)),half=id=>id==="GU"&&(D().done[id]||0)<Math.floor(owed(id)/2)/* 여러 판이면 절반은 1바퀴에 */,A=L.filter(id=>(RD1.has(id)||half(id))&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
+function rdNext(){const L=dayOrder().filter(id=>!(FPN()&&parent.__FPO&&id!=="FP")&&owed(id)>0&&(D().done[id]||0)<owed(id)),half=id=>id==="GU"&&(D().done[id]||0)<Math.floor(owed(id)/2)/* 여러 판이면 절반은 1바퀴에 */,A=L.filter(id=>(RD1.has(id)||half(id))&&id!==fracNow()),B=L.filter(id=>!A.includes(id));return RD===1?A[0]||null:B[0]||(RDT?null:A[0])||null}
 let RDK0=0;
 if(RDT){/* 맨 위 한 줄을 따로 써서 아래 단추(다시 찍기·확인)를 안 가림 */document.body.insertAdjacentHTML("afterbegin",'<style>#app{height:calc(100% - 46px)!important}</style><div style="height:46px;display:flex;align-items:center;justify-content:center;background:#ffe36e"><button id="rdsk" style="border:0;border-radius:10px;padding:8px 18px;font:600 16px sans-serif;background:#3a2e00;color:#fff">⏭ 이 문제들 건너뛰기 (기록 안 남음)</button></div>');
   document.getElementById("rdsk").onclick=()=>{const id=(view!=="home"&&RUN&&RUN.type)||nextItem();if(id)D().done[id]=Math.max(owed(id),1);RDK0=1;RUN=null;CON=null;modal=null;stopTick();const n=nextItem();if(n)ACT.open(n);else go("home")}}
@@ -4483,7 +4561,7 @@ function vIntro(){
    <div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span>${T.name}</span> ${RD?"":`<span class="small muted">${T.seq?T.seq(st.step||0).list.length:n}문제</span>`}<button class="nb" data-act="concept" style="margin-left:auto;padding:6px 12px;font-size:14px;min-height:0;${needConcept?"background:var(--blue,#1f4e9c);color:#fff;border-color:transparent":""}">첫 체험</button></h2>
      ${lr&&!T.noT&&!acc?`<dl class="kv"><dt>지난번</dt><dd class="tab">${fmt(lr.t)} · 오답 ${lr.w}</dd>${bp?`<dt>내 가장 빠른</dt><dd class="tab">${fmt(bp*n)}</dd>`:""}</dl>`:""}
      ${T.scaffold?`<p class="small"><span class="pill new">${lvl(id)===0?"칸 채우기":"답만"}</span></p>`:""}
-     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&(acc||passN(id)>1)&&(st.step||0)<stepMax(T)?` <span class="pill">통과 ${st.okS===(st.step||0)?Math.min(st.okN||0,acc?ACCD-1:99):0}/${acc?ACCD:passN(id)}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):acc?"":`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
+     ${ordOn(id)&&(()=>{try{const p=T.rand(st.step||0);return ordQ(T,p,T.make(p)).ord}catch(e){return false}})()?`<p class="small"><span class="pill new">순서 칸</span> 앞 칸을 맞혀야 다음 줄이 열린다냥. 시간은 안 본다옹.</p>`:""}${STEPT(T)?`<p><span class="pill new">${stepLabel(T,st.step||0)}</span>${!T.byDay&&(acc||passN(id)>1)&&(st.step||0)<stepMax(T)?` <span class="pill">${T.q1&&st.q1S!==(st.step||0)?"처음에 다 맞히면 바로 다음 단계":`통과 ${st.okS===(st.step||0)?Math.min(st.okN||0,acc?ACCD-1:99):0}/${acc?ACCD:passN(id)}`}</span>`:""} ${T.noT?(T.byDay&&(st.step||0)<stepMax(T)?`<span class="small muted">${T.byDay}일 하면 다음 단계 · ${st.sdS===(st.step||0)?(st.sd||[]).length:0}일째 했다냥</span>`:""):acc?"":`목표 ${fmt(finalPQ(id)*(T.seq?T.seq(st.step||0).list.length:n))}`}</p>`:tgt?`<p class="small">${tgt}</p>`:""}</div>
    ${T.link?`<div class="notice" style="text-align:left;font-size:15px">🐾 ${T.link}</div>`:""}
    ${conceptCard(id)}
   </div>`;
@@ -4673,7 +4751,7 @@ function slip(it){it.misUsed=true;it.mis=(it.mis||0)+1;RUN.say="손이 미끄러
 function judge(given){
   const i=curIdx(),pr=RUN.probs[i],q=pr.q,it=RUN.items[i];
   const ok=[q.a,...(q.alts||[])].some(a=>a.every((v,k)=>v===given[k]));
-  if(!ok&&!it.misUsed&&!q.pb&&q.kind==="num"&&oneOff(given.join("|"),q.a.join("|"))){slip(it);return}
+  if(!ok&&!it.misUsed&&!q.pb&&!q.ns&&q.kind==="num"&&oneOff(given.join("|"),q.a.join("|"))){slip(it);return}
   it.tries.push(given.join("|"));
   /* 이어지는 물음(그래프 고르기 → 이유 고르기): 둘 다 처음에 맞아야 맞은 문제로 친다 */
   if(ok&&q.then&&!it.again){it.p1=it.tries.length===1;it.g1=it.tries;it.tries=[];it.rt=0;pr.q=q.then;RUN.vals=[];RUN.say=q.kind==="quad"?"맞았다냥! 이제 하나 골라 보자옹.":"맞았다냥! 이유도 골라 보자옹.";if(it.fz){it.fz=false}resumeClock();render();return}
@@ -4730,7 +4808,7 @@ function finishSet(){
   rec.pass=out.pass||out.quick;rec.tgt=out.tgtBefore;rec.lv=lvl(id);
   if(T.byDay)rec.step=step0;
   else if(acc&&STEPT(T)){rec.step=RUN.rev?RUN.rev.s:step0;
-    if(good&&step0<stepMax(T)){const k=addD("okD",step0);if(k<ACCD){st.okS=step0;st.okN=k;out.accN=k}
+    if(good&&step0<stepMax(T)){const k=addD("okD",step0);if(k<(T.q1&&st.q1S!==step0?1:ACCD)){st.okS=step0;st.okN=k;out.accN=k}
       else{st.okD=[];st.okDS=null;st.okN=0;st.okS=step0+1;st.step=step0+1;if(ORDT.has(id)){let nb=true;try{nb=baseOf(T,step0+1)!==baseOf(T,step0)}catch(e){}if(nb)delete st.ordM}out.stepUp=stepLabel(T,st.step);if(!T.seq)st.rev=(st.rev||[]).filter(r=>r.s!==step0).concat([{s:step0,d:today(),miss:0}]).slice(-6)}}}
   else if(STEPT(T)){rec.step=RUN.rev?RUN.rev.s:(st.step||0);out.near=!RUN.rev&&valid&&w>0&&pq<=fin&&(st.step||0)<stepMax(T)?w:0;if(!RUN.rev&&valid&&clean&&pq<=fin&&(st.step||0)<stepMax(T)){const os=st.step||0;
       /* 11/27 sy: "통과 너무 빨라, 의무적으로 체화할 게 있지 않나" → 한 단계에서 빠르고 정확한 세트를 passN()번(처음 값 2) 해야 다음 단계 */
@@ -4739,6 +4817,7 @@ function finishSet(){
   if(RUN.rev&&!PREVIEW){const r=(st.rev||[]).find(x=>x.s===RUN.rev.s);const ok=acc?accOk(n,w):RUN.rev.idx.every(k=>RUN.items[k].ok1)&&pq<=fin;if(r){if(ok){st.rev=st.rev.filter(x=>x!==r);out.revOk=stepLabel(T,r.s)}else if((st.step||0)>r.s){st.step=r.s;st.rev=st.rev.filter(x=>x.s<r.s);out.revBack=stepLabel(T,r.s)}else st.rev=st.rev.filter(x=>x!==r)}}
   if(acc){if(T.scaffold&&lvl(id)===0&&good&&addD("lvD",step0)>=ACCD)out.levelUp=true}
   else if(T.scaffold&&lvl(id)===0&&valid&&(out.pass||out.quick||(st.target==null&&pq<=fin))){out.levelUp=true}
+  if(T.q1&&(st.step||0)===step0)st.q1S=step0;
   st.runs.push({d:today(),t:rec.t,w,n,pass:rec.pass,tb:rec.tb});st.at=Date.now();if(st.runs.length>200)st.runs=st.runs.slice(-200);
   updateFacts(id,RUN.probs,RUN.items);st.pool=[];
   if(out.levelUp){st.runs0=(st.runs0||[]).concat(st.runs);st.runs=[];st.level=1;st.start=null;st.target=null;st.gradDays=[];st.grad=false;out.grad=false;out.quick=false}
