@@ -1920,7 +1920,7 @@ exports.earsTts = onDocumentCreated(
   }
 );
 
-// ----- 「말이 글이 되는 일요일」(talk/): 자세한 것은 talk.js -----
+// ----- 「내 생각 말하기」(talk/): 자세한 것은 talk.js -----
 const talk = require("./talk");
 exports.talkAi = onDocumentCreated(
   { document: "sihun/data/talkai/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 90, memory: "256MiB", maxInstances: 2 },
