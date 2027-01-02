@@ -59,12 +59,13 @@ h1{font-size:26px}
 .tapline{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.tapw{border:2px solid #333;background:#fff;border-radius:10px;padding:5px 10px;font-size:19px}.tapw:disabled{border-color:var(--line)}.tapw.yes{border-color:var(--ok);background:var(--oks)}.tapw.no{border-color:var(--line);color:#7b879c;background:#f3f5f9}
 .kgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px 8px}.kgs svg{width:100%;max-width:150px}
 .ptext{background:var(--bs);border-radius:12px;padding:7px 14px;margin:4px 0 8px;font-size:19px}
-.gd .opt{padding:5px 11px;margin:4px 0;font-size:17px}.gd .ptext{font-size:17px;padding:5px 12px;margin:3px 0}.gd .see{font-size:17px;line-height:1.45;border:2px solid var(--line);border-radius:12px;padding:4px 12px}.gd .pg{display:flex;gap:10px;align-items:center}.gd .pg svg{flex:none;width:118px;height:auto}.gd .o2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.opt.cut:disabled{background:#f3f5f9;border-color:var(--line);color:#7b879c;text-decoration:line-through}.opt:disabled{cursor:default}.opt.yes{border-color:var(--ok);background:var(--oks)}
+.opt.yes{border-color:var(--ok);background:var(--oks)}
 .prog{height:8px;background:var(--line);border-radius:6px;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--b);border-radius:6px}
 </style>
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
+<script src="../ko-pick/pick.js?v=1"></script>
 <script src="data.js?v=6"></script>
 <script type="module">
 /* 📘 국어 복습 (엄마 1/1 「코넬노트 보류, 복습&백지 테스트로 가자」) — 「무조건」(rounds/) 평일 국어
@@ -227,26 +228,12 @@ function mapHTML(live) {
 let flash = '';
 const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
 const ask = (c) => `${c.tip ? `<div class="msg">${c.tip}</div>` : ''}${c.p ? `<div class="ptext">${c.p}</div>` : ''}${c.g || ''}<div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>`;
-/* 선지 보는 법(data.js의 sk): 금요일에 처음 만난 문제만. ① 무엇이 다른지 고르기 → ② 한쪽씩만 보고 틀린 것 눌러 지우기 → 하나만 남으면 답.
-   지우다 한 번이라도 남길 것을 누르면 놓친 칸(a = -2)이 되어 설명과 다른 물음이 나오고, 다음부터는 안내 없이 나옴. 기록 units.sk[칸] = {i 단계, x 지운 보기, w 잘못 누른 수, m 방금 누른 보기} */
-const guided = (k) => !!CELL[k].sk && dow() === 5 && !S.cells[k] && (st().a || {})[k] === undefined;
-const GS = (k) => Object.assign({ i: 0, x: [], w: 0, m: -1, t: 0 }, (st().sk || {})[k]);
-function guide(c) {
-  const g = GS(sel), K = c.sk, n = K.st.length, T = K.st[g.i - 1], pre = `<div class="pg">${c.p ? `<div class="ptext">${c.p}</div>` : ''}${c.g || ''}</div><div style="font-size:20px;margin:2px 0 4px">${esc(c.q)}</div>`, o2 = c.o.every((t) => t.length < 16) ? 'o2' : '';
-  if (!g.i) return `<div class="gd"><div class="sub">선지 보는 법 1 / ${n + 1}</div>${pre}<div class="see">${order(c.o, sel, c.fix).map((i) => `<div>· ${esc(c.o[i])}</div>`).join('')}</div><div style="margin-top:8px">네 개를 훑어봐요. <b>무엇을 알면</b> 풀 수 있을까요?</div>${order(K.o, sel + 'k').map((i) => `<button class="opt ${g.m === i && i ? 'no' : ''}" data-k="${i}">${esc(K.o[i])}</button>`).join('')}${g.m > 0 ? '<div class="msg">위의 네 개에 그 말이 있나요? 서로 다른 말을 찾아봐요.</div>' : ''}</div>`;
-  const all = T.bad.every((i) => g.x.includes(i)), left1 = T.bad.filter((i) => !g.x.includes(i)).length;
-  return `<div class="gd"><div class="sub">선지 보는 법 ${g.i + 1} / ${n + 1}</div>${pre}<div><b>${T.h}</b> ${T.q}<br><span class="sub">${all ? '다 지웠어요.' : `틀린 것 ${left1}개를 눌러 지워요.`}</span></div>
-    <div class="${o2}">${order(c.o, sel, c.fix).map((i) => `<button class="opt ${g.x.includes(i) ? 'cut' : all && g.i === n ? 'yes' : ''}" data-x="${i}" ${g.x.includes(i) || all ? 'disabled' : ''}>${esc(c.o[i])}</button>`).join('')}</div>
-    ${g.m >= 0 && T.y[g.m] ? `<div class="msg ${T.bad.includes(g.m) ? 'ok' : ''}">${T.y[g.m]}</div>` : ''}${g.t && !all ? `<div class="msg">${T.tip}</div>` : ''}
-    ${all ? `<button class="btn" id="gnext">${g.i < n ? '다음 ▶' : '하나 남았어요 ▶'}</button>` : g.t ? '' : '<button class="btn ghost" id="gtip">헷갈리면 한 줄 보기</button>'}</div>`;
-}
-function guideOn(c) {
-  const save = (q) => { put({ units: { [U.id]: { sk: { [sel]: { ...GS(sel), ...q } } } } }); draw() }, g = GS(sel);
-  APP.querySelectorAll('[data-k]').forEach((e) => e.onclick = () => { const i = +e.dataset.k; save(i ? { m: i } : { i: 1, m: -1 }) });
-  APP.querySelectorAll('[data-x]').forEach((e) => e.onclick = () => { const i = +e.dataset.x; save(c.sk.st[g.i - 1].bad.includes(i) ? { x: [...g.x, i], m: i } : { w: g.w + 1, m: i }) });
-  if ($('#gtip')) $('#gtip').onclick = () => save({ t: 1 });
-  if ($('#gnext')) $('#gnext').onclick = () => { if (g.i < c.sk.st.length) save({ i: g.i + 1, m: -1, t: 0 }); else ans(g.w ? -2 : 0) };
-}
+/* 선지 보는 법(data.js의 sk, 순서와 날짜는 ../ko-pick/pick.js): 금요일에 처음 만난 문제만, 1/8까지 같이 하고 1/15부터는 혼자(틀리면 샌 순서를 보여 줌).
+   지우다 남길 것을 누르면 놓친 칸: a = -2(첫째 지우기에서 샘) · -3(둘째), 그 뒤 설명과 다른 물음. 기록 units.sk[칸] = 진행 */
+const PK = window.KO_PICK;
+const guided = (k) => !!CELL[k].sk && dow() === 5 && PK.mode(DAY) !== 'alone' && !S.cells[k] && (st().a || {})[k] === undefined;
+const guide = (c) => PK.html(c, (st().sk || {})[sel], { ord: order(c.o, sel, c.fix) });
+const guideOn = (c) => PK.on(APP, c, (st().sk || {})[sel], { save: (g) => { put({ units: { [U.id]: { sk: { [sel]: g } } } }); draw() }, finish: (x) => ans(x.ok ? 0 : -1 - x.slip) });
 function draw() {
   if (!sel) return done();
   const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => !left(k)).length, c = CELL[sel], was = a[sel], re = (st().re || {})[sel], w = picked[sel] || [];
@@ -254,8 +241,8 @@ function draw() {
   if (guided(sel)) body = guide(c);
   else if (was === undefined) body = ask(c) + order(c.o, sel, c.fix).map((i) => `<button class="opt" data-o="${i}">${esc(c.o[i])}</button>`).join('') + '<button class="opt" id="dunno" style="color:var(--sub)">모르겠어요</button>';
   else if (was === 0) body = ask(c) + `<div class="msg ok">✓ <b>${esc(c.o[0])}</b><br>${c.e}</div><button class="btn" id="go">다음 ▶</button>`;
-  else body = `${c.p ? `<div class="ptext">${c.p}</div>` : ''}${c.g || ''}<div class="sub">${esc(c.q)}<br>${was === -2 ? '지우다가 남길 것을 눌렀어요.' : was === -1 ? '「모르겠어요」를 골랐어요.' : '고른 말: ' + esc(c.o[was])}</div>
-    <div class="msg">답은 <b>${esc(c.o[0])}</b><br>${c.e}</div><div style="font-size:20px;margin-top:8px">${esc(c.r[0])}</div>
+  else body = `${c.sk ? '<div class="kp"><div class="pg">' : ''}${c.p ? `<div class="${c.sk ? 'kt' : 'ptext'}">${c.p}</div>` : ''}${c.g || ''}${c.sk ? '</div></div>' : ''}<div class="sub">${esc(c.q)}<br>${was < -1 ? '지우다가 남길 것을 눌렀어요.' : was === -1 ? '「모르겠어요」를 골랐어요.' : '고른 말: ' + esc(c.o[was])}</div>
+    <div class="msg">${PK.slipHTML(c, was)}답은 <b>${esc(c.o[0])}</b>${PK.slip(c, was) ? '' : '<br>' + c.e}</div><div style="font-size:20px;margin-top:8px">${esc(c.r[0])}</div>
     ${re !== undefined ? `<div class="msg ${re ? 'ok' : ''}">${re ? '✓ 「' + esc(c.r[1]) + '」 맞아요.' : '답은 「' + esc(c.r[1]) + '」이에요. 위 설명과 이어서 한 번 더 읽어요.'}</div><button class="btn" id="go">다음 ▶</button>`
       : order(c.r.slice(1), sel + 'r').map((i) => `<button class="opt ${w.includes(i) ? 'no' : ''}" data-r="${i}" ${w.includes(i) ? 'disabled' : ''}>${esc(c.r[i + 1])}</button>`).join('') + (rmsg ? `<div class="msg">${rmsg}</div>` : '')}`;
   APP.innerHTML = top(`${n} / ${ks.length}`) + `<div class="two" style="margin-top:10px">${mapHTML(true)}<div class="box pane">${flash && !guided(sel) && !c.tip ? `<div class="msg ok" id="flash">${flash}</div>` : ''}<div class="dh">${esc(c.c)}</div>${body}</div></div>`
@@ -327,7 +314,7 @@ async function preview() {
 async function report() {
   if (!await momOk()) return none('엄마만 볼 수 있어요', '');
   const R = REAL || S, days = Object.keys(R.days).sort().reverse();
-  const bl = (id) => { const s = R.units[id]; if (!s) return '아직'; const ks = [...(s.due || []), ...Object.keys(s.a || {}).filter((k) => !(s.due || []).includes(k))], a = s.a || {}, miss = ks.filter((k) => a[k] !== 0); return s.g ? `${ks.length - miss.length} / ${ks.length}${miss.length ? '<br><span class="sub">' + miss.filter((k) => CELL[k]).map((k) => `${esc(CELL[k].c)} ${a[k] === -2 ? '(지우다 헷갈림)' : a[k] === -1 ? '(모르겠어요)' : '(「' + esc(CELL[k].o[a[k]]) + '」)'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') + '</span>' : ''}` : '하는 중' };
+  const bl = (id) => { const s = R.units[id]; if (!s) return '아직'; const ks = [...(s.due || []), ...Object.keys(s.a || {}).filter((k) => !(s.due || []).includes(k))], a = s.a || {}, miss = ks.filter((k) => a[k] !== 0); return s.g ? `${ks.length - miss.length} / ${ks.length}${miss.length ? '<br><span class="sub">' + miss.filter((k) => CELL[k]).map((k) => `${esc(CELL[k].c)} ${a[k] < -1 ? '(「' + CELL[k].sk.st[-2 - a[k]].h + '」에서 샘)' : a[k] === -1 ? '(모르겠어요)' : '(「' + esc(CELL[k].o[a[k]]) + '」)' + (PK.slip(CELL[k], a[k]) ? ' 「' + PK.slip(CELL[k], a[k]).h + '」에서 샘' : '')}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') + '</span>' : ''}` : '하는 중' };
   const row = (d) => { const D = R.days[d];
     if (D.fri) return `<tr><td>${md(d)} 금</td><td>시험 모양 · 놓친 칸</td><td>—</td><td>① ${bl(d + ':1')}<br>② ${bl(d + ':2')}</td></tr>`;
     const m = LU[D.u]; if (!m) return ''; const s = R.ls[D.u] || {}, first = m.ls.filter((x, i) => ((s.a || {})[i] || [])[0] === 0).length, miss = m.ls.filter((x, i) => { const t = (s.a || {})[i]; return t && t[0] !== 0 });
