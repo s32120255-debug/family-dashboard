@@ -48,7 +48,7 @@ const shape = {
       pages: Object.fromEntries(Object.entries(obj(v.pages)).filter(([, p]) => D.includes(obj(p).done)).map(([k, p]) => [str(k, 40), { done: str(p.done, 10), missedRows: nums(p.red) }])) }; },
   w9: (v) => { const part = (p) => { p = obj(p); return { done: str(p.done, 10), a: mapObj(p.a, (a) => (a && typeof a === "object" ? { ok: num(a.ok), evidence: num(a.e), spot: num(a.sp), wrongPicks: nums(a.m), wrongFixes: nums(a.x) } : num(a))) }; };
     const fm = obj(v.fm); return { dawn: dawn(v.at), clinic: part(v.fc), fix: part(v.fr), mock: { ...part(v.fm), firstHalf: num(fm.A), secondHalf: num(fm.B), predicted: num(fm.p), why: mapObj(fm.w, num) } }; },
-  five: (v, D) => ({ days: pick(v.days, D, (d) => ({ done: yes(d.fin), q: strs(d.q), a: mapObj(d.a, (a) => ({ picks: nums(obj(a).c), evidence: num(obj(a).e), done: yes(obj(a).d) })) })) }),
+  five: (v, D) => ({ days: pick(v.days, D, (d) => ({ done: yes(d.fin), q: strs(d.q), slots: mapObj(d.sl, (x) => str(x, 2)), a: mapObj(d.a, (a) => ({ picks: nums(obj(a).c), evidence: num(obj(a).e), mode: str(obj(a).md, 10) || undefined, slip: num(obj(a).sl), done: yes(obj(a).d) })) })) }),
   blank: (v, D) => { const days = pick(v.days, D, (d) => ({ half1: yes(d.p1), half2: yes(d.p2), maps: strs(d.u) })), ids = [...new Set(Object.values(days).flatMap((d) => d.maps))];
     return { days, maps: Object.fromEntries(ids.map((id) => [id, obj(obj(v.units)[id])]).map(([id, u]) => [id, { graded: str(u.g, 10), done: str(u.d, 10), a: mapObj(u.a, num), retry: mapObj(u.re, num) }])) }; },
   // 평일 국어 복습(ko-review): learn = 1바퀴 하나씩 배우기(화면마다 고른 보기 차례, 0 = 정답), blank = 2바퀴 백지(0 = 정답, -1 = 모르겠어요), due = 지난번에서 다시 나온 칸
