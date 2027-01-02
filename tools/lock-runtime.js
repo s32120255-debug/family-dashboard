@@ -1,5 +1,5 @@
 /* 🔒 잠긴 앱을 여는 작은 프로그램. tools/lock-site.mjs 가 배포할 때 각 화면 앞에 붙여요(원본 앱에는 없음).
-   열쇠: 가족 구글 로그인 → 가족 DB historyKey/main → 사이트 열쇠(WRAP)를 풀어 이 기기에 기억. */
+   열쇠: 가족 구글 로그인 → 가족 DB historyKey/main → 여는 열쇠(WRAP)를 풀어 이 기기에 기억 → 이번 배포 열쇠(WRAP.ek)를 풀어요. */
 (function(P,WRAP,CFG){
 var LS='site:key',b64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
 /* AES-256 (앱 파일은 <script> 차례대로 바로 실행돼야 해서, 기다림 없는 CTR 방식) */
@@ -26,7 +26,9 @@ async function gcm(raw,iv,ct){var k=await crypto.subtle.importKey('raw',raw,'AES
 var RAW=null,page=async function(p){return new TextDecoder().decode(await gz(await gcm(RAW,p.iv,p.ct)))};
 var SL=window.__SL={
   /* <script src> 로 부른 잠긴 파일: 푼 글을 바로 실행 */
-  js:function(iv,ct){var e=document.createElement('script');e.textContent=plain(iv,ct);(document.head||document.documentElement).appendChild(e);e.remove()},
+  js:function(iv,ct){var s;try{s=plain(iv,ct)}catch(x){/* 쓰는 사이 새로 배포돼 열쇠가 바뀜 → 한 번만 다시 열기 */
+      var n=0;try{n=+sessionStorage.getItem('site:re')||0;if(Date.now()-n>60000){sessionStorage.setItem('site:re',Date.now());location.reload();return}}catch(y){}throw x}
+    var e=document.createElement('script');e.textContent=s;(document.head||document.documentElement).appendChild(e);e.remove()},
   /* import 로 부른 잠긴 파일 */
   mod:function(iv,ct){return import(URL.createObjectURL(new Blob([plain(iv,ct)],{type:'text/javascript'})))}};
 /* 앱이 다른 앱 글을 fetch로 읽을 때도 푼 글을 줘요 */
@@ -37,7 +39,9 @@ window.fetch=async function(u,o){var r=await of.apply(window,arguments);
     if((m=t.match(/^\/\*SL1\*\/__SL\.js\("([^"]+)","([^"]+)"\)/)))t=plain(m[1],m[2]);
     else if((m=t.match(/<!--SL1 ([^ ]+) ([^ ]+) -->/)))t=await page({iv:m[1],ct:m[2]});else return r;
     return new Response(t,{status:200,headers:{'Content-Type':r.headers.get('Content-Type')||'text/plain'}})}catch(e){return r}};
-async function use(k){RAW=b64(k);var h=await page(P);W=expand(RAW);
+async function open(k){var pk=await crypto.subtle.importKey('pkcs8',b64(k),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  RAW=new Uint8Array(await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,b64(WRAP.ek)))}
+async function use(k){await open(k);var h=await page(P);W=expand(RAW);
   /* 첫 화면 글자를 실제 앱 화면으로 바꿔요(주소·#은 그대로) */
   document.open();document.write(h);document.close()}
 function box(h){var go=function(){document.body.innerHTML='<div style="max-width:460px;margin:60px auto;padding:28px;text-align:center;background:#fff;border:2px solid #c9d6e8;border-radius:18px;font:18px/1.6 \'Gowun Dodum\',\'Noto Sans KR\',sans-serif;color:#262a31">'+h+'</div>'};document.body?go():addEventListener('DOMContentLoaded',go)}
@@ -50,7 +54,7 @@ async function gate(){
     document.getElementById('slg').onclick=async function(){var p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){ask('로그인이 안 됐어요. 다시 눌러 주세요. ('+(e.code||e.message)+')')}}};
   U.onAuthStateChanged(auth,async function(u){if(done)return;if(!u){ask();return}
     try{var s=await F.getDoc(F.doc(db,'historyKey','main'));if(!s.exists())throw Error('no-key');
-      var raw=await gcm(b64(s.data().k),WRAP.iv,WRAP.ct),k=btoa(String.fromCharCode.apply(null,raw));await gcm(raw,P.iv,P.ct);
+      var raw=await gcm(b64(s.data().k),WRAP.iv,WRAP.ct),k='';raw.forEach(function(c){k+=String.fromCharCode(c)});k=btoa(k);await open(k);await page(P);
       done=true;localStorage.setItem(LS,k);location.reload()}
     catch(e){if(e&&e.code==='permission-denied')ask('이 계정은 아직 허용 안 됐어요.',1);else ask('열쇠를 못 가져왔어요. 다시 눌러 주세요. ('+((e&&(e.code||e.message))||'')+')')}})}
 var k=null;try{k=localStorage.getItem(LS)}catch(e){}
