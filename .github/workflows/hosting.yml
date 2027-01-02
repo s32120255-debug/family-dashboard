@@ -39,6 +39,11 @@ jobs:
       - name: 아직 Google 쪽 허락이 없으면 건너뛰기
         if: steps.auth.outcome != 'success'
         run: echo "::warning::Cloud Shell 설정이 아직 안 돼서 이번엔 올리지 않았어요."
+      - name: 학습앱 내용 잠그기 (가족 로그인해야 열림)
+        if: steps.auth.outcome == 'success'
+        run: |
+          node tools/lock-site.mjs _site
+          node -e 'const fs=require("fs"),j=JSON.parse(fs.readFileSync("firebase.json"));j.hosting.public="_site";delete j.functions;fs.writeFileSync("firebase.json",JSON.stringify(j))'
       - name: 올리기
         if: steps.auth.outcome == 'success'
         run: npx -y firebase-tools@latest deploy --only hosting --project kmsysh-fa740 --non-interactive
@@ -51,3 +56,8 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://kmsysh-fa740.web.app/functions/index.js")
           echo "functions/index.js -> $code (404여야 해요)"; [ "$code" = 404 ] || exit 1
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://kmsysh-fa740.web.app/tools/site-key.json")
+          echo "tools/site-key.json -> $code (404여야 해요)"; [ "$code" = 404 ] || exit 1
+          for p in rounds/ math/ ko-review/data.js ko-blank/data.js club/v3.js sihun/; do
+            curl -s "https://kmsysh-fa740.web.app/$p" | grep -q "SL1" && echo "$p 잠김" || { echo "$p 안 잠김"; exit 1; }
+          done
