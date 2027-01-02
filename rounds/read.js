@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s),esc=ES.esc,TRY=ES.TRY,WM=/[?&]w=1/.test(loc
 /* 엄마 1/1 오후: 종이책을 매일 따로 읽으니 앱은 오냥이 과학의 어려운 단어 4 + 쉬운 숙어 1 외우기만. 독해 문제·긴 문장 뜯어보기·금요일 새 글은 꺼 둠(true로 바꾸면 예전 방식, 문제는 rq.enc.js에 그대로) */
 const QON=false,NID=1;/* 하루 숙어 수 */
 /* 숙어(words.js)의 외운 상태는 단어앱과 안 섞이게 rounds/read 문서의 iw에 */
-const isI=k=>/^i:/.test(k||''),wOf=k=>isI(k)?(RS.iw||{})[k]:ES.ST.w[k],NB=()=>EB.sents?EB.sents.length:SENT.length;
+const isI=k=>/^i:/.test(k||''),/* 필수 어휘 목록에 없는 책 단어는 뜻만(words.js RD_MEANW) */noSp=k=>{const c=!isI(k)&&card(k);return !!c&&(window.RD_MEANW||[]).includes(c.w.toLowerCase())},wOf=k=>isI(k)?(RS.iw||{})[k]:ES.ST.w[k],NB=()=>EB.sents?EB.sents.length:SENT.length;
 /* 숙어 문장은 책 문장 뒤에 이어 붙여 같은 덩어리 읽기 화면을 씀 */
 function addI(){const I=window.RD_IDIOM||[],n=EB.sents?EB.sents.length:0;if(EB.sents)SENT=EB.sents.concat(I.map(x=>({en:x.en,gl:x.gl,ko:x.sk})));
   DK.cards=DK.cards.filter(c=>c.ty!=='I').concat(I.map((x,i)=>({k:'i:'+x.w,ty:'I',w:x.w,h:x.w,p:'숙어',ko:x.ko,g:x.g,s:plain(x.en),sk:x.sk,n:n+i+1})))}
@@ -54,7 +54,7 @@ async function more(bs){const D0=DK,E0=window.EB;for(const b of bs||[]){await ES
 function build2(id,force){const wk=wkD(),S=[],end=(kind,o)=>{S.push({t:'done'});return Object.assign({date:DAY,b:id,kind,from:0,to:0,nw:[],ck:[],S,i:0,r:{}},o)};
   const dw=((RS.days[DAY]||{}).rw||{}).k||[],wks=[...new Set(wk.flatMap(x=>x.nw||[]))].filter(k=>card(k)&&!dw.includes(k));
   const kind=force||(wk.length?(WD===5?'chk':WD===0||WD===6?'back':'new'):'new');
-  if(kind==='chk'){ES.shuffle(wks).slice(0,20).forEach(k=>{const c=card(k),w=gap(c)?c.h:c.w;S.push({t:'sp',k,w,bk:holes(w,c.w),full:0})});return end('chk',{bs:wkBs(id)})}
+  if(kind==='chk'){ES.shuffle(wks).slice(0,20).forEach(k=>{if(noSp(k)){S.push({t:'rv',k});return}const c=card(k),w=gap(c)?c.h:c.w;S.push({t:'sp',k,w,bk:holes(w,c.w),full:0})});return end('chk',{bs:wkBs(id)})}
   if(kind==='back'){const sis=[...new Set(wk.filter(x=>x.b===id).flatMap(siOf))].sort((a,b)=>a-b);if(!TEST)ES.shuffle(wks).slice(0,NEW).forEach(k=>S.push({t:'rv',k}));
     for(let i=0;i<sis.length;i+=PAGE){const L=sis.slice(i,i+PAGE);S.push({t:'tx',L});S.push({t:'tq',i:ES.shuffle(L)[0],L})}return end('back',{bs:wkBs(id)})}
   const free=hardL(id),left=free.length,M=NEW-NID,nw=free.slice(0,left?Math.ceil(left/Math.ceil(left/M)):0).concat(newI()).map(c=>c.k);
@@ -120,7 +120,7 @@ function misp(w,bk){const out=new Set(),alt={a:'eo',e:'ai',i:'ey',o:'ua',u:'oa',
 async function decks(bs){const all=[];for(const id of bs){if(!id)continue;await ES.load('../en-word/e/'+id+'.enc.js?v='+(window.WE_V||1));if(!await ES.unlock(window.WD_ENC))throw 'lock';window.WD.cards.forEach(c=>{if(!all.some(x=>x.k===c.k))all.push(c)})}
   DK={cards:all,pics:{}};EB={title:'지난 단어'};SENT=[];if(!QON)addI()}
 function buildW(L){const S=[],ks=ES.shuffle(L.filter(x=>card(x.k))),te=!!L.test;ks.forEach(x=>S.push({t:!te&&x.lv>=2&&(window.WE_DEF||{})[card(x.k).w]?'df':'rv',k:x.k}));
-  ES.shuffle(ks).forEach(x=>{const c=card(x.k),w=te||!gap(c)?c.w:c.h;S.push({t:'sp',k:x.k,w,full:te?1:0,bk:te?(c.g?partH(w,c.g):allH(w)):holes(w,c.w)})});S.push({t:'done'});
+  ES.shuffle(ks.filter(x=>!noSp(x.k))).forEach(x=>{const c=card(x.k),w=te||!gap(c)?c.w:c.h;S.push({t:'sp',k:x.k,w,full:te?1:0,bk:te?(c.g?partH(w,c.g):allH(w)):holes(w,c.w)})});S.push({t:'done'});
   return {date:DAY,b:L[0]?L[0].b:'',bs:[...new Set(L.map(x=>x.b))],kind:te?'wt':'w',from:0,to:0,nw:[],ck:[],ks:ks.map(x=>x.k),S,i:0,r:{}}}
 const gap=c=>{const i=c.s.search(new RegExp('\\b'+c.h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b'));return i<0?null:[c.s.slice(0,i),c.s.slice(i+c.h.length)]};
 function qs(){const X=EB.qx||{},main=X.main?[Object.assign({lb:'중심 생각'},X.main)]:[],tf=(X.tf||[]).map(x=>({lb:'맞다 · 틀리다',q:x.s,o:['True','False'],a:x.a?0:1,r:x.r}));
@@ -197,7 +197,7 @@ function render(){KEY=null;const s=C.S[C.i],n=C.S.length-1;let h='<div class="to
     after=()=>{$('#say').onclick=()=>ES.say(c.w);if(!U.said){U.said=1;ES.say(c.w)}}}
   else if(s.t==='rv'||s.t==='mean'||s.t==='back'){const c=cut(card(s.k)),bk=s.t==='back',f=bk?'w':'ko';if(!U.o)U.o=wOpts(c,f);if(old)U.ok=1;
     h+='<div class="wc fit"><div class="lbl">'+(s.re?'한 번 더':s.t==='rv'?'지난 단어':bk?'영어로 고르기':'뜻 고르기')+'</div>'+(bk?'<div class="wko">'+esc(c.ko)+'</div>':'<div class="wbig en">'+esc(c.w)+'</div>')+'<div class="wpos">'+esc(c.p)+'</div>'+opts(U.o,c[f],bk)+(U.ok?'<div class="msg '+(U.dk||(U.bad||[]).length?'no':'ok')+'">'+(U.dk?'괜찮아요. 지금 외우고 조금 뒤에 다시 만나요. ':'')+'<b class="en">'+esc(c.w)+'</b> = '+esc(c.ko)+'</div>'+(bk?'':'<div class="sen">'+under(c)+'</div>'):(U.bad||[]).length?'<div class="msg no">다시 골라 봐요.</div>':'')+'</div>'+(U.ok?nx():'');
-    after=()=>choose(U.o,c[f],ok=>{U.live=1;first(ok);if(!ok)again(s);if(s.t==='rv'&&!s.re&&!WM)word(s.k,ok);ES.log({k:'rdw',c:s.k,s:s.t,ok:ok?1:0,f:s.re?0:1});ES.say(c.w);keep()})}
+    after=()=>choose(U.o,c[f],ok=>{U.live=1;first(ok);if(!ok)again(s);if(!s.re&&(WM?s.t!=='sp'&&!C.S.some(x=>x.t==='sp'&&x.k===s.k):s.t==='rv'))word(s.k,ok);ES.log({k:'rdw',c:s.k,s:s.t,ok:ok?1:0,f:s.re?0:1});ES.say(c.w);keep()})}
   else if(s.t==='df'){const c=cut(card(s.k));if(!U.o)U.o=wOpts(c,'w');if(old)U.ok=1;
     h+='<div class="wc fit"><div class="lbl">'+(s.re?'한 번 더':'이 뜻을 가진 단어는?')+'</div><div class="sen" style="font-size:28px">'+esc(window.WE_DEF[c.w])+'</div>'+opts(U.o,c.w,1)+(U.ok?'<div class="msg '+(U.dk||(U.bad||[]).length?'no':'ok')+'"><b class="en">'+esc(c.w)+'</b> = '+esc(c.ko)+'</div>':(U.bad||[]).length?'<div class="msg no">다시 골라 봐요.</div>':'')+'</div>'+(U.ok?nx():'');
     after=()=>choose(U.o,c.w,ok=>{U.live=1;first(ok);if(!ok)again(s);ES.log({k:'rdw',c:s.k,s:s.t,ok:ok?1:0,f:s.re?0:1});ES.say(c.w);keep()})}

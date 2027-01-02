@@ -2,6 +2,9 @@
 /* 오냥이 과학 책 단어 가운데 쉬워서 건너뛰는 것 */
 window.RD_EASYW=('ask answer fly wing bird blue airplane phone internet daily future drink eat morning ball jump shoe cup box bike bus coin paper seat car safe ride heavy pull forward suddenly center egg table home kitchen test lab white slow soccer mosquito bullet second meter per speed space plain cover net step jar press cause everywhere '+
 'grape sweet taste round sugar zero hole salt cabbage add soft pepper milk week apple brown meet room fridge fresh snack warm potato cook minute stone store door season rainy wood wooden bottle pocket play peel parents simple flower mouth cool spring chocolate dry tire pick still role').split(' ').concat('soccer field');
+/* 뜻만 묻는 단어(엄마 1/2 「스펠링은 하지 말고 뜻은 짚고 가자」「그 필수단어 아닌 거」): 2022 개정 영어과 기본 어휘 목록(3,000개)에 없는 책 단어. 오냥이 과학 1~15권만 봤음, 16권부터 더할 것.
+   목록 단어에 -ion, -ity, -y 같은 꼬리가 붙은 것과 같은 식구(oppose-opposite, produce-product, solve-solution, multiple-multiply, wise-wisdom)는 목록에 있는 것으로 봄 */
+window.RD_MEANW='gravity|friction|inertia|yolk|rotation|equator|kilometer|dizzy|raisin|osmosis|membrane|bacteria|microscope|fungi|lactic acid|nutrition|ancestor|wrinkly|garlic|ginger|paste|spicy|crunchy|fermentation|carbohydrate|ripen|oxygen|microbe|suppress|starch|nutrient|enzyme|maltose|syrup|shrink|thermal|evaporate|vapor|nitrogen|minus|transparent|gallium|caramelization|baking soda|soda|carbon dioxide|texture|rotate|viscosity|sublimation|frostbite|buoyancy'.split('|');
 /* 쉬운 이야기책(AR 0점대)에 자주 나오는 숙어. 하루 1개, 위에서부터 차례로(엄마 1/1 「숙어를 외우긴 해야 하는데」). 문장은 새로 씀.
    줄 = 숙어|뜻|주말 시험에서 쓰는 단어|문장(덩어리 /)|덩어리 뜻|우리말. 새것은 맨 뒤에만. 문장 속 숙어는 기본 꼴 그대로 */
 window.RD_IDIOM=`get up|(잠자리에서) 일어나다|up|I get up / at seven.|나는 일어난다 / 7시에|나는 7시에 일어난다.
