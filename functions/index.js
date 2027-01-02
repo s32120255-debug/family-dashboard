@@ -819,7 +819,7 @@ exports.m32Teach = onDocumentCreated(
 // AI 요청 문서에 답(res)이 처음 채워질 때 토큰 수를 sihun/data/aiuse/{YYYY-MM} 에 더해요. 앱 코드는 안 건드려요.
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
-for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "konote"]) {
+for (const col of ["m32tutor", "m32ana", "kotutor", "koana", "writecoach", "kosum", "m32teachai", "enchat", "enwrite", "enhand", "enteach", "konote", "talkai"]) {
   exports["aiUse_" + col] = onDocumentUpdated(
     { document: "sihun/data/" + col + "/{id}", region: "asia-northeast3", maxInstances: 2 },
     async (event) => {
@@ -1918,6 +1918,17 @@ exports.earsTts = onDocumentCreated(
       return fin({ err: String((e && e.message) || e).slice(0, 200) });
     }
   }
+);
+
+// ----- 「말이 글이 되는 일요일」(talk/): 자세한 것은 talk.js -----
+const talk = require("./talk");
+exports.talkAi = onDocumentCreated(
+  { document: "sihun/data/talkai/{id}", region: "asia-northeast3", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 90, memory: "256MiB", maxInstances: 2 },
+  talk.ai({ callJson, usedToday, packDoc, unpackDoc })
+);
+exports.talkTts = onDocumentCreated(
+  { document: "sihun/data/talktts/{id}", region: "asia-northeast3", secrets: [AZURE_SPEECH_KEY], timeoutSeconds: 30, memory: "256MiB", maxInstances: 2 },
+  talk.tts({ usedToday, packDoc, unpackDoc, azureKey: () => AZURE_SPEECH_KEY.value().trim() })
 );
 
 // ===================================================================================
