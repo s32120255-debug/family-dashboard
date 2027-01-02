@@ -50,12 +50,16 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 .opt.yes{border-color:var(--ok);background:var(--oks)}
 .prog{height:8px;background:var(--line);border-radius:6px;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--b);border-radius:6px}
 .center-box{text-align:center;margin-top:60px}
+.drb{max-width:680px;margin:14px auto;padding:20px 22px}.drq{font-size:25px;line-height:1.45;margin-bottom:12px}
+.dro .opt{font-size:22px;padding:14px 18px}.dun{border-color:var(--line);color:var(--sub);font-size:17px;padding:8px 14px}
+.drp{display:flex;gap:8px;justify-content:center;margin:12px 0 0}.drp i{width:44px;height:10px;border-radius:5px;background:var(--line)}.drp i.on{background:var(--b)}.drp i.now{background:#fff;border:2px solid var(--b)}
 </style>
 </head>
 <body>
 <div id="app"><div class="box center-box"><div class="sub">여는 중…</div></div></div>
 <script src="data.js?v=1"></script>
 <script src="gram.js?v=1"></script>
+<script src="drill.js?v=1"></script>
 <script type="module">
 /* 📝 주말 백지 테스트: 1주차부터 차례로 (엄마 1/1). 1/9부터 토요일 = 1바퀴 문법 반쪽, 2바퀴 문학 반쪽 (엄마 1/2)
    두 바퀴 앱(rounds/)이 iframe으로 열어요: ?part=1 첫 바퀴 · ?part=2 둘째 바퀴. 끝나면 부모에게 {type:'ko-blank-done',date,part}.
@@ -83,6 +87,12 @@ M.forEach((m) => m.p.forEach((p, i) => {
   const g = p.g.map((x) => ({ h: x.h, keys: x.c.map((c) => { const k = m.id + '.' + c.k; CELL[k] = { ...c, key: k, m, u, a: (c.a || []).map((y) => m.id + '.' + y) }; keys.push(k); return k }) }));
   UNIT[u] = { id: u, m, t: p.t, g, keys, ls: p.ls || null }; ORDER[m.s].push(u);
 }));
+/* ⚡ 칸 사이 짧은 문제(drill.js). 켜는 날 DRILL_FROM: 엄마가 미리보기(#drill)를 보고 OK하면 날짜를 넣어요. null = 아직 안 켬 */
+const DRILL_FROM = null, DR = window.KO_BLANK_DR || {};
+let DTRY = false;
+const drOn = () => DTRY || ((!PV || window.PDAY) && DRILL_FROM && DAY >= DRILL_FROM);
+/* 묶음: 지도의 한 무리(칸이 4개 넘으면 2~3개씩)마다 하나. 문제가 있는 칸만 */
+const chunks = () => U.g.flatMap((g) => { const n = Math.ceil(g.keys.length / 3), z = Math.ceil(g.keys.length / n); return Array.from({ length: n }, (_, i) => g.keys.slice(i * z, i * z + z)) }).filter((c) => c.some((k) => DR[k]));
 /* 보기 순서: 칸마다 늘 같은 자리(정답이 첫 칸에 몰리지 않게) */
 const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0 };
 const order = (list, seed, fix) => list.map((t, i) => [i, t]).sort((a, b) => fix ? (a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1)) : hash(seed + a[0] + a[1]) - hash(seed + b[0] + b[1])).map((x) => x[0]);
@@ -133,10 +143,10 @@ function begin(id) {
     /* 「문법 한 바퀴」(배우기 2화면 + 5칸) 반쪽은 토요일 전체가 옛 15를 넘지 않게 지난 칸 1개만 */
     /* 그날 그 과목의 첫 반쪽에만. 빈칸이 많은 반쪽(9칸부터)은 1개, 그 밖엔 2개까지(토요일이 길어지지 않게) */
     const D = S.days[DAY], first = !(D && D.u || []).slice(0, PART - 1).some((x) => UNIT[x] && UNIT[x].m.s === U.m.s), max = U.ls || (DAY >= SAT2 && U.keys.length >= 9) ? 1 : DAY >= SAT2 ? 2 : DUE_MAX;
-    const old = first && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, max).map(([k]) => k) : [];
+    const old = first && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => ((a[1].ok && !a[1].dw) - (b[1].ok && !b[1].dw)) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, max).map(([k]) => k) : [];
     put({ units: { [id]: { due: old } } });
   }
-  sel = null; picked = {}; rmsg = ''; flash = ''; next();
+  sel = null; picked = {}; rmsg = ''; flash = ''; drHold = null; drMsg = ''; next();
   if (U.ls && !(st().ls || {}).d) return lsDraw();
   draw();
 }
@@ -163,7 +173,44 @@ function mapHTML(live) {
 }
 let flash = '';
 const up = () => { if (innerWidth < 900) window.scrollTo(0, 0) };
+/* 지금 풀 묶음 번호: 그 묶음 칸을 다 채웠고 아직 안 끝낸 것 */
+const drNow = () => drOn() && !st().d ? chunks().findIndex((c, i) => c.every((k) => !left(k)) && !(((st().dr || {})[i] || {}).d)) : -1;
+/* 다음 문제: 아직 안 닫힌 개념 가운데 가장 오래 안 물은 것. 개념은 두 번 잇달아 맞히면 닫힘. 틀리면 그 개념이 몇 문제 뒤 새 문제로 다시 */
+function drNext(ci, d) {
+  const { q, r } = d, ks = chunks()[ci].filter((k) => DR[k]);
+  const info = ks.map((k) => { const at = q.map((x, i) => x[0] === k ? i : -1).filter((i) => i >= 0), v = at.map((i) => r[i]); return { k, n: at.length, last: at.length ? at[at.length - 1] : -1, shut: v.length >= 2 && v.slice(-2).every((x) => x === 1) } });
+  if (r.length >= ks.length * 2 + 2) return null;
+  const seen = (k) => ((S.cells[k] || {}).z || 0);   /* 지난번에 어디까지 물었는지: 다음에 만나면 새 문제부터 */
+  const o = info.filter((x) => !x.shut && x.n < DR[x.k].length).sort((a, b) => a.last - b.last)[0];
+  if (!o) return null;
+  /* 묶음 가운데에 지난 주차 개념 하나 섞기 */
+  if (r.length === 2 && !q.some((x) => x[2])) { const old = Object.entries(S.cells).filter(([k, c]) => DR[k] && CELL[k] && CELL[k].u !== U.id && CELL[k].m.s === U.m.s && c.d < DAY && !Object.values(st().dr || {}).some((y) => (y.q || []).some((x) => x.split('|')[0] === k))).sort((a, b) => a[1].ok - b[1].ok || (a[1].d < b[1].d ? -1 : 1))[0]; if (old) return [old[0], seen(old[0]) % DR[old[0]].length, 1] }
+  return [o.k, (seen(o.k) + o.n) % DR[o.k].length];
+}
+/* Firestore는 배열 속 배열을 못 담아서 문제는 '칸|번호|지난것' 글자로 저장 */
+const drGet = (ci) => { const d = (st().dr || {})[ci] || {}; return { q: (d.q || []).map((x) => { const a = x.split('|'); return [a[0], +a[1], a[2] === '1' ? 1 : 0] }), r: d.r || [], p: d.p || [] } };
+let drHold = null, drMsg = '';
+function burst(ci) {
+  const cs = chunks(), all = (st().dr || {}), d = drGet(ci);
+  const it = drHold || drNext(ci, d);
+  if (!it) {
+    /* 묶음 끝: 두 번 잇달아 못 맞힌 개념은 다음 주말에 다시 나오게 */
+    const cells = {}; cs[ci].filter((k) => DR[k]).forEach((k) => { const v = d.q.map((x, i) => x[0] === k ? d.r[i] : null).filter((x) => x !== null), c = S.cells[k] || {}; cells[k] = { z: (c.z || 0) + v.length, dn: (c.dn || 0) + v.length, dm: (c.dm || 0) + v.filter((x) => !x).length, dw: v.length && !v.slice(-2).every((x) => x === 1) ? 1 : 0 } });
+    d.q.forEach((x) => { if (x[2]) { const c = S.cells[x[0]] || {}; cells[x[0]] = { z: (c.z || 0) + 1 } } });
+    put({ units: { [U.id]: { dr: { [ci]: { d: DAY } } } }, cells }); drMsg = ''; flash = ''; next(); draw(); up(); return;
+  }
+  const [k, n] = it, [q, o, y] = DR[k][n], wrong = drHold ? drHold[3] : undefined;
+  APP.innerHTML = top('짧은 문제') + `<div class="drp">${cs.map((_, i) => `<i class="${(all[i] || {}).d ? 'on' : i === ci ? 'now' : ''}"></i>`).join('')}</div>
+   <div class="box drb">${drMsg && wrong === undefined ? `<div class="msg ok">${drMsg}</div>` : ''}<div class="drq">${esc(q)}</div>
+   ${wrong === undefined ? `<div class="dro">${order(o, k + n + 'dr').map((i) => `<button class="opt" data-d="${i}">${esc(o[i])}</button>`).join('')}</div><button class="opt dun" data-d="-1">모르겠어요</button>`
+      : `<div class="msg">답은 <b>${esc(o[0])}</b><br>${y}</div><button class="btn" id="go">다음 ▶</button>`}</div>` + (PV ? nav([['⏭ 이 묶음 건너뛰기', 'ns']]) : '');
+  const rec = (i) => { const q2 = [...d.q.map((x) => x.join('|')), [k, n, it[2] ? 1 : 0].join('|')]; put({ units: { [U.id]: { dr: { [ci]: { q: q2, r: [...d.r, i === 0 ? 1 : 0], p: [...d.p, i] } } } } }) };
+  APP.querySelectorAll('[data-d]').forEach((e) => e.onclick = () => { const i = +e.dataset.d; rec(i); if (i === 0) { drHold = null; drMsg = '✓ 맞았어요.' } else { drHold = [k, n, it[2], i]; drMsg = '' } burst(ci) });
+  if ($('#go')) $('#go').onclick = () => { drHold = null; burst(ci) };
+  if ($('#ns')) $('#ns').onclick = () => { drHold = null; drMsg = ''; put({ units: { [U.id]: { dr: { [ci]: { d: DAY } } } } }); next(); draw() };
+}
 function draw() {
+  const ci = drNow(); if (ci >= 0) return burst(ci);
   if (!sel) return done();
   const ks = allKeys(), a = st().a || {}, n = ks.filter((k) => !left(k)).length, c = CELL[sel], was = a[sel], re = (st().re || {})[sel], w = picked[sel] || [];
   const ask = `<div style="font-size:21px;margin:4px 0 8px">${esc(c.q)}</div>`;
@@ -215,7 +262,7 @@ function ans(i) {
 }
 function mark() {
   const cells = {};
-  allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1), u: (o.u || 0) + ((st().a || {})[k] === -1 ? 1 : 0) } });
+  allKeys().forEach((k) => { const o = S.cells[k] || {}; cells[k] = { ok: right(k) ? 1 : 0, d: DAY, n: (o.n || 0) + 1, m: (o.m || 0) + (right(k) ? 0 : 1), u: (o.u || 0) + ((st().a || {})[k] === -1 ? 1 : 0) }; if ((st().due || []).includes(k) && o.dw) cells[k].dw = 0 });
   put({ units: { [U.id]: { g: DAY } }, cells });
 }
 function done() {
@@ -226,7 +273,7 @@ function done() {
     <div class="msg ${l.length ? '' : 'ok'}">한 번에 채운 칸 ${n - l.length} / ${n}${l.length ? `<br>노란 칸 ${l.length}개는 다음 주말에 다시 나와요.` : '<br>빈 지도를 한 번에 다 채웠어요.'}</div>${mapHTML(false)}
     ${PV ? '<button class="btn" id="out">미리보기 목록으로</button>' : FRAMED ? '' : '<button class="btn" id="out">끝내기</button>'}` + (l.length ? nav([['◀ 다시 본 칸 보기', 'np']]) : '');
   if ($('#np')) $('#np').onclick = () => { sel = l[l.length - 1]; flash = ''; draw() };
-  if ($('#out')) $('#out').onclick = () => PV ? preview() : leave();
+  if ($('#out')) $('#out').onclick = () => DTRY ? drillTry() : PV ? preview() : leave();
   window.scrollTo(0, 0); finPart();
 }
 function leave() { let u = new URL('../sihun/', location.href); try { const b = Q.get('back'); if (b) { const x = new URL(b, location.href); if (x.origin === location.origin) u = x } } catch (e) { } location.href = u.href }
@@ -249,6 +296,14 @@ async function preview() {
   APP.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => begin(b.dataset.u));
   $('#rep').onclick = report;
 }
+/* 👀 짧은 문제 넣은 토요일 미리보기(#drill). 기록 안 남음. OK하면 DRILL_FROM에 날짜 */
+const DTRY_U = ['g1-1', 'm1-1'];
+async function drillTry() {
+  if (!await momOk()) return none('엄마만 볼 수 있어요', '');
+  if (!REAL) REAL = S; PV = DTRY = true; S = { days: {}, units: {}, cells: {} };
+  APP.innerHTML = `<h1>👀 1월 9일 토요일 국어 미리보기</h1><div class="sub">빈칸 두세 개를 채우면 그 개념으로 짧은 문제가 나와요. 기록은 안 남아요.</div><div class="box">${DTRY_U.map((u, i) => `<button class="btn" data-u="${u}">${i + 1}바퀴 · ${esc(UNIT[u].m.s)} 「${esc(UNIT[u].t)}」</button>`).join('')}</div>`;
+  APP.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { drHold = null; drMsg = ''; begin(b.dataset.u) });
+}
 /* 📊 엄마 리포트 */
 async function report() {
   if (!await momOk()) return none('엄마만 볼 수 있어요', '');
@@ -257,14 +312,14 @@ async function report() {
     const u = UNIT[id], s = R.units[id] || {}; if (!u) return '';
     const ks = [...(s.due || []), ...u.keys], a = s.a || {}, miss = ks.filter((k) => a[k] !== undefined && a[k] !== 0);
     const lq = u.ls ? (s.ls || {}) : null, lf = lq ? u.ls.filter((x, j) => ((lq.a || {})[j] || [])[0] === 0).length : 0;
-    return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}${lq ? `<br><span class="sub">배우기 한 번에 ${lq.d ? lf + ' / ' + u.ls.length : '하는 중'}</span>` : ''}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
+    return `<tr><td>${md(d)}</td><td>${esc(u.m.s)} ${u.m.w}주차<br>${esc(u.t)}${lq ? `<br><span class="sub">배우기 한 번에 ${lq.d ? lf + ' / ' + u.ls.length : '하는 중'}</span>` : ''}${s.dr ? (() => { const v = Object.values(s.dr).flatMap((x) => x.r || []); return `<br><span class="sub">짧은 문제 ${v.filter(Boolean).length} / ${v.length}</span>` })() : ''}</td><td>${s.g ? `${ks.length - miss.length} / ${ks.length}` : ks.some((k) => a[k] !== undefined) ? '하는 중' : '아직'}</td><td>${s.g ? miss.map((k) => `<b>${esc(CELL[k].c)}</b> ${a[k] === -1 ? '모르겠어요' : '「' + esc(CELL[k].o[a[k]]) + '」로 채움'}${(s.re || {})[k] ? ' → 설명 뒤 맞힘' : ' → 설명 뒤에도 헷갈림'}`).join('<br>') || '없음' : ''}</td></tr>`;
   }).join('');
-  const weak = Object.entries(R.cells).filter(([k, c]) => CELL[k] && !c.ok);
+  const weak = Object.entries(R.cells).filter(([k, c]) => CELL[k] && c.d && (!c.ok || c.dw));
   /* 칸마다 맞음·틀림 횟수(엄마 1/1 「자주 틀리는 걸 보고 방식을 상의」): 많이 놓친 칸부터 */
   const often = Object.entries(R.cells).filter(([k, c]) => CELL[k] && c.m).sort((x, y) => y[1].m - x[1].m || y[1].m / y[1].n - x[1].m / x[1].n);
   const oftenBox = `<div class="box"><h2>자주 놓치는 칸</h2>${often.length ? `<table><tr><th>칸</th><th>맞음</th><th>놓침</th><th>그중 모르겠어요</th></tr>${often.map(([k, c]) => `<tr><td>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)}</td><td>${c.n - c.m}</td><td>${c.m}</td><td>${c.u || 0}</td></tr>`).join('')}</table>` : '<div class="sub">아직 없어요.</div>'}</div>`;
   APP.innerHTML = `<h1>📊 백지 테스트 리포트</h1><div class="sub">시훈 기록 · 토요일 문법과 문학</div>
-    <div class="box"><h2>다음 주말에 다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침)</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
+    <div class="box"><h2>다음 주말에 다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침${c.dn ? `, 짧은 문제 ${c.dn}개 중 ${c.dm}개 놓침` : ''})</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
     ${oftenBox}<div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>지도</th><th>한 번에</th><th>놓친 칸</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
   $('#pv').onclick = preview;
 }
@@ -277,6 +332,7 @@ onAuthStateChanged(auth, async (u) => {
   if (!u) return gate(); if (up1) return; up1 = true;
   try { const s = await getDoc(REF); S = Object.assign({ days: {}, units: {}, cells: {} }, s.exists() ? s.data() : {}) }
   catch (e) { up1 = false; APP.innerHTML = '<div class="box center-box"><h1>기록을 못 불러왔어요</h1><div class="sub">인터넷을 확인하고 다시 눌러요.</div><button class="btn" id="re">다시</button></div>'; $('#re').onclick = () => location.reload(); return }
+  if (location.hash === '#drill') return drillTry();
   if (location.hash === '#mom') return report();
   if (location.hash === '#try') { if (FRAMED && window.PDAY) { PV = true; return start() } return preview() }
   start();
