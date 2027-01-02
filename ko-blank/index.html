@@ -57,7 +57,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <script src="data.js?v=1"></script>
 <script src="gram.js?v=1"></script>
 <script type="module">
-/* 📝 주말 백지 테스트: 토 = 문법, 일 = 문학, 1주차부터 차례로 (엄마 1/1)
+/* 📝 주말 백지 테스트: 1주차부터 차례로 (엄마 1/1). 1/9부터 토요일 = 1바퀴 문법 반쪽, 2바퀴 문학 반쪽 (엄마 1/2)
    두 바퀴 앱(rounds/)이 iframe으로 열어요: ?part=1 첫 바퀴 · ?part=2 둘째 바퀴. 끝나면 부모에게 {type:'ko-blank-done',date,part}.
    한 바퀴 = 지도 반쪽: 빈 지도 채우기(맞았는지 안 알려 줌) → 채점 → 놓친 칸만 설명 + 다른 모양 확인 → 다 채운 지도.
    놓친 칸은 다음 주말 같은 과목 첫 바퀴에 「지난 지도에서」로 다시 나와요.
@@ -69,7 +69,7 @@ import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/fireb
 import { firebaseConfig } from '../config.js';
 const app = initializeApp(firebaseConfig), auth = getAuth(app), fs = getFirestore(app);
 const REF = doc(fs, 'sihun', 'data', 'koBlank', 'state');
-const START = '2027-01-02', DUE_MAX = 4;
+const START = '2027-01-02', DUE_MAX = 4, SAT2 = '2027-01-09';   /* SAT2(엄마 1/2 「일욜은 논술, 토욜에 백지」)부터 토요일 = 1바퀴 문법 반쪽 + 2바퀴 문학 반쪽 */
 const M = window.KO_BLANK, $ = (s) => document.querySelector(s), APP = $('#app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -105,7 +105,9 @@ function today() {
   const dow = new Date(DAY + 'T00:00:00').getDay();
   if (DAY < START || (dow !== 6 && dow !== 0)) return null;
   const D = S.days[DAY]; if (D && D.u) return D;
-  const u = ORDER[dow === 6 ? '문법' : '문학'].filter((x) => !(S.units[x] && S.units[x].d)).slice(0, 2);
+  const rest = (s) => ORDER[s].filter((x) => !(S.units[x] && S.units[x].d)), gr = rest('문법'), li = rest('문학');
+  /* 토요일: 한 과목이 다 떨어졌으면 다른 과목 반쪽을 하나 더. 일요일은 「무조건」이 열 때만(논술이 켜지면 안 열어요) 문학 반쪽 둘 */
+  const u = dow === 0 ? li.slice(0, 2) : DAY < SAT2 ? gr.slice(0, 2) : gr.length && li.length ? [gr[0], li[0]] : [...gr, ...li].slice(0, 2);
   if (!u.length) return { u };   /* 준비된 지도가 없으면 저장하지 않아요(나중에 새 주차가 올라오면 바로 나오게) */
   put({ days: { [DAY]: { u } } }); return S.days[DAY];
 }
@@ -129,7 +131,9 @@ function begin(id) {
   if (!s.due) {
     /* 지난 지도에서: 놓쳤던 칸 먼저, 모자라면 본 지 오래된 칸 */
     /* 「문법 한 바퀴」(배우기 2화면 + 5칸) 반쪽은 토요일 전체가 옛 15를 넘지 않게 지난 칸 1개만 */
-    const old = PART === 1 && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, U.ls ? 1 : DUE_MAX).map(([k]) => k) : [];
+    /* 그날 그 과목의 첫 반쪽에만. 빈칸이 많은 반쪽(9칸부터)은 1개, 그 밖엔 2개까지(토요일이 길어지지 않게) */
+    const D = S.days[DAY], first = !(D && D.u || []).slice(0, PART - 1).some((x) => UNIT[x] && UNIT[x].m.s === U.m.s), max = U.ls || (DAY >= SAT2 && U.keys.length >= 9) ? 1 : DAY >= SAT2 ? 2 : DUE_MAX;
+    const old = first && !PV ? Object.entries(S.cells).filter(([k, c]) => CELL[k] && CELL[k].m.s === U.m.s && CELL[k].u !== id && c.d < DAY).sort((a, b) => (a[1].ok - b[1].ok) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : 0)).slice(0, max).map(([k]) => k) : [];
     put({ units: { [id]: { due: old } } });
   }
   sel = null; picked = {}; rmsg = ''; flash = ''; next();
@@ -259,7 +263,7 @@ async function report() {
   /* 칸마다 맞음·틀림 횟수(엄마 1/1 「자주 틀리는 걸 보고 방식을 상의」): 많이 놓친 칸부터 */
   const often = Object.entries(R.cells).filter(([k, c]) => CELL[k] && c.m).sort((x, y) => y[1].m - x[1].m || y[1].m / y[1].n - x[1].m / x[1].n);
   const oftenBox = `<div class="box"><h2>자주 놓치는 칸</h2>${often.length ? `<table><tr><th>칸</th><th>맞음</th><th>놓침</th><th>그중 모르겠어요</th></tr>${often.map(([k, c]) => `<tr><td>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)}</td><td>${c.n - c.m}</td><td>${c.m}</td><td>${c.u || 0}</td></tr>`).join('')}</table>` : '<div class="sub">아직 없어요.</div>'}</div>`;
-  APP.innerHTML = `<h1>📊 백지 테스트 리포트</h1><div class="sub">시훈 기록 · 토 문법, 일 문학</div>
+  APP.innerHTML = `<h1>📊 백지 테스트 리포트</h1><div class="sub">시훈 기록 · 토요일 문법과 문학</div>
     <div class="box"><h2>다음 주말에 다시 나올 칸 ${weak.length}개</h2>${weak.map(([k, c]) => `<div>${esc(CELL[k].m.s)} ${CELL[k].m.w}주차 · ${esc(CELL[k].c)} <span class="sub">(${c.n}번 중 ${c.m}번 놓침)</span></div>`).join('') || '<div class="sub">없어요.</div>'}</div>
     ${oftenBox}<div class="box"><h2>날짜별</h2><table><tr><th>날</th><th>지도</th><th>한 번에</th><th>놓친 칸</th></tr>${days.map(row).join('') || '<tr><td colspan="4" class="sub">아직 기록이 없어요.</td></tr>'}</table></div><button class="btn ghost" id="pv">👀 미리보기</button>`;
   $('#pv').onclick = preview;
