@@ -4114,13 +4114,14 @@ loadLocal();
 /* 단계마다 걸리는 시간이 크게 다른 유형은 T.secAt(바탕 단계)로 문제당 초를 따로 준다. 부모가 관리자에서 직접 고친 값이 있으면 그 값이 먼저 */
 const secNow=(id,T)=>{if(!T.secAt)return T.sec;const k=typeof RUN!=="undefined"&&RUN&&RUN.type===id&&RUN.rev?RUN.rev.s:((S.ts[id]||{}).step||0);return T.secAt(baseOf(T,k))};
 /* 「무조건」 안에서만: 지도·그래프(maps/)가 나오는 날 글과 그래프 수(rounds/의 __TGN, 엄마 1/2 「좋아」). 따로 여는 math/는 그대로 */const TGN=()=>{try{return RD&&+parent.__TGN||0}catch(e){return 0}};
-const tc=id=>{const T=TYPES[id],c=S.cfg.tc[id]||{};return{sec:c.sec??secNow(id,T),allow:c.allow??99,n:(id==="TG"&&TGN())||(c.n??(T.n||10)),skipConcept:!!c.skipConcept,home:!!c.home}};
+/* 「무조건」에 한자가 들어가는 날(rounds/의 __HJ, 1/4~)은 약수·표의 짝을 2문제만(엄마 1/2 OK) */const HJN=id=>{try{return RD&&(id==="A6"||id==="FNG")&&parent.__HJ?2:0}catch(e){return 0}};
+const tc=id=>{const T=TYPES[id],c=S.cfg.tc[id]||{};return{sec:c.sec??secNow(id,T),allow:c.allow??99,n:(id==="TG"&&TGN())||HJN(id)||(c.n??(T.n||10)),skipConcept:!!c.skipConcept,home:!!c.home}};
 const tst=id=>{const t=S.ts[id]||(S.ts[id]={runs:[],start:null,target:null,grad:false,gradDays:[],conceptDone:false,pool:[]});if(!t.facts)t.facts={};return t};
 const lvl=id=>TYPES[id].scaffold?(tst(id).level||0):1;
 /* 어른 계정은 어른 속도 기준: 아이 기준 시간 × adultK (처음 값 0.6) */
 const spdK=()=>PID==="sihun"?1:Math.min(1,Math.max(.3,S.cfg.adultK||.6));
 /* 분수(○의 몇 분의 몇 + 분수 길)는 11/27 sy "기존 연산 문제집만큼 연습을 시키지" → 시중 문제집이 한 가지 꼴에 하루 한 장(20~30문제)을 주는 것에 맞춰 한 단계 3세트(30문제) */
-const FRAC=new Set(["OF",...FRP]),passB=id=>Math.max(1,Math.min(6,FRAC.has(id)?(S.cfg.passF??3):(S.cfg.passN??2))),smallS=id=>tc(id).n<=5,passN=id=>passB(id)+(smallS(id)?1:0);/* 1/1: 5문제 이하 짧은 판은 한 번 더 통과해야 다음 단계 */
+const FRAC=new Set(["OF",...FRP]),passB=id=>Math.max(1,Math.min(6,FRAC.has(id)?(S.cfg.passF??3):(S.cfg.passN??2))),smallS=id=>tc(id).n<=5,passN=id=>passB(id)+(tc(id).n<=2?4:smallS(id)?1:0);/* 2문제짜리는 네 번 더(합쳐 12문제쯤) *//* 1/1: 5문제 이하 짧은 판은 한 번 더 통과해야 다음 단계 */
 const finalPQ=id=>Math.round(tc(id).sec*(lvl(id)===0?2:1)*spdK()*10)/10;
 const D=()=>DAYS[today()];
 

@@ -3,7 +3,7 @@
 // · 읽기(GET)만. 저장하는 코드가 이 파일에 없어요. 부르는 쪽이 문서 이름을 고를 수 없어요(SRC 목록만).
 // · 내보내는 것: 날짜, 푼 문제, 맞고 틀림, 고른 답, 했는지·건너뛰었는지. 이름·계정·걸린 시간·느낌·직접 쓴 글은 안 내보내요.
 // · 열쇠는 저장소에 없고 SHA-256만 KEY_HASH에 있어요. 비우고 다시 올리면 창구가 닫혀요.
-// GET ?days=1~31(기본 1)&app=rounds,math,irr,irr2,noun,read,cornell,w9,five,blank,review,maps(비우면 전부), 머리글 x-read-key
+// GET ?days=1~31(기본 1)&app=rounds,math,irr,irr2,noun,read,cornell,w9,five,blank,review,maps,hanja(비우면 전부), 머리글 x-read-key
 // ===================================================================================
 const crypto = require("crypto");
 const KEY_HASH = "7f9d3c66061b9509ab515e7b6038009e6982d7dbc508d81b265096c50d24dfd2";
@@ -52,6 +52,8 @@ const shape = {
   blank: (v, D) => { const days = pick(v.days, D, (d) => ({ half1: yes(d.p1), half2: yes(d.p2), maps: strs(d.u) })), ids = [...new Set(Object.values(days).flatMap((d) => d.maps))];
     return { days, maps: Object.fromEntries(ids.map((id) => [id, obj(obj(v.units)[id])]).map(([id, u]) => [id, { graded: str(u.g, 10), done: str(u.d, 10), a: mapObj(u.a, num), retry: mapObj(u.re, num) }])) }; },
   // 지도·그래프(maps/): lesson = 묶음 번호(maps/days.js name), a = 화면마다 {wrong: 틀리게 누른 답, done}. 마지막 화면이 혼자 하기(ok = 맞힘), 앞은 배우기
+  // 한자(hanja/write.js): newChars 새 글자, write 안 보고 쓰기·tap 뜻(hun) 고르기 [처음에 맞힘, 전체], hints = 보여 준 획 수. chars = 여기서 쓴 글자(box 6 = 1·3·7·14·30일 뒤 모두 혼자 씀 = 아는 글자)
+  hanja: (v, D) => ({ chars: mapObj(Object.fromEntries(Object.entries(obj(v.ch)).filter(([, c]) => obj(c).wr)), (c) => ({ box: num(c.b), next: str(c.n, 10), missed: num(c.w) })), days: pick(obj(v.rd).days, D, (d) => ({ done: yes(d.end), dawn: dawn(d.end), newChars: strs(d.nw), write: pair(d.wr), tap: pair(d.tap), items: arr(d.it).slice(0, 60).map((x) => ({ kind: str(obj(x).t, 4), char: str(obj(x).c, 2), ok: yes(obj(x).ok), hints: num(obj(x).h), answered: str(obj(x).a, 2) || undefined })) })) }),
   maps: (v, D) => ({ days: pick(v.days, D, (d) => ({ done: yes(d.fin), dawn: dawn(d.fin), lesson: num(d.g), a: mapObj(d.a, (a) => ({ wrong: strs(obj(a).x), ok: yes(obj(a).ok), done: yes(obj(a).d) })) })) }),
   // 평일 국어 복습(ko-review): learn = 1바퀴 하나씩 배우기(화면마다 고른 보기 차례, 0 = 정답), blank = 2바퀴 백지(0 = 정답, -1 = 모르겠어요), due = 지난번에서 다시 나온 칸
   review: (v, D) => { const days = pick(v.days, D, (d) => ({ unit: str(d.u, 40), friday: d.fri ? strs(d.fri) : undefined, half1: yes(d.p1), half2: yes(d.p2), done: yes(d.fin) })), on = Object.values(days).map((d) => d.unit);
@@ -62,7 +64,7 @@ const shape = {
 const SRC = {
   rounds: { each: (d) => "sihun/data/rounds/" + d }, math: { each: (d) => "mathApp/family/days/" + d, parts: true },
   irr: { doc: "sihun/data/speed/irr" }, irr2: { doc: "sihun/data/speed/irr2" }, noun: { doc: "sihun/data/speed/noun" }, read: { doc: "sihun/data/rounds/read" },
-  cornell: { doc: "sihun/data/kocornell/state" }, w9: { doc: "sihun/data/kocornell/w9" }, five: { doc: "sihun/data/koFive/state" }, blank: { doc: "sihun/data/koBlank/state" }, review: { doc: "sihun/data/koReview/state" }, maps: { doc: "sihun/data/maps/state" },
+  cornell: { doc: "sihun/data/kocornell/state" }, w9: { doc: "sihun/data/kocornell/w9" }, five: { doc: "sihun/data/koFive/state" }, blank: { doc: "sihun/data/koBlank/state" }, review: { doc: "sihun/data/koReview/state" }, maps: { doc: "sihun/data/maps/state" }, hanja: { doc: "hanja/s-83afd7e83abd2cf0" },
 };
 const readMath = async (db, p, v) => { let j = v.j || ""; for (let i = 1; i < Math.min(20, v.parts || 1); i++) { const s = await db.doc(p + "~" + i).get(); j += s.exists ? s.data().j || "" : ""; } return j ? JSON.parse(j) : {}; };
 const kst = (ago) => new Date(Date.now() + 9 * 3600e3 - ago * 864e5).toISOString().slice(0, 10);
