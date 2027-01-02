@@ -30,6 +30,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) min
 main.sci{grid-template-rows:auto minmax(0,1fr)}.sci #L{grid-row:1/3}.sci #Q{grid-column:2;display:flex;flex-direction:column;gap:8px}.sci #R{grid-column:2;align-self:start;max-height:100%}#R[hidden]{display:none}
 .bg{border:2px solid var(--line);border-radius:12px;padding:6px 12px}.bg>b{display:block;text-align:center;font-weight:400;color:var(--sub);font-size:15px}.bg em{font-style:normal;font-size:14px;color:var(--ok);background:var(--oks);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .sci #R .ops button{min-height:42px}.sci #Q .q{font-size:18px}.sci #Q,.sci #R{padding:8px 14px;gap:6px}
+.fn .ops button:not(.ans){display:none}.ops.c4{grid-template-columns:repeat(4,1fr)}.ops.c4 button{padding:4px 6px;text-align:center}
+@media(min-width:801px) and (orientation:landscape){main.wd{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}.wd #Q .q{line-height:1.38}.wd #Q,.wd #R{gap:5px;padding:7px 12px}.wd .txt,.wd .fb{padding:6px 10px;line-height:1.4}.wd .bg{padding:4px 12px;line-height:1.35}.wd .btn{min-height:44px}.wd #R .ops button{min-height:40px}}
+@media(max-width:800px){.ops.c4{grid-template-columns:1fr 1fr}}
 .ops{display:grid;gap:6px}.ops.c2{grid-template-columns:1fr 1fr}.ops button{background:#fff;border:2px solid var(--line);border-radius:12px;min-height:44px;padding:4px 12px;text-align:left}.ops .off{opacity:.45}
 .tag{font:400 15px 'Do Hyeon',sans-serif;color:var(--sub)}
 .q{font-size:20px;margin:0}
@@ -61,6 +64,7 @@ table{border-collapse:collapse;width:100%;font-size:18px;text-align:center}th,td
 <body>
 <nav><button id="first">⏮ 처음</button><button id="prev">◀ 이전</button><div id="dots"></div><button id="next">⏭ 건너뛰기</button></nav>
 <main id="m"></main>
+<script src="days.js?v=1"></script>
 <script>
 {
 /* 지도와 과학 자료 문제 견본. 문제마다 left(그림), ask(물음), right(답), hint/why. 한 번 어긋나면 힌트, 두 번이면 답과 이유. */
@@ -287,7 +291,7 @@ const LS=[
  opt:()=>bogi([['ㄴ',G2]])+OX,no:()=>'추가 많아지면 점이 위로 올라가요. 그러면 더 늘어난 걸까요, 덜 늘어난 걸까요?',why:'맞아요. 추가 많을수록 <b>더</b> 늘어나요. 그래서 ㄴ은 옳지 않은 말이에요.'},
 {g:10,sci:1,tag:'혼자 하기 10 · 통합과학 문제',t:'진짜 시험은 이렇게 물어요',a:'③',
  left:spring,body:()=>'',ask:'그래프는 용수철에 매단 추의 수와 늘어난 길이를 나타낸 것이다. 이에 대한 설명으로 옳은 것만을 <span style="white-space:nowrap">&lt;보기&gt;에서</span> <b>있는 대로</b> 고른 것은? <b>(단, 추의 무게는 모두 같다.)</b>',
- opt:()=>bogi([['ㄱ',G1,'맞아요'],['ㄴ',G2,'아니에요'],['ㄷ',G3]])+ops({'①':'① ㄱ','②':'② ㄴ','③':'③ ㄱ, ㄷ','④':'④ ㄴ, ㄷ'},'c2'),
+ opt:()=>bogi([['ㄱ',G1,'맞아요'],['ㄴ',G2,'아니에요'],['ㄷ',G3]])+ops({'①':'① ㄱ','②':'② ㄴ','③':'③ ㄱ, ㄷ','④':'④ ㄴ, ㄷ'},'c4'),
  hint:{'①':'ㄱ은 맞아요. 그런데 ㄷ도 그래프에서 확인했나요? 「있는 대로」는 맞는 것을 모두 고르라는 말이에요.','②':'ㄴ은 앞에서 옳지 않은 말이었어요. ㄱ과 ㄷ을 봐요.','④':'ㄷ은 맞아요. 그런데 ㄴ은 앞에서 옳지 않은 말이었어요.'},
  why:'추 3개의 점은 6 cm 줄에 있어요. 맞는 것은 ㄱ과 ㄷ 모두예요.'},
 {g:11,sci:1,teach:1,tag:'배우기 11 · 통합사회 문제',t:'지도를 먼저 봐요',a:'싱가포르',
@@ -308,31 +312,63 @@ const LS=[
  opt:()=>ops({'①':'① A는 싱가포르다.','②':'② 1월에는 A가 B보다 덥다.','③':'③ B는 적도에 더 가까운 도시다.','④':'④ A는 1월과 7월의 기온이 비슷하다.'}),
  hint:{'①':'A의 1월 기온을 봐요. 적도에 가까운 도시가 영하로 내려갈까요?','②':'파란 막대끼리 견주어 봐요. 1월에 영하인 쪽은 어디인가요?','④':'A의 파란 막대와 빨간 막대를 견주어 봐요. 길이가 비슷한가요?'},
  why:'B는 1월에도 7월에도 더우니 싱가포르예요. 지도에서 싱가포르가 적도에 더 가까워요.'}];
-/* 「무조건」 연산 칸 앞의 지도·그래프(엄마 1/1). 지금은 미리보기만: 기록 없음, 저장 없음. 날짜 → 배우기 묶음(g). 과학 글 날(월·금) 그래프, 사회 글 날(수·목) 지도, 화는 없음 */
-const DAYG={'2027-01-04':6,'2027-01-06':1,'2027-01-07':2,'2027-01-08':7},NAME={1:'지도 · 방향',2:'지도 · 거리',6:'그래프 · 점 하나',7:'그래프 · 뭉친 점'};
+/* 「무조건」 연산 칸 앞의 지도·그래프(엄마 1/1 결정, 1/2 「좋아」). 날짜표는 days.js.
+   기록: sihun/data/maps/state { days:{날짜:{g, a:{화면번호:{x:[틀린 답들], ok:혼자 하기를 맞혔나, d:1}}, fin}} } — 답마다 그 칸만 합쳐 저장. 어느 계정으로 열어도 같은 기록.
+   안(iframe)에서 다 하면 {type:'maps-done',date}, 마지막 단추는 rd-next. #try 미리보기(기록 없음, ⏭) · #mom 리포트 */
+[[12,0],[13,2]].forEach(([g,i])=>LS.push({...OLD[i],g}));
+const MD=window.MAPS||{days:{},name:{}},NAME=Object.fromEntries(Object.entries(MD.name).map(([k,v])=>[k,esc(v)]));
+function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const now=new Date(),DK=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-let QS=[],later=0,st=[],I=0,G=0;const start=g=>{G=g;QS=LS.filter(q=>q.g===g);st=QS.map(()=>({x:[],sel:[],d:0}));I=0;draw()};
-const IN=parent!==self;
-function pick(){G=0;$('dots').textContent='';document.querySelector('nav').hidden=true;$('m').className='';$('m').innerHTML=`<div class="card pick"><h1>👀 지도와 그래프 미리보기</h1><p>기록은 안 남아요.</p>${Object.entries(DAYG).map(([d,g])=>`<button class="btn" data-g="${g}">${+d.slice(5,7)}/${+d.slice(8)} ${NAME[g]}</button>`).join('')}</div>`;document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{document.querySelector('nav').hidden=false;start(+b.dataset.g)})}
-const finish=()=>IN?parent.postMessage({type:'rd-next',btn:1},location.origin):pick();
+const IN=parent!==self,TRY=location.hash==='#try',MOM=location.hash==='#mom',nav=document.querySelector('nav'),md=d=>+d.slice(5,7)+'/'+ +d.slice(8)+'('+'일월화수목금토'[new Date(d+'T12:00:00').getDay()]+')';
+let QS=[],st=[],I=0,G=0,PV=TRY,API=null,DATA={days:{}};
+const start=(g,a)=>{G=g;QS=LS.filter(q=>q.g===g);st=QS.map((q,i)=>{const r=(a||{})[i]||{};return{x:(r.x||[]).slice(),sel:[],d:r.d||0,ok:r.ok||0}});const n=st.findIndex(s=>!s.d);I=n<0?QS.length-1:n;nav.hidden=false;draw()};
+/* 그날 할 묶음: 날짜표 것. 같은 줄에서 앞 날짜 것을 아직 안 했으면 그것부터(쉰 날이 있어도 건너뛰지 않게) */
+function lessonOf(d){const T=MD.days[d];if(!T)return 0;const had=(DATA.days||{})[d];if(had&&had.g)return had.g;const done=new Set(Object.entries(DATA.days||{}).filter(([k,v])=>k<d&&v&&v.fin).map(([,v])=>v.g));
+  const k=Object.keys(MD.days).sort().filter(x=>x<=d&&MD.days[x].k===T.k).map(x=>MD.days[x].g).find(g=>!done.has(g));return k||T.g}
+const save=i=>{if(PV||!API)return;const s=st[i],v={g:G,a:{[i]:{x:s.x,ok:s.ok?1:0,d:s.d?1:0}}};if(st.every(x=>x.d))v.fin=new Date().toISOString();API.put({days:{[DK]:v}});if(v.fin&&IN)parent.postMessage({type:'maps-done',date:DK},location.origin)};
+const page=h=>{G=0;$('dots').textContent='';nav.hidden=true;$('m').className='';$('m').innerHTML=`<div class="card pick">${h}</div>`};
+const momLinks=()=>IN?'':'<p style="margin-top:14px"><a href="#try">엄마: 미리보기</a> · <a href="#mom">리포트</a></p>';
+function pick(){page(`<h1>👀 지도와 그래프 미리보기</h1><p>기록은 안 남아요.</p>${Object.entries(MD.days).sort().map(([d,x])=>`<button class="btn" data-g="${x.g}">${md(d)} ${NAME[x.g]}</button>`).join('')}<p style="margin-top:14px"><a href="./">미리보기 나가기</a></p>`);document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>start(+b.dataset.g))}
+const finish=()=>IN?parent.postMessage({type:'rd-next',btn:1},location.origin):PV?pick():page('<h1>오늘 것을 다 했어요</h1>'+momLinks());
 const right=(q,k)=>k===q.a;
 function draw(){const q=QS[I],s=st[I];
-  $('dots').textContent=NAME[G];$('first').disabled=$('prev').disabled=I===0;
+  $('dots').textContent=NAME[G];$('first').disabled=$('prev').disabled=I===0;$('next').textContent=PV?'⏭ 건너뛰기':'다음 ▶';$('next').disabled=!PV&&!s.d;
   const last=s.x[s.x.length-1],fin=s.d,h=last||fin?'hi':'';
   const fb=q.teach?(fin?`<div class="fb ok">${q.why}</div>`:last?`<div class="fb">${q.no(last)}</div>`:''):fin?`<div class="fb ok"><b>${s.ok?'맞아요.':`답은 ${q.two?'가와 다예요':q.a==='일본'?'일본이에요':/[①-⑤]/.test(q.a)?q.a+'번이에요':q.a+'예요'}.`}</b> ${q.why}</div>`:last?`<div class="fb">${q.hintf?q.hintf(last):q.hint[last]}</div>`:'';
   /* 과학 그래프(6~8)는 문제가 그림보다 위: 폰 = 문제→그림→도움말, 태블릿 = 오른쪽 맨 위 */
-  const sci=q.sci||q.g>=6&&q.g<=8,ask=`<p class="q">${q.ask}</p>`;$('m').className=sci?'sci':'';
+  const sci=q.sci||q.g>=6&&q.g<=8,ask=`<p class="q">${q.ask}</p>`;$('m').className=sci?'sci'+(q.opt&&q.opt()?' wd':'')+(fin?' fn':''):'';
   $('m').innerHTML=`<section id="L" class="card">${q.left(s)}</section>${sci?`<section id="Q" class="card"><span class="tag">${q.tag.replace(/ \d+/,"")}</span><h1>${q.t}</h1>${q.teach?q.body(h)+ask:ask+q.body(h)}</section>`:''}<section id="R" class="card"${sci&&!fb&&q.teach&&!(q.opt&&q.opt())?' hidden':''}>${q.opt?q.opt():''}${sci?'':`<span class="tag">${q.tag.replace(/ \d+/,"")}</span><h1>${q.t}</h1>${q.body(h)}${ask}`}${fb}${q.teach&&!fin?'':`<button class="btn" id="go">${fin?'다음 ▶':'이걸로 할게요'}</button>`}</section>`;
   const els=[...document.querySelectorAll('[data-k]')],paint=()=>{els.forEach(e=>{const k=e.dataset.k;e.classList.toggle('sel',!fin&&s.sel.includes(k));e.classList.toggle('ans',!!fin&&(q.two?q.a.includes(k):q.a===k));e.classList.toggle('off',!q.two&&!q.teach&&!fin&&s.x.includes(k))});if(!fin&&$('go'))$('go').disabled=s.sel.length!==(q.two?2:1)};
-  els.forEach(e=>{const f=()=>{const k=e.dataset.k;if(q.teach){if(fin)return;if(k===q.a)s.d=1;else s.x=[k];return draw()}if(fin||!q.two&&s.x.includes(k))return;if(q.two){if(s.sel.includes(k))s.sel=s.sel.filter(v=>v!==k);else s.sel=[...s.sel,k].slice(-2)}else s.sel=[k];paint()};
+  els.forEach(e=>{const f=()=>{const k=e.dataset.k;if(q.teach){if(fin)return;if(k===q.a)s.d=1;else s.x=[...s.x,k].slice(-6);save(I);return draw()}if(fin||!q.two&&s.x.includes(k))return;if(q.two){if(s.sel.includes(k))s.sel=s.sel.filter(v=>v!==k);else s.sel=[...s.sel,k].slice(-2)}else s.sel=[k];paint()};
     e.onclick=f;e.onkeydown=v=>{if(e.tagName!=='BUTTON'&&(v.key==='Enter'||v.key===' ')){v.preventDefault();f()}}});
   paint();
-  if($('go'))$('go').onclick=()=>{if(fin)return go(1);const k=q.two?[...s.sel].sort().join(''):s.sel[0];s.sel=[];if(right(q,k)){s.ok=1;s.d=1}else{s.x.push(k);if(s.x.length>1)s.d=1}draw();const r=$('R');r.scrollTop=r.scrollHeight};
+  if($('go'))$('go').onclick=()=>{if(fin)return go(1);const k=q.two?[...s.sel].sort().join(''):s.sel[0];s.sel=[];if(right(q,k)){s.ok=1;s.d=1}else{s.x.push(k);if(s.x.length>1)s.d=1}save(I);draw();const r=$('R');r.scrollTop=r.scrollHeight};
 }
 const go=n=>{if(I+n>=QS.length)return finish();I=Math.max(0,I+n);draw();scrollTo(0,0)};
 $('first').onclick=()=>go(-99);$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 window.__T={LS,start};
-if(DAYG[DK])start(DAYG[DK]);else pick();
+addEventListener('hashchange',()=>location.reload());
+/* ── 엄마: 비밀번호, 리포트 ── */
+async function gate(){try{if(sessionStorage.getItem('hub:mom')==='1')return}catch(e){}await new Promise(res=>{page(`<h1>${MOM?'📊 지도와 그래프 리포트':'👀 지도와 그래프 미리보기'}</h1><p>엄마 비밀번호를 넣어 주세요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off" style="font-size:22px;padding:8px;width:200px;text-align:center"><button class="btn" id="pk">확인</button><p id="pm"></p><p><a href="./">돌아가기</a></p>`);
+  const go=async()=>{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pw').value)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!=='ea58da06eadf79d766e95f3f61bdf6143f27bd33be32793c93222ddf047d0928'){$('pm').textContent='비밀번호가 달라요.';return}try{sessionStorage.setItem('hub:mom','1')}catch(e){}res()};$('pk').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()}})}
+function report(){const L=Object.entries(DATA.days||{}).sort((a,b)=>a[0]<b[0]?1:-1);
+  page(`<h1>📊 지도와 그래프 리포트</h1>${L.length?`<div style="overflow-x:auto"><table><tr><th>날짜</th><th>배운 것</th><th>배우기에서 다시 누름</th><th>혼자 하기</th></tr>${L.map(([d,v])=>{const Q=LS.filter(q=>q.g===v.g),A=v.a||{};let n=0,solo='-';Q.forEach((q,i)=>{const r=A[i];if(!r)return;const x=r.x||[];if(q.teach)n+=x.length;else if(r.d)solo=!x.length?'한 번에 맞힘':(r.ok?'두 번째에 맞힘':'두 번 다 못 찾음')+`<br><small>고른 답: ${esc(x.join(', '))} · 정답: ${esc(q.a)}</small>`});return `<tr><td>${md(d)}${v.fin?'':'<br><small>하다 멈춤</small>'}</td><td>${NAME[v.g]||''}</td><td>${n?n+'번':'없음'}</td><td>${solo}</td></tr>`}).join('')}</table></div>`:'<p>아직 기록이 없어요. 1월 4일 월요일에 시작해요.</p>'}<p style="margin-top:14px"><a href="#try">👀 미리보기</a> · <a href="./">나가기</a></p>`)}
+/* ── 가족 Firebase ── */
+async function connect(){if(window.__MAPS_MOCK)return window.__MAPS_MOCK;const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+  const [A,U,F,C]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../config.js')]);
+  const app=A.initializeApp(C.firebaseConfig),auth=U.getAuth(app),fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}),ref=F.doc(fs,'sihun','data','maps','state');
+  await new Promise(res=>U.onAuthStateChanged(auth,u=>{if(u)return res();page('<h1>지도와 그래프</h1><p>가족 구글 계정으로 들어와요.</p><button class="btn" id="gl">구글로 로그인</button><p id="ge"></p>');
+    $('gl').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){$('ge').textContent='로그인이 안 됐어요. 다시 눌러 주세요.'}}}));
+  return{get:async()=>{const s=await F.getDoc(ref);return s.exists()?s.data():null},put:v=>F.setDoc(ref,v,{merge:true}).catch(()=>{})}}
+(async()=>{
+  if(TRY){await gate();return IN&&MD.days[DK]?start(MD.days[DK].g):pick()}
+  page('<p>여는 중…</p>');
+  try{API=await connect();DATA=await API.get()||{days:{}};if(!DATA.days)DATA.days={}}catch(e){page(`<h1>${e&&e.code==='permission-denied'?'가족 계정이 아니에요':'인터넷에 못 이어졌어요'}</h1><button class="btn" id="re">다시 열기</button>`);$('re').onclick=()=>location.reload();return}
+  if(MOM){await gate();return report()}
+  const g=lessonOf(DK),had=DATA.days[DK];
+  if(!g)return page('<h1>오늘은 지도와 그래프가 없어요</h1>'+momLinks()+(IN?'<button class="btn" id="nn">다음 ▶</button>':'')),$('nn')&&($('nn').onclick=finish);
+  start(g,had&&had.a);if(had&&had.fin&&IN)parent.postMessage({type:'maps-done',date:DK},location.origin);
+})();
 }
 </script>
 </body>
