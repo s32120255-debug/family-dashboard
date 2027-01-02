@@ -79,8 +79,8 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   bl2:{s:'국어',wait:20000,url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
   /* 지도·그래프 하루 1문제(maps/, 엄마 1/1). 지금은 미리보기에서만 나옴: 엄마가 좋다고 하면 진짜 순서에 */
   map:{s:'연산',url:'../maps/',tr:'../maps/#try'},
-  m1:{s:'연산',wait:10000,url:'../math/?r=1d#rd=1',tr:'../math/?r=1tg#rd=1t',msg:'rd-done'},
-  m2:{s:'연산',wait:10000,url:'../math/?r=2d#rd=2',tr:'../math/?r=2tg#rd=2t',msg:'rd-done'},
+  m1:{s:'연산',wait:10000,url:'../math/?r=1d#rd=1',tr:'../math/?r=1th#rd=1t',msg:'rd-done'},
+  m2:{s:'연산',wait:10000,url:'../math/?r=2d#rd=2',tr:'../math/?r=2th#rd=2t',msg:'rd-done'},
   irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:(v,d)=>fin(v,d)&&!passed(v,d)},
   noun:{s:'영어',url:'../sihun-speed/noun.html#go-rd',tr:'../sihun-speed/noun.html#try',doc:'speed/noun',ok:fin},
   wd:{s:'영어',wait:3000,url:'read.html?w=1',tr:'read.html?w=1#try',doc:'rounds/read',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&v.days[d].rw)},
@@ -89,8 +89,8 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
 const GONE=new Set();
 /* 1/2부터 1바퀴 끝에 지난 단어 5개 꺼내기(엄마 1/1) *//* 1/9부터 주말은 단어 시험(토 월·화 10개, 일 수·목 10개)이라 2바퀴에: 읽기 대신(엄마 1/1 오후: 읽기는 종이책으로) */const WT=d=>d>='2027-01-09'&&[0,6].includes(wd(d)),WD=(d,g)=>d>='2027-01-02'&&!WT(d)?[['wd',g]]:[];
 const MAPD={'2027-01-04':'그래프 · 점 하나','2027-01-06':'지도 · 방향','2027-01-07':'지도 · 거리','2027-01-08':'그래프 · 뭉친 점'},TRYMAP=/try-map/.test(location.hash);
-/* 분수 길(math/ FP, 엄마 1/2): 미리보기에서만. 날마다 다 맞힌다고 치고 하루 한 단계씩 보여 줌 */
-const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash),FRD=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date('2027-01-04T12:00:00'))/864e5)+1;return n>0?Math.min(n,5):0};
+/* 분수 길(math/ FP, 엄마 1/2): #try-frac = 단계별로 보기. 날 고르기 미리보기는 지금 단계 그대로 */
+const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash);
 function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
   if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],...WD(d,3),['read',3]],box:['국어','연산','영어']};
   else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...WD(d,1),...k.slice(1).map(x=>[x,2]),['m2',2],...(WT(d)?[['wd',2]]:[]),...(WT(d)?[]:[['read',2]])],box:['1바퀴','2바퀴']};
@@ -146,7 +146,7 @@ const MOMBAR=TRY?'':'<p style="text-align:center"><a class="mb" href="#try">엄�
 addEventListener('hashchange',()=>location.reload());
 const plusDay=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},dayName=n=>{const d=plusDay(n);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
 const KOOF=d=>{const w=wd(d);return d==='2027-01-01'?'시험 대비':w===6?'백지 (문법)':w===0?'백지 (문학)':['','비문학 복습','문학 복습','문법 복습','스키마 복습','이번 주 백지'][w]+' · 수능형'};
-function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;window.__TGN=MAPD[DAY]?3:undefined;window.__FP=FRD(DAY)||undefined;P=planOf(DAY);GOT={};R={b:{}}}
+function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;window.__TGN=MAPD[DAY]?3:undefined;P=planOf(DAY);GOT={};R={b:{}}}
 function pickDay(){const go=n=>{setDay(n);run(0)};bars();
   /* #try-map: 1/4~1/8 지도·그래프 자리부터 바로 */
   if(TRYMAP){const t0=new Date(today()+'T12:00:00');pg.innerHTML=`<div class="c card"><h1>👀 1/4~1/8 미리보기</h1><p class="sub">날을 누르면 그날 연산부터 나와요. 기록은 안 남아요.</p>${['04','05','06','07','08'].map(x=>{const d='2027-01-'+x,n=Math.round((new Date(d+'T12:00:00')-t0)/864e5);return n<0?'':`<button class="big" data-n="${n}">${dayName(n)}<small>${MAPD[d]?MAPD[d]+' 1문제 + 글과 그래프 3문제':'글과 그래프 5문제 (지금 그대로)'}</small></button>`}).join('')}</div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
