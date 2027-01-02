@@ -46,6 +46,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px
 <div id="top" hidden><button id="bF" title="처음으로">⏮<i> 처음</i></button><button id="bP">◀ 이전<i> 과목</i></button><div id="bx"></div><button id="bN">다음<i> 과목</i> ▶</button></div>
 <div id="main"><div id="pg"><p class="c sub">여는 중…</p></div></div>
 <div id="nx" hidden><span id="nxT"></span><button id="nxB">다음 ▶</button></div>
+<script src="../maps/days.js?v=1"></script>
 <script type="module">
 /* 「무조건」(이름은 엄마 1/1) = 두 바퀴 (엄마 1/1 「연산·영어·국어를 나눠서 하니 많다고 느낀다」「다 동량으로」「말하기는 빼고」「연산영어국어 다 가자」= 날마다)
    · 한 번 시작하면 국어 → 연산 → 영어, 쉬기, 국어 → 연산 → 영어. 화면엔 「1바퀴·2바퀴」 두 칸만. 문제 수·시간은 안 보임. 토·일 국어는 개념 백지(ko-blank).
@@ -77,8 +78,8 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
   five:{s:'국어',url:'../ko-five/',tr:'../ko-five/#try',doc:'koFive/state',ok:fin,msg:'ko-five-done'},
   bl1:{s:'국어',wait:20000,url:'../ko-blank/?part=1',tr:'../ko-blank/?part=1#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p1||v.days[d].fin)),msg:'ko-blank-done',part:1},
   bl2:{s:'국어',wait:20000,url:'../ko-blank/?part=2',tr:'../ko-blank/?part=2#try',doc:'koBlank/state',ok:(v,d)=>!!(v&&v.days&&v.days[d]&&(v.days[d].p2||v.days[d].fin)),msg:'ko-blank-done',part:2},
-  /* 지도·그래프 하루 1문제(maps/, 엄마 1/1). 지금은 미리보기에서만 나옴: 엄마가 좋다고 하면 진짜 순서에 */
-  map:{s:'연산',url:'../maps/',tr:'../maps/#try'},
+  /* 지도·그래프 하루 1문제(maps/, 엄마 1/1, 1/2 「좋아」로 1/4부터 진짜 순서에). 날짜표 maps/days.js, 그날은 글과 그래프가 3문제(__TGN) */
+  map:{s:'연산',wait:20000,url:'../maps/',tr:'../maps/#try',doc:'maps/state',ok:fin,msg:'maps-done'},
   m1:{s:'연산',wait:10000,url:'../math/?r=1d#rd=1',tr:'../math/?r=1th#rd=1t',msg:'rd-done'},
   m2:{s:'연산',wait:10000,url:'../math/?r=2d#rd=2',tr:'../math/?r=2th#rd=2t',msg:'rd-done'},
   irr:{s:'영어',url:'../sihun-speed/irr.html#rd',tr:'../sihun-speed/irr.html#try',doc:'speed/irr',ok:(v,d)=>fin(v,d)&&!passed(v,d)},
@@ -88,13 +89,14 @@ const KO='../sihun/?rd=ko&p=',KT='../sihun/?try=ko&rd=ko&p=',B={
 /* 1/1 국어는 시험 대비 세트를 둘로 나눔. 아직 안 올라온 쪽(GONE)은 빼고 이어요 */
 const GONE=new Set();
 /* 1/2부터 1바퀴 끝에 지난 단어 5개 꺼내기(엄마 1/1) *//* 1/9부터 주말은 단어 시험(토 월·화 10개, 일 수·목 10개)이라 2바퀴에: 읽기 대신(엄마 1/1 오후: 읽기는 종이책으로) */const WT=d=>d>='2027-01-09'&&[0,6].includes(wd(d)),WD=(d,g)=>d>='2027-01-02'&&!WT(d)?[['wd',g]]:[];
-const MAPD={'2027-01-04':'그래프 · 점 하나','2027-01-06':'지도 · 방향','2027-01-07':'지도 · 거리','2027-01-08':'그래프 · 뭉친 점'},TRYMAP=/try-map/.test(location.hash);
+const MAPD=Object.fromEntries(Object.entries((window.MAPS||{}).days||{}).map(([d,x])=>[d,window.MAPS.name[x.g]])),TRYMAP=/try-map/.test(location.hash);
 /* 분수 길(math/ FP, 엄마 1/2): #try-frac = 단계별로 보기. 날 고르기 미리보기는 지금 단계 그대로 */
 const FRL=['더하기·빼기 (1보다 작게)','더하면 1이 되거나 넘는 것','대분수 더하기','1이나 자연수에서 빼기','대분수 빼기'],TRYFR=/try-frac/.test(location.hash);
 function planOf(d){const we=[0,6].includes(wd(d)),k=d==='2027-01-01'?['w9a','w9b']:we?['bl1','bl2']:['rv1','rv2','five'];let P;
   if(d>=SUBJ_WEEK[0]&&d<=SUBJ_WEEK[1])P={mode:'subj',L:[...k.map(x=>[x,1]),['m1',2],['m2',2],['irr',3],['noun',3],...WD(d,3),['read',3]],box:['국어','연산','영어']};
   else P={mode:'two',L:[[k[0],1],['m1',1],['irr',1],['noun',1],...WD(d,1),...k.slice(1).map(x=>[x,2]),['m2',2],...(WT(d)?[['wd',2]]:[]),...(WT(d)?[]:[['read',2]])],box:['1바퀴','2바퀴']};
-  if(TRY&&MAPD[d])P.L.splice(P.L.findIndex(x=>x[0]==='m1'),0,['map',1]);
+  if(MAPD[d]){const i=P.L.findIndex(x=>x[0]==='m1');P.L.splice(i,0,['map',P.L[i][1]])}
+  window.__TGN=MAPD[d]?(window.MAPS||{}).TG:undefined;
   P.L=P.L.filter(x=>!GONE.has(x[0]));return P}
 async function probe(){await Promise.all([['five','../ko-five/'],['rv1','../ko-review/'],['rv2','../ko-review/'],['bl1','../ko-blank/'],['bl2','../ko-blank/']].map(async([k,u])=>{try{const r=await fetch(u,{method:'HEAD'});if(r.status===404)GONE.add(k)}catch(e){}}))}
 
@@ -146,7 +148,7 @@ const MOMBAR=TRY?'':'<p style="text-align:center"><a class="mb" href="#try">엄�
 addEventListener('hashchange',()=>location.reload());
 const plusDay=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},dayName=n=>{const d=plusDay(n);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
 const KOOF=d=>{const w=wd(d);return d==='2027-01-01'?'시험 대비':w===6?'백지 (문법)':w===0?'백지 (문학)':['','비문학 복습','문학 복습','문법 복습','스키마 복습','이번 주 백지'][w]+' · 수능형'};
-function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;window.__TGN=MAPD[DAY]?3:undefined;P=planOf(DAY);GOT={};R={b:{}}}
+function setDay(n){DAY=dkey(plusDay(n));window.__PD=n||undefined;P=planOf(DAY);GOT={};R={b:{}}}
 function pickDay(){const go=n=>{setDay(n);run(0)};bars();
   /* #try-map: 1/4~1/8 지도·그래프 자리부터 바로 */
   if(TRYMAP){const t0=new Date(today()+'T12:00:00');pg.innerHTML=`<div class="c card"><h1>👀 1/4~1/8 미리보기</h1><p class="sub">날을 누르면 그날 연산부터 나와요. 기록은 안 남아요.</p>${['04','05','06','07','08'].map(x=>{const d='2027-01-'+x,n=Math.round((new Date(d+'T12:00:00')-t0)/864e5);return n<0?'':`<button class="big" data-n="${n}">${dayName(n)}<small>${MAPD[d]?MAPD[d]+' 1문제 + 글과 그래프 3문제':'글과 그래프 5문제 (지금 그대로)'}</small></button>`}).join('')}</div><p style="text-align:center"><a class="mb" href="#try">하루 전체 미리보기</a><a class="mb" href="./">나가기</a></p>`;
@@ -212,7 +214,7 @@ async function report(){pg.innerHTML='<p class="c sub">불러오는 중…</p>';
   const sum=m=>{const L=D.filter(x=>x.r.mode===m&&x.r.end&&x.d!=='2027-01-01');if(!L.length)return `<td>아직 없음</td>`;const s=f=>L.reduce((a,x)=>a+f(x),0),f=L.filter(x=>x.r.feel!=null);
     return `<td>${L.length}일 · 하루 ${min(s(x=>x.t.국어+x.t.연산+x.t.영어)/L.length)}<br>연산 한 번에 ${pc(s(x=>x.mo),s(x=>x.mn))} · 영어 ${pc(s(x=>x.eo),s(x=>x.en))}<br>「힘들었어요」 ${f.filter(x=>x.r.feel>0).length} / ${f.length}일</td>`};
   pg.innerHTML=`<div class="w"><h1>📊 무조건 리포트</h1><div class="card"><h2>두 바퀴와 과목별 견주기</h2><div class="sc"><table><tr><th>두 바퀴</th><th>과목별 (1/11~1/15)</th></tr><tr>${sum('two')}${sum('subj')}</tr></table></div><p class="sub">끝까지 한 날만 세요. 1/1은 시험 전날이라 뺐어요. 두 쪽 모두 5일쯤 모이면 견줄 수 있어요.</p></div>
-  <div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div>${window.IRR_CHECK?IRR_CHECK(ir2):''}${RDR(rd)}</div>`}
+  <p style="text-align:center"><a class="mb" href="../maps/#mom">🗺 지도와 그래프 리포트</a></p><div class="card"><h2>날마다</h2>${D.length?`<div class="sc"><table><tr><th>날짜</th><th>국어</th><th>연산</th><th>영어</th><th>끝낸 덩어리</th><th>처음에 맞힘</th><th>느낌</th></tr>${D.map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}<br><small>${x.r.mode==='subj'?'과목별':'두 바퀴'}</small></td><td>${min(x.t.국어)}</td><td>${min(x.t.연산)}</td><td>${min(x.t.영어)}</td><td>${x.done} / ${x.n}${x.r1?'<br><small>1바퀴까지</small>':''}${x.skip?`<br><small>건너뜀 ${x.skip}번</small>`:''}</td><td>연산 ${pc(x.mo,x.mn)}<br>영어 ${pc(x.eo,x.en)}</td><td>${x.r.feel==null?'-':FEEL[x.r.feel]}</td></tr>`).join('')}</table></div>`:'<p>아직 기록이 없어요.</p>'}<p class="sub">시간은 화면을 만지고 있던 동안만 세요. 국어 맞힌 수는 국어 리포트에 있어요.</p></div>${window.IRR_CHECK?IRR_CHECK(ir2):''}${RDR(rd)}</div>`}
 function RDR(rd){const L=Object.entries((rd||{}).days||{}).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,20),K={new:'새 단어',chk:'이번 주 단어 확인',fin:'다시 읽기와 문제',back:'다시 보기'},x=a=>a&&a[1]?a[0]+' / '+a[1]:'-',/* 숙어와 단어 따로 */two=(a,i)=>i&&i[1]?`단어 ${x([a[0]-i[0],a[1]-i[1]])}, 숙어 ${x(i)}`:x(a),has=k=>L.some(([,v])=>v[k]&&v[k][1]),G=has('g'),Q=has('q')/* 독해 문제·긴 문장은 1/1에 뺌. 기록이 있을 때만 칸이 보임 */,nm=b=>String(b).replace(/^esci0*/,'과학 ').replace(/^ehis0*/,'역사 ');
   return `<div class="card"><h2>영어 단어·숙어</h2>${L.length?`<div class="sc"><table><tr><th>날짜</th><th>책</th><th>한 것</th><th>지난 단어</th><th>새 단어</th><th>직독직해 덩어리</th>${G?'<th>긴 문장</th>':''}<th>문장 뜻${Q?' · 문제':''}</th><th>골라서 틀림 / 모르겠어요</th></tr>${L.map(([d,v])=>`<tr><td>${d.slice(5).replace('-','/')}</td><td>${esc(nm(v.b))}</td><td>${K[v.kind]||''}${v.kind==='new'?`<br><small>${v.si?v.si.map(i=>i+1).join(', '):(v.from||0)+1+'~'+v.to}번 문장</small>`:''}${(v.nw||[]).length?`<br><small>${v.nw.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${(v.rw||{}).sp?`${v.rw.test?'<b>주말 시험</b><br>':''}뜻 ${two(v.rw.mn,(v.rw.id||{}).mn)}<br>${v.rw.test?'스펠링':'빠진 글자'} ${two(v.rw.sp,(v.rw.id||{}).sp)}`:x((v.rw||{}).w)}${((v.rw||{}).x||[]).length?`<br><small>틀림: ${v.rw.x.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}${((v.rw||{}).dk||[]).length?`<br><small>모르겠어요: ${v.rw.dk.map(k=>esc(k.slice(2))).join(', ')}</small>`:''}</td><td>${two(v.w,(v.id||{}).w)}${v.sp?`<br><small>빠진 글자</small> ${two(v.sp,(v.id||{}).sp)}`:''}</td><td>${x(v.s)}</td>${G?`<td>${x(v.g)}</td>`:''}<td>${x(v.tq)}${Q?' · '+x(v.q):''}</td><td>${v.dk==null?'-':`${[v.w,v.sp,v.s,v.g,v.tq,v.q].reduce((a,b)=>a+(b?b[1]-b[0]:0),0)-v.dk} / ${v.dk}`}</td></tr>`).join('')}</table></div><p class="sub">모두 한 번에 맞힌 수예요. 「골라서 틀림」이 많고 「모르겠어요」가 적으면 찍고 있는 거예요.</p>`:'<p>아직 기록이 없어요.</p>'}</div>`}
 
